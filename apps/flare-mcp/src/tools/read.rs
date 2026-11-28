@@ -34,7 +34,8 @@ impl FlareServer {
                                     "spans": l.spans().len(), "elements": elements,
                                     "merged": flare_tools::drawing::merged_count(l),
                                     "armature": flare_tools::bones::is_armature_layer(l),
-                                    "effects": l.effects().is_some() })
+                                    "effects": l.effects().is_some(),
+                                    "marks": marks(l) })
                         })
                         .collect();
                     let frames = scene.timeline().frame_count();
@@ -154,4 +155,17 @@ impl FlareServer {
             }))
         })
     }
+}
+
+/// The layer's marked keyframes, each as its first frame and its mark's name.
+fn marks(layer: &flare_document::Layer) -> Vec<serde_json::Value> {
+    layer
+        .spans()
+        .iter()
+        .filter_map(|s| {
+            s.mark().map(
+                |m| json!({ "frame": s.start(), "mark": flare_document::keyframe_mark_name(m) }),
+            )
+        })
+        .collect()
 }

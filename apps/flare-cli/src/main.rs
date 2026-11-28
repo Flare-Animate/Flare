@@ -188,6 +188,7 @@ fn run() -> Result<()> {
             layer,
             ease,
             onto,
+            mark,
         } => project::frame_op(
             &path,
             op,
@@ -198,6 +199,7 @@ fn run() -> Result<()> {
                 layer,
                 ease,
                 onto,
+                mark: mark.as_deref(),
             },
         )?,
         Command::ExportFrames {

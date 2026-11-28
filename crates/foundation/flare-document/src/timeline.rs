@@ -162,6 +162,9 @@ pub struct FrameSpan {
     pub(crate) ease: i8,
     /// An interpolation family and handles chosen with flare-tween; when set it replaces `ease`.
     pub(crate) interp: Option<SpanInterp>,
+    /// A color the keyframe is marked with in the timeline, to tell keys, breakdowns or passes
+    /// apart at a glance; always opaque. It changes nothing in the picture.
+    pub(crate) mark: Option<Rgba8>,
 }
 
 impl FrameSpan {
@@ -174,6 +177,7 @@ impl FrameSpan {
             tween: Tween::None,
             ease: 0,
             interp: None,
+            mark: None,
         }
     }
 
@@ -190,13 +194,27 @@ impl FrameSpan {
         self
     }
 
-    /// The same span taking the tween and easing of `other`, for a span rebuilt around new
+    /// The same span taking the tween, easing and mark of `other`, for a span rebuilt around new
     /// content or a new time range.
     #[must_use]
     pub fn with_motion_of(self, other: &FrameSpan) -> Self {
         self.with_tween(other.tween)
             .with_ease(other.ease)
             .with_interp(other.interp)
+            .with_mark(other.mark)
+    }
+
+    /// The same span marked with `mark` in the timeline (`None` takes the mark off). The mark is
+    /// made opaque: a see-through mark would read as a different color on every theme.
+    #[must_use]
+    pub fn with_mark(mut self, mark: Option<Rgba8>) -> Self {
+        self.mark = mark.map(|c| Rgba8::opaque(c.r, c.g, c.b));
+        self
+    }
+
+    /// The color the keyframe is marked with in the timeline, if any.
+    pub fn mark(&self) -> Option<Rgba8> {
+        self.mark
     }
 
     /// The same span with its interpolation set (`None` goes back to the plain `ease`).

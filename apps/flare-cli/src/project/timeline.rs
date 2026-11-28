@@ -39,20 +39,24 @@ pub enum FrameOperation {
     /// Copy the frames from `--at` to `--to` so the copy starts at `--dest`, on `--onto`
     /// (default: the same layer), replacing the frames it lands on.
     CopyFrames,
+    /// Mark every keyframe with a frame from `--at` to `--to` (default: the keyframe holding
+    /// `--at`) with `--mark` in the timeline.
+    MarkKeyframe,
 }
 
 /// Where a frame operation applies, from the `frame` command's options.
 #[derive(Clone, Copy, Debug)]
-pub struct FrameArgs {
+pub struct FrameArgs<'a> {
     pub at: u32,
     pub to: Option<u32>,
     pub dest: Option<u32>,
     pub layer: Option<Uuid>,
     pub ease: Option<i8>,
     pub onto: Option<Uuid>,
+    pub mark: Option<&'a str>,
 }
 
-pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs) -> Result<Value> {
+pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs<'_>) -> Result<Value> {
     use flare_editor::frames;
     use flare_tools::ops::{self, SpanRef};
     let FrameArgs {
@@ -62,9 +66,19 @@ pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs) -> Result<Valu
         layer,
         ease,
         onto,
+        mark,
     } = args;
     let mut session = open(path)?;
     let (scene, layer_id) = target_layer(&session, layer)?;
+    if let FrameOperation::MarkKeyframe = op {
+        return mark_keyframe(
+            &mut session,
+            path,
+            (scene, layer_id),
+            (at, to.unwrap_or(at)),
+            mark,
+        );
+    }
     if let FrameOperation::MoveFrames | FrameOperation::CopyFrames = op {
         let to = to.context("move-frames and copy-frames need --to, the last frame to take")?;
         let dest = dest.context("move-frames and copy-frames need --dest, where the frames go")?;
@@ -185,6 +199,39 @@ pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs) -> Result<Valu
     session.apply(commands)?;
     commit(&session, path)?;
     Ok(json!({ "applied": format!("{op:?}"), "frame": at }))
+}
+
+/// Mark Keyframe: the keyframes with a frame in `from..=to` take the mark, as one undo step.
+fn mark_keyframe(
+    session: &mut flare_history::EditorSession,
+    path: &Path,
+    (scene, layer_id): (flare_core::SceneId, flare_core::LayerId),
+    (from, to): (u32, u32),
+    mark: Option<&str>,
+) -> Result<Value> {
+    let text = mark.context("mark-keyframe needs --mark: a color name, an RRGGBB hex, or none")?;
+    let color = flare_document::parse_keyframe_mark(text).with_context(|| {
+        format!("{text:?} is not a keyframe mark: give red, orange, yellow, green, cyan, blue, purple, pink, an RRGGBB hex, or none")
+    })?;
+    let layer = session
+        .document()
+        .scenes()
+        .first()
+        .and_then(|s| s.timeline().layers().iter().find(|l| l.id() == layer_id))
+        .context("layer disappeared")?;
+    let commands = flare_editor::frames::mark_keyframes(scene, layer, from, to, color)
+        .with_context(|| {
+            format!("no keyframe in frames {from} to {to} of this layer would change: there is none, or each is marked that way already")
+        })?;
+    let marked = commands.len();
+    session.apply(commands)?;
+    commit(session, path)?;
+    Ok(json!({
+        "applied": "MarkKeyframe",
+        "frame": from,
+        "keyframes": marked,
+        "mark": color.map(flare_document::keyframe_mark_name),
+    }))
 }
 
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]

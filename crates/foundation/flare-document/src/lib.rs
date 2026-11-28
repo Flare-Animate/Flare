@@ -14,6 +14,7 @@ mod camera;
 mod game;
 mod interp;
 mod layer_queries;
+mod mark;
 mod origin;
 mod rig;
 mod shader;
@@ -40,6 +41,7 @@ pub use bitmap_photo::{DEFAULT_PHOTO_QUALITY, Photo};
 pub use blend::LayerBlend;
 pub use camera::{Camera, CameraError, MAX_ZOOM, MIN_ZOOM};
 pub use interp::{SpanInterp, SpanInterpError};
+pub use mark::{KEYFRAME_MARKS, keyframe_mark_name, parse_keyframe_mark};
 pub use origin::{
     Baseline, MAX_ORIGIN_BYTES, MAX_ORIGIN_FILES, MAX_ORIGIN_NAME_BYTES, Origin, OriginData,
     OriginError, OriginFile, OriginKind, SharedOrigin, SymbolBaseline, is_safe_entry_name,
@@ -477,6 +479,8 @@ mod bitmap_tests;
 mod blend_tests;
 #[cfg(test)]
 mod effects_tests;
+#[cfg(test)]
+mod mark_tests;
 #[cfg(test)]
 mod origin_tests;
 #[cfg(test)]

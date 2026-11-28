@@ -25,6 +25,9 @@ pub enum FrameOperation {
     /// Copies frames `at` to `to` so the copy starts at `dest`, on `onto` (default: the same
     /// layer), replacing the frames it lands on.
     CopyFrames,
+    /// Marks every keyframe with a frame from `at` to `to` (default: the keyframe holding `at`)
+    /// with the color `mark` in the timeline.
+    MarkKeyframe,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -42,6 +45,9 @@ pub struct FrameOp {
     /// For `move_keyframe`, `move_frames` and `copy_frames`: the id of the layer they go to;
     /// defaults to their own.
     pub onto: Option<String>,
+    /// For `mark_keyframe`: red, orange, yellow, green, cyan, blue, purple, pink, an RRGGBB hex,
+    /// or none to take the mark off.
+    pub mark: Option<String>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }

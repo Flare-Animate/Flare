@@ -54,6 +54,7 @@ mod home_extra;
 mod home_recent;
 mod import_into;
 mod interface_size;
+mod keyframe_marks;
 mod language;
 mod layer_drag;
 mod layer_names;

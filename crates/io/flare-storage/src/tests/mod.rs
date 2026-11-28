@@ -25,6 +25,7 @@ mod compression;
 mod effects;
 mod failures;
 mod game;
+mod keyframe_marks;
 mod layer_blend;
 mod many_elements;
 mod merged;

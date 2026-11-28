@@ -77,7 +77,15 @@ pub(super) fn span_marks(painter: &Painter, bar: Rect, span: &FrameSpan, per_fra
     }
     let middle = bar.center().y;
     let dot = Pos2::new(bar.min.x + per_frame.min(14.0) / 2.0, middle);
-    if matches!(span.content(), Content::Empty) {
+    if let Some(mark) = span.mark() {
+        // A marked keyframe: a band of its color along the foot of the span, and its dot in that
+        // color ringed in black, so the mark reads on any layer color and at any zoom.
+        let color = mark_color(mark);
+        let band = Rect::from_min_max(Pos2::new(bar.min.x, bar.max.y - 3.0), bar.max);
+        painter.rect_filled(band, 0.0, color);
+        painter.circle_filled(dot, 3.5, color);
+        painter.circle_stroke(dot, 3.5, Stroke::new(1.0, Color32::BLACK));
+    } else if matches!(span.content(), Content::Empty) {
         painter.circle_stroke(dot, 2.5, Stroke::new(1.0, Color32::BLACK));
     } else {
         painter.circle_filled(dot, 2.5, Color32::BLACK);
@@ -95,6 +103,11 @@ pub(super) fn span_marks(painter: &Painter, bar: Rect, span: &FrameSpan, per_fra
             StrokeKind::Inside,
         );
     }
+}
+
+/// A keyframe mark as the timeline paints it.
+pub(super) fn mark_color(mark: flare_core::Rgba8) -> Color32 {
+    Color32::from_rgb(mark.r, mark.g, mark.b)
 }
 
 /// A layer's name laid out on one line no wider than `max_width`, ending in an ellipsis when it is

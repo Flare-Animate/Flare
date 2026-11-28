@@ -21,6 +21,7 @@ mod frames;
 mod fx;
 mod game;
 mod import_into;
+mod keyframe_marks;
 mod layer_ops;
 mod layers_and_stage;
 mod lip_sync;

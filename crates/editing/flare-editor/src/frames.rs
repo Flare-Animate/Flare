@@ -279,13 +279,15 @@ pub fn remove_frame(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Com
 /// past the end).
 fn split_at(scene: SceneId, layer: &Layer, frame: u32, blank: bool) -> Option<Vec<Command>> {
     let spans = layer.spans();
-    // The new part: nothing for a blank keyframe, else a copy of everything the span holds.
+    // The new part: nothing for a blank keyframe, else a copy of everything the span holds. It is
+    // a keyframe of its own, so it starts unmarked.
     let make = |from: &FrameSpan, start: u32, duration: u32| {
         if blank {
             span(start, duration, Content::Empty, from)
         } else {
             fresh(from, start, duration)
         }
+        .map(|s| s.with_mark(None))
     };
     let mut out = Vec::with_capacity(spans.len() + 1);
     if let Some(at) = spans
@@ -344,7 +346,7 @@ pub fn convert_to_keyframes(scene: SceneId, layer: &Layer, frame: u32) -> Option
         .collect();
     out.push(retime(target, target.start(), 1)?);
     for offset in 1..target.duration().get() {
-        out.push(fresh(target, target.start().checked_add(offset)?, 1)?);
+        out.push(fresh(target, target.start().checked_add(offset)?, 1)?.with_mark(None));
     }
     out.sort_by_key(FrameSpan::start);
     Some(replace_spans(scene, layer, out))
@@ -451,9 +453,11 @@ pub fn resize_span(
 }
 
 mod drop;
+mod marks;
 mod moves;
 mod ranges;
 pub use drop::drop_span;
+pub use marks::mark_keyframes;
 pub use moves::{FramePlacement, place_frames};
 pub use ranges::{ReverseRefusal, remove_frames, reverse_frames};
 
@@ -461,6 +465,8 @@ pub use ranges::{ReverseRefusal, remove_frames, reverse_frames};
 mod drop_tests;
 #[cfg(test)]
 mod element_tests;
+#[cfg(test)]
+mod mark_tests;
 #[cfg(test)]
 mod move_tests;
 #[cfg(test)]

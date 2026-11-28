@@ -338,8 +338,8 @@ pub(crate) enum Command {
         /// Zero-based frame the operation applies at (the first, for a range).
         #[arg(long)]
         at: u32,
-        /// The last frame of the range, for `remove-frames`, `reverse-frames`, `move-frames` and
-        /// `copy-frames`; for `move-keyframe`, the frame the keyframe goes to.
+        /// The last frame of the range, for `remove-frames`, `reverse-frames`, `move-frames`,
+        /// `copy-frames` and `mark-keyframe`; for `move-keyframe`, the frame the keyframe goes to.
         #[arg(long)]
         to: Option<u32>,
         /// For `move-frames` and `copy-frames`: the frame they go to.
@@ -354,6 +354,10 @@ pub(crate) enum Command {
         /// their own).
         #[arg(long)]
         onto: Option<uuid::Uuid>,
+        /// For `mark-keyframe`: red, orange, yellow, green, cyan, blue, purple, pink, an RRGGBB
+        /// hex, or none to take the mark off.
+        #[arg(long)]
+        mark: Option<String>,
     },
     /// Rename, hide/show, lock/unlock, reorder, duplicate, delete or make transparent a layer;
     /// show all layers, or lock or hide all but one.

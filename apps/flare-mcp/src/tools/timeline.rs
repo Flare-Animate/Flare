@@ -11,7 +11,7 @@ use crate::server::{FlareServer, Outcome};
 #[tool_router(router = timeline_tools, vis = "pub(super)")]
 impl FlareServer {
     #[tool(
-        description = "Insert or remove frames and keyframes on a layer, or move or copy a run of frames (needs write access)."
+        description = "Insert or remove frames and keyframes on a layer, move or copy a run of frames, or mark keyframes with a color in the timeline (needs write access)."
     )]
     fn frame_operation(&self, Parameters(args): Parameters<FrameOp>) -> Outcome {
         self.write(args.expected_revision, |state| {
@@ -77,6 +77,19 @@ impl FlareServer {
                     frames::insert_blank_keyframe(scene, layer, at)
                 }
                 FrameOperation::ClearKeyframe => frames::clear_keyframe(scene, layer, at),
+                FrameOperation::MarkKeyframe => {
+                    let text = args.mark.as_deref().ok_or(
+                        "mark_keyframe needs `mark`: a color name, an RRGGBB hex, or none",
+                    )?;
+                    let mark = flare_document::parse_keyframe_mark(text).ok_or_else(|| {
+                        format!("{text:?} is not a keyframe mark: give red, orange, yellow, green, cyan, blue, purple, pink, an RRGGBB hex, or none")
+                    })?;
+                    let to = args.to.unwrap_or(at);
+                    frames::mark_keyframes(scene, layer, at, to, mark).ok_or_else(|| {
+                        format!("no keyframe in frames {at} to {to} of this layer would change: there is none, or each is marked that way already")
+                    })?
+                    .into()
+                }
             }
             .ok_or_else(|| {
                 format!(

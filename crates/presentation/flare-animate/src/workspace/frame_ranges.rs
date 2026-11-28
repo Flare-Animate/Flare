@@ -129,6 +129,9 @@ impl Workspace {
                     ui.close();
                 }
             }
+            if n == 0 {
+                self.mark_menu(ui);
+            }
         }
     }
 }

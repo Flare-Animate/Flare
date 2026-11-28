@@ -134,7 +134,8 @@ pub fn info(path: &Path) -> Result<Value> {
                             "blend": layer.blend().name(), "raster": layer.is_raster(),
                             "spans": layer.spans().len(), "elements": elements,
                             "merged": flare_tools::drawing::merged_count(layer),
-                            "armature": armature, "effects": layer.effects().is_some() })
+                            "armature": armature, "effects": layer.effects().is_some(),
+                            "marks": layer_marks(layer) })
                 })
                 .collect();
             let frames = scene.timeline().frame_count();
@@ -243,4 +244,17 @@ pub fn first_scene_layer(
     layer: Option<uuid::Uuid>,
 ) -> Result<(flare_core::SceneId, flare_core::LayerId)> {
     draw::target_layer(session, layer)
+}
+
+/// The layer's marked keyframes, each as its first frame and its mark's name.
+fn layer_marks(layer: &flare_document::Layer) -> Vec<Value> {
+    layer
+        .spans()
+        .iter()
+        .filter_map(|s| {
+            s.mark().map(
+                |m| json!({ "frame": s.start(), "mark": flare_document::keyframe_mark_name(m) }),
+            )
+        })
+        .collect()
 }

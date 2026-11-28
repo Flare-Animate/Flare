@@ -140,6 +140,14 @@ pub enum Command {
         start: u32,
         interp: Option<SpanInterp>,
     },
+    /// Marks the keyframe at `start` with a color in the timeline, or takes its mark off with
+    /// `None`. Nothing else about the span changes. Refused when no span starts there.
+    SetKeyframeMark {
+        scene: SceneId,
+        layer: LayerId,
+        start: u32,
+        mark: Option<flare_core::Rgba8>,
+    },
     /// Adds an entity to the game description. The ID is the caller's (see
     /// `GameSpec::next_id`), so a batch names exactly the entity it creates.
     AddGameEntity(flare_game::EntitySpec),
