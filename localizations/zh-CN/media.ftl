@@ -30,6 +30,6 @@ media-leave-symbol = 退出元件后才能导入图片和视频
 video-in-library = { $name } 已作为 { $n } 帧放入库中：将它拖到时间轴上
 video-to-library = 仅添加到库
 video-to-library-tip = 将视频保留在库中并自己拖到时间轴上，而不是放在播放头处的新图层上。
-video-note-library = 视频会放入库中。将它拖到时间轴的图层上，或拖到图层下方以新建图层，然后在上面绘制。导出前请隐藏或删除它的图层。
+video-note-library = 视频会放入库中。将它拖到时间轴的图层上，或拖到图层下方以新建图层，然后在上面绘制。它会连同声音播放，并随动画一起导出。
 media-about-sound = 含 { $seconds } 秒声音
 video-sound-left-out = 未导入声音：{ $why }

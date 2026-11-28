@@ -140,7 +140,7 @@ impl FlareServer {
     }
 
     #[tool(
-        description = "Put a picture or video of the Library (by name or id, from list_media) on the timeline as a clip from `frame`, fitted to the stage and centred, as a video editor places a clip: on `layer`, where it replaces the frames it covers, or on a new layer at the bottom of the first scene (half see-through for a video, to draw over). A video lasts one frame per picture and plays once; a picture lasts to the end of the scene, at least a second. A locked layer, a folder, the camera, a reference or raster layer is refused. One undo step (needs write access)."
+        description = "Put a picture or video of the Library (by name or id, from list_media) on the timeline as a clip from `frame`, fitted to the stage and centred, as a video editor places a clip: on `layer`, where it replaces the frames it covers, or on a new layer at the bottom of the first scene. A video lasts one frame per picture, plays once and is shown whole; a picture lasts to the end of the scene, at least a second. A locked layer, a folder, the camera, a reference or raster layer is refused. One undo step (needs write access)."
     )]
     fn place_media(&self, Parameters(args): Parameters<PlaceMedia>) -> Outcome {
         self.write(args.expected_revision, |state| {

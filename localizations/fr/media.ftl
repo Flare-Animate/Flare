@@ -38,6 +38,6 @@ video-in-library =
     }
 video-to-library = Ajouter à la bibliothèque seulement
 video-to-library-tip = Garder la vidéo dans la bibliothèque et la faire glisser vous-même sur le scénario, au lieu de la mettre sur un nouveau calque à la tête de lecture.
-video-note-library = La vidéo va dans la bibliothèque. Faites-la glisser sur un calque du scénario, ou sous les calques pour un nouveau, et dessinez par-dessus. Masquez ou supprimez son calque avant d’exporter.
+video-note-library = La vidéo va dans la bibliothèque. Faites-la glisser sur un calque du scénario, ou sous les calques pour un nouveau, et dessinez par-dessus. Elle joue avec son son et s’exporte avec l’animation.
 media-about-sound = avec { $seconds } s de son
 video-sound-left-out = Son son a été laissé de côté : { $why }

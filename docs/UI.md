@@ -924,7 +924,8 @@ each one frame of the timeline (the document's rate to start, which keeps the vi
 button sets the document's and one the video's own); Import at most, the most of the video read
 from its start, in minutes (as much of the first minute as fits, to start); Longest side, the size
 each picture is kept at (960 pixels to start, never enlarged; the video is fitted to the stage
-whatever it is); and Opacity, how see-through the layer is while editing (half, to start). Under
+whatever it is); and Opacity, how see-through the layer is while editing (fully opaque, to
+start, as a video editor shows footage; lower it to trace over the video). Under
 them the dialog says, as each choice changes, what it makes: how many frames and how much of the
 video, how long the frames last at the document's rate and whether that keeps the video's timing
 (12 pictures a second in a 24 fps document play at 200% of its speed, and it says which rate
@@ -933,8 +934,9 @@ kept decoded, so a document holds 1 GiB of them and 4096 at most: a video that d
 so in red with a button for the longest length that fits and one for the largest size, and Import
 stays dimmed; above 256 MB it says in amber that the project will be slow to save and open. Add
 to the Library only, under the choices, keeps the video in the Library to be dragged onto the
-timeline later (the Opacity is then dimmed: a video placed from the Library is half see-through).
-The note under it says where the video goes and to hide or delete its layer before exporting.
+timeline later (the Opacity is then dimmed: a video placed from the Library is shown whole).
+The note under it says where the video goes, that its sound comes too, and that it is exported
+with the animation.
 
 Import (or Enter) reads the pictures on the video worker while a progress window counts them;
 Cancel or Escape stops the reading and changes nothing. The pictures become one Graphic symbol
@@ -975,8 +977,8 @@ and centred, and its layer becomes the active one with the playhead on its first
 layer it replaces the frames it covers, as a dragged keyframe does (a drawing it cuts keeps the
 frames either side). A row that cannot take a clip (locked, a folder, the camera, a reference or
 a raster layer) is outlined in red and takes nothing. A new layer goes at the bottom of the
-scene, under the drawing, named after the asset; a video's is half see-through while editing and
-whole in exports. Let go on the stage, or double-click the row, or Place at the playhead, and the
+scene, under the drawing, named after the asset, and shows the video whole (a layer's Opacity, or
+Shift with a click on its eye, makes it see-through to trace over). Let go on the stage, or double-click the row, or Place at the playhead, and the
 clip goes on the active layer at the playhead (a new layer when the active one cannot take it).
 A video lasts one frame per picture and plays once; a picture lasts to the end of the scene, at
 least a second.

@@ -38,6 +38,6 @@ video-in-library =
     }
 video-to-library = Añadir solo a la biblioteca
 video-to-library-tip = Guarda el vídeo en la biblioteca y arrástralo tú a la línea de tiempo, en lugar de ponerlo en una capa nueva en la cabeza lectora.
-video-note-library = El vídeo va a la biblioteca. Arrástralo a una capa de la línea de tiempo, o bajo las capas para una nueva, y dibuja encima. Oculta o elimina su capa antes de exportar.
+video-note-library = El vídeo va a la biblioteca. Arrástralo a una capa de la línea de tiempo, o bajo las capas para una nueva, y dibuja encima. Suena con su audio y se exporta con la animación.
 media-about-sound = con { $seconds } s de sonido
 video-sound-left-out = Se omitió su sonido: { $why }

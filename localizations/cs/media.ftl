@@ -40,6 +40,6 @@ video-in-library =
     }
 video-to-library = Přidat jen do knihovny
 video-to-library-tip = Ponechat video v knihovně a přetáhnout ho na časovou osu sami, místo aby se vložilo na novou vrstvu u přehrávací hlavy.
-video-note-library = Video půjde do knihovny. Přetáhněte ho na vrstvu časové osy, nebo pod vrstvy pro novou, a kreslete přes něj. Před exportem jeho vrstvu skryjte nebo odstraňte.
+video-note-library = Video půjde do knihovny. Přetáhněte ho na vrstvu časové osy, nebo pod vrstvy pro novou, a kreslete přes něj. Hraje i se zvukem a exportuje se s animací.
 media-about-sound = se zvukem ({ $seconds } s)
 video-sound-left-out = Zvuk byl vynechán: { $why }

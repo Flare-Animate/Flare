@@ -38,6 +38,6 @@ video-in-library =
     }
 video-to-library = Nur zur Bibliothek hinzufügen
 video-to-library-tip = Das Video in der Bibliothek behalten und selbst auf die Zeitleiste ziehen, statt es auf eine neue Ebene am Abspielkopf zu legen.
-video-note-library = Das Video kommt in die Bibliothek. Ziehen Sie es auf eine Ebene der Zeitleiste oder unter die Ebenen für eine neue, und zeichnen Sie darüber. Blenden Sie seine Ebene vor dem Export aus oder löschen Sie sie.
+video-note-library = Das Video kommt in die Bibliothek. Ziehen Sie es auf eine Ebene der Zeitleiste oder unter die Ebenen für eine neue, und zeichnen Sie darüber. Es spielt mit seinem Ton und wird mit der Animation exportiert.
 media-about-sound = mit { $seconds } s Ton
 video-sound-left-out = Der Ton wurde weggelassen: { $why }

@@ -25,7 +25,8 @@ pub struct VideoImportArgs {
     /// The pictures' longest side in pixels, 16 to 3840 (960 by default); never enlarged.
     #[arg(long)]
     max_side: Option<u32>,
-    /// How opaque the stage draws the layer while editing, 0 to 100 (50 by default).
+    /// How opaque the stage draws the layer while editing, 0 to 100 (100 by default; lower it
+    /// to trace over the video).
     #[arg(long)]
     opacity: Option<u8>,
     /// The JPEG quality the pictures are kept at, 1 to 100 (92 by default): a frame of video

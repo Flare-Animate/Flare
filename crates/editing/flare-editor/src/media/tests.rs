@@ -141,7 +141,7 @@ fn a_video_dropped_below_the_layers_plays_once_on_a_see_through_layer_of_its_own
     assert_eq!(all.len(), 2);
     let new = all.last().expect("at the bottom");
     assert_eq!((new.id(), new.name()), (placed.layer, "walk"));
-    assert_eq!(new.view_opacity(), VIDEO_LAYER_OPACITY);
+    assert_eq!(new.view_opacity(), 100, "footage is shown whole");
     let [span] = new.spans() else {
         panic!("one clip")
     };

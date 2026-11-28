@@ -32,7 +32,7 @@ pub struct ImportVideo {
     pub max_side: Option<u32>,
     pub quality: Option<u8>,
     pub lossless: Option<bool>,
-    /// How opaque the stage draws the layer while editing, 0 to 100 (50 by default).
+    /// How opaque the stage draws the layer while editing, 0 to 100 (100 by default; lower it to trace over the video).
     pub opacity: Option<u8>,
     /// The frame the video starts on; defaults to 0.
     pub frame: Option<u32>,

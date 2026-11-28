@@ -38,6 +38,6 @@ video-in-library =
     }
 video-to-library = Adicionar só à biblioteca
 video-to-library-tip = Mantenha o vídeo na biblioteca e arraste-o você mesmo para a linha do tempo, em vez de colocá-lo em uma nova camada na agulha de reprodução.
-video-note-library = O vídeo vai para a biblioteca. Arraste-o para uma camada da linha do tempo, ou abaixo das camadas para uma nova, e desenhe por cima. Oculte ou exclua a camada dele antes de exportar.
+video-note-library = O vídeo vai para a biblioteca. Arraste-o para uma camada da linha do tempo, ou abaixo das camadas para uma nova, e desenhe por cima. Ele toca com o som e é exportado com a animação.
 media-about-sound = com { $seconds } s de som
 video-sound-left-out = O som foi deixado de fora: { $why }

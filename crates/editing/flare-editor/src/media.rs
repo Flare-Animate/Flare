@@ -11,7 +11,7 @@
 mod place;
 mod trim;
 
-pub use place::{Placed, Track, VIDEO_LAYER_OPACITY, clip_frames, place, takes_clips};
+pub use place::{Placed, Track, clip_frames, place, takes_clips};
 pub use trim::{trim, trim_start};
 
 use flare_core::{BitmapId, FrameRate, SymbolId};

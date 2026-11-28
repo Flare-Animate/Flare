@@ -38,6 +38,6 @@ video-in-library =
     }
 video-to-library = Aggiungi solo alla libreria
 video-to-library-tip = Tieni il video nella libreria e trascinalo tu sulla linea temporale, invece di metterlo su un nuovo livello all’indicatore di riproduzione.
-video-note-library = Il video va nella libreria. Trascinalo su un livello della linea temporale, o sotto i livelli per uno nuovo, e disegnaci sopra. Nascondi o elimina il suo livello prima di esportare.
+video-note-library = Il video va nella libreria. Trascinalo su un livello della linea temporale, o sotto i livelli per uno nuovo, e disegnaci sopra. Suona con il suo audio e si esporta con l'animazione.
 media-about-sound = con { $seconds } s di audio
 video-sound-left-out = L'audio è stato escluso: { $why }

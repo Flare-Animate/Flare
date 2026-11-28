@@ -15,10 +15,6 @@ use glamx::{DAffine2, DVec2};
 use super::{AssetId, MediaRefusal, asset, first_picture};
 use crate::frames::{cleared, replace_spans};
 
-/// How opaque the stage draws a new layer made for a video while editing, in percent: the
-/// video is there to be drawn over. Exports draw it whole.
-pub const VIDEO_LAYER_OPACITY: u8 = 50;
-
 /// Which row of the timeline the clip goes on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Track {
@@ -85,11 +81,10 @@ pub fn place(
     let (commands, layer) = match track {
         Track::NewLayer => {
             let layer_id = LayerId::new();
-            let mut layer = Layer::new(layer_id, &*found.name, vec![clip])
+            // Footage is shown whole, as in a video editor; the layer's opacity is there to
+            // trace over it.
+            let layer = Layer::new(layer_id, &*found.name, vec![clip])
                 .map_err(|e| MediaRefusal::Build(e.to_string()))?;
-            if matches!(id, AssetId::Video(_)) {
-                layer = layer.with_view_opacity(VIDEO_LAYER_OPACITY);
-            }
             (vec![Command::AddLayer { scene, layer }], layer_id)
         }
         Track::Layer(layer_id) => {

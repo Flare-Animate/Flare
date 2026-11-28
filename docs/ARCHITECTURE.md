@@ -853,7 +853,7 @@ name or an id as typed. `add_image` makes the command that adds a decoded pictur
 library already has instead of adding it twice (a duplicate bitmap is refused by the commands), and
 refuses past `MAX_BITMAPS` or the room for pictures. `place` puts an asset on a `Track` from a frame:
 a layer, where the clip replaces the frames it covers through the same `frames::cleared` a dragged
-keyframe uses, or a new layer at the bottom of the scene (a video's at half view opacity). A video
+keyframe uses, or a new layer at the bottom of the scene, shown whole. A video
 is an instance of its symbol, Play Once, one frame per picture; a picture is a bitmap instance to
 the end of the scene and at least a second; both are fitted to the stage and centred. Locked,
 folder, camera, reference and raster layers are refused (`takes_clips` is the same test, for the

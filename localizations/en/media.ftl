@@ -38,6 +38,6 @@ video-in-library =
     }
 video-to-library = Add to the Library only
 video-to-library-tip = Keep the video in the Library and drag it onto the timeline yourself, instead of putting it on a new layer at the playhead.
-video-note-library = The video goes into the Library. Drag it onto a layer in the timeline, or under the layers for a new one, and draw over it. Hide or delete its layer before you export.
+video-note-library = The video goes into the Library. Drag it onto a layer in the timeline, or under the layers for a new one, and draw over it. It plays with its sound and is exported with the animation.
 media-about-sound = with { $seconds } s of sound
 video-sound-left-out = Its sound was left out: { $why }
