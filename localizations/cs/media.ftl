@@ -14,10 +14,10 @@ media-about-video =
         [few] Video, { $width } × { $height }, { $n } snímky
        *[other] Video, { $width } × { $height }, { $n } snímků
     }
-media-empty = Zatím žádné obrázky ani videa
+media-empty = Zatím žádné obrázky, videa ani zvuky
 media-empty-hint = Importujte je nebo je pusťte do okna a pak je přetáhněte na časovou osu.
 media-drag-hint = Přetáhněte na vrstvu časové osy, nebo na prázdný řádek pod vrstvami pro novou.
-media-import = Importovat obrázky a videa do knihovny
+media-import = Importovat obrázky, videa a zvuky do knihovny
 media-place-here = Umístit na přehrávací hlavu
 media-place-new-layer = Umístit na novou vrstvu
 media-delete = Odstranit z knihovny
@@ -43,3 +43,6 @@ video-to-library-tip = Ponechat video v knihovně a přetáhnout ho na časovou 
 video-note-library = Video půjde do knihovny. Přetáhněte ho na vrstvu časové osy, nebo pod vrstvy pro novou, a kreslete přes něj. Hraje i se zvukem a exportuje se s animací.
 media-about-sound = se zvukem ({ $seconds } s)
 video-sound-left-out = Zvuk byl vynechán: { $why }
+media-audio = Zvuk
+media-about-audio = Zvuk, { $seconds } s
+media-cannot-move-sound = Zvuk nelze přesunout: { $error }

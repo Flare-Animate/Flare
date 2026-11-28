@@ -28,23 +28,32 @@ pub struct SoundLayer {
 /// Decodes `bytes` (WAV, MP3, Ogg Vorbis or FLAC) and builds a layer named after `name` that
 /// starts the sound at frame `start`. The original file bytes are kept, as the editor does.
 pub fn sound_layer(name: &str, bytes: Vec<u8>, start: u32) -> Result<SoundLayer, SoundImportError> {
+    let sound = decode_sound(name, bytes)?;
+    let layer = Layer::new(LayerId::new(), format!("Sound: {name}"), vec![])?.with_cues(vec![
+        SoundCue {
+            start,
+            sound: sound.id(),
+        },
+    ])?;
+    Ok(SoundLayer {
+        seconds: sound.seconds(),
+        sound,
+        layer,
+    })
+}
+
+/// Decodes `bytes` (WAV, MP3, Ogg Vorbis or FLAC) as a sound called `name`, keeping the file as
+/// it is, for the Library.
+pub fn decode_sound(name: &str, bytes: Vec<u8>) -> Result<Sound, SoundImportError> {
     let audio = flare_audio::decode(&bytes)?;
-    let id = SoundId::new();
-    let sound = Sound::new(
-        id,
+    Ok(Sound::new(
+        SoundId::new(),
         name,
         bytes,
         audio.sample_rate(),
         audio.channels(),
         audio.frames() as u64,
-    )?;
-    let layer = Layer::new(LayerId::new(), format!("Sound: {name}"), vec![])?
-        .with_cues(vec![SoundCue { start, sound: id }])?;
-    Ok(SoundLayer {
-        sound,
-        layer,
-        seconds: audio.seconds(),
-    })
+    )?)
 }
 
 #[cfg(test)]

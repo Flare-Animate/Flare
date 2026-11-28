@@ -23,6 +23,7 @@ impl Workspace {
     /// a cue at the current frame on a new layer, as one undo step.
     pub fn import_sound(&mut self, path: &Path) {
         if self.in_symbol() {
+            self.audio.to_library = false;
             self.report(tr!(self, "msg-leave-symbol-sound"));
             return;
         }
@@ -41,6 +42,7 @@ impl Workspace {
     /// Imports an audio file already held in memory, as by a browser file picker.
     pub fn import_sound_bytes(&mut self, name: &str, bytes: Vec<u8>) {
         if self.in_symbol() {
+            self.audio.to_library = false;
             self.report(tr!(self, "msg-leave-symbol-sound"));
             return;
         }
@@ -76,6 +78,9 @@ impl Workspace {
             Ok(sound) => sound,
             Err(error) => return self.report(format!("Cannot import {name}: {error}")),
         };
+        if std::mem::take(&mut self.audio.to_library) {
+            return self.keep_sound_in_library(sound, audio);
+        }
         let layer_id = LayerId::new();
         let cue = flare_document::SoundCue {
             start: self.frame,
@@ -97,6 +102,24 @@ impl Workspace {
             // (F5 at a frame ahead) lengthen the drawing, not the sound's own layer.
             self.audio.decoded.insert(id, audio);
         }
+    }
+
+    /// Adds an imported sound to the Library only, chosen there to be dragged onto the timeline.
+    fn keep_sound_in_library(&mut self, sound: flare_document::Sound, audio: flare_audio::Decoded) {
+        let (id, name) = (sound.id(), sound.name().to_owned());
+        let commands = match flare_editor::media::add_sound(self.document(), sound) {
+            Ok((commands, _)) => commands,
+            Err(error) => return self.report(format!("Cannot import {name}: {error}")),
+        };
+        let label = tr!(self, "media-import-step");
+        if let Err(error) = self.session.apply_labeled(commands, &label) {
+            return self.report(format!("Cannot import {name}: {error}"));
+        }
+        self.audio.decoded.insert(id, audio);
+        self.library.selected_media = Some(flare_editor::media::AssetId::Sound(id));
+        self.library.section = super::symbols::LibrarySection::Media;
+        self.show_pane(Pane::Library);
+        self.report(tr!(self, "media-in-library", &[("name", &name)]));
     }
 
     /// Asks for every sound in the project to be decoded (once), and forgets decodings of

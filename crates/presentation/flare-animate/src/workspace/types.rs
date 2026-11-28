@@ -457,6 +457,8 @@ pub(super) struct SpanDrag {
     pub(super) onto: LayerId,
     /// Alt was held when it was let go: the frames are copied there, not moved.
     pub(super) copy: bool,
+    /// Over the empty row under the layers: a moved keyframe lands on a new layer there.
+    pub(super) below: bool,
 }
 
 /// One level of in-place symbol editing: a scratch document whose scene is the symbol's

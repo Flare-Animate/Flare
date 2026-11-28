@@ -17,6 +17,8 @@ use super::*;
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Grab {
     Span(SpanDrag),
+    /// A sound's bar, moved along and across the rows as a clip is.
+    Cue(super::timeline_free_drag::CueDrag),
     Onion(OnionEnd),
     Layer(LayerDrag),
 }

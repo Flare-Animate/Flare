@@ -113,12 +113,15 @@ async fn a_video_kept_in_the_library_makes_no_layer_and_bad_requests_are_refused
         .tool("import_media", json!({ "source": "notes.txt" }))
         .await;
     assert!(
-        is_error && message.to_string().contains("not a picture or a video"),
+        is_error
+            && message
+                .to_string()
+                .contains("not a picture, a video or a sound"),
         "{message}"
     );
     let (is_error, message) = f.tool("place_media", json!({ "asset": "nothing" })).await;
     assert!(
-        is_error && message.to_string().contains("no picture or video"),
+        is_error && message.to_string().contains("no picture, video or sound"),
         "{message}"
     );
     let placed = f.ok("place_media", json!({ "asset": "walk" })).await;
@@ -127,4 +130,42 @@ async fn a_video_kept_in_the_library_makes_no_layer_and_bad_requests_are_refused
         .tool("trim_clip", json!({ "layer": layer, "start": 0 }))
         .await;
     assert!(is_error && message.to_string().contains("to"), "{message}");
+}
+
+#[tokio::test]
+async fn a_sound_comes_into_the_library_and_moves_freely_on_the_timeline() {
+    let f = fixture_with_video_tools(tools).await;
+    let samples = vec![0_i16; 8000];
+    let wav = flare_audio::wav_pcm16(&samples, 8000, 1).expect("wav");
+    std::fs::write(f.dir.path().join("exports").join("beat.wav"), wav).expect("wav");
+    let sound = f.ok("import_media", json!({ "source": "beat.wav" })).await;
+    assert_eq!(sound["imported"]["kind"], "audio");
+    assert_eq!(sound["imported"]["frames"], 24, "one second");
+    let placed = f
+        .ok("place_media", json!({ "asset": "beat", "frame": 3 }))
+        .await;
+    let layer = placed["layer"].as_str().expect("layer").to_owned();
+    let along = f
+        .ok("move_clip", json!({ "layer": layer, "start": 3, "to": 9 }))
+        .await;
+    assert_eq!(along["layer"].as_str(), Some(layer.as_str()));
+    let below = f
+        .ok(
+            "move_clip",
+            json!({ "layer": layer, "start": 9, "to": 2, "new_layer": true }),
+        )
+        .await;
+    assert_ne!(below["layer"].as_str(), Some(layer.as_str()), "a new layer");
+    let (is_error, message) = f.tool("remove_media", json!({ "asset": "beat" })).await;
+    assert!(
+        is_error && message.to_string().contains("still on the timeline"),
+        "{message}"
+    );
+    let (is_error, message) = f
+        .tool("move_clip", json!({ "layer": layer, "start": 9, "to": 1 }))
+        .await;
+    assert!(
+        is_error && message.to_string().contains("cannot move"),
+        "{message}"
+    );
 }

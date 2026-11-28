@@ -4,11 +4,11 @@
 //! clip is placed (`flare_editor::media::place`), as one undo step. A row that cannot take a clip
 //! (a folder, the camera, a locked layer) is outlined in red and takes nothing.
 
-use egui::{Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
+use egui::{Painter, Pos2};
 use flare_editor::media::{self, Track};
 
 use super::panels::library_media::MediaDrag;
-use super::timeline::{Layout, ROW};
+use super::timeline::Layout;
 use super::*;
 
 /// Where a clip held at a point of the timeline would go.
@@ -74,27 +74,22 @@ impl Workspace {
             return;
         };
         let frames = media::clip_frames(self.document(), scene, asset, drop.frame).unwrap_or(1);
-        let y = l.row_top(drop.row);
-        let x0 = l.frame_x(drop.frame as f32);
-        let ghost = Rect::from_min_max(
-            Pos2::new(x0, y + 2.0),
-            Pos2::new(x0 + frames as f32 * l.per_frame, y + ROW - 2.0),
-        );
-        let color = if drop.fits {
-            Color32::from_rgb(40, 120, 255)
-        } else {
-            Color32::from_rgb(232, 69, 60)
+        // A sound goes on more kinds of layer than a picture does.
+        let fits = match (asset, drop.track) {
+            (media::AssetId::Sound(_), Track::Layer(id)) => {
+                self.layer(id).is_some_and(media::takes_sound)
+            }
+            _ => drop.fits,
         };
-        if drop.track == Track::NewLayer {
-            let band = Rect::from_min_max(
-                Pos2::new(l.labels_left, y),
-                Pos2::new(l.rect.max.x, y + ROW),
-            );
-            painter.rect_filled(band, 0.0, color.gamma_multiply(0.12));
-        }
-        painter.rect_filled(ghost, 2.0, color.gamma_multiply(0.25));
-        painter.rect_stroke(ghost, 2.0, Stroke::new(2.0, color), StrokeKind::Inside);
-        if response.dnd_release_payload::<MediaDrag>().is_some() && drop.fits {
+        let new_row = drop.track == Track::NewLayer;
+        super::timeline_free_drag::paint_landing(
+            painter,
+            l,
+            (drop.row, new_row),
+            (drop.frame, frames),
+            fits,
+        );
+        if response.dnd_release_payload::<MediaDrag>().is_some() && fits {
             self.place_media(asset, drop.track, drop.frame);
         }
     }

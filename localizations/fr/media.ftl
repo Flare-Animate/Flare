@@ -13,10 +13,10 @@ media-about-video =
         [one] Vidéo, { $width } × { $height }, { $n } image
        *[other] Vidéo, { $width } × { $height }, { $n } images
     }
-media-empty = Pas encore d’images ni de vidéos
+media-empty = Pas encore d’images, de vidéos ni de sons
 media-empty-hint = Importez-les ou déposez-les sur la fenêtre, puis faites-les glisser sur le scénario.
 media-drag-hint = Faites glisser sur un calque du scénario, ou sur la ligne vide sous les calques pour en créer un.
-media-import = Importer des images et des vidéos dans la bibliothèque
+media-import = Importer des images, des vidéos et des sons dans la bibliothèque
 media-place-here = Placer à la tête de lecture
 media-place-new-layer = Placer sur un nouveau calque
 media-delete = Supprimer de la bibliothèque
@@ -41,3 +41,6 @@ video-to-library-tip = Garder la vidéo dans la bibliothèque et la faire glisse
 video-note-library = La vidéo va dans la bibliothèque. Faites-la glisser sur un calque du scénario, ou sous les calques pour un nouveau, et dessinez par-dessus. Elle joue avec son son et s’exporte avec l’animation.
 media-about-sound = avec { $seconds } s de son
 video-sound-left-out = Son son a été laissé de côté : { $why }
+media-audio = Audio
+media-about-audio = Son, { $seconds } s
+media-cannot-move-sound = Impossible de déplacer le son : { $error }

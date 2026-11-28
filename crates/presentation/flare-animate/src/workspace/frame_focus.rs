@@ -108,6 +108,7 @@ impl Workspace {
             frame,
             onto: layer,
             copy: false,
+            below: false,
         }));
         true
     }

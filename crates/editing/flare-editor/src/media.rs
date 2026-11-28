@@ -1,4 +1,4 @@
-//! The pictures and videos a document holds, as the Library's Media section lists them, and
+//! The pictures, videos and sounds a document holds, as the Library's Media section lists them, and
 //! putting them on the timeline as clips, as a video editor does: dropped on a layer's row at a
 //! frame, or below the layers onto a new one, fitted to the stage. A clip on the timeline is an
 //! ordinary keyframe: it is moved by dragging it, its end is trimmed by its right edge, and its
@@ -8,26 +8,31 @@
 //! (`Symbol::video`); an image is a bitmap of the library that no video shows. The desktop app,
 //! the browser build, `flare media` and the MCP server all list, add and place through here.
 
+mod audio;
 mod place;
 mod trim;
 
-pub use place::{Placed, Track, clip_frames, place, takes_clips};
+pub use audio::{add_sound, move_cue, takes_sound};
+pub use place::{
+    Placed, Track, clip_frames, move_on_timeline, move_to_new_layer, place, takes_clips,
+};
 pub use trim::{trim, trim_start};
 
-use flare_core::{BitmapId, FrameRate, SymbolId};
+use flare_core::{BitmapId, FrameRate, SoundId, SymbolId};
 use flare_document::{
-    Bitmap, BitmapError, Content, Document, MAX_BITMAPS, MAX_TOTAL_BITMAP_BYTES, Symbol,
+    Bitmap, BitmapError, Content, Document, MAX_BITMAPS, MAX_SOUNDS, MAX_TOTAL_BITMAP_BYTES, Symbol,
 };
 use std::collections::HashSet;
 use thiserror::Error;
 
 use flare_commands::Command;
 
-/// A picture or a video in the library.
+/// A picture, a video or a sound in the library.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AssetId {
     Image(BitmapId),
     Video(SymbolId),
+    Sound(SoundId),
 }
 
 impl AssetId {
@@ -36,6 +41,7 @@ impl AssetId {
         match self {
             Self::Image(_) => "image",
             Self::Video(_) => "video",
+            Self::Sound(_) => "audio",
         }
     }
 
@@ -44,6 +50,7 @@ impl AssetId {
         match self {
             Self::Image(id) => id.as_uuid().to_string(),
             Self::Video(id) => id.as_uuid().to_string(),
+            Self::Sound(id) => id.as_uuid().to_string(),
         }
     }
 }
@@ -70,7 +77,7 @@ pub struct Asset {
 /// Why an asset could not be added or placed.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum MediaRefusal {
-    #[error("there is no such image or video in the library")]
+    #[error("there is no such image, video or sound in the library")]
     NoSuchAsset,
     #[error("there is no such scene")]
     NoSuchScene,
@@ -90,14 +97,21 @@ pub enum MediaRefusal {
     TooManyPictures,
     #[error("the picture does not fit in the room the document has left for pictures")]
     TooManyBytes,
+    #[error("the library has no room for another sound ({MAX_SOUNDS} at most)")]
+    TooManySounds,
+    #[error("the sound does not fit in the room the document has left for sounds")]
+    SoundTooLarge,
+    #[error("another sound already starts on that frame of the layer")]
+    SoundThere,
     #[error("{0} is still on the timeline; delete its keyframes first")]
     InUse(String),
     #[error("{0}")]
     Build(String),
 }
 
-/// Every video and image in the library, videos first, each in the library's order. An image is
-/// a bitmap no video shows, so a video's hundreds of pictures are not listed one by one.
+/// Every video, image and sound in the library, in that order, each in the library's order. An
+/// image is a bitmap no video shows, so a video's hundreds of pictures are not listed one by
+/// one; a sound is one no video owns.
 pub fn assets(document: &Document) -> Vec<Asset> {
     let videos: Vec<&Symbol> = document
         .symbols()
@@ -125,6 +139,7 @@ pub fn assets(document: &Document) -> Vec<Asset> {
                 sound_seconds: None,
             }),
     );
+    out.extend(audio::sound_assets(document));
     out
 }
 
@@ -136,6 +151,10 @@ pub fn asset(document: &Document, id: AssetId) -> Option<Asset> {
             .filter(|s| s.video().is_some())
             .map(|s| video_asset(document, s)),
         AssetId::Image(_) => assets(document).into_iter().find(|a| a.id == id),
+        AssetId::Sound(sound) => document
+            .sound(sound)
+            .filter(|_| !document.video_sounds().any(|s| s == sound))
+            .map(|s| audio::sound_asset(document, s)),
     }
 }
 
@@ -244,6 +263,12 @@ pub fn add_image(
 /// other symbol shows. Refused while anything on a timeline shows it.
 pub fn remove(document: &Document, id: AssetId) -> Result<Vec<Command>, MediaRefusal> {
     let found = asset(document, id).ok_or(MediaRefusal::NoSuchAsset)?;
+    if let AssetId::Sound(sound) = id {
+        if audio::cued(document, sound) {
+            return Err(MediaRefusal::InUse(found.name));
+        }
+        return Ok(vec![Command::RemoveSound(sound)]);
+    }
     let timelines = || {
         document
             .scenes()
@@ -265,6 +290,7 @@ pub fn remove(document: &Document, id: AssetId) -> Result<Vec<Command>, MediaRef
         return Err(MediaRefusal::InUse(found.name));
     }
     match id {
+        AssetId::Sound(sound) => Ok(vec![Command::RemoveSound(sound)]),
         AssetId::Image(bitmap) => Ok(vec![Command::RemoveBitmap(bitmap)]),
         AssetId::Video(symbol) => {
             let video = document.symbol(symbol).ok_or(MediaRefusal::NoSuchAsset)?;

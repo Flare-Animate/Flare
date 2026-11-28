@@ -7,7 +7,7 @@ use rmcp::{handler::server::wrapper::Parameters, tool, tool_router};
 use serde_json::{Value, json};
 
 use crate::ops::{apply, first_scene, target_layer};
-use crate::params_video::{ImportMedia, PlaceMedia, RemoveMedia, TrimClip};
+use crate::params_video::{ImportMedia, MoveClip, PlaceMedia, RemoveMedia, TrimClip};
 use crate::server::{FlareServer, Outcome, State};
 use flare_editor::media::{self, Asset, AssetId, Track};
 use flare_tools::video::{Asked, Destination, plan, plan_json};
@@ -29,7 +29,7 @@ fn asset_json(asset: &Asset) -> Value {
 
 fn find(state: &State, name: &str) -> Result<Asset, String> {
     media::find(state.session.document(), name)
-        .ok_or_else(|| format!("the Library has no picture or video called {name:?}"))
+        .ok_or_else(|| format!("the Library has no picture, video or sound called {name:?}"))
 }
 
 /// Reads the video at `path` into the Library with the suggested choices.
@@ -71,10 +71,34 @@ fn import_video(state: &mut State, path: &std::path::Path, name: &str) -> Result
     Ok(out)
 }
 
+fn import_sound(
+    state: &mut State,
+    path: &std::path::Path,
+    name: Option<String>,
+) -> Result<Value, String> {
+    let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
+    if size > flare_audio::MAX_INPUT_BYTES as u64 {
+        return Err("the sound file is too large".to_owned());
+    }
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let name = name.unwrap_or_else(|| {
+        path.file_stem()
+            .map_or_else(|| "Sound".to_owned(), |n| n.to_string_lossy().into_owned())
+    });
+    let sound = flare_runtime::decode_sound(&name, bytes).map_err(|e| e.to_string())?;
+    let (commands, id) =
+        media::add_sound(state.session.document(), sound).map_err(|e| e.to_string())?;
+    let mut out = apply(state, commands)?;
+    let asset = media::asset(state.session.document(), AssetId::Sound(id))
+        .ok_or("the sound was not kept")?;
+    out["imported"] = asset_json(&asset);
+    Ok(out)
+}
+
 #[tool_router(router = media_tools, vis = "pub(super)")]
 impl FlareServer {
     #[tool(
-        description = "List the pictures and videos in the Library, as its Media section does: for each its kind (image or video), id, name, size in pixels, the frames it takes on the timeline, the file a video came from and its pictures a second, the bytes it takes, and how long a video's sound runs (null without one). A video's own pictures are not listed one by one."
+        description = "List the pictures, videos and sounds in the Library, as its Media section does: for each its kind (image, video or audio), id, name, size in pixels, the frames it takes on the timeline, the file a video came from and its pictures a second, the bytes it takes, and how long a video's sound runs (null without one). A video's own pictures are not listed one by one."
     )]
     fn list_media(&self) -> Outcome {
         self.read(|state| {
@@ -84,7 +108,7 @@ impl FlareServer {
     }
 
     #[tool(
-        description = "Bring a picture or a video from the export directory into the Library, to place on the timeline with place_media. A picture (PNG, JPEG, GIF, BMP, TIFF, WebP and the other still formats) is kept exactly; one the Library already has is not added twice. A video (MP4, MOV, AVI, MKV, WebM, MPEG, FLV; needs ffmpeg on the server's PATH) is read at the document's rate and at most 960 pixels a side, with its sound (`sound` in the reply says whether it was kept); import_video with to_library takes other choices. One undo step (needs write access)."
+        description = "Bring a picture, a video or a sound from the export directory into the Library, to place on the timeline with place_media. A sound (WAV, MP3, Ogg Vorbis, FLAC) is kept as its file. A picture (PNG, JPEG, GIF, BMP, TIFF, WebP and the other still formats) is kept exactly; one the Library already has is not added twice. A video (MP4, MOV, AVI, MKV, WebM, MPEG, FLV; needs ffmpeg on the server's PATH) is read at the document's rate and at most 960 pixels a side, with its sound (`sound` in the reply says whether it was kept); import_video with to_library takes other choices. One undo step (needs write access)."
     )]
     fn import_media(&self, Parameters(args): Parameters<ImportMedia>) -> Outcome {
         self.write(args.expected_revision, |state| {
@@ -104,11 +128,15 @@ impl FlareServer {
                 });
                 return import_video(state, &path, &name);
             }
+            if flare_audio::SOUND_EXTENSIONS.contains(&ending.as_str()) {
+                return import_sound(state, &path, args.name);
+            }
             if !flare_import::STILL_EXTENSIONS.contains(&ending.as_str()) {
                 return Err(format!(
-                    "{file} is not a picture or a video Flare imports; pictures end in {} and videos in {}",
+                    "{file} is not a picture, a video or a sound Flare imports; pictures end in {}, videos in {} and sounds in {}",
                     flare_import::STILL_EXTENSIONS.join(", "),
-                    flare_import::VIDEO_EXTENSIONS.join(", ")
+                    flare_import::VIDEO_EXTENSIONS.join(", "),
+                    flare_audio::SOUND_EXTENSIONS.join(", ")
                 ));
             }
             let size = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
@@ -140,7 +168,7 @@ impl FlareServer {
     }
 
     #[tool(
-        description = "Put a picture or video of the Library (by name or id, from list_media) on the timeline as a clip from `frame`, fitted to the stage and centred, as a video editor places a clip: on `layer`, where it replaces the frames it covers, or on a new layer at the bottom of the first scene. A video lasts one frame per picture, plays once and is shown whole; a picture lasts to the end of the scene, at least a second. A locked layer, a folder, the camera, a reference or raster layer is refused. One undo step (needs write access)."
+        description = "Put a picture, video or sound of the Library (by name or id, from list_media) on the timeline from `frame`, as a video editor places a clip: on `layer` (a picture or video, fitted to the stage and centred, replaces the frames it covers; a sound starts there beside them), or on a new layer at the bottom of the first scene. A video lasts one frame per picture, plays once and is shown whole; a picture lasts to the end of the scene, at least a second. A locked layer, a folder or the camera is refused, and a reference or raster layer for a picture or video. One undo step (needs write access)."
     )]
     fn place_media(&self, Parameters(args): Parameters<PlaceMedia>) -> Outcome {
         self.write(args.expected_revision, |state| {
@@ -193,7 +221,38 @@ impl FlareServer {
     }
 
     #[tool(
-        description = "Take a picture or video out of the Library (a video with its pictures, and its sound unless a sound layer plays it too), by name or id. Refused while anything on a timeline shows it. One undo step (needs write access)."
+        description = "Move what starts at `start` on `layer` (a keyframe, such as a clip or a drawing, or else a sound) to start at `to`: along its layer, onto `onto` (a keyframe replaces the frames it lands on there), or onto a new layer at the bottom of the first scene with `new_layer`, as dragging it on the timeline does. A video's sound moves with its clip. One undo step (needs write access)."
+    )]
+    fn move_clip(&self, Parameters(args): Parameters<MoveClip>) -> Outcome {
+        self.write(args.expected_revision, |state| {
+            let scene = first_scene(state)?;
+            let layer = target_layer(state, Some(&args.layer))?;
+            let track = if args.new_layer.unwrap_or(false) {
+                Track::NewLayer
+            } else {
+                match args.onto.as_deref() {
+                    Some(onto) => Track::Layer(target_layer(state, Some(onto))?),
+                    None => Track::Layer(layer),
+                }
+            };
+            let (commands, onto) = media::move_on_timeline(
+                state.session.document(),
+                scene,
+                layer,
+                args.start,
+                track,
+                args.to,
+            )
+            .map_err(|e| format!("cannot move what starts at {}: {e}", args.start))?;
+            let mut out = apply(state, commands)?;
+            out["layer"] = json!(onto.as_uuid());
+            out["start"] = json!(args.to);
+            Ok(out)
+        })
+    }
+
+    #[tool(
+        description = "Take a picture, video or sound out of the Library (a video with its pictures, and its sound unless a sound layer plays it too), by name or id. Refused while anything on a timeline shows it. One undo step (needs write access)."
     )]
     fn remove_media(&self, Parameters(args): Parameters<RemoveMedia>) -> Outcome {
         self.write(args.expected_revision, |state| {

@@ -107,3 +107,36 @@ fn removing_a_video_takes_its_sound_unless_a_cue_plays_it() {
     f.session.apply(commands).expect("applies");
     assert_eq!(f.session.document().sounds().len(), 1);
 }
+
+#[test]
+fn a_clip_dropped_below_the_layers_moves_onto_a_new_one_with_its_sound() {
+    let mut f = fixture();
+    let (talk, sound) = talking(&mut f);
+    let placed = place(
+        f.session.document(),
+        f.scene,
+        AssetId::Video(talk),
+        Track::Layer(f.layer),
+        12,
+    )
+    .expect("placed");
+    f.session.apply(placed.commands).expect("applies");
+    let (commands, new) =
+        move_to_new_layer(f.session.document(), f.scene, f.layer, 12, 20).expect("moved");
+    f.session.apply(commands).expect("applies");
+    let document = f.session.document();
+    let layers = document.scenes()[0].timeline().layers();
+    let moved = layers.last().expect("at the bottom");
+    assert_eq!((moved.id(), moved.name()), (new, "talk"));
+    assert_eq!(moved.spans()[0].start(), 20);
+    assert!(
+        layers[0].spans().iter().all(|s| s.start() != 12),
+        "gone from where it was"
+    );
+    let clips = document.clip_sounds(document.scenes()[0].timeline());
+    assert_eq!(
+        (clips[0].0.id(), clips[0].1.start, clips[0].1.sound),
+        (new, 20, sound)
+    );
+    assert!(f.session.undo(), "one undo step");
+}

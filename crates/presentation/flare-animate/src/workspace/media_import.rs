@@ -16,6 +16,7 @@ use super::*;
 pub enum MediaKind {
     Image,
     Video,
+    Audio,
 }
 
 /// The endings of the pictures and videos the Library imports.
@@ -28,6 +29,8 @@ pub fn media_kind(name: &str) -> Option<MediaKind> {
         Some(MediaKind::Image)
     } else if flare_import::VIDEO_EXTENSIONS.contains(&ending.as_str()) {
         Some(MediaKind::Video)
+    } else if flare_audio::SOUND_EXTENSIONS.contains(&ending.as_str()) {
+        Some(MediaKind::Audio)
     } else {
         None
     }
@@ -46,8 +49,8 @@ fn read_image(name: &str, bytes: &[u8]) -> Result<flare_import::Still, String> {
 }
 
 impl Workspace {
-    /// Brings the picture or video at `path` into the Library, and onto a new layer at the
-    /// playhead when `to_stage`. False when it is neither, so the caller can try another import.
+    /// Brings the picture, video or sound at `path` into the Library, and onto a new layer at the
+    /// playhead when `to_stage`. False when it is none, so the caller can try another import.
     pub fn import_media(&mut self, path: &Path, to_stage: bool) -> bool {
         let name = path
             .file_name()
@@ -55,6 +58,12 @@ impl Workspace {
         match media_kind(&name) {
             Some(MediaKind::Video) => {
                 self.import_video_to(path, !to_stage);
+                true
+            }
+            Some(MediaKind::Audio) => {
+                // Onto the stage it starts at the playhead on a new layer, as Import Sound does.
+                self.audio.to_library = !to_stage;
+                self.import_sound(path);
                 true
             }
             Some(MediaKind::Image) => {

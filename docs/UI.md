@@ -951,16 +951,22 @@ the browser the menu item is dimmed: reading a movie needs ffmpeg, which a page 
 ## The Library's Media section
 
 The Library panel has two parts, switched at its top: **Symbols** (the symbols, as before) and
-**Media**, with the count of what it holds: every picture and video brought into the document, so
-they can be placed on the timeline and animated over, as a video editor's media bin. A video is
-listed only here, not among the symbols, and its hundreds of pictures are not listed one by one;
-an image is any bitmap of the library that no video shows. The well above the list shows the
-chosen asset's first picture with its name, kind, size and (for a video) its frames; the list has
-the same search box, Videos first and then Images, each row with the film or bitmap icon, its
-size and length when pointed at. Under it are Import (File > Import > Import to Library), Place
-at the playhead and Delete. Delete takes a picture out, or a video with the pictures no other
-symbol shows, and is refused while anything on a timeline shows it. With nothing there it says
-to import pictures and videos or drop them on the window.
+**Media**, with the count of what it holds: every picture, video and sound brought into the
+document, so they can be placed on the timeline and animated over, as a video editor's media bin.
+A video is listed only here, not among the symbols, and its hundreds of pictures are not listed
+one by one; an image is any bitmap of the library that no video shows; a sound is any sound no
+video owns (a video's own sound goes with its clips). The well above the list shows the chosen
+asset's first picture (a waveform icon for a sound) with its name, kind, size and length; the list
+has the same search box, Videos, then Images, then Audio, each row with the film, bitmap or
+waveform icon, its size and length when pointed at. Under it are Import (File > Import > Import to
+Library), Place at the playhead and Delete. Delete takes a picture out, a video with the pictures
+no other symbol shows, or a sound, and is refused while anything on a timeline shows or plays it.
+With nothing there it says to import pictures, videos and sounds or drop them on the window.
+A sound (WAV, MP3, Ogg Vorbis or FLAC) imported to the Library is decoded on the audio worker and
+added on its own; imported to the stage it starts at the playhead on a new layer, as File > Import
+Sound does. Dragged out of the list onto a row, it starts at the frame under the pointer on that
+layer, beside the frames there (any layer but a locked one, a folder or the camera), or below the
+layers on a new one.
 
 Pictures and videos come in three ways: the Media section's Import button and File > Import >
 Import to Library (a picture is read on a thread of its own and added as it is; a video opens
@@ -992,6 +998,16 @@ left edge trims its start, the video editor's in point: the end stays, and the v
 many frames further in, so every picture stays on its frame. Dragged back left it shows the
 earlier pictures again, down to the first; past that, or onto another keyframe, it is refused and
 the status line says why. A drawing's first frame is still where it is grabbed to move it.
+
+**Moving things freely.** Clips and sounds are picked up and moved as in a video editor: the
+pointer is an open hand over a clip's body or a sound's bar, and a closed one while it is held.
+A sound's bar is dragged like a clip, along its row, onto another layer's row (it starts there
+beside that layer's frames; another sound already starting on that frame refuses it), or onto the
+empty row under the layers, where it gets a layer of its own named after it; the bar's outline
+shows where it will land, red over a row that cannot take it. A keyframe, a clip or a drawing,
+dropped on that empty row moves onto a new layer at the bottom too, named after the clip (or its
+old layer), leaving its frames empty where it was. Each move is one undo step; a video's sound
+moves with its clip.
 
 **A video's sound.** A video comes in with its sound, read by ffmpeg with the pictures and kept in
 the project with the document's other sounds. It belongs to the video, not to a layer: wherever a

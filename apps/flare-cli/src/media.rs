@@ -1,5 +1,5 @@
-//! `flare media`: the pictures and videos of a project's Library, and placing them on the
-//! timeline as clips. Listing, adding, placing, trimming and removing are
+//! `flare media`: the pictures, videos and sounds of a project's Library, and placing them on
+//! the timeline as clips and moving them there. Listing, adding, placing, trimming and removing are
 //! `flare_editor::media`'s, the same the desktop app's Library uses; a video is read through
 //! `flare_import` and the ffmpeg on the PATH. This reads the arguments, writes the project and
 //! prints.
@@ -16,12 +16,12 @@ use crate::project;
 
 #[derive(Subcommand)]
 pub(crate) enum MediaCommand {
-    /// List the pictures and videos in the Library: name, id, size and frames.
+    /// List the pictures, videos and sounds in the Library: name, id, size and frames.
     List { path: PathBuf },
-    /// Bring a picture (PNG, JPEG, GIF, BMP, TIFF, WebP and the other still formats) or a video
-    /// (MP4, MOV, AVI, MKV, WebM, MPEG, FLV; needs ffmpeg) into the Library. A video is read at
-    /// the document's rate and at most 960 pixels a side, with its sound;
-    /// `flare video-import --library` takes other choices.
+    /// Bring a picture (PNG, JPEG, GIF, BMP, TIFF, WebP and the other still formats), a video
+    /// (MP4, MOV, AVI, MKV, WebM, MPEG, FLV; needs ffmpeg) or a sound (WAV, MP3, Ogg Vorbis,
+    /// FLAC) into the Library. A video is read at the document's rate and at most 960 pixels a
+    /// side, with its sound; `flare video-import --library` takes other choices.
     Import {
         path: PathBuf,
         file: PathBuf,
@@ -29,8 +29,9 @@ pub(crate) enum MediaCommand {
         #[arg(long)]
         name: Option<String>,
     },
-    /// Put a picture or video of the Library on the timeline, from --frame: on --layer, where it
-    /// replaces the frames it covers, or on a new layer at the bottom of the first scene.
+    /// Put a picture, video or sound of the Library on the timeline, from --frame: on --layer
+    /// (a picture or video replaces the frames it covers; a sound starts there beside them), or
+    /// on a new layer at the bottom of the first scene.
     Place {
         path: PathBuf,
         /// The asset's name or id.
@@ -57,8 +58,25 @@ pub(crate) enum MediaCommand {
         #[arg(long)]
         end: Option<u32>,
     },
-    /// Take a picture or video out of the Library (a video with its sound, unless a sound layer
-    /// plays it too); refused while the timeline shows it.
+    /// Move what starts at --start on --layer (a keyframe, or else a sound) to start at --to:
+    /// along its layer, onto --onto (a keyframe replaces the frames it lands on), or onto a new
+    /// layer at the bottom with --new-layer, as dragging it on the timeline does.
+    Move {
+        path: PathBuf,
+        #[arg(long)]
+        layer: uuid::Uuid,
+        #[arg(long)]
+        start: u32,
+        #[arg(long)]
+        to: u32,
+        /// The layer it goes onto; its own when left out.
+        #[arg(long, conflicts_with = "new_layer")]
+        onto: Option<uuid::Uuid>,
+        #[arg(long)]
+        new_layer: bool,
+    },
+    /// Take a picture, video or sound out of the Library (a video with its sound, unless a sound
+    /// layer plays it too); refused while the timeline shows it.
     Remove { path: PathBuf, asset: String },
 }
 
@@ -124,6 +142,30 @@ pub(crate) fn run(command: MediaCommand) -> Result<Value> {
                 "frames": shown.map(|s| s.1),
             }))
         }
+        MediaCommand::Move {
+            path,
+            layer,
+            start,
+            to,
+            onto,
+            new_layer,
+        } => {
+            let mut session = project::open_session(&path)?;
+            let (scene, layer) = project::first_scene_layer(&session, Some(layer))?;
+            let track = match (new_layer, onto) {
+                (true, _) => Track::NewLayer,
+                (false, Some(id)) => {
+                    Track::Layer(project::first_scene_layer(&session, Some(id))?.1)
+                }
+                (false, None) => Track::Layer(layer),
+            };
+            let (commands, onto) =
+                media::move_on_timeline(session.document(), scene, layer, start, track, to)
+                    .map_err(|e| anyhow!("cannot move what starts at {start}: {e}"))?;
+            session.apply(commands)?;
+            project::commit_session(&session, &path)?;
+            Ok(json!({ "layer": onto.as_uuid(), "start": to }))
+        }
         MediaCommand::Remove { path, asset } => {
             let mut session = project::open_session(&path)?;
             let found = find(session.document(), &asset)?;
@@ -137,7 +179,7 @@ pub(crate) fn run(command: MediaCommand) -> Result<Value> {
 
 fn find(document: &flare_document::Document, name: &str) -> Result<Asset> {
     media::find(document, name)
-        .with_context(|| format!("the Library has no picture or video called {name:?}"))
+        .with_context(|| format!("the Library has no picture, video or sound called {name:?}"))
 }
 
 fn file_name(file: &Path) -> String {
@@ -180,6 +222,23 @@ fn import(path: &Path, file: &Path, name: Option<String>) -> Result<Value> {
         out["imported"] = asset_json(&media::asset(session.document(), id).context("imported")?);
         project::commit_session(&session, path)?;
         return Ok(out);
+    } else if flare_audio::SOUND_EXTENSIONS.contains(&ending.as_str()) {
+        let size = std::fs::metadata(file)
+            .with_context(|| format!("cannot read {}", file.display()))?
+            .len();
+        if size > flare_audio::MAX_INPUT_BYTES as u64 {
+            bail!("{shown} is too large for a sound");
+        }
+        let bytes =
+            std::fs::read(file).with_context(|| format!("cannot read {}", file.display()))?;
+        let name = name.unwrap_or_else(|| {
+            file.file_stem()
+                .map_or_else(|| "Sound".to_owned(), |n| n.to_string_lossy().into_owned())
+        });
+        let sound = flare_runtime::decode_sound(&name, bytes).map_err(|e| anyhow!(e))?;
+        let (commands, id) = media::add_sound(session.document(), sound).map_err(|e| anyhow!(e))?;
+        session.apply(commands)?;
+        AssetId::Sound(id)
     } else if flare_import::STILL_EXTENSIONS.contains(&ending.as_str()) {
         let size = std::fs::metadata(file)
             .with_context(|| format!("cannot read {}", file.display()))?
@@ -204,9 +263,10 @@ fn import(path: &Path, file: &Path, name: Option<String>) -> Result<Value> {
         AssetId::Image(id)
     } else {
         bail!(
-            "{shown} is not a picture or a video Flare imports; pictures end in {} and videos in {}",
+            "{shown} is not a picture, a video or a sound Flare imports; pictures end in {}, videos in {} and sounds in {}",
             flare_import::STILL_EXTENSIONS.join(", "),
-            flare_import::VIDEO_EXTENSIONS.join(", ")
+            flare_import::VIDEO_EXTENSIONS.join(", "),
+            flare_audio::SOUND_EXTENSIONS.join(", ")
         );
     };
     let asset = media::asset(session.document(), id).context("imported")?;

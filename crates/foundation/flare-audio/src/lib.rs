@@ -27,6 +27,8 @@ pub enum AudioEvent {
 
 /// Largest encoded file accepted.
 pub const MAX_INPUT_BYTES: usize = 64 * 1024 * 1024;
+/// The endings of the sound files [`decode`] reads.
+pub const SOUND_EXTENSIONS: &[&str] = &["wav", "mp3", "ogg", "flac"];
 /// Most samples (all channels) one decoded sound may have: ten minutes of 48 kHz stereo.
 pub const MAX_DECODED_SAMPLES: usize = 57_600_000;
 

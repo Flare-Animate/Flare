@@ -865,6 +865,20 @@ video with the pictures no other symbol or scene shows, and refuses while any ti
 picture) and its name, and `clip_color` its bar's color. `remove` takes a video's sound out with
 it unless a cue or another video plays it.
 
+Sounds are the Media section's third kind (`AssetId::Sound`): every sound no video owns, its
+length in frames at the document's rate. `add_sound` adds a decoded one (`flare_runtime::
+decode_sound` for the command line and the MCP server; the desktop's audio worker), `place` starts
+it with a cue on a layer (any but a locked one, a folder or the camera, `takes_sound`; another cue
+on that frame is refused) or on a new layer, and `remove` refuses while a cue plays it. Moving on
+the timeline is shared too: `move_cue` moves a cue along its layer, onto another or onto a new one
+in one batch; `move_to_new_layer` moves a keyframe onto a new layer at the bottom, out of its old
+one first so no element is ever in two places; `move_on_timeline` picks between them and
+`frames::drop_span`, for `flare media move` and the MCP server's `move_clip`. The desktop's
+timeline drives the same with the pointer (`workspace/timeline_free_drag.rs`): a press on a sound's
+bar where no keyframe is holds it (`Grab::Cue`), and the empty row under the layers takes a held
+keyframe or sound onto a new layer. A video's layer is opaque when made: footage is shown whole,
+and the layer's view opacity is there to trace over it.
+
 A video's sound is the video's, not a layer's: `VideoSource::sound` names one of the document's
 sounds (validated like a cue's, `Diagnostic::DanglingVideoSound`, and kept in the `.flare` file as
 an optional id on the video's mark, so older files and fingerprints are unchanged), and

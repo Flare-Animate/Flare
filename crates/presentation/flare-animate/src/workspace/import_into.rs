@@ -10,11 +10,12 @@ use super::*;
 
 /// The endings Import to Stage and Import to Library offer: Flash movies, compiled clips and
 /// documents, and the pictures and videos the Library takes (`media_kind`).
-pub const IMPORT_INTO_EXTENSIONS: [&str; 31] = [
+pub const IMPORT_INTO_EXTENSIONS: [&str; 35] = [
     "swf", "spl", "swt", "swc", "fla", // Flash
     "png", "jpg", "jpeg", "gif", "bmp", "tga", "tif", "tiff", "webp", "qoi", "pnm", "pbm", "pgm",
     "pam", "ico", "hdr", "exr", "dds", // pictures
     "mp4", "mov", "avi", "mkv", "webm", "mpeg", "mpg", "flv", // videos
+    "wav", "mp3", "ogg", "flac", // sounds
 ];
 
 /// The largest file a browser reads whole to import; the desktop app reads from the disk under
@@ -22,9 +23,9 @@ pub const IMPORT_INTO_EXTENSIONS: [&str; 31] = [
 pub const MAX_IMPORT_INTO_BYTES: usize = 256 * 1024 * 1024;
 
 impl Workspace {
-    /// File > Import > Import to Stage and Import to Library: a picture or a video goes to the
-    /// Library (and, `to_stage`, on a new layer at the playhead); anything else is read as a
-    /// Flash movie or document.
+    /// File > Import > Import to Stage and Import to Library: a picture, a video or a sound goes
+    /// to the Library (and, `to_stage`, on a new layer at the playhead); anything else is read as
+    /// a Flash movie or document.
     pub fn import_file(&mut self, path: &Path, to_stage: bool) {
         if !self.import_media(path, to_stage) {
             self.import_into_document(path, to_stage);
@@ -37,6 +38,10 @@ impl Workspace {
         match super::media_kind(name) {
             Some(super::MediaKind::Image) => self.import_image_bytes(name, bytes, to_stage),
             Some(super::MediaKind::Video) => self.report(tr!(self, "video-browser")),
+            Some(super::MediaKind::Audio) => {
+                self.audio.to_library = !to_stage;
+                self.import_sound_bytes(name, bytes);
+            }
             None => self.import_into_document_bytes(name, bytes, to_stage),
         }
     }

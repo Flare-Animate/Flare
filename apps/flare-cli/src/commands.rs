@@ -61,7 +61,7 @@ pub(crate) enum Command {
     /// Add a sound file (WAV, MP3, Ogg Vorbis or FLAC) on a new layer.
     SoundImport(crate::project::SoundImportArgs),
     /// Bring a video in to draw over: its pictures (at --fps, one a frame from --frame) in a
-    /// Graphic symbol on a new see-through bottom layer, its sound in step ("sound" says if kept).
+    /// Graphic symbol on a new bottom layer, its sound in step ("sound" says if it was kept).
     /// Prints what it makes; refuses one too large, saying what would fit. Needs ffmpeg.
     VideoImport(crate::video::VideoImportArgs),
     /// Store the library's bitmaps as photos (JPEG, about a ninth of the room for video frames)

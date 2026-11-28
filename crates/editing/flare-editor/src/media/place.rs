@@ -49,8 +49,12 @@ pub fn place(
         .find(|s| s.id() == scene)
         .map(flare_document::Scene::timeline)
         .ok_or(MediaRefusal::NoSuchScene)?;
+    if let AssetId::Sound(sound) = id {
+        return super::audio::place_sound(document, scene, sound, track, frame);
+    }
     let found = asset(document, id).ok_or(MediaRefusal::NoSuchAsset)?;
     let (content, frames) = match id {
+        AssetId::Sound(_) => return Err(MediaRefusal::NoSuchAsset),
         AssetId::Video(symbol) => {
             let size = document
                 .symbol(symbol)
@@ -117,7 +121,7 @@ pub fn clip_frames(document: &Document, scene: SceneId, id: AssetId, frame: u32)
         .find(|s| s.id() == scene)?
         .timeline();
     match id {
-        AssetId::Video(_) => asset(document, id).map(|a| a.frames),
+        AssetId::Video(_) | AssetId::Sound(_) => asset(document, id).map(|a| a.frames),
         AssetId::Image(_) => {
             asset(document, id)?;
             Some(image_frames(document, timeline, frame))
@@ -168,4 +172,95 @@ fn fit(document: &Document, (w, h): (u32, u32)) -> Result<Transform2D, MediaRefu
         DVec2::new((sw - pw * scale) / 2.0, (sh - ph * scale) / 2.0),
     );
     Transform2D::new(matrix).map_err(|e| MediaRefusal::Build(e.to_string()))
+}
+
+/// The commands that move the keyframe starting at `start` on `layer` of `scene` to start at
+/// `to` on a new layer at the bottom of the scene, as one undo step, and that layer: a clip, or
+/// any keyframe, dropped on the empty row under the layers. The new layer is named after the
+/// clip (its layer's name for a drawing); the frames it left on its old layer are empty.
+pub fn move_to_new_layer(
+    document: &Document,
+    scene: SceneId,
+    layer: LayerId,
+    start: u32,
+    to: u32,
+) -> Result<(Vec<Command>, LayerId), MediaRefusal> {
+    let from = document
+        .scenes()
+        .iter()
+        .find(|s| s.id() == scene)
+        .ok_or(MediaRefusal::NoSuchScene)?
+        .timeline()
+        .layers()
+        .iter()
+        .find(|l| l.id() == layer)
+        .ok_or(MediaRefusal::NoSuchLayer)?;
+    if from.is_locked() {
+        return Err(MediaRefusal::Locked);
+    }
+    let span = from
+        .spans()
+        .iter()
+        .find(|s| s.start() == start)
+        .ok_or(MediaRefusal::NoSuchAsset)?;
+    if u64::from(to) + u64::from(span.duration().get()) > u64::from(u32::MAX) {
+        return Err(MediaRefusal::TooLong);
+    }
+    let moved =
+        crate::frames::retime(span, to, span.duration().get()).ok_or(MediaRefusal::Empty)?;
+    let name = crate::timeline_view::clip_of(document, span)
+        .map_or_else(|| from.name().to_owned(), |(_, name)| name);
+    let rest: Vec<FrameSpan> = from
+        .spans()
+        .iter()
+        .filter(|s| s.start() != start)
+        .cloned()
+        .collect();
+    let id = LayerId::new();
+    let new =
+        Layer::new(id, &*name, vec![moved]).map_err(|e| MediaRefusal::Build(e.to_string()))?;
+    // Out of the old layer first, so its elements are never in two places at once.
+    let mut commands = replace_spans(scene, from, rest);
+    commands.push(Command::AddLayer { scene, layer: new });
+    Ok((commands, id))
+}
+
+/// The commands that move what starts at `start` on `layer`, a keyframe (a clip or a drawing)
+/// or else a sound, to start at `to` on `track`: along its row, onto another layer's (a keyframe
+/// replaces the frames it lands on there) or onto a new layer at the bottom. One undo step; the
+/// layer it is then on comes back too. What the timeline does with a drag, for the command line
+/// and the MCP server.
+pub fn move_on_timeline(
+    document: &Document,
+    scene: SceneId,
+    layer: LayerId,
+    start: u32,
+    track: Track,
+    to: u32,
+) -> Result<(Vec<Command>, LayerId), MediaRefusal> {
+    let timeline = document
+        .scenes()
+        .iter()
+        .find(|s| s.id() == scene)
+        .ok_or(MediaRefusal::NoSuchScene)?
+        .timeline();
+    let find = |id: LayerId| timeline.layers().iter().find(|l| l.id() == id);
+    let from = find(layer).ok_or(MediaRefusal::NoSuchLayer)?;
+    if !from.spans().iter().any(|s| s.start() == start) {
+        return super::audio::move_cue(document, scene, layer, start, track, to);
+    }
+    match track {
+        Track::NewLayer => move_to_new_layer(document, scene, layer, start, to),
+        Track::Layer(id) => {
+            let onto = find(id).ok_or(MediaRefusal::NoSuchLayer)?;
+            if from.is_locked() || onto.is_locked() {
+                return Err(MediaRefusal::Locked);
+            }
+            crate::frames::drop_span(scene, from, start, onto, to)
+                .map(|commands| (commands, id))
+                .ok_or(MediaRefusal::Build(
+                    "the keyframe cannot go there: it would run past the last frame, or the layer cannot hold it".to_owned(),
+                ))
+        }
+    }
 }

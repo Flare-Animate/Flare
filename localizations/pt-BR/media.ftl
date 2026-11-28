@@ -13,10 +13,10 @@ media-about-video =
         [one] Vídeo, { $width } × { $height }, { $n } quadro
        *[other] Vídeo, { $width } × { $height }, { $n } quadros
     }
-media-empty = Ainda não há imagens nem vídeos
+media-empty = Ainda não há imagens, vídeos nem sons
 media-empty-hint = Importe-os ou solte-os na janela e depois arraste-os para a linha do tempo.
 media-drag-hint = Arraste para uma camada da linha do tempo, ou para a linha vazia abaixo das camadas para criar uma nova.
-media-import = Importar imagens e vídeos para a biblioteca
+media-import = Importar imagens, vídeos e sons para a biblioteca
 media-place-here = Colocar na agulha de reprodução
 media-place-new-layer = Colocar em uma nova camada
 media-delete = Excluir da biblioteca
@@ -41,3 +41,6 @@ video-to-library-tip = Mantenha o vídeo na biblioteca e arraste-o você mesmo p
 video-note-library = O vídeo vai para a biblioteca. Arraste-o para uma camada da linha do tempo, ou abaixo das camadas para uma nova, e desenhe por cima. Ele toca com o som e é exportado com a animação.
 media-about-sound = com { $seconds } s de som
 video-sound-left-out = O som foi deixado de fora: { $why }
+media-audio = Áudio
+media-about-audio = Som, { $seconds } s
+media-cannot-move-sound = Não é possível mover o som: { $error }

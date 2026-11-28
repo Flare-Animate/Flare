@@ -13,10 +13,10 @@ media-about-video =
         [one] Video, { $width } × { $height }, { $n } fotogramma
        *[other] Video, { $width } × { $height }, { $n } fotogrammi
     }
-media-empty = Ancora nessuna immagine o video
+media-empty = Ancora nessuna immagine, video o audio
 media-empty-hint = Importali o trascinali sulla finestra, poi trascinali sulla linea temporale.
 media-drag-hint = Trascina su un livello della linea temporale, o sulla riga vuota sotto i livelli per uno nuovo.
-media-import = Importa immagini e video nella libreria
+media-import = Importa immagini, video e audio nella libreria
 media-place-here = Posiziona all’indicatore di riproduzione
 media-place-new-layer = Posiziona su un nuovo livello
 media-delete = Elimina dalla libreria
@@ -41,3 +41,6 @@ video-to-library-tip = Tieni il video nella libreria e trascinalo tu sulla linea
 video-note-library = Il video va nella libreria. Trascinalo su un livello della linea temporale, o sotto i livelli per uno nuovo, e disegnaci sopra. Suona con il suo audio e si esporta con l'animazione.
 media-about-sound = con { $seconds } s di audio
 video-sound-left-out = L'audio è stato escluso: { $why }
+media-audio = Audio
+media-about-audio = Audio, { $seconds } s
+media-cannot-move-sound = Impossibile spostare l'audio: { $error }

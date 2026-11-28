@@ -24,6 +24,7 @@ pub(crate) fn asset_icon(id: AssetId) -> &'static str {
     match id {
         AssetId::Image(_) => "bitmap",
         AssetId::Video(_) => "film",
+        AssetId::Sound(_) => "waveform",
     }
 }
 
@@ -73,6 +74,7 @@ impl Workspace {
             AssetId::Video(symbol) => document
                 .symbol(symbol)
                 .and_then(|s| media::first_picture(document, s)),
+            AssetId::Sound(_) => None,
         }?;
         let picture = shrunk(bitmap.pixels(), bitmap.width(), bitmap.height());
         let handle = ctx.load_texture("media-preview", picture, egui::TextureOptions::LINEAR);
@@ -84,6 +86,10 @@ impl Workspace {
     fn asset_about(&self, asset: &Asset) -> String {
         let (w, h) = (asset.size.0.to_string(), asset.size.1.to_string());
         match asset.id {
+            AssetId::Sound(_) => {
+                let seconds = format!("{:.1}", asset.sound_seconds.unwrap_or(0.0));
+                tr!(self, "media-about-audio", &[("seconds", seconds.as_str())])
+            }
             AssetId::Image(_) => tr!(
                 self,
                 "media-about-image",
@@ -141,7 +147,8 @@ impl Workspace {
                             ui.add(egui::Image::new(texture).max_size(egui::vec2(80.0, 64.0)));
                         }
                         None => {
-                            ui.add(icons::image("film", 28.0, theme::text_disabled()));
+                            let icon = chosen.as_ref().map_or("film", |a| asset_icon(a.id));
+                            ui.add(icons::image(icon, 28.0, theme::text_disabled()));
                         }
                     }
                     ui.vertical_centered(|ui| ui.weak(&caption));
@@ -163,7 +170,11 @@ impl Workspace {
         // Room for the separator and the bar only: the hint goes inside the list, as a line that
         // wraps in a narrow panel would push the bar out of it.
         let list_height = (ui.available_height() - 40.0).max(40.0);
-        let (videos, images) = (tr!(self, "media-videos"), tr!(self, "media-images"));
+        let groups = [
+            (tr!(self, "media-videos"), "video"),
+            (tr!(self, "media-images"), "image"),
+            (tr!(self, "media-audio"), "audio"),
+        ];
         let (empty, empty_hint) = (tr!(self, "media-empty"), tr!(self, "media-empty-hint"));
         let drag_hint = tr!(self, "media-drag-hint");
         egui::ScrollArea::vertical()
@@ -175,11 +186,9 @@ impl Workspace {
                     chrome::empty_state(ui, "film", &empty);
                     ui.vertical_centered(|ui| ui.weak(&empty_hint));
                 }
-                for (heading, video) in [(&videos, true), (&images, false)] {
-                    let group: Vec<&Asset> = shown
-                        .iter()
-                        .filter(|a| matches!(a.id, AssetId::Video(_)) == video)
-                        .collect();
+                for (heading, kind) in &groups {
+                    let group: Vec<&Asset> =
+                        shown.iter().filter(|a| a.id.kind_name() == *kind).collect();
                     if group.is_empty() {
                         continue;
                     }

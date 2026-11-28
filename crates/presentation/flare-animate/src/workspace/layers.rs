@@ -217,6 +217,7 @@ impl Workspace {
             frame,
             onto: layer,
             copy: false,
+            below: false,
         }));
         true
     }
@@ -237,6 +238,9 @@ impl Workspace {
         let Some(Grab::Span(drag)) = self.timeline_grab else {
             return None;
         };
+        if drag.below {
+            return None;
+        }
         if let SpanGrab::Range { last, offset } = drag.grab {
             let length = last.saturating_sub(drag.start).saturating_add(1);
             return Some((drag.onto, drag.frame.saturating_sub(offset), length));

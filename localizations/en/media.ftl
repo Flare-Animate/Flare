@@ -13,10 +13,10 @@ media-about-video =
         [one] Video, { $width } × { $height }, { $n } frame
        *[other] Video, { $width } × { $height }, { $n } frames
     }
-media-empty = No pictures or videos yet
+media-empty = No pictures, videos or sounds yet
 media-empty-hint = Import them, or drop them on the window, then drag them onto the timeline.
 media-drag-hint = Drag onto a layer in the timeline, or onto the empty row under the layers for a new one.
-media-import = Import pictures and videos to the Library
+media-import = Import pictures, videos and sounds to the Library
 media-place-here = Place at the playhead
 media-place-new-layer = Place on a new layer
 media-delete = Delete from the Library
@@ -41,3 +41,6 @@ video-to-library-tip = Keep the video in the Library and drag it onto the timeli
 video-note-library = The video goes into the Library. Drag it onto a layer in the timeline, or under the layers for a new one, and draw over it. It plays with its sound and is exported with the animation.
 media-about-sound = with { $seconds } s of sound
 video-sound-left-out = Its sound was left out: { $why }
+media-audio = Audio
+media-about-audio = Sound, { $seconds } s
+media-cannot-move-sound = Cannot move the sound: { $error }

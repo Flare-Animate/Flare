@@ -13,10 +13,10 @@ media-about-video =
         [one] Video, { $width } × { $height }, { $n } Bild
        *[other] Video, { $width } × { $height }, { $n } Bilder
     }
-media-empty = Noch keine Bilder oder Videos
+media-empty = Noch keine Bilder, Videos oder Töne
 media-empty-hint = Importieren Sie sie oder ziehen Sie sie auf das Fenster, und ziehen Sie sie dann auf die Zeitleiste.
 media-drag-hint = Auf eine Ebene der Zeitleiste ziehen, oder auf die leere Zeile unter den Ebenen für eine neue.
-media-import = Bilder und Videos in die Bibliothek importieren
+media-import = Bilder, Videos und Töne in die Bibliothek importieren
 media-place-here = Am Abspielkopf platzieren
 media-place-new-layer = Auf einer neuen Ebene platzieren
 media-delete = Aus der Bibliothek löschen
@@ -41,3 +41,6 @@ video-to-library-tip = Das Video in der Bibliothek behalten und selbst auf die Z
 video-note-library = Das Video kommt in die Bibliothek. Ziehen Sie es auf eine Ebene der Zeitleiste oder unter die Ebenen für eine neue, und zeichnen Sie darüber. Es spielt mit seinem Ton und wird mit der Animation exportiert.
 media-about-sound = mit { $seconds } s Ton
 video-sound-left-out = Der Ton wurde weggelassen: { $why }
+media-audio = Audio
+media-about-audio = Ton, { $seconds } s
+media-cannot-move-sound = Der Ton kann nicht verschoben werden: { $error }

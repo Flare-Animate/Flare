@@ -101,6 +101,7 @@ mod new_document_presets;
 mod tests;
 mod timeline;
 mod timeline_cells;
+mod timeline_free_drag;
 mod timeline_labels;
 mod timeline_layer_drag;
 mod timeline_media;

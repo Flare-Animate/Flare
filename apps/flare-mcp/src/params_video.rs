@@ -102,3 +102,19 @@ pub struct RemoveMedia {
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct MoveClip {
+    /// The layer it is on now.
+    pub layer: String,
+    /// The frame it starts on now: a keyframe's (a clip's or a drawing's), or else a sound's.
+    pub start: u32,
+    /// The frame it should start on.
+    pub to: u32,
+    /// The layer it goes onto; its own when left out. Ignored with `new_layer`.
+    pub onto: Option<String>,
+    /// Put it on a new layer at the bottom of the first scene instead.
+    pub new_layer: Option<bool>,
+    /// Fail unless the project is at this revision (from get_info).
+    pub expected_revision: Option<u64>,
+}
