@@ -69,6 +69,8 @@ mod magic_wand;
 mod magnet;
 mod mannequin;
 mod mannequin_reference;
+mod media_library;
+mod media_sound;
 mod menus_and_recovery;
 mod menus_like_animate;
 mod motion_editor;

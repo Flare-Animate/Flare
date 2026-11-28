@@ -105,6 +105,20 @@ pub(super) fn span_marks(painter: &Painter, bar: Rect, span: &FrameSpan, per_fra
     }
 }
 
+/// A clip's name along its bar, after the keyframe dot, cut to the bar's width (or to the part of
+/// it in view, so a long clip scrolled into keeps its name showing at the left).
+pub(super) fn clip_name(painter: &Painter, bar: Rect, name: String, per_frame: f32) {
+    let left = bar.min.x.max(painter.clip_rect().min.x) + per_frame.min(14.0) + 2.0;
+    let room = bar.max.x - left - 4.0;
+    if room < 16.0 {
+        return;
+    }
+    let galley =
+        painter.fonts_mut(|fonts| layer_name(fonts, name, room, Color32::from_black_alpha(200)));
+    let at = Pos2::new(left, bar.center().y - galley.size().y / 2.0);
+    painter.galley(at, galley, Color32::BLACK);
+}
+
 /// A keyframe mark as the timeline paints it.
 pub(super) fn mark_color(mark: flare_core::Rgba8) -> Color32 {
     Color32::from_rgb(mark.r, mark.g, mark.b)

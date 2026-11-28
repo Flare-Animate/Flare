@@ -50,7 +50,14 @@ impl Workspace {
                 video_summary(ui, &mut form, plan, &texts);
             }
             ui.add_space(8.0);
-            dialog::message(ui, &texts.note);
+            ui.checkbox(&mut form.to_library, &texts.to_library)
+                .on_hover_text(&texts.to_library_tip);
+            let note = if form.to_library {
+                &texts.note_library
+            } else {
+                &texts.note
+            };
+            dialog::message(ui, note);
             let fits = plan.as_ref().is_some_and(Plan::fits);
             dialog::footer(
                 ui,
@@ -175,9 +182,13 @@ fn video_choices(
         ui.add(field).on_hover_text(&texts.size_tip);
         ui.label(egui::RichText::new(&texts.size_result).color(flare_ui::theme::text_dim()));
     });
+    // A video kept in the Library is see-through by half wherever it is placed later.
     dialog::field(ui, &texts.opacity, |ui| {
-        ui.add(egui::Slider::new(&mut form.settings.opacity, 0..=100).suffix("%"))
-            .on_hover_text(&texts.opacity_tip);
+        ui.add_enabled(
+            !form.to_library,
+            egui::Slider::new(&mut form.settings.opacity, 0..=100).suffix("%"),
+        )
+        .on_hover_text(&texts.opacity_tip);
     });
     // As photos (JPEG) the pictures take about a ninth of the room in the file.
     dialog::field(ui, &texts.pictures, |ui| {
@@ -269,6 +280,9 @@ struct DialogText {
     fit_size: Option<String>,
     large: String,
     note: String,
+    note_library: String,
+    to_library: String,
+    to_library_tip: String,
     import: String,
     cancel: String,
 }
@@ -409,6 +423,9 @@ impl DialogText {
             fit_size,
             large: tr!(ws, "video-large"),
             note: tr!(ws, "video-note"),
+            note_library: tr!(ws, "video-note-library"),
+            to_library: tr!(ws, "video-to-library"),
+            to_library_tip: tr!(ws, "video-to-library-tip"),
             import: tr!(ws, "video-import"),
             cancel: tr!(ws, "start-cancel"),
         }

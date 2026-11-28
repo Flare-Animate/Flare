@@ -6,10 +6,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use flare_core::SceneId;
 use flare_document::Document;
 use flare_ffmpeg::Tools;
-use flare_tools::video::{Placed, Plan};
+use flare_tools::video::{Destination, Placed, Plan};
 
 use crate::jobs::Done;
 
@@ -39,14 +38,13 @@ impl VideoProgress {
 pub enum VideoJob {
     /// Ask ffprobe what the movie is.
     Probe { id: u64, path: PathBuf },
-    /// Read the pictures `plan` asks for and make the commands that place them in `document`,
-    /// as a layer called `name` at the bottom of `scene` from `frame`.
+    /// Read the pictures `plan` asks for and make the commands that bring them into `document`
+    /// as a symbol called `name`, to `to`: a layer at the bottom of a scene, or the library.
     Read {
         id: u64,
         path: PathBuf,
         document: Arc<Document>,
-        scene: SceneId,
-        frame: u32,
+        to: Destination,
         name: String,
         plan: Box<Plan>,
         progress: Arc<VideoProgress>,
@@ -86,17 +84,21 @@ pub fn run_video(job: VideoJob, tools: Option<&Tools>) -> Done {
             id,
             path,
             document,
-            scene,
-            frame,
+            to,
             name,
             plan,
             progress,
         } => {
-            let read = tools.and_then(|tools| {
-                flare_import::read_video_with(tools, &path, &plan, |n| {
-                    progress.read.store(n, Ordering::Relaxed);
-                    !progress.is_stopped()
-                })
+            let tools = match tools {
+                Ok(tools) => tools,
+                Err(error) => {
+                    let outcome = VideoOutcome::Failed(error.to_string());
+                    return Done::VideoRead { id, outcome };
+                }
+            };
+            let read = flare_import::read_video_with(tools, &path, &plan, |n| {
+                progress.read.store(n, Ordering::Relaxed);
+                !progress.is_stopped()
             });
             let outcome = match read {
                 Err(flare_import::VideoImportError::Stopped) => VideoOutcome::Stopped,
@@ -104,8 +106,11 @@ pub fn run_video(job: VideoJob, tools: Option<&Tools>) -> Done {
                 // A stop that came after the last picture still stops the import.
                 Ok(_) if progress.is_stopped() => VideoOutcome::Stopped,
                 Ok(pictures) => {
-                    match flare_tools::video::place(&document, scene, frame, &name, &plan, pictures)
-                    {
+                    let file = flare_import::video_file_name(&path);
+                    let soundtrack = flare_import::read_soundtrack_with(tools, &path, &plan);
+                    match flare_tools::video::place(
+                        &document, to, &name, &file, &plan, pictures, soundtrack,
+                    ) {
                         Ok(placed) => VideoOutcome::Placed(Box::new(placed)),
                         Err(error) => VideoOutcome::Failed(error.to_string()),
                     }

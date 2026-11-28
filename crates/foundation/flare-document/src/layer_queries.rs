@@ -8,14 +8,14 @@ use crate::{Document, Layer, SoundCue, Timeline};
 
 impl Document {
     /// The sounds that only the cues of `layer` play, in any scene or symbol: what removing the
-    /// layer would leave unused.
+    /// layer would leave unused. A video's sound is never among them: it goes with the video.
     pub fn sounds_only_played_by(&self, layer: LayerId) -> Vec<SoundId> {
         let timelines = self
             .scenes()
             .iter()
             .map(|s| s.timeline())
             .chain(self.symbols().iter().map(|s| s.timeline()));
-        let (mut own, mut elsewhere) = (Vec::new(), HashSet::new());
+        let (mut own, mut elsewhere) = (Vec::new(), self.video_sounds().collect::<HashSet<_>>());
         for timeline in timelines {
             for l in timeline.layers() {
                 if l.id() == layer {

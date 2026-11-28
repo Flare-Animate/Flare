@@ -439,6 +439,8 @@ pub(super) enum SpanGrab {
     Move { offset: u32 },
     /// The right edge.
     Resize,
+    /// A clip's left edge: its start moves and its end stays, as a video editor's in point.
+    TrimStart,
     /// The frames selected, `start..=last`, grabbed `offset` frames in from the first.
     Range { last: u32, offset: u32 },
 }

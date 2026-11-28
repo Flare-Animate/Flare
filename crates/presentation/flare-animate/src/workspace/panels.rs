@@ -34,6 +34,7 @@ pub(crate) mod effects;
 pub(crate) mod effects_graph;
 pub(crate) mod game;
 pub(crate) mod library;
+pub(crate) mod library_media;
 pub(crate) mod mannequin;
 pub(crate) mod mannequin_marks;
 pub(crate) mod mannequin_view;

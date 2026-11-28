@@ -95,3 +95,12 @@ pub fn plan_json(plan: &Plan) -> Value {
         "fitting_side": plan.fitting_side,
     })
 }
+
+/// What became of a video's sound, as JSON: kept and how long, or not and why.
+pub fn sound_json(outcome: &super::SoundOutcome) -> Value {
+    match outcome {
+        super::SoundOutcome::Kept { seconds, .. } => json!({ "kept": true, "seconds": seconds }),
+        super::SoundOutcome::Silent => json!({ "kept": false, "why": "the video has no sound" }),
+        super::SoundOutcome::LeftOut(why) => json!({ "kept": false, "why": why }),
+    }
+}

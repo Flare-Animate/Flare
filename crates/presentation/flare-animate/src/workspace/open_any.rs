@@ -25,8 +25,9 @@ impl Workspace {
         }
     }
 
-    /// Opens the files dropped on the window this pass, and leaves Home for them. In a browser a
-    /// dropped file has a name but no path, so there is nothing to open from here.
+    /// Opens the files dropped on the window this pass, and leaves Home for them; a picture or a
+    /// video dropped on an open document goes into its Library instead. In a browser a dropped
+    /// file has a name but no path, so there is nothing to open from here.
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn open_dropped(&mut self, ctx: &egui::Context) {
         let dropped: Vec<std::path::PathBuf> = ctx.input(|i| {
@@ -38,7 +39,9 @@ impl Workspace {
                 .collect()
         });
         for path in dropped {
-            self.open_any(&path);
+            if self.home_shown() || !self.import_media(&path, false) {
+                self.open_any(&path);
+            }
         }
     }
 

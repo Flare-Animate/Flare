@@ -12,9 +12,11 @@
 
 mod place;
 mod report;
+mod sound;
 
-pub use place::{Placed, place};
-pub use report::{Asked, plan_json};
+pub use place::{Destination, Placed, fit_to_stage, place};
+pub use report::{Asked, plan_json, sound_json};
+pub use sound::{SoundOutcome, Soundtrack, sound_refusal};
 
 use std::fmt;
 

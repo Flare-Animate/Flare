@@ -1,0 +1,176 @@
+//! An asset put on the timeline as a clip: a keyframe holding the video (an instance of its
+//! symbol, played once) or the picture, fitted to the stage and centred, from the frame it was
+//! dropped on. A video lasts one frame per picture; a picture lasts to the end of the scene, and
+//! at least one second, so there is something to draw over straight away.
+
+use std::num::NonZeroU32;
+
+use flare_commands::Command;
+use flare_core::{InstanceId, LayerId, SceneId, Transform2D};
+use flare_document::{
+    BitmapInstance, Content, Document, FrameSpan, Instance, Layer, PlayMode, Playback,
+};
+use glamx::{DAffine2, DVec2};
+
+use super::{AssetId, MediaRefusal, asset, first_picture};
+use crate::frames::{cleared, replace_spans};
+
+/// How opaque the stage draws a new layer made for a video while editing, in percent: the
+/// video is there to be drawn over. Exports draw it whole.
+pub const VIDEO_LAYER_OPACITY: u8 = 50;
+
+/// Which row of the timeline the clip goes on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Track {
+    /// That layer: the clip replaces the frames it covers there, as a dragged keyframe does.
+    Layer(LayerId),
+    /// A new layer at the bottom of the scene, named after the asset.
+    NewLayer,
+}
+
+/// What [`place`] made.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Placed {
+    pub commands: Vec<Command>,
+    /// The layer the clip is on.
+    pub layer: LayerId,
+    /// Its first frame and how many frames it lasts.
+    pub start: u32,
+    pub frames: u32,
+}
+
+/// The commands that put `id` on `track` of `scene` from `frame`, as one undo step.
+pub fn place(
+    document: &Document,
+    scene: SceneId,
+    id: AssetId,
+    track: Track,
+    frame: u32,
+) -> Result<Placed, MediaRefusal> {
+    let timeline = document
+        .scenes()
+        .iter()
+        .find(|s| s.id() == scene)
+        .map(flare_document::Scene::timeline)
+        .ok_or(MediaRefusal::NoSuchScene)?;
+    let found = asset(document, id).ok_or(MediaRefusal::NoSuchAsset)?;
+    let (content, frames) = match id {
+        AssetId::Video(symbol) => {
+            let size = document
+                .symbol(symbol)
+                .and_then(|s| first_picture(document, s))
+                .map(|b| (b.width(), b.height()))
+                .ok_or(MediaRefusal::Empty)?;
+            let instance = Instance::new(InstanceId::new(), symbol, fit(document, size)?)
+                .with_playback(Playback {
+                    mode: PlayMode::PlayOnce,
+                    first_frame: 0,
+                });
+            (Content::Instance(instance), found.frames)
+        }
+        AssetId::Image(bitmap) => {
+            let shown = BitmapInstance::new(InstanceId::new(), bitmap, fit(document, found.size)?);
+            (
+                Content::Bitmap(shown),
+                image_frames(document, timeline, frame),
+            )
+        }
+    };
+    let duration = NonZeroU32::new(frames).ok_or(MediaRefusal::Empty)?;
+    let stop = u64::from(frame) + u64::from(duration.get());
+    if stop > u64::from(u32::MAX) {
+        return Err(MediaRefusal::TooLong);
+    }
+    let clip = FrameSpan::new(frame, duration, content);
+    let (commands, layer) = match track {
+        Track::NewLayer => {
+            let layer_id = LayerId::new();
+            let mut layer = Layer::new(layer_id, &*found.name, vec![clip])
+                .map_err(|e| MediaRefusal::Build(e.to_string()))?;
+            if matches!(id, AssetId::Video(_)) {
+                layer = layer.with_view_opacity(VIDEO_LAYER_OPACITY);
+            }
+            (vec![Command::AddLayer { scene, layer }], layer_id)
+        }
+        Track::Layer(layer_id) => {
+            let layer = timeline
+                .layers()
+                .iter()
+                .find(|l| l.id() == layer_id)
+                .ok_or(MediaRefusal::NoSuchLayer)?;
+            refusal(layer)?;
+            let mut spans = cleared(layer.spans(), frame, stop).ok_or(MediaRefusal::TooLong)?;
+            spans.push(clip);
+            spans.sort_by_key(FrameSpan::start);
+            (replace_spans(scene, layer, spans), layer_id)
+        }
+    };
+    Ok(Placed {
+        commands,
+        layer,
+        start: frame,
+        frames: duration.get(),
+    })
+}
+
+/// How many frames `id` takes when dropped on `scene` at `frame`, as the timeline shows it
+/// while it is dragged there.
+pub fn clip_frames(document: &Document, scene: SceneId, id: AssetId, frame: u32) -> Option<u32> {
+    let timeline = document
+        .scenes()
+        .iter()
+        .find(|s| s.id() == scene)?
+        .timeline();
+    match id {
+        AssetId::Video(_) => asset(document, id).map(|a| a.frames),
+        AssetId::Image(_) => {
+            asset(document, id)?;
+            Some(image_frames(document, timeline, frame))
+        }
+    }
+}
+
+/// To the end of the scene, and at least a second.
+fn image_frames(document: &Document, timeline: &flare_document::Timeline, frame: u32) -> u32 {
+    let second = document.frame_rate().per_second().round().max(1.0) as u64;
+    let to_end = timeline.frame_count().saturating_sub(u64::from(frame));
+    u32::try_from(to_end.max(second)).unwrap_or(u32::MAX)
+}
+
+/// Whether a clip can go on `layer`; the timeline marks the rows that cannot take one.
+pub fn takes_clips(layer: &Layer) -> bool {
+    refusal(layer).is_ok()
+}
+
+/// Refuses a layer a clip cannot go on.
+fn refusal(layer: &Layer) -> Result<(), MediaRefusal> {
+    if layer.is_locked() {
+        return Err(MediaRefusal::Locked);
+    }
+    let kind = if layer.is_folder() {
+        "folder"
+    } else if layer.is_camera() {
+        "camera"
+    } else if layer.is_reference() {
+        "reference"
+    } else if layer.is_raster() {
+        "raster"
+    } else {
+        return Ok(());
+    };
+    Err(MediaRefusal::WrongLayer(kind))
+}
+
+/// Pictures `w` by `h` scaled to fit inside the stage, kept in proportion, and centred on it.
+fn fit(document: &Document, (w, h): (u32, u32)) -> Result<Transform2D, MediaRefusal> {
+    let stage = document.stage();
+    let (sw, sh) = (f64::from(stage.width()), f64::from(stage.height()));
+    let (pw, ph) = (f64::from(w.max(1)), f64::from(h.max(1)));
+    let scale = (sw / pw).min(sh / ph);
+    let matrix = DAffine2::from_scale_angle_translation(
+        DVec2::splat(scale),
+        0.0,
+        DVec2::new((sw - pw * scale) / 2.0, (sh - ph * scale) / 2.0),
+    );
+    Transform2D::new(matrix).map_err(|e| MediaRefusal::Build(e.to_string()))
+}

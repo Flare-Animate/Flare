@@ -47,6 +47,7 @@ mod import_into;
 mod keyframe_marks;
 mod rig_overlay;
 pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
+pub use media_import::{MediaKind, media_kind};
 mod home;
 mod home_custom;
 mod home_list;
@@ -58,6 +59,7 @@ mod layers;
 mod lip_sync;
 mod mannequin;
 mod mannequin_reference;
+mod media_import;
 mod open_any;
 mod outlines;
 mod palette;
@@ -101,6 +103,7 @@ mod timeline;
 mod timeline_cells;
 mod timeline_labels;
 mod timeline_layer_drag;
+mod timeline_media;
 mod timeline_names_edge;
 mod timeline_rows;
 mod timeline_sound;
@@ -383,6 +386,8 @@ pub struct Workspace {
     search_palette: palette::Palette,
     /// The reference mannequin and the panel's view of it.
     mannequin: mannequin::MannequinState,
+    /// Pictures being read to bring into the Library.
+    media_pending: Vec<media_import::PendingImage>,
     /// The Effects panel: the node chosen, the view, a setting held.
     effects: effects::EffectsState,
     /// A video being brought in: probed, asked about or read.

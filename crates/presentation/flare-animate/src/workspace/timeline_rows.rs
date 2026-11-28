@@ -39,6 +39,7 @@ impl Workspace {
         let per_second = self.document().frame_rate().per_second();
         let (first, count) = visible_rows(rect.min.y, ROW, painter.clip_rect());
         let all_layers = scene.timeline().layers();
+        let clip_sounds = self.document().clip_sounds(scene.timeline());
         for (i, (layer_index, _)) in rows.iter().copied().enumerate().skip(first).take(count) {
             let Some(layer) = all_layers.get(layer_index) else {
                 continue;
@@ -60,7 +61,13 @@ impl Workspace {
             for span in layer.spans() {
                 let x0 = l.frame_x(span.start() as f32);
                 let x1 = l.frame_x(span.end() as f32);
-                let [r, g, b] = timeline_view::span_color(span.content(), span.tween());
+                let clip = timeline_view::clip_of(self.document(), span);
+                let [r, g, b] = match (&clip, span.tween()) {
+                    (Some((kind, _)), flare_document::Tween::None) => {
+                        timeline_view::clip_color(*kind)
+                    }
+                    _ => timeline_view::span_color(span.content(), span.tween()),
+                };
                 let color = Color32::from_rgb(r, g, b);
                 let bar = Rect::from_min_max(
                     Pos2::new(x0, y + 1.0),
@@ -73,6 +80,17 @@ impl Workspace {
                 };
                 painter.rect_filled(bar, 0.0, color);
                 timeline_cells::span_marks(painter, bar, span, l.per_frame);
+                let sound = clip_sounds
+                    .iter()
+                    .find(|(on, c)| on.id() == layer.id() && c.start == span.start());
+                if let Some(peaks) = sound.and_then(|(_, c)| self.sound_peaks(c.sound)) {
+                    let from = sound.map_or(0.0, |(_, c)| c.from_seconds);
+                    let seconds_per_point = 1.0 / (per_second * f64::from(l.per_frame));
+                    timeline_sound::clip_wave(painter, bar, peaks, from, seconds_per_point);
+                }
+                if let Some((_, name)) = clip {
+                    timeline_cells::clip_name(painter, bar, name, l.per_frame);
+                }
                 // A tween has an arrow along its span, toward the next keyframe.
                 if span.tween() != flare_document::Tween::None && bar.width() > 12.0 {
                     let line = Stroke::new(1.5, Color32::from_black_alpha(170));

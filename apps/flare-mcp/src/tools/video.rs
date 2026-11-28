@@ -12,7 +12,7 @@ use crate::server::{FlareServer, Outcome, State};
 use flare_core::BitmapId;
 use flare_document::DEFAULT_PHOTO_QUALITY;
 use flare_tools::library::{Compression, set_bitmap_compression};
-use flare_tools::video::{Asked, Plan, plan, plan_json};
+use flare_tools::video::{Asked, Destination, Plan, plan, plan_json};
 
 /// Longest layer name taken.
 const MAX_NAME: usize = 256;
@@ -59,7 +59,7 @@ impl FlareServer {
     }
 
     #[tool(
-        description = "Import a video from the export directory to draw over: its pictures, taken at `fps` from its start for at most `max_minutes`, one to a frame of the timeline from `frame`, in one Graphic symbol played once on a new see-through layer at the bottom of the first scene, fitted to the stage. Moving or scaling that instance moves every picture. Refused, with what would fit, when too large for the document (plan_video_import says first). Hide or delete the layer before exporting. One undo step (needs write access and ffmpeg on the server's PATH)."
+        description = "Import a video from the export directory to draw over: its pictures, taken at `fps` from its start for at most `max_minutes`, one to a frame of the timeline from `frame`, in one Graphic symbol played once on a new see-through layer at the bottom of the first scene, fitted to the stage; with `to_library` the symbol goes into the Library only, to be placed with place_media. Moving or scaling that instance moves every picture. The video's sound comes with it and plays in step with its clips, in playback and in exported movies; `sound` in the reply says whether it was kept and, when not, why (none, or pictures taken at another rate than the document's, which would change its speed). Refused, with what would fit, when too large for the document (plan_video_import says first). Hide or delete the layer before exporting. One undo step (needs write access and ffmpeg on the server's PATH)."
     )]
     fn import_video(&self, Parameters(args): Parameters<ImportVideo>) -> Outcome {
         self.write(args.expected_revision, |state| {
@@ -92,21 +92,27 @@ impl FlareServer {
             }
             let scene = first_scene(state)?;
             let frame = args.frame.unwrap_or(0);
+            let to = if args.to_library.unwrap_or(false) {
+                Destination::Library
+            } else {
+                Destination::Stage { scene, frame }
+            };
             let document = state.session.document();
             let placed = match &state.video_tools {
-                Some(tools) => flare_import::import_video_with(
-                    tools, document, scene, frame, &name, &path, &plan,
-                ),
-                None => flare_import::import_video(document, scene, frame, &name, &path, &plan),
+                Some(tools) => {
+                    flare_import::import_video_with(tools, document, to, &name, &path, &plan)
+                }
+                None => flare_import::import_video(document, to, &name, &path, &plan),
             }
             .map_err(|e| e.to_string())?;
             let mut out: Value = apply(state, placed.commands)?;
             out["plan"] = plan_json(&plan);
-            out["layer"] = json!(placed.layer.as_uuid());
+            out["layer"] = json!(placed.layer.map(|l| *l.as_uuid()));
             out["symbol"] = json!(placed.symbol.as_uuid());
-            out["frame"] = json!(frame);
+            out["frame"] = json!(placed.layer.map(|_| frame));
             out["frames"] = json!(placed.frames);
             out["distinct_pictures"] = json!(placed.distinct);
+            out["sound"] = flare_tools::video::sound_json(&placed.sound);
             Ok(out)
         })
     }

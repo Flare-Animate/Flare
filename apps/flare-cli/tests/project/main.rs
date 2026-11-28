@@ -29,6 +29,7 @@ mod lossless;
 mod magic_wand;
 mod magnet;
 mod mannequin;
+mod media;
 mod merge_drawing;
 mod moho;
 mod movies;
@@ -54,6 +55,7 @@ mod transparent;
 mod tween;
 mod vector_erase;
 mod video_import;
+mod video_sound;
 mod wick;
 
 fn run(args: &[&str]) -> Output {

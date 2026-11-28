@@ -101,3 +101,21 @@ fn a_quiet_sound_is_drawn_as_large_as_a_loud_one_but_hiss_stays_small() {
     );
     assert!((height(&tone(0.001)) - 1.0).abs() < 1e-3);
 }
+
+#[test]
+fn a_clip_trimmed_at_its_start_shows_its_sound_from_that_far_in() {
+    // A clip 50 points wide at 10 ms a point, starting half a second into the sound: all of it
+    // is the loud half.
+    let bar = Rect::from_min_size(Pos2::new(100.0, 0.0), Vec2::new(50.0, 20.0));
+    let lines = segments(&clip_wave_shapes(bar, bar, &half_quiet(), 0.5, 0.01));
+    assert_eq!(lines.len(), 50, "only over the clip");
+    assert!(lines.iter().all(|l| l[0].x >= 100.0 && l[0].x <= 150.0));
+    assert!(
+        lines.iter().all(|l| l[1].y - l[0].y > 10.0),
+        "loud all along"
+    );
+    // From the start, the same clip shows the quiet half.
+    let quiet = segments(&clip_wave_shapes(bar, bar, &half_quiet(), 0.0, 0.01));
+    assert!(quiet.iter().all(|l| (l[1].y - l[0].y - 1.0).abs() < 1e-4));
+    assert!(clip_wave_shapes(bar, bar, &half_quiet(), -1.0, 0.01).is_empty());
+}

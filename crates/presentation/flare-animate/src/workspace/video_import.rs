@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use flare_runtime::{VideoJob, VideoOutcome, VideoProgress};
-use flare_tools::video::{Plan, Settings, Source};
+use flare_tools::video::{Destination, Plan, Settings, Source};
 
 use super::*;
 
@@ -17,8 +17,8 @@ use super::*;
 pub(super) enum VideoImport {
     #[default]
     Idle,
-    /// ffprobe is being asked about a movie.
-    Probing { id: u64 },
+    /// ffprobe is being asked about a movie, to go to the library only when `to_library`.
+    Probing { id: u64, to_library: bool },
     /// The dialog is open.
     Asking(Box<VideoForm>),
     /// The pictures are being read.
@@ -37,6 +37,8 @@ pub(super) struct VideoForm {
     pub(super) name: String,
     pub(super) source: Source,
     pub(super) settings: Settings,
+    /// Into the Library only, to be dragged onto the timeline later, instead of onto a new layer.
+    pub(super) to_library: bool,
 }
 
 impl VideoForm {
@@ -51,6 +53,11 @@ impl Workspace {
     /// Starts bringing in the movie at `path`: ffprobe is asked what it is on the video worker,
     /// and the dialog opens with the answer.
     pub fn import_video(&mut self, path: &Path) {
+        self.import_video_to(path, false);
+    }
+
+    /// Like [`Self::import_video`], into the Library only when `to_library`.
+    pub fn import_video_to(&mut self, path: &Path, to_library: bool) {
         if self.in_symbol() {
             self.report(tr!(self, "video-leave-symbol"));
             return;
@@ -59,7 +66,7 @@ impl Workspace {
             return;
         }
         let id = self.background.next_id();
-        self.video_import = VideoImport::Probing { id };
+        self.video_import = VideoImport::Probing { id, to_library };
         self.background.submit_video(VideoJob::Probe {
             id,
             path: path.to_owned(),
@@ -72,9 +79,13 @@ impl Workspace {
     }
 
     pub(super) fn video_probed(&mut self, id: u64, path: PathBuf, result: Result<Source, String>) {
-        if !matches!(self.video_import, VideoImport::Probing { id: pending } if pending == id) {
-            return;
-        }
+        let to_library = match self.video_import {
+            VideoImport::Probing {
+                id: pending,
+                to_library,
+            } if pending == id => to_library,
+            _ => return,
+        };
         self.video_import = VideoImport::Idle;
         match result {
             Ok(source) => {
@@ -86,6 +97,7 @@ impl Workspace {
                     path,
                     source,
                     settings,
+                    to_library,
                 }));
             }
             Err(error) => {
@@ -109,6 +121,14 @@ impl Workspace {
             self.video_import = VideoImport::Asking(form);
             return;
         }
+        let to = if form.to_library {
+            Destination::Library
+        } else {
+            Destination::Stage {
+                scene,
+                frame: self.frame,
+            }
+        };
         let id = self.background.next_id();
         let progress = Arc::new(VideoProgress::default());
         self.video_import = VideoImport::Reading {
@@ -121,8 +141,7 @@ impl Workspace {
             id,
             path: form.path,
             document: self.session.snapshot(),
-            scene,
-            frame: self.frame,
+            to,
             name: form.name,
             plan: Box::new(plan),
             progress,
@@ -159,18 +178,36 @@ impl Workspace {
         };
         let label = tr!(self, "video-import");
         let at = placed.at;
+        // A sound left out is said with the rest, so the person knows the video came in silent.
+        let left_out = placed
+            .sound
+            .left_out()
+            .map(|why| tr!(self, "video-sound-left-out", &[("why", why)]));
+        let with_note = |message: String| match &left_out {
+            Some(note) => format!("{message}. {note}"),
+            None => message,
+        };
         if let Err(error) = self.session.apply_labeled(placed.commands, &label) {
             let message = tr!(self, "video-error", &[("error", &error.to_string())]);
             self.report(message);
             return;
         }
+        let Some(at) = at else {
+            // Into the library: shown there, ready to drag onto the timeline.
+            self.library.selected = None;
+            self.library.selected_media = Some(flare_editor::media::AssetId::Video(placed.symbol));
+            self.show_pane(Pane::Library);
+            let message = tr_n!(self, "video-in-library", placed.frames, &[("name", &name)]);
+            self.report(with_note(message));
+            return;
+        };
         // Selected with Free Transform, so it is lined up straight away; every picture follows.
         self.current_layer = Some(at.layer);
         self.set_tool(Tool::FreeTransform);
         self.also_selected.clear();
         self.selected = Some(at);
         let message = tr_n!(self, "video-imported", placed.frames, &[("name", &name)]);
-        self.report(message);
+        self.report(with_note(message));
     }
 
     /// Whether a video is being probed or read, so another cannot start.

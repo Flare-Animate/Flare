@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::Args;
-use flare_tools::video::{Asked, plan, plan_json};
+use flare_tools::video::{Asked, Destination, plan, plan_json};
 use serde_json::Value;
 
 /// What `flare video-import` is asked.
@@ -44,6 +44,9 @@ pub struct VideoImportArgs {
     /// Only print what the import would make; read nothing and change nothing.
     #[arg(long)]
     plan: bool,
+    /// Into the Library only, to be placed with `flare media place`, instead of on a new layer.
+    #[arg(long, conflicts_with = "frame")]
+    library: bool,
 }
 
 pub fn run(args: VideoImportArgs) -> Result<Value> {
@@ -84,21 +87,23 @@ pub fn run(args: VideoImportArgs) -> Result<Value> {
             .file_stem()
             .map_or_else(|| "Video".to_owned(), |n| n.to_string_lossy().into_owned())
     });
-    let placed = flare_import::import_video(
-        session.document(),
-        scene,
-        args.frame,
-        &name,
-        &args.video,
-        &plan,
-    )
-    .map_err(|e| anyhow!(e))?;
+    let to = if args.library {
+        Destination::Library
+    } else {
+        Destination::Stage {
+            scene,
+            frame: args.frame,
+        }
+    };
+    let placed = flare_import::import_video(session.document(), to, &name, &args.video, &plan)
+        .map_err(|e| anyhow!(e))?;
     session.apply(placed.commands)?;
     crate::project::commit_session(&session, &args.path)?;
-    report["layer"] = serde_json::json!(placed.layer.as_uuid());
+    report["layer"] = serde_json::json!(placed.layer.map(|l| *l.as_uuid()));
     report["symbol"] = serde_json::json!(placed.symbol.as_uuid());
-    report["frame"] = serde_json::json!(args.frame);
+    report["frame"] = serde_json::json!((!args.library).then_some(args.frame));
     report["frames"] = serde_json::json!(placed.frames);
     report["distinct_pictures"] = serde_json::json!(placed.distinct);
+    report["sound"] = flare_tools::video::sound_json(&placed.sound);
     Ok(report)
 }

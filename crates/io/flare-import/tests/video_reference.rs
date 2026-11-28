@@ -12,7 +12,7 @@ use flare_core::{DocumentId, FrameRate, LayerId, SceneId};
 use flare_document::{Content, Document, Layer, Scene, Timeline};
 use flare_ffmpeg::Tools;
 use flare_import::{VideoImportError, import_video_with, probe_video_with, read_video_with};
-use flare_tools::video::{Settings, plan};
+use flare_tools::video::{Destination, Settings, plan};
 
 /// Linux refuses to run a script while any process still holds it open for writing, and a test
 /// thread that forks while another writes one inherits that handle (ETXTBSY). The tests of this
@@ -94,8 +94,8 @@ fn a_probed_video_planned_and_read_becomes_a_layer_of_one_symbol() {
     let (document, scene) = document();
     let plan = plan(&document, &source, &settings(12, 60.0, 32)).expect("plan");
     assert_eq!((plan.frames, plan.size), (24, (32, 18)));
-    let placed =
-        import_video_with(&tools, &document, scene, 3, "walk", &movie, &plan).expect("import");
+    let to = Destination::Stage { scene, frame: 3 };
+    let placed = import_video_with(&tools, &document, to, "walk", &movie, &plan).expect("import");
     assert_eq!(placed.frames, 24);
     assert_eq!(placed.distinct, 1, "the stand-in's pictures are all alike");
     let after = flare_commands::apply_all(&document, placed.commands)
@@ -106,10 +106,19 @@ fn a_probed_video_planned_and_read_becomes_a_layer_of_one_symbol() {
         .layers()
         .last()
         .expect("bottom layer");
-    assert_eq!(layer.id(), placed.layer);
+    assert_eq!(Some(layer.id()), placed.layer);
     let span = &layer.spans()[0];
     assert_eq!((span.start(), span.duration().get()), (3, 24));
     assert!(matches!(span.content(), Content::Instance(_)));
+    let Content::Instance(instance) = span.content() else {
+        return;
+    };
+    let symbol = after.symbol(instance.symbol()).expect("symbol");
+    assert_eq!(
+        symbol.video().map(|v| v.file()),
+        Some("walk.mp4"),
+        "marked with its file"
+    );
 }
 
 #[test]

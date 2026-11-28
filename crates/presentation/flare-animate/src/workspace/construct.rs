@@ -159,6 +159,7 @@ impl Workspace {
             phone_stash: None,
             search_palette: palette::Palette::default(),
             mannequin: mannequin::MannequinState::default(),
+            media_pending: Vec::new(),
             effects: effects::EffectsState::default(),
             video_import: video_import::VideoImport::default(),
             movie_scripts: None,

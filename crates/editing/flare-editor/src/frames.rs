@@ -53,7 +53,7 @@ fn empty_frames(start: u32, duration: u32) -> Option<FrameSpan> {
 }
 
 /// `like` over other frames, with all its elements and its motion.
-fn retime(like: &FrameSpan, start: u32, duration: u32) -> Option<FrameSpan> {
+pub(crate) fn retime(like: &FrameSpan, start: u32, duration: u32) -> Option<FrameSpan> {
     Some(like.retimed(start, NonZeroU32::new(duration)?))
 }
 
@@ -64,7 +64,7 @@ fn fresh(like: &FrameSpan, start: u32, duration: u32) -> Option<FrameSpan> {
 }
 
 /// Replaces a layer's whole span list. Removals come first, so every step is valid.
-fn replace_spans(scene: SceneId, layer: &Layer, new: Vec<FrameSpan>) -> Vec<Command> {
+pub(crate) fn replace_spans(scene: SceneId, layer: &Layer, new: Vec<FrameSpan>) -> Vec<Command> {
     let removals = layer.spans().iter().map(|old| Command::RemoveSpan {
         scene,
         layer: layer.id(),
@@ -159,7 +159,7 @@ pub fn paste_frames(
 
 /// `spans` with the frames from `at` up to `stop` emptied: a span inside goes, and one the range
 /// cuts through keeps its two ends, the far one with fresh identities so IDs stay unique.
-fn cleared(spans: &[FrameSpan], at: u32, stop: u64) -> Option<Vec<FrameSpan>> {
+pub(crate) fn cleared(spans: &[FrameSpan], at: u32, stop: u64) -> Option<Vec<FrameSpan>> {
     let mut out = Vec::with_capacity(spans.len() + 2);
     for s in spans {
         if s.end() <= u64::from(at) || u64::from(s.start()) >= stop {
@@ -388,7 +388,7 @@ pub fn clear_keyframe(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<C
 
 /// Whether `candidate` (start, end) would overlap any span of `layer` other than the one
 /// starting at `skip`.
-fn collides(layer: &Layer, skip: u32, start: u32, end: u64) -> bool {
+pub(crate) fn collides(layer: &Layer, skip: u32, start: u32, end: u64) -> bool {
     layer
         .spans()
         .iter()

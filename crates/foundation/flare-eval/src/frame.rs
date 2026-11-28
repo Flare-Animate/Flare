@@ -94,6 +94,7 @@ impl Frame<'_> {
             bitmap.after_shapes.hash(&mut hasher);
             bitmap.opacity.to_bits().hash(&mut hasher);
             bitmap.view_alpha.to_bits().hash(&mut hasher);
+            bitmap.sheet.hash(&mut hasher);
             bitmap.clips.hash(&mut hasher);
             for value in bitmap.transform.to_cols_array() {
                 value.to_bits().hash(&mut hasher);
@@ -107,6 +108,7 @@ impl Frame<'_> {
             }
             drawn.clips.hash(&mut hasher);
             drawn.view_alpha.to_bits().hash(&mut hasher);
+            drawn.sheet.hash(&mut hasher);
         }
         // Effects change what a layer's shapes look like, and moving ones do so every frame.
         for run in &self.effects {
@@ -154,6 +156,10 @@ pub struct DrawnShape<'a> {
     /// How opaque the stage draws the shape while it is edited, from 0 to 1: the view opacity of
     /// the layers it is on, multiplied down through symbols. Exports ignore it.
     pub view_alpha: f32,
+    /// The scene layer that drew it, counted from 1 (0 when no scene layer did): the stage fades
+    /// each transparent layer as a sheet of its own, so two layers of one opacity do not become
+    /// one sheet in which the upper hides the lower.
+    pub sheet: u32,
 }
 
 /// A bitmap placed on the stage.
@@ -169,4 +175,6 @@ pub struct DrawnBitmap<'a> {
     pub clips: Vec<usize>,
     /// As [`DrawnShape::view_alpha`]: for the stage only.
     pub view_alpha: f32,
+    /// As [`DrawnShape::sheet`].
+    pub sheet: u32,
 }

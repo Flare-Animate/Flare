@@ -172,6 +172,26 @@ impl Workspace {
                 });
             }
         }
+        // A video clip's sound keeps to its pictures: one the playhead is inside plays from
+        // where the playhead is in it, not from its start as a cue would.
+        if self.muted {
+            return;
+        }
+        let document = self.session.document();
+        for (layer, clip) in document.clip_sounds(scene.timeline()) {
+            let Some(decoded) = self.audio.decoded.get(&clip.sound) else {
+                continue;
+            };
+            if let (true, Some((offset, length))) =
+                (layer.is_visible(), clip.heard_from(self.frame, fps))
+            {
+                self.audio.events.push(AudioEvent::Play {
+                    audio: Arc::clone(&decoded.audio),
+                    delay_seconds: f64::from(clip.start.saturating_sub(self.frame)) / fps,
+                    excerpt: Excerpt::slice(offset, length),
+                });
+            }
+        }
     }
 
     /// The paused playhead moved (dragged along the timeline, or stepped): what was sounding
@@ -201,13 +221,20 @@ impl Workspace {
             return Vec::new();
         }
         let length = (1.0 / fps).max(MIN_SCRUB_SECONDS);
-        scene
+        let cued = scene
             .timeline()
             .cues()
             .filter(|(layer, cue)| layer.is_visible() && cue.start <= self.frame)
-            .filter_map(|(_, cue)| {
-                let decoded = self.audio.decoded.get(&cue.sound)?;
-                let offset = f64::from(self.frame - cue.start) / fps;
+            .map(|(_, cue)| (cue.sound, f64::from(self.frame - cue.start) / fps));
+        let document = self.session.document();
+        let clips = document
+            .clip_sounds(scene.timeline())
+            .into_iter()
+            .filter(|(layer, clip)| layer.is_visible() && clip.start <= self.frame)
+            .filter_map(|(_, clip)| Some((clip.sound, clip.heard_from(self.frame, fps)?.0)));
+        cued.chain(clips)
+            .filter_map(|(sound, offset)| {
+                let decoded = self.audio.decoded.get(&sound)?;
                 (offset < decoded.audio.seconds())
                     .then(|| (Arc::clone(&decoded.audio), Excerpt::slice(offset, length)))
             })

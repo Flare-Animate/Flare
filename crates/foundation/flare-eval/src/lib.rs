@@ -185,12 +185,14 @@ fn walk<'a>(
         // A transparent layer (or folder) fades all it drew, symbols inside it too.
         let alpha = view_alpha_of(layers, index);
         if alpha < 1.0 {
-            out.shapes[shapes..]
-                .iter_mut()
-                .for_each(|s| s.view_alpha *= alpha);
-            out.bitmaps[bitmaps..]
-                .iter_mut()
-                .for_each(|b| b.view_alpha *= alpha);
+            let sheet = u32::try_from(index + 1).unwrap_or(u32::MAX);
+            let sheet = |own: u32| if path.is_empty() { sheet } else { own };
+            out.shapes[shapes..].iter_mut().for_each(|s| {
+                (s.view_alpha, s.sheet) = (s.view_alpha * alpha, sheet(s.sheet));
+            });
+            out.bitmaps[bitmaps..].iter_mut().for_each(|b| {
+                (b.view_alpha, b.sheet) = (b.view_alpha * alpha, sheet(b.sheet));
+            });
         }
         if path.is_empty() {
             effects::record(document, layer, frame, (shapes, bitmaps), out);
@@ -249,6 +251,7 @@ fn walk_layer<'a>(
                     clips: clips.to_vec(),
                     outline: outline.unwrap_or(flare_document::OUTLINE_PALETTE[0]),
                     view_alpha: 1.0,
+                    sheet: 0,
                 });
             }
             Content::Instance(instance) => {
@@ -284,6 +287,7 @@ fn walk_layer<'a>(
                         after_shapes: out.shapes.len(),
                         clips: clips.to_vec(),
                         view_alpha: 1.0,
+                        sheet: 0,
                     });
                 }
             }

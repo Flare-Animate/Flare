@@ -60,11 +60,9 @@ pub(crate) enum Command {
     RenameScene { path: PathBuf, name: String },
     /// Add a sound file (WAV, MP3, Ogg Vorbis or FLAC) on a new layer.
     SoundImport(crate::project::SoundImportArgs),
-    /// Bring a video in to draw over: its pictures, taken at --fps, one to a frame of the
-    /// timeline from --frame, in one Graphic symbol on a new see-through layer at the bottom of
-    /// the first scene. Move or scale that instance and every picture follows. Prints what the
-    /// import makes (frames, memory, the animation's length at the document's rate) and refuses
-    /// one too large for the document, saying what would fit. Needs ffmpeg on the PATH.
+    /// Bring a video in to draw over: its pictures (at --fps, one a frame from --frame) in a
+    /// Graphic symbol on a new see-through bottom layer, its sound in step ("sound" says if kept).
+    /// Prints what it makes; refuses one too large, saying what would fit. Needs ffmpeg.
     VideoImport(crate::video::VideoImportArgs),
     /// Store the library's bitmaps as photos (JPEG, about a ninth of the room for video frames)
     /// or lossless, as Animate's Bitmap Properties do; every bitmap unless `--bitmap` names some.
@@ -78,6 +76,11 @@ pub(crate) enum Command {
     /// The same reading the desktop app's File > Import > Import Brush Presets uses. With
     /// `--out` also writes them as Flare's portable brush-profile file.
     BrushImport(crate::brush::BrushImportArgs),
+    /// The Library's pictures and videos: list, import, place as clips, trim, remove.
+    Media {
+        #[command(subcommand)]
+        op: crate::media::MediaCommand,
+    },
     /// List or import portable shader-graph assets.
     Shader {
         #[command(subcommand)]

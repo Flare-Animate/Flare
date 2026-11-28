@@ -6,7 +6,7 @@ use flare_commands::Command;
 use flare_document::Bitmap;
 
 use super::super::*;
-use super::{fixture, hd, picture, rate, settings, small_plan};
+use super::{fixture, hd, picture, place, rate, settings, small_plan};
 
 /// A smooth 96x64 picture, as a frame of video is, brightened by `level`.
 fn frame(level: u8) -> Vec<u8> {

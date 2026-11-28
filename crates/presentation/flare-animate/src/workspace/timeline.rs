@@ -166,7 +166,8 @@ impl Workspace {
                     timeline_view::visible_layers(s.timeline().layers(), &self.collapsed_folders)
                 })
                 .unwrap_or_default();
-            let height = ROW * (rows.len() as f32 + 1.0);
+            // The ruler, a row a layer, and an empty row under them to drop a clip on.
+            let height = ROW * (rows.len() as f32 + 2.0);
             let label_w = self.display.timeline_names;
             let track_width = (available - label_w).max(0.0);
             if std::mem::take(&mut self.timeline_fit) {
@@ -187,6 +188,8 @@ impl Workspace {
             self.timeline_rows(&painter, &layout, &rows, shown);
             self.timeline_labels(ui, &painter, &layout, &rows);
             self.layer_drop_line(&painter, &layout, &rows);
+            self.timeline_media_drop(&response, &painter, &layout, &rows);
+            self.clip_edge_cursor(&response, &layout, &rows);
             self.timeline_ruler(&painter, &layout, shown);
             self.layer_name_editor(
                 ui,

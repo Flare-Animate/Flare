@@ -11,6 +11,7 @@ mod bitmap;
 mod bitmap_photo;
 mod blend;
 mod camera;
+mod clip_sound;
 mod game;
 mod interp;
 mod layer_queries;
@@ -28,6 +29,7 @@ mod stroke_style;
 mod text;
 mod timeline;
 mod validate;
+mod video_source;
 
 pub use armature::{Armature, ArmatureError, Joint, JointPose, MAX_JOINTS, RigEdit};
 pub use attachment::{
@@ -40,6 +42,7 @@ pub use bitmap::{
 pub use bitmap_photo::{DEFAULT_PHOTO_QUALITY, Photo};
 pub use blend::LayerBlend;
 pub use camera::{Camera, CameraError, MAX_ZOOM, MIN_ZOOM};
+pub use clip_sound::ClipSound;
 pub use interp::{SpanInterp, SpanInterpError};
 pub use mark::{KEYFRAME_MARKS, keyframe_mark_name, parse_keyframe_mark};
 pub use origin::{
@@ -71,6 +74,7 @@ pub use timeline::{
     TimelineError, Tween,
 };
 pub use validate::Diagnostic;
+pub use video_source::{MAX_VIDEO_FILE_CHARS, VideoSource, VideoSourceError};
 
 use flare_core::{DocumentId, FrameRate, SceneId, SymbolId};
 
@@ -138,6 +142,8 @@ pub struct Symbol {
     name: String,
     kind: SymbolKind,
     timeline: Timeline,
+    /// Set when the symbol is a video's pictures, one to a frame.
+    video: Option<VideoSource>,
 }
 
 impl Symbol {
@@ -147,6 +153,7 @@ impl Symbol {
             name: name.into(),
             kind: SymbolKind::Graphic,
             timeline,
+            video: None,
         }
     }
 

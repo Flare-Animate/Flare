@@ -225,3 +225,55 @@ fn video_pictures_are_stored_as_photos_unless_asked_to_stay_lossless() {
         assert!(qualities.iter().all(|q| *q == expected), "{qualities:?}");
     }
 }
+
+#[test]
+fn a_video_goes_into_the_library_only_and_is_placed_from_there() {
+    let dir = tempfile::tempdir().expect("dir");
+    let bin = stand_ins(dir.path(), 1, 30);
+    let file = path(dir.path());
+    json(&["new", &file]);
+    let movie = dir.path().join("walk.mp4");
+    let movie = movie.to_string_lossy();
+    let out = json_with(
+        &bin,
+        &[
+            "video-import",
+            &file,
+            &movie,
+            "--library",
+            "--max-side",
+            "160",
+        ],
+    );
+    assert!(out["layer"].is_null(), "no layer");
+    let listed = json(&["media", "list", &file]);
+    let video = &listed["media"][0];
+    assert_eq!(video["kind"], "video");
+    assert_eq!(video["file"], "walk.mp4");
+    assert_eq!(video["frames"], 24, "a second at the document's 24 fps");
+    let placed = json(&["media", "place", &file, "walk", "--frame", "6"]);
+    assert_eq!(
+        (placed["start"].as_u64(), placed["frames"].as_u64()),
+        (Some(6), Some(24))
+    );
+    let layer = placed["layer"].as_str().expect("layer").to_owned();
+    let trimmed = json(&[
+        "media", "trim", &file, "--layer", &layer, "--start", "6", "--to", "8", "--end", "20",
+    ]);
+    assert_eq!(
+        (trimmed["start"].as_u64(), trimmed["frames"].as_u64()),
+        (Some(8), Some(12))
+    );
+    // `media import` reads a video into the Library too.
+    let again = json_with(
+        &bin,
+        &["media", "import", &file, &movie, "--name", "take 2"],
+    );
+    assert_eq!(again["imported"]["name"], "take 2");
+    assert_eq!(
+        json(&["media", "list", &file])["media"]
+            .as_array()
+            .map(Vec::len),
+        Some(2)
+    );
+}

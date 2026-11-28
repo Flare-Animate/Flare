@@ -13,6 +13,7 @@ mod run;
 mod sample;
 #[cfg(test)]
 mod sample_tests;
+mod sound;
 mod tool;
 
 pub use containers::{AlphaVideo, CONTAINERS, Container, container};
@@ -23,6 +24,7 @@ pub use sample::{
     MAX_SAMPLE_BYTES, MAX_SAMPLE_SIDE, Probe, Sampling, probe, probe_with, read_frames,
     read_frames_with,
 };
+pub use sound::{read_sound_with, sound_channels_with};
 pub use tool::{Tools, locate};
 
 #[cfg(test)]

@@ -75,6 +75,10 @@ async fn a_plan_reads_nothing_and_an_import_makes_a_layer_of_one_picture_a_frame
         (Some(24), Some(5))
     );
     assert_eq!(done["distinct_pictures"], 24);
+    // Twelve pictures a second shown at 24 would play the sound out of step with them.
+    assert_eq!(done["sound"]["kept"], false);
+    let why = done["sound"]["why"].as_str().expect("why");
+    assert!(why.contains("speed"), "{why}");
     let info = f.ok("get_info", json!({})).await;
     let text = info.to_string();
     assert!(
@@ -145,4 +149,74 @@ async fn video_pictures_are_photos_unless_asked_to_stay_lossless() {
         )
         .await;
     assert!(is_error, "a quality of 0 is refused");
+}
+
+/// Half a second of a quiet tone at 8 kHz, as a mono WAV.
+fn wav() -> Vec<u8> {
+    let samples: Vec<i16> = (0..4000).map(|i| ((i % 40) as i16 - 20) * 300).collect();
+    let data_len = (samples.len() * 2) as u32;
+    let mut out = Vec::new();
+    for part in [
+        &b"RIFF"[..],
+        &(36 + data_len).to_le_bytes(),
+        b"WAVEfmt ",
+        &16_u32.to_le_bytes(),
+        &1_u16.to_le_bytes(),
+        &1_u16.to_le_bytes(),
+        &8000_u32.to_le_bytes(),
+        &16_000_u32.to_le_bytes(),
+        &2_u16.to_le_bytes(),
+        &16_u16.to_le_bytes(),
+        b"data",
+        &data_len.to_le_bytes(),
+    ] {
+        out.extend_from_slice(part);
+    }
+    for sample in samples {
+        out.extend_from_slice(&sample.to_le_bytes());
+    }
+    out
+}
+
+/// The movie of [`tools`] at the document's 24 frames a second, with a sound.
+fn tools_with_sound(dir: &Path) -> flare_ffmpeg::Tools {
+    let exports = dir.join("exports");
+    std::fs::create_dir_all(&exports).expect("exports");
+    std::fs::write(exports.join("talk.mp4"), b"").expect("movie");
+    let sound = dir.join("sound.wav");
+    std::fs::write(&sound, wav()).expect("wav");
+    flare_ffmpeg::Tools {
+        ffprobe: script(
+            dir,
+            "ffprobe",
+            r#"case "$*" in
+  *stream=channels*) echo "1" ;;
+  *format=duration*) echo "1.0" ;;
+  *stream_side_data*) ;;
+  *) echo "64,36,24/1,24/1" ;;
+esac"#,
+        ),
+        ffmpeg: script(
+            dir,
+            "ffmpeg",
+            &format!(
+                r#"case "$*" in
+  *0:a:0*) cat '{}' ;;
+  *) head -c {} /dev/zero ;;
+esac"#,
+                sound.display(),
+                24 * 64 * 36 * 4
+            ),
+        ),
+    }
+}
+
+#[tokio::test]
+async fn a_video_brings_its_sound_and_the_library_lists_it() {
+    let f = fixture_with_video_tools(tools_with_sound).await;
+    let done = f.ok("import_media", json!({ "source": "talk.mp4" })).await;
+    assert_eq!(done["sound"]["kept"], true, "{done}");
+    assert_eq!(done["imported"]["sound_seconds"], 0.5);
+    let listed = f.ok("list_media", json!({})).await;
+    assert_eq!(listed["media"][0]["sound_seconds"], 0.5);
 }

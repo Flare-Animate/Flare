@@ -30,7 +30,7 @@ Executables are in `apps/`. The folders mean:
 | foundation | `flare-mannequin` | The posable reference figure, a 3D drawing figure: a man's or a woman's body with seven proportions, seventeen joints held to anatomical limits, built-in poses (`data/poses.json`), forward kinematics, one smooth skinned surface built from cross-sections, a camera that turns round a focus, slides and zooms toward a point, with optional perspective, copying a pose from marks on a picture, and a software renderer that shades it with guide lines, an outline and a floor shadow; posing by dragging any part with pinned hands and feet, by rings that turn one axis, by a turn about the line of sight or a two-bone reach; a bounded, versioned JSON form and a `Request` the command line and MCP server build a figure from. See The reference mannequin below. |
 | editing | `flare-commands` | The vocabulary of edits (`Command`) and applying a batch as one validated step, including atomic shader-library replacement. |
 | editing | `flare-history` | `EditorSession`: undo and redo over validated edits, snapshots, the saved mark. |
-| editing | `flare-editor` | Operations built on commands: frame and keyframe operations, in-place symbol editing support, and the shader graph library's add, replace and remove (`shader_library`), which the Shaders panel, `flare shader` and the MCP server all use. |
+| editing | `flare-editor` | Operations built on commands: frame and keyframe operations, in-place symbol editing support, the shader graph library's add, replace and remove (`shader_library`), which the Shaders panel, `flare shader` and the MCP server all use, and the Library's pictures and videos (`media`: what they are, adding a picture, placing one on the timeline as a clip, trimming a clip's start and removing one). |
 | editing | `flare-tools` | What the tools compute with no window, a folder for each tool with its code and tests: the Pen's paths and the shape a finished path makes, the Pencil's smoothing, the Brush's pressure-sensitive outlines (one width function for the outline and the live preview, with speed and tapers), nibs, pressure profiles and bounded JSON preset collections, the Free Transform handles, selection and lasso picking, Edit Multiple Frames (the keyframes a range shows, picks and transforms), the anchor point tools, the Magnet (`magnet`: pulling the points of lines and shapes near a point with a smooth falloff, adding points where a line is too sparse to bend), the Ruler and the Mirror, the Magic Wand (picking the pixels of a bitmap by color and clearing them), placing the reference mannequin on a layer (`mannequin`), a video brought in to draw over (`video`: what an import makes and whether it fits, and the symbol and layer it becomes), and the operations of the Paint Bucket, Ink Bottle and Eyedropper, the Eraser (cutting fills and lines along its path with `i_overlay`, or deleting whole elements) and the vector erasers (`eraser::vector`: the same cut deciding which whole shapes a tip touches or a box or loop holds; `eraser::segment`: a line split where the edges of the lines crossing it meet it, a thin fill sliced along them), Merge Drawing (`drawing::merge_into`: a merged shape's fill cutting and joining the keyframe's merged drawing, with the cutting the Eraser uses), Text, grouping, the clipboard, alignment, tweens and Graphic playback, and lip sync (`lipsync`: a mouth Graphic's span turned into Single Frame keys of its drawings, from a mapping of shapes to frames). |
 | editing | `flare-stopmotion` | The stop-motion domain as data: a capture session, its frames, onion skin and the timeline it exports to. No camera is opened here (`NoCamera` answers with a named error). |
 | io | `flare-storage` | The `.flare` SQLite container with compressed CBOR records: save, load, revalidation (including shader graph node validation), crash recovery files. |
@@ -835,6 +835,54 @@ UI thread; `flare video-import` and the MCP `import_video` call `flare_import::i
 read through stand-in shell scripts in place of ffprobe and ffmpeg (`Runtime::use_video_tools`,
 `FlareServer::with_video_tools`), so the wiring is checked where ffmpeg is not installed; the real
 ffmpeg is exercised by `flare-ffmpeg`'s own tests where it is.
+
+`flare_tools::video::place` takes a `Destination`: the stage, as above, or the Library only, where
+the batch adds the pictures and the symbol and no layer. Either way the symbol is marked as a
+video (`Symbol::video`, a `VideoSource` of the file's name and the pictures taken a second). The
+mark adds nothing to draw; it is how the Library tells a video from other symbols and the
+timeline draws its keyframes as a clip. It is saved as an optional field of the symbol's record,
+left out for every other symbol, so other symbols are written and fingerprinted as before and a
+build that does not know the field opens the video as a plain Graphic (no schema change).
+
+## Media in the Library
+
+`flare_editor::media` is the Library's Media section for every surface. `assets` lists the videos
+(the marked symbols, with their size from the first picture, their frames, file and rate, and the
+bytes of their pictures counted once) and the images (bitmaps no video shows), and `find` takes a
+name or an id as typed. `add_image` makes the command that adds a decoded picture, keeping one the
+library already has instead of adding it twice (a duplicate bitmap is refused by the commands), and
+refuses past `MAX_BITMAPS` or the room for pictures. `place` puts an asset on a `Track` from a frame:
+a layer, where the clip replaces the frames it covers through the same `frames::cleared` a dragged
+keyframe uses, or a new layer at the bottom of the scene (a video's at half view opacity). A video
+is an instance of its symbol, Play Once, one frame per picture; a picture is a bitmap instance to
+the end of the scene and at least a second; both are fitted to the stage and centred. Locked,
+folder, camera, reference and raster layers are refused (`takes_clips` is the same test, for the
+timeline's red outline). `trim_start` moves a keyframe's start and keeps its end, and moves the
+first frame of each instance in it by as much, so a video's pictures stay on their frames; `trim`
+does that and a new end (`frames::resize_span`) in one batch. `remove` takes out a picture, or a
+video with the pictures no other symbol or scene shows, and refuses while any timeline shows it.
+`timeline_view::clip_of` says when a keyframe is a clip (one element, a video's instance or a
+picture) and its name, and `clip_color` its bar's color. `remove` takes a video's sound out with
+it unless a cue or another video plays it.
+
+A video's sound is the video's, not a layer's: `VideoSource::sound` names one of the document's
+sounds (validated like a cue's, `Diagnostic::DanglingVideoSound`, and kept in the `.flare` file as
+an optional id on the video's mark, so older files and fingerprints are unchanged), and
+`Document::clip_sounds` derives, for a timeline, every clip of such a video with the frame it
+starts on, how long it lasts and how far into the sound its first frame is (its instance's first
+frame over the video's rate). `ClipSound::heard_from` says what to play from any frame. Nothing is
+stored per clip, so moving, trimming or splitting a clip cannot leave its sound behind. Editor
+playback and scrubbing (`workspace/sound.rs`) and the movie's sound track (`flare_video::audio`)
+read it beside the cues; a clip inside a symbol, one frozen on a single frame and one played
+backwards are silent. On import `flare_ffmpeg::read_sound_with` reads the first sound stream, as
+long as the pictures, as FLAC (lossless, an encoder every ffmpeg has, and one `flare-audio`
+decodes), bounded by `MAX_SOUND_BYTES`; `flare_import::read_soundtrack_with` skips it when the
+pictures' rate changes the video's speed, and `flare_tools::video::place` decodes it to check it
+and adds it with the symbol in the same batch, or reports why it was left out (`SoundOutcome`),
+never failing the pictures for it. The desktop and the browser read a picture
+with `flare_import::read_still` on a thread of their own (inline in tests); `flare media` and the
+MCP server's `list_media`, `import_media`, `place_media`, `trim_clip` and `remove_media` call the
+same functions.
 
 ## Symbols and rigging
 

@@ -49,7 +49,7 @@ pub use still::{MAX_STILL_BYTES, STILL_EXTENSIONS, Still, read_still};
 pub use swf::{import_swf_bytes, looks_like_swf};
 pub use video_reference::{
     VIDEO_EXTENSIONS, VideoImportError, import_video, import_video_with, probe_video,
-    probe_video_with, read_video, read_video_with,
+    probe_video_with, read_soundtrack_with, read_video, read_video_with, video_file_name,
 };
 pub(crate) use wick::looks_like_wick;
 pub use xfl::{Diagnostic, FileSource, ImportError, Imported, Severity, frame_rate, import_xfl};

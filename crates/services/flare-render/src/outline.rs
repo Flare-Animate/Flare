@@ -82,6 +82,7 @@ fn as_lines<'a>(frame: &Frame<'a>, shapes: &'a [Shape], clips: bool) -> Frame<'a
                 },
                 outline: drawn.outline,
                 view_alpha: drawn.view_alpha,
+                sheet: drawn.sheet,
             })
             .collect(),
         clips: if clips {

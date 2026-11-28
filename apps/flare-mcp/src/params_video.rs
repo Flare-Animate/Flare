@@ -38,6 +38,8 @@ pub struct ImportVideo {
     pub frame: Option<u32>,
     /// The layer's and the symbol's name; the file's name by default.
     pub name: Option<String>,
+    /// Into the Library only, to be placed with place_media, instead of on a new layer.
+    pub to_library: Option<bool>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }
@@ -51,6 +53,52 @@ pub struct SetBitmapCompression {
     pub quality: Option<u8>,
     /// The bitmaps to change, by id; every bitmap in the library when left out.
     pub bitmaps: Option<Vec<String>>,
+    /// Fail unless the project is at this revision (from get_info).
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ImportMedia {
+    /// The picture's or video's file name inside the configured export directory: PNG, JPEG,
+    /// GIF, BMP, TIFF, WebP and the other still formats, or MP4, MOV, AVI, MKV, WebM, MPEG, FLV.
+    pub source: String,
+    /// The name it has in the Library; the file's by default.
+    pub name: Option<String>,
+    /// Fail unless the project is at this revision (from get_info).
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct PlaceMedia {
+    /// The picture's or video's name or id in the Library (from list_media).
+    pub asset: String,
+    /// The frame the clip starts on; defaults to 0.
+    pub frame: Option<u32>,
+    /// The layer to put it on, where it replaces the frames it covers; a new layer at the bottom
+    /// of the first scene when left out.
+    pub layer: Option<String>,
+    /// Fail unless the project is at this revision (from get_info).
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct TrimClip {
+    /// The layer the clip is on.
+    pub layer: String,
+    /// The frame the clip starts on now.
+    pub start: u32,
+    /// The frame it should start on; its end stays where it is.
+    pub to: Option<u32>,
+    /// The frame after its last, once trimmed.
+    pub end: Option<u32>,
+    /// Fail unless the project is at this revision (from get_info).
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct RemoveMedia {
+    /// The picture's or video's name or id in the Library.
+    pub asset: String,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }

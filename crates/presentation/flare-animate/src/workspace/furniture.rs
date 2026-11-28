@@ -28,7 +28,11 @@ impl Workspace {
         flare_ui::scale::apply(&ctx, self.interface_size);
         let now = ui.input(|i| i.time);
         self.open_dropped(&ctx);
+        self.paint_media_drag(&ctx);
         self.drain_background();
+        if self.poll_media_import() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(50));
+        }
         self.advance(now);
         self.ensure_sounds_decoded();
         self.sync_audio();

@@ -9,14 +9,38 @@ use flare_editor::import_into::{Destination, import_into};
 use super::*;
 
 /// The endings Import to Stage and Import to Library offer: Flash movies, compiled clips and
-/// documents.
-pub const IMPORT_INTO_EXTENSIONS: [&str; 5] = ["swf", "spl", "swt", "swc", "fla"];
+/// documents, and the pictures and videos the Library takes (`media_kind`).
+pub const IMPORT_INTO_EXTENSIONS: [&str; 31] = [
+    "swf", "spl", "swt", "swc", "fla", // Flash
+    "png", "jpg", "jpeg", "gif", "bmp", "tga", "tif", "tiff", "webp", "qoi", "pnm", "pbm", "pgm",
+    "pam", "ico", "hdr", "exr", "dds", // pictures
+    "mp4", "mov", "avi", "mkv", "webm", "mpeg", "mpg", "flv", // videos
+];
 
 /// The largest file a browser reads whole to import; the desktop app reads from the disk under
 /// the importers' own limits.
 pub const MAX_IMPORT_INTO_BYTES: usize = 256 * 1024 * 1024;
 
 impl Workspace {
+    /// File > Import > Import to Stage and Import to Library: a picture or a video goes to the
+    /// Library (and, `to_stage`, on a new layer at the playhead); anything else is read as a
+    /// Flash movie or document.
+    pub fn import_file(&mut self, path: &Path, to_stage: bool) {
+        if !self.import_media(path, to_stage) {
+            self.import_into_document(path, to_stage);
+        }
+    }
+
+    /// [`Self::import_file`] for a file already in memory, as a browser's picker gives it. A
+    /// video needs ffmpeg, which a browser does not have, so it is refused by name.
+    pub fn import_file_bytes(&mut self, name: &str, bytes: Vec<u8>, to_stage: bool) {
+        match super::media_kind(name) {
+            Some(super::MediaKind::Image) => self.import_image_bytes(name, bytes, to_stage),
+            Some(super::MediaKind::Video) => self.report(tr!(self, "video-browser")),
+            None => self.import_into_document_bytes(name, bytes, to_stage),
+        }
+    }
+
     /// Reads `path` and brings it into this document: onto a new layer at the playhead when
     /// `to_stage`, else into the library only.
     pub fn import_into_document(&mut self, path: &Path, to_stage: bool) {

@@ -12,6 +12,7 @@ mod lipsync;
 mod magic_wand;
 mod magnet;
 mod mannequin;
+mod media;
 mod project;
 mod rig_project;
 mod scripts;
@@ -149,6 +150,7 @@ fn run() -> Result<()> {
         Command::ImportInto(args) => project::import_into(args)?,
         Command::LipSync(args) => lipsync::run(args)?,
         Command::BrushImport(args) => brush::run(args)?,
+        Command::Media { op } => media::run(op)?,
         Command::Shader { op } => shader::run(op)?,
         Command::Symbol { op } => symbol::run_symbol(op)?,
         Command::Rig { op } => symbol::run_rig(op)?,

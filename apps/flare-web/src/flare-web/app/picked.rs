@@ -26,7 +26,7 @@ impl WebApp {
             let files: Vec<Picked> = inbox.borrow_mut().drain(..).collect();
             for file in files {
                 self.workspace
-                    .import_into_document_bytes(&file.name, file.bytes, to_stage);
+                    .import_file_bytes(&file.name, file.bytes, to_stage);
             }
         }
         let shortcuts: Vec<Picked> = self.picked_shortcuts.borrow_mut().drain(..).collect();

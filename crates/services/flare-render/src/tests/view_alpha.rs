@@ -108,3 +108,22 @@ fn without_transparent_layers_the_stage_is_the_plain_picture() {
     assert!(!has_view_alpha(&frame));
     assert_eq!(stage(&doc, id).rgba(), draw(&doc, id, Rgba8::WHITE).rgba());
 }
+
+#[test]
+fn two_transparent_layers_of_one_opacity_are_two_sheets() {
+    // Blue over red, each on a layer of its own at 50%: the red must show through the blue, as it
+    // does when the layers' opacities differ. One sheet for both would hide the red entirely.
+    let layer = |name: &str, color: Rgba8| {
+        Layer::new(
+            LayerId::new(),
+            name,
+            vec![span(rect(0.0, 0.0, 20.0, 20.0, color))],
+        )
+        .expect("layer")
+        .with_view_opacity(50)
+    };
+    let (doc, id) = scene_with_layers(vec![layer("Over", BLUE), layer("Under", RED)]);
+    let pixel = stage(&doc, id).pixel(10, 10).expect("pixel");
+    // Red at half over white, then blue at half over that.
+    assert!(near(pixel, (128, 64, 191)), "both layers show: {pixel:?}");
+}

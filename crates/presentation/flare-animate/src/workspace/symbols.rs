@@ -22,6 +22,20 @@ pub(super) struct LibraryState {
     /// The picture of the selected symbol: which symbol, at which revision of the project, and
     /// the texture.
     pub(super) preview: Option<(SymbolId, u64, egui::TextureHandle)>,
+    /// Which part of the Library is shown: the symbols, or the imported pictures and videos.
+    pub(super) section: LibrarySection,
+    /// The picture or video chosen in the Media section.
+    pub(super) selected_media: Option<flare_editor::media::AssetId>,
+    /// The chosen asset's picture, made once per asset.
+    pub(super) media_preview: Option<(flare_editor::media::AssetId, egui::TextureHandle)>,
+}
+
+/// The parts of the Library panel.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum LibrarySection {
+    #[default]
+    Symbols,
+    Media,
 }
 
 impl Default for LibraryState {
@@ -33,6 +47,9 @@ impl Default for LibraryState {
             search: String::new(),
             renaming: None,
             preview: None,
+            section: LibrarySection::default(),
+            selected_media: None,
+            media_preview: None,
         }
     }
 }
