@@ -167,20 +167,21 @@ impl Workspace {
             Ok(added) => added,
             Err(error) => return self.media_failed(name, &error.to_string()),
         };
+        let asset = AssetId::Image(id);
+        if to_stage {
+            // Into the Library and onto the timeline together, so one undo takes both back.
+            self.library.selected_media = Some(asset);
+            return self.place_added(commands, asset, Track::NewLayer, self.frame);
+        }
         let label = tr!(self, "media-import-step");
         if !commands.is_empty()
             && let Err(error) = self.session.apply_labeled(commands, &label)
         {
             return self.media_failed(name, &error.to_string());
         }
-        let asset = AssetId::Image(id);
         self.library.selected_media = Some(asset);
-        if to_stage {
-            self.place_media(asset, Track::NewLayer, self.frame);
-        } else {
-            self.show_pane(Pane::Library);
-            self.report(tr!(self, "media-in-library", &[("name", name)]));
-        }
+        self.show_pane(Pane::Library);
+        self.report(tr!(self, "media-in-library", &[("name", name)]));
     }
 
     fn media_failed(&mut self, name: &str, error: &str) {
@@ -190,6 +191,18 @@ impl Workspace {
 
     /// Puts `asset` on `track` from `frame` as one undo step, and makes its layer the active one.
     pub fn place_media(&mut self, asset: AssetId, track: Track, frame: u32) {
+        self.place_added(Vec::new(), asset, track, frame);
+    }
+
+    /// Runs `added`, which brings `asset` into the Library, and puts it on `track` from `frame`,
+    /// as one undo step; with nothing added, [`Self::place_media`].
+    fn place_added(
+        &mut self,
+        added: Vec<flare_commands::Command>,
+        asset: AssetId,
+        track: Track,
+        frame: u32,
+    ) {
         if self.in_symbol() {
             self.report(tr!(self, "media-leave-symbol"));
             return;
@@ -197,7 +210,7 @@ impl Workspace {
         let Some(scene) = self.scene_id() else {
             return;
         };
-        match media::place(self.session.document(), scene, asset, track, frame) {
+        match media::add_and_place(self.session.document(), scene, added, asset, track, frame) {
             Ok(placed) => {
                 let label = tr!(self, "media-place-step");
                 if let Err(error) = self.session.apply_labeled(placed.commands, &label) {

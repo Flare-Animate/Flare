@@ -112,6 +112,30 @@ pub fn place(
     })
 }
 
+/// The commands that bring an asset into the library and put it on the timeline together, as
+/// one undo step: `added` brings it in (as [`super::add_image`], [`super::add_sound`] or a video
+/// import gives them; none when the library has it already) and `id` is what it brings, put on
+/// `track` of `scene` from `frame` as [`place`] puts it. File > Import > Import Image, and
+/// Import to Stage, do this.
+pub fn add_and_place(
+    document: &Document,
+    scene: SceneId,
+    added: Vec<Command>,
+    id: AssetId,
+    track: Track,
+    frame: u32,
+) -> Result<Placed, MediaRefusal> {
+    // Placing needs the asset in the library, so it is worked out on the document the import
+    // makes; the batch applied is the import's commands and the placing's, so a refusal of
+    // either changes nothing.
+    let with = flare_commands::apply_all(document, added.iter().cloned())
+        .map_err(|e| MediaRefusal::Build(e.to_string()))?;
+    let placed = place(with.as_ref().unwrap_or(document), scene, id, track, frame)?;
+    let mut commands = added;
+    commands.extend(placed.commands);
+    Ok(Placed { commands, ..placed })
+}
+
 /// How many frames `id` takes when dropped on `scene` at `frame`, as the timeline shows it
 /// while it is dragged there.
 pub fn clip_frames(document: &Document, scene: SceneId, id: AssetId, frame: u32) -> Option<u32> {
@@ -264,3 +288,7 @@ pub fn move_on_timeline(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "add_place_tests.rs"]
+mod add_place_tests;
