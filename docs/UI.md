@@ -970,10 +970,12 @@ layers on a new one.
 
 Pictures and videos come in three ways: the Media section's Import button and File > Import >
 Import to Library (a picture is read on a thread of its own and added as it is; a video opens
-the Import Video dialog with Add to the Library only ticked); File > Import > Import to Stage (a
-picture also goes on a new layer at the playhead; a video opens the dialog to go on the stage);
-and dropping the files on the window while a document is open. The file picker offers pictures,
-videos and Flash files together; a picture the Library already has is not added twice.
+the Import Video dialog with Add to the Library only ticked); File > Import > Import Image and
+Import to Stage (a picture also goes on a new layer at the playhead, in the same undo step, as
+Import Sound and Import Video put theirs on the timeline; a video opens the dialog to go on the
+stage); and dropping the files on the window while a document is open. Import Image's picker
+offers only pictures; the others offer pictures, videos and Flash files together. A picture the
+Library already has is not added twice.
 
 **Placing a clip.** Drag a row out of the list: its name follows the pointer. Over a layer's row
 in the timeline an outline shows the frames the clip will take from the frame under the pointer

@@ -89,6 +89,13 @@ impl App {
                     |app, path| app.workspace.import_sound(&path),
                 );
             }
+            DialogRequest::ImportImage => {
+                let filter = text(self, "dlg-filter-image");
+                self.ask(
+                    move || dialogs::pick_image(&filter, &flare_animate::PICTURE_EXTENSIONS),
+                    |app, path| app.workspace.import_file(&path, true),
+                );
+            }
             DialogRequest::ImportVideo => {
                 let filter = text(self, "dlg-filter-video");
                 self.ask(

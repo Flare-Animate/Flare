@@ -214,6 +214,7 @@ impl MenuAction {
             }
             Self::ToggleObjectDrawing => "menu-item-toggle-object-drawing",
             Self::Open => "menu-item-open",
+            Self::ImportImage => "menu-item-import-image",
             Self::ImportSound => "menu-item-import-sound",
             Self::ImportVideo => "menu-item-import-video",
             Self::ImportImageSequence => "menu-item-import-image-sequence",

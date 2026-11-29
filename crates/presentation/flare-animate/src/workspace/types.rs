@@ -88,6 +88,8 @@ pub fn onion_ghosts(frame: u32, frames: u32, before: u32, after: u32) -> Vec<(u3
 pub enum DialogRequest {
     Open,
     SaveAs,
+    /// A picture to put on a new layer at the playhead (File > Import > Import Image).
+    ImportImage,
     ImportSound,
     /// A movie to bring in to draw over (File > Import > Import Video).
     ImportVideo,

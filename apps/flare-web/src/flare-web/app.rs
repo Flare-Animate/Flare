@@ -234,6 +234,15 @@ impl WebApp {
                     None,
                 );
             }
+            // A picture, onto the timeline as Import to Stage puts one.
+            DialogRequest::ImportImage => {
+                let label = self.workspace.interface_text("dlg-filter-image");
+                let (endings, most) = (
+                    &flare_animate::PICTURE_EXTENSIONS,
+                    flare_animate::MAX_PICTURE_BYTES,
+                );
+                self.pick_into(ctx, &self.picked_to_stage, label, endings, most, None);
+            }
             DialogRequest::ImportToStage | DialogRequest::ImportToLibrary => {
                 let inbox = if request == DialogRequest::ImportToStage {
                     &self.picked_to_stage

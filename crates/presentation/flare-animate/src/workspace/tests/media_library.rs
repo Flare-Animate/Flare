@@ -71,6 +71,47 @@ fn import_to_library_takes_pictures_and_refuses_a_video_in_the_browser_by_name()
 }
 
 #[test]
+fn import_image_puts_a_picture_on_a_new_layer_at_the_playhead_as_one_undo_step() {
+    let mut ws = workspace();
+    assert!(ws.is_enabled(MenuAction::ImportImage));
+    ws.perform(MenuAction::ImportImage);
+    assert_eq!(ws.take_dialog(), Some(DialogRequest::ImportImage));
+    for ending in ["png", "jpg", "jpeg", "gif", "webp"] {
+        assert!(
+            crate::PICTURE_EXTENSIONS.contains(&ending),
+            "{ending} is offered"
+        );
+    }
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("sky.png");
+    std::fs::write(&path, png(8, 8, 120)).expect("write");
+    ws.frame = 4;
+    ws.import_file(&path, true);
+    assert_eq!(media::assets(ws.document()).len(), 1, "in the Library");
+    assert_eq!(layer_count(&ws), 2, "on a new layer");
+    assert_eq!(spans(&ws, 1)[0].0, 4, "from the playhead");
+    assert_eq!(
+        ws.active_layer_id(),
+        Some(ws.document().scenes()[0].timeline().layers()[1].id())
+    );
+    ws.undo();
+    assert_eq!(layer_count(&ws), 1, "one undo takes the layer back");
+    assert!(
+        media::assets(ws.document()).is_empty(),
+        "and the picture with it"
+    );
+
+    let mut inside = workspace();
+    let picture = png(4, 4, 9);
+    inside.import_file_bytes("dot.png", picture, true);
+    assert_eq!(
+        layer_count(&inside),
+        2,
+        "a browser's picked picture is placed the same way"
+    );
+}
+
+#[test]
 fn a_picture_dropped_on_the_window_goes_into_the_library() {
     let dir = tempfile::tempdir().expect("dir");
     let path = dir.path().join("dropped.png");

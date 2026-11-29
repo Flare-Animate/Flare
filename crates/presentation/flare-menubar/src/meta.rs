@@ -123,6 +123,7 @@ impl MenuAction {
     pub fn icon(self) -> Option<&'static str> {
         Some(match self {
             Self::Open => "file-open",
+            Self::ImportImage => "bitmap",
             Self::ImportSound => "sound",
             Self::ImportVideo => "film",
             Self::ImportImageSequence => "file-import",

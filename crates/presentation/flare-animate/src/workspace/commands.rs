@@ -47,7 +47,7 @@ impl Workspace {
         }
         match action {
             MenuAction::Open | MenuAction::Save | MenuAction::SaveAs | MenuAction::Quit => true,
-            MenuAction::ImportSound => !self.in_symbol(),
+            MenuAction::ImportSound | MenuAction::ImportImage => !self.in_symbol(),
             // Brought into the scene's document, so not from inside a symbol; one read at a time.
             MenuAction::ImportToStage => {
                 !self.in_symbol() && self.scene_id().is_some() && self.importing_into.is_none()
@@ -224,6 +224,7 @@ impl Workspace {
         match action {
             MenuAction::Open => self.dialog = Some(DialogRequest::Open),
             MenuAction::ImportSound => self.dialog = Some(DialogRequest::ImportSound),
+            MenuAction::ImportImage => self.dialog = Some(DialogRequest::ImportImage),
             MenuAction::ImportVideo => self.dialog = Some(DialogRequest::ImportVideo),
             MenuAction::ImportToStage => self.dialog = Some(DialogRequest::ImportToStage),
             MenuAction::ImportToLibrary => self.dialog = Some(DialogRequest::ImportToLibrary),

@@ -896,7 +896,8 @@ and adds it with the symbol in the same batch, or reports why it was left out (`
 never failing the pictures for it. The desktop and the browser read a picture
 with `flare_import::read_still` on a thread of their own (inline in tests); `flare media` and the
 MCP server's `list_media`, `import_media`, `place_media`, `trim_clip` and `remove_media` call the
-same functions. Bringing a picture straight onto the timeline (Import to Stage) is
+same functions. Bringing a picture straight onto the timeline (File > Import > Import Image,
+Import to Stage) is
 `media::add_and_place`: the placing is worked out on the document the import makes, and the
 import's commands and the placing's go in one batch, so one undo takes both back and a refused
 place brings nothing in.

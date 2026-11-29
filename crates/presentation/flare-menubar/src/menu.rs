@@ -43,6 +43,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
                     Action(A::ImportToStage),
                     Action(A::ImportToLibrary),
                     Separator,
+                    Action(A::ImportImage),
                     Action(A::ImportSound),
                     Action(A::ImportVideo),
                     Action(A::ImportImageSequence),
