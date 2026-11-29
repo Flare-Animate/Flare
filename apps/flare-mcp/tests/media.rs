@@ -169,3 +169,37 @@ async fn a_sound_comes_into_the_library_and_moves_freely_on_the_timeline() {
         "{message}"
     );
 }
+
+#[tokio::test]
+async fn a_picture_imported_with_a_frame_goes_straight_onto_the_timeline_in_one_step() {
+    let f = fixture_with_video_tools(tools).await;
+    let done = f
+        .ok("import_media", json!({ "source": "sky.png", "frame": 5 }))
+        .await;
+    assert_eq!(done["imported"]["kind"], "image");
+    assert_eq!(done["start"], 5);
+    assert!(done["layer"].is_string(), "{done}");
+    f.ok("undo", json!({})).await;
+    let listed = f.ok("list_media", json!({})).await;
+    assert_eq!(
+        listed["media"].as_array().map(Vec::len),
+        Some(0),
+        "one undo takes the picture out of the Library too"
+    );
+    let (is_error, message) = f
+        .tool(
+            "import_media",
+            json!({ "source": "sky.png", "layer": "00000000-0000-0000-0000-000000000000" }),
+        )
+        .await;
+    assert!(
+        is_error && message.to_string().contains("frame"),
+        "{message}"
+    );
+    let listed = f.ok("list_media", json!({})).await;
+    assert_eq!(
+        listed["media"].as_array().map(Vec::len),
+        Some(0),
+        "nothing in"
+    );
+}

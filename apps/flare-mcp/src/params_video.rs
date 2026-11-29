@@ -64,6 +64,12 @@ pub struct ImportMedia {
     pub source: String,
     /// The name it has in the Library; the file's by default.
     pub name: Option<String>,
+    /// Also put it on the timeline from this frame, in the same undo step, as File > Import >
+    /// Import Image does; left out, it only goes into the Library.
+    pub frame: Option<u32>,
+    /// With `frame`, the layer to put it on (as place_media does); a new layer at the bottom of
+    /// the first scene when left out.
+    pub layer: Option<String>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }

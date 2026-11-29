@@ -126,3 +126,49 @@ fn a_sound_is_imported_placed_and_moved_along_and_off_its_layer() {
             .is_empty()
     );
 }
+
+#[test]
+fn a_picture_imported_with_a_frame_goes_straight_onto_the_timeline() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    json(&["new", &file]);
+    let picture = dir.path().join("sky.png");
+    write_png(&picture, 16, 16, 60);
+    let shown = picture.to_string_lossy();
+    let out = json(&["media", "import", &file, &shown, "--frame", "3"]);
+    assert_eq!(out["imported"]["kind"], "image");
+    assert_eq!(out["start"], 3);
+    let doc = flare_storage::load(Path::new(&file)).expect("load");
+    let layers = doc.scenes()[0].timeline().layers();
+    let new = layers.last().expect("a new layer at the bottom");
+    assert_eq!(
+        new.id().as_uuid().to_string(),
+        out["layer"].as_str().expect("id")
+    );
+    assert_eq!((new.name(), new.spans()[0].start()), ("sky.png", 3));
+
+    // A layer without a frame is a mistake; one that is not there brings nothing in.
+    let layer = layers[0].id().as_uuid().to_string();
+    let out = run(&["media", "import", &file, &shown, "--layer", &layer]);
+    assert!(!out.status.success());
+    let other = dir.path().join("sea.png");
+    write_png(&other, 16, 16, 200);
+    let missing = flare_core::LayerId::new().as_uuid().to_string();
+    let out = run(&[
+        "media",
+        "import",
+        &file,
+        &other.to_string_lossy(),
+        "--frame",
+        "0",
+        "--layer",
+        &missing,
+    ]);
+    assert!(!out.status.success());
+    let listed = json(&["media", "list", &file]);
+    assert_eq!(
+        listed["media"].as_array().map(Vec::len),
+        Some(1),
+        "sea.png stays out"
+    );
+}

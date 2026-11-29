@@ -28,6 +28,13 @@ pub(crate) enum MediaCommand {
         /// The name it has in the Library; the file's by default.
         #[arg(long)]
         name: Option<String>,
+        /// Also put it on the timeline from this frame, in the same step, as File > Import >
+        /// Import Image does: on a new layer at the bottom of the first scene, or on --layer.
+        #[arg(long)]
+        frame: Option<u32>,
+        /// The layer's id, with --frame; a new layer when left out.
+        #[arg(long, requires = "frame")]
+        layer: Option<uuid::Uuid>,
     },
     /// Put a picture, video or sound of the Library on the timeline, from --frame: on --layer
     /// (a picture or video replaces the frames it covers; a sound starts there beside them), or
@@ -102,7 +109,13 @@ pub(crate) fn run(command: MediaCommand) -> Result<Value> {
             let assets = media::assets(session.document());
             Ok(json!({ "media": assets.iter().map(asset_json).collect::<Vec<_>>() }))
         }
-        MediaCommand::Import { path, file, name } => import(&path, &file, name),
+        MediaCommand::Import {
+            path,
+            file,
+            name,
+            frame,
+            layer,
+        } => import(&path, &file, name, frame.map(|f| (f, layer))),
         MediaCommand::Place {
             path,
             asset,
@@ -189,7 +202,14 @@ fn file_name(file: &Path) -> String {
     )
 }
 
-fn import(path: &Path, file: &Path, name: Option<String>) -> Result<Value> {
+/// Brings `file` into the Library, and onto the timeline from a frame (on a layer, or a new one)
+/// when `placing` says so, as one step.
+fn import(
+    path: &Path,
+    file: &Path,
+    name: Option<String>,
+    placing: Option<(u32, Option<uuid::Uuid>)>,
+) -> Result<Value> {
     let mut session = project::open_session(path)?;
     let shown = file_name(file);
     let ending = file
@@ -197,7 +217,7 @@ fn import(path: &Path, file: &Path, name: Option<String>) -> Result<Value> {
         .and_then(|e| e.to_str())
         .map(str::to_ascii_lowercase)
         .unwrap_or_default();
-    let id = if flare_import::VIDEO_EXTENSIONS.contains(&ending.as_str()) {
+    let (commands, id, mut out) = if flare_import::VIDEO_EXTENSIONS.contains(&ending.as_str()) {
         let source = flare_import::probe_video(file).map_err(|e| anyhow!(e))?;
         let document = session.document();
         let settings = Asked::default()
@@ -215,13 +235,9 @@ fn import(path: &Path, file: &Path, name: Option<String>) -> Result<Value> {
         });
         let placed = flare_import::import_video(document, Destination::Library, &name, file, &plan)
             .map_err(|e| anyhow!(e))?;
-        let id = AssetId::Video(placed.symbol);
-        session.apply(placed.commands)?;
         let sound = flare_tools::video::sound_json(&placed.sound);
-        let mut out = json!({ "plan": plan_json(&plan), "sound": sound });
-        out["imported"] = asset_json(&media::asset(session.document(), id).context("imported")?);
-        project::commit_session(&session, path)?;
-        return Ok(out);
+        let out = json!({ "plan": plan_json(&plan), "sound": sound });
+        (placed.commands, AssetId::Video(placed.symbol), out)
     } else if flare_audio::SOUND_EXTENSIONS.contains(&ending.as_str()) {
         let size = std::fs::metadata(file)
             .with_context(|| format!("cannot read {}", file.display()))?
@@ -237,8 +253,7 @@ fn import(path: &Path, file: &Path, name: Option<String>) -> Result<Value> {
         });
         let sound = flare_runtime::decode_sound(&name, bytes).map_err(|e| anyhow!(e))?;
         let (commands, id) = media::add_sound(session.document(), sound).map_err(|e| anyhow!(e))?;
-        session.apply(commands)?;
-        AssetId::Sound(id)
+        (commands, AssetId::Sound(id), json!({}))
     } else if flare_import::STILL_EXTENSIONS.contains(&ending.as_str()) {
         let size = std::fs::metadata(file)
             .with_context(|| format!("cannot read {}", file.display()))?
@@ -259,8 +274,7 @@ fn import(path: &Path, file: &Path, name: Option<String>) -> Result<Value> {
             None,
         )
         .map_err(|e| anyhow!(e))?;
-        session.apply(commands)?;
-        AssetId::Image(id)
+        (commands, AssetId::Image(id), json!({}))
     } else {
         bail!(
             "{shown} is not a picture, a video or a sound Flare imports; pictures end in {}, videos in {} and sounds in {}",
@@ -269,14 +283,28 @@ fn import(path: &Path, file: &Path, name: Option<String>) -> Result<Value> {
             flare_audio::SOUND_EXTENSIONS.join(", ")
         );
     };
+    if let Some((frame, layer)) = placing {
+        let (scene, track) = track_of(&session, layer)?;
+        let placed = media::add_and_place(session.document(), scene, commands, id, track, frame)
+            .map_err(|e| anyhow!("cannot put it on the timeline: {e}"))?;
+        session.apply(placed.commands)?;
+        out["layer"] = json!(placed.layer.as_uuid());
+        out["start"] = json!(placed.start);
+        out["frames"] = json!(placed.frames);
+    } else if !commands.is_empty() {
+        session.apply(commands)?;
+    }
     let asset = media::asset(session.document(), id).context("imported")?;
+    out["imported"] = asset_json(&asset);
     project::commit_session(&session, path)?;
-    Ok(json!({ "imported": asset_json(&asset) }))
+    Ok(out)
 }
 
-fn place(path: &Path, asset: &str, frame: u32, layer: Option<uuid::Uuid>) -> Result<Value> {
-    let mut session = project::open_session(path)?;
-    let found = find(session.document(), asset)?;
+/// The first scene, and the track a clip goes on there: `layer`, or a new layer.
+fn track_of(
+    session: &flare_history::EditorSession,
+    layer: Option<uuid::Uuid>,
+) -> Result<(flare_core::SceneId, Track)> {
     let scene = session
         .document()
         .scenes()
@@ -284,9 +312,16 @@ fn place(path: &Path, asset: &str, frame: u32, layer: Option<uuid::Uuid>) -> Res
         .context("the document has no scene")?
         .id();
     let track = match layer {
-        Some(id) => Track::Layer(project::first_scene_layer(&session, Some(id))?.1),
+        Some(id) => Track::Layer(project::first_scene_layer(session, Some(id))?.1),
         None => Track::NewLayer,
     };
+    Ok((scene, track))
+}
+
+fn place(path: &Path, asset: &str, frame: u32, layer: Option<uuid::Uuid>) -> Result<Value> {
+    let mut session = project::open_session(path)?;
+    let found = find(session.document(), asset)?;
+    let (scene, track) = track_of(&session, layer)?;
     let placed =
         media::place(session.document(), scene, found.id, track, frame).map_err(|e| anyhow!(e))?;
     session.apply(placed.commands)?;

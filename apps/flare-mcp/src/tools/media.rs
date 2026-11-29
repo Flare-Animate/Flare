@@ -1,4 +1,4 @@
-//! The pictures and videos of the Library, and placing them on the timeline as clips, as the
+//! The pictures, videos and sounds of the Library, and placing them on the timeline as clips, as the
 //! desktop app's Library does. Listing, adding, placing, trimming and removing are
 //! `flare_editor::media`'s; a picture is read by `flare_import::read_still`, a video through
 //! the ffmpeg on the server's PATH.
@@ -32,8 +32,12 @@ fn find(state: &State, name: &str) -> Result<Asset, String> {
         .ok_or_else(|| format!("the Library has no picture, video or sound called {name:?}"))
 }
 
-/// Reads the video at `path` into the Library with the suggested choices.
-fn import_video(state: &mut State, path: &std::path::Path, name: &str) -> Result<Value, String> {
+/// What brings a file into the Library: the commands, the asset they bring, and what the reply
+/// says about it besides.
+type Prepared = (Vec<flare_commands::Command>, AssetId, Value);
+
+/// Reads the video at `path` for the Library with the suggested choices.
+fn import_video(state: &State, path: &std::path::Path, name: &str) -> Result<Prepared, String> {
     let source = match &state.video_tools {
         Some(tools) => flare_import::probe_video_with(tools, path),
         None => flare_import::probe_video(path),
@@ -61,21 +65,18 @@ fn import_video(state: &mut State, path: &std::path::Path, name: &str) -> Result
         None => flare_import::import_video(document, Destination::Library, name, path, &plan),
     }
     .map_err(|e| e.to_string())?;
-    let sound = flare_tools::video::sound_json(&placed.sound);
-    let mut out = apply(state, placed.commands)?;
-    out["plan"] = plan_json(&plan);
-    out["sound"] = sound;
-    let asset = media::asset(state.session.document(), AssetId::Video(placed.symbol))
-        .ok_or("the video was not kept")?;
-    out["imported"] = asset_json(&asset);
-    Ok(out)
+    let out = json!({
+        "plan": plan_json(&plan),
+        "sound": flare_tools::video::sound_json(&placed.sound),
+    });
+    Ok((placed.commands, AssetId::Video(placed.symbol), out))
 }
 
 fn import_sound(
-    state: &mut State,
+    state: &State,
     path: &std::path::Path,
     name: Option<String>,
-) -> Result<Value, String> {
+) -> Result<Prepared, String> {
     let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
     if size > flare_audio::MAX_INPUT_BYTES as u64 {
         return Err("the sound file is too large".to_owned());
@@ -88,9 +89,74 @@ fn import_sound(
     let sound = flare_runtime::decode_sound(&name, bytes).map_err(|e| e.to_string())?;
     let (commands, id) =
         media::add_sound(state.session.document(), sound).map_err(|e| e.to_string())?;
-    let mut out = apply(state, commands)?;
-    let asset = media::asset(state.session.document(), AssetId::Sound(id))
-        .ok_or("the sound was not kept")?;
+    Ok((commands, AssetId::Sound(id), json!({})))
+}
+
+/// Reads the picture at `path` for the Library, called `name` or after its file.
+fn import_picture(
+    state: &State,
+    path: &std::path::Path,
+    name: Option<String>,
+) -> Result<Prepared, String> {
+    let file = path
+        .file_name()
+        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
+    if size > flare_import::MAX_STILL_BYTES as u64 {
+        return Err(format!("{file} is too large for a picture"));
+    }
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let still = flare_import::read_still(&file, &bytes, flare_document::MAX_BITMAP_SIDE)
+        .map_err(|e| e.to_string())?;
+    let name = name.unwrap_or(file);
+    let (commands, id) = media::add_image(
+        state.session.document(),
+        &name,
+        (still.kept[0], still.kept[1]),
+        still.rgba,
+        None,
+    )
+    .map_err(|e| e.to_string())?;
+    let out = if commands.is_empty() {
+        json!({ "already_there": true })
+    } else {
+        json!({})
+    };
+    Ok((commands, AssetId::Image(id), out))
+}
+
+/// Applies what brings an asset in, and puts it on the timeline from `frame` (on `layer`, or a
+/// new one) in the same undo step when a frame is given.
+fn bring_in(
+    state: &mut State,
+    (commands, id, extra): Prepared,
+    frame: Option<u32>,
+    layer: Option<&str>,
+) -> Result<Value, String> {
+    let mut out = match frame {
+        Some(frame) => {
+            let scene = first_scene(state)?;
+            let track = match layer {
+                Some(layer) => Track::Layer(target_layer(state, Some(layer))?),
+                None => Track::NewLayer,
+            };
+            let placed =
+                media::add_and_place(state.session.document(), scene, commands, id, track, frame)
+                    .map_err(|e| format!("cannot put it on the timeline: {e}"))?;
+            let mut out = apply(state, placed.commands)?;
+            out["layer"] = json!(placed.layer.as_uuid());
+            out["start"] = json!(placed.start);
+            out["frames"] = json!(placed.frames);
+            out
+        }
+        None if layer.is_some() => return Err("give `frame` to place it on `layer`".to_owned()),
+        None if commands.is_empty() => json!({ "revision": state.session.revision() }),
+        None => apply(state, commands)?,
+    };
+    if let (Value::Object(out), Value::Object(extra)) = (&mut out, extra) {
+        out.extend(extra);
+    }
+    let asset = media::asset(state.session.document(), id).ok_or("it was not kept")?;
     out["imported"] = asset_json(&asset);
     Ok(out)
 }
@@ -108,7 +174,7 @@ impl FlareServer {
     }
 
     #[tool(
-        description = "Bring a picture, a video or a sound from the export directory into the Library, to place on the timeline with place_media. A sound (WAV, MP3, Ogg Vorbis, FLAC) is kept as its file. A picture (PNG, JPEG, GIF, BMP, TIFF, WebP and the other still formats) is kept exactly; one the Library already has is not added twice. A video (MP4, MOV, AVI, MKV, WebM, MPEG, FLV; needs ffmpeg on the server's PATH) is read at the document's rate and at most 960 pixels a side, with its sound (`sound` in the reply says whether it was kept); import_video with to_library takes other choices. One undo step (needs write access)."
+        description = "Bring a picture, a video or a sound from the export directory into the Library, to place on the timeline with place_media, or straight onto it from `frame` (on `layer`, or a new layer at the bottom of the first scene) in the same step, as File > Import > Import Image does. A sound (WAV, MP3, Ogg Vorbis, FLAC) is kept as its file. A picture (PNG, JPEG, GIF, BMP, TIFF, WebP and the other still formats) is kept exactly; one the Library already has is not added twice. A video (MP4, MOV, AVI, MKV, WebM, MPEG, FLV; needs ffmpeg on the server's PATH) is read at the document's rate and at most 960 pixels a side, with its sound (`sound` in the reply says whether it was kept); import_video with to_library takes other choices. One undo step (needs write access)."
     )]
     fn import_media(&self, Parameters(args): Parameters<ImportMedia>) -> Outcome {
         self.write(args.expected_revision, |state| {
@@ -121,49 +187,25 @@ impl FlareServer {
                 .and_then(|e| e.to_str())
                 .map(str::to_ascii_lowercase)
                 .unwrap_or_default();
-            if flare_import::VIDEO_EXTENSIONS.contains(&ending.as_str()) {
+            let prepared = if flare_import::VIDEO_EXTENSIONS.contains(&ending.as_str()) {
                 let name = args.name.unwrap_or_else(|| {
                     path.file_stem()
                         .map_or_else(|| "Video".to_owned(), |n| n.to_string_lossy().into_owned())
                 });
-                return import_video(state, &path, &name);
-            }
-            if flare_audio::SOUND_EXTENSIONS.contains(&ending.as_str()) {
-                return import_sound(state, &path, args.name);
-            }
-            if !flare_import::STILL_EXTENSIONS.contains(&ending.as_str()) {
+                import_video(state, &path, &name)?
+            } else if flare_audio::SOUND_EXTENSIONS.contains(&ending.as_str()) {
+                import_sound(state, &path, args.name)?
+            } else if flare_import::STILL_EXTENSIONS.contains(&ending.as_str()) {
+                import_picture(state, &path, args.name)?
+            } else {
                 return Err(format!(
                     "{file} is not a picture, a video or a sound Flare imports; pictures end in {}, videos in {} and sounds in {}",
                     flare_import::STILL_EXTENSIONS.join(", "),
                     flare_import::VIDEO_EXTENSIONS.join(", "),
                     flare_audio::SOUND_EXTENSIONS.join(", ")
                 ));
-            }
-            let size = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
-            if size > flare_import::MAX_STILL_BYTES as u64 {
-                return Err(format!("{file} is too large for a picture"));
-            }
-            let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
-            let still = flare_import::read_still(&file, &bytes, flare_document::MAX_BITMAP_SIDE)
-                .map_err(|e| e.to_string())?;
-            let name = args.name.unwrap_or(file);
-            let (commands, id) = media::add_image(
-                state.session.document(),
-                &name,
-                (still.kept[0], still.kept[1]),
-                still.rgba,
-                None,
-            )
-            .map_err(|e| e.to_string())?;
-            let mut out = if commands.is_empty() {
-                json!({ "revision": state.session.revision(), "already_there": true })
-            } else {
-                apply(state, commands)?
             };
-            let asset = media::asset(state.session.document(), AssetId::Image(id))
-                .ok_or("the picture was not kept")?;
-            out["imported"] = asset_json(&asset);
-            Ok(out)
+            bring_in(state, prepared, args.frame, args.layer.as_deref())
         })
     }
 
