@@ -8,9 +8,9 @@
 pub use crate::add_anchor::add_anchor;
 pub use crate::arrange::{Align, align_deltas, distribute_deltas};
 pub use crate::clipboard::{
-    ClipItem, PasteRefusal, clip_bounds, convert_to_symbol, convert_to_symbol_as, copy_span,
-    duplicate, duplicate_many, duplicate_through, duplicate_through_many, paste, paste_into,
-    paste_offset, place_instance,
+    ClipItem, MAX_PASTE_FRAMES, PasteRefusal, clip_bounds, convert_to_symbol, convert_to_symbol_as,
+    copy_frame, copy_span, duplicate, duplicate_many, duplicate_through, duplicate_through_many,
+    paste, paste_into, paste_into_frames, paste_offset, place_instance,
 };
 pub use crate::common::{
     SpanRef, each_element, each_element_with, find_element, find_span, shape_bounds, span_bounds,

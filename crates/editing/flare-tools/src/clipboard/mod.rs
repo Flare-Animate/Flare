@@ -10,7 +10,9 @@ use std::num::NonZeroU32;
 
 use crate::common::*;
 
+mod paste_frames;
 mod paste_into;
+pub use paste_frames::{MAX_PASTE_FRAMES, copy_frame, paste_into_frames};
 pub use paste_into::{PasteRefusal, paste_into};
 
 /// Copies an element, moved by `offset`, with a fresh identity so the copy is independent. The

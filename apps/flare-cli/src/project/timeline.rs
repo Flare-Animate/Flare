@@ -39,6 +39,10 @@ pub enum FrameOperation {
     /// Copy the frames from `--at` to `--to` so the copy starts at `--dest`, on `--onto`
     /// (default: the same layer), replacing the frames it lands on.
     CopyFrames,
+    /// Copy everything on frame `--at` onto every frame from `--dest` to `--to`, on `--onto`
+    /// (default: the same layer), each copy in the same place on the stage, as copying on the
+    /// stage and pasting onto frames chosen in the timeline does.
+    CopyDrawing,
     /// Mark every keyframe with a frame from `--at` to `--to` (default: the keyframe holding
     /// `--at`) with `--mark` in the timeline.
     MarkKeyframe,
@@ -77,6 +81,35 @@ pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs<'_>) -> Result<
             (scene, layer_id),
             (at, to.unwrap_or(at)),
             mark,
+        );
+    }
+    if let FrameOperation::CopyDrawing = op {
+        let dest = dest.context("copy-drawing needs --dest, the first frame it goes onto")?;
+        let to = to.unwrap_or(dest);
+        let onto = match onto {
+            Some(id) => target_layer(&session, Some(id))?.1,
+            None => layer_id,
+        };
+        let document = session.document();
+        let items = ops::copy_frame(document, scene, layer_id, at);
+        if items.is_empty() {
+            anyhow::bail!("frame {at} of this layer shows nothing to copy");
+        }
+        let target = flare_tools::drawing::Target::Layer(onto);
+        let plan = ops::paste_into_frames(
+            document,
+            scene,
+            target,
+            &items,
+            (dest, to),
+            glamx::DVec2::ZERO,
+            "Layer 1",
+        )
+        .map_err(|e| anyhow::anyhow!("cannot copy it onto frames {dest} to {to}: {e}"))?;
+        session.apply(plan.commands)?;
+        commit(&session, path)?;
+        return Ok(
+            json!({ "applied": "CopyDrawing", "from": dest, "to": to, "copies": plan.placed.len() }),
         );
     }
     if let FrameOperation::MoveFrames | FrameOperation::CopyFrames = op {

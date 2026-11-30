@@ -25,6 +25,11 @@ pub enum FrameOperation {
     /// Copies frames `at` to `to` so the copy starts at `dest`, on `onto` (default: the same
     /// layer), replacing the frames it lands on.
     CopyFrames,
+    /// Copies everything on frame `at` onto every frame from `dest` to `to` (default: `dest`
+    /// alone), on `onto` (default: the same layer), each copy in the same place on the stage, as
+    /// copying on the stage and pasting onto frames chosen in the timeline does. A keyframe held
+    /// past the run is split at its ends, so frames outside it are left as they were.
+    CopyDrawing,
     /// Marks every keyframe with a frame from `at` to `to` (default: the keyframe holding `at`)
     /// with the color `mark` in the timeline.
     MarkKeyframe,
@@ -35,14 +40,15 @@ pub struct FrameOp {
     pub operation: FrameOperation,
     /// Frame number, counting from 0 (the first, for a range).
     pub at: u32,
-    /// The last frame of the range, for `remove_frames`, `reverse_frames`, `move_frames` and
-    /// `copy_frames`; for `move_keyframe`, the frame the keyframe goes to.
+    /// The last frame of the range, for `remove_frames`, `reverse_frames`, `move_frames`,
+    /// `copy_frames` and `copy_drawing`; for `move_keyframe`, the frame the keyframe goes to.
     pub to: Option<u32>,
-    /// For `move_frames` and `copy_frames`: the frame they go to.
+    /// For `move_frames`, `copy_frames` and `copy_drawing`: the frame they go to.
     pub dest: Option<u32>,
     /// Layer id; defaults to the first layer.
     pub layer: Option<String>,
-    /// For `move_keyframe`, `move_frames` and `copy_frames`: the id of the layer they go to;
+    /// For `move_keyframe`, `move_frames`, `copy_frames` and `copy_drawing`: the id of the layer
+    /// they go to;
     /// defaults to their own.
     pub onto: Option<String>,
     /// For `mark_keyframe`: red, orange, yellow, green, cyan, blue, purple, pink, an RRGGBB hex,

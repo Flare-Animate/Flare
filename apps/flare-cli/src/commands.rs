@@ -346,10 +346,10 @@ pub(crate) enum Command {
         #[arg(long)]
         at: u32,
         /// The last frame of the range, for `remove-frames`, `reverse-frames`, `move-frames`,
-        /// `copy-frames` and `mark-keyframe`; for `move-keyframe`, the frame the keyframe goes to.
+        /// `copy-frames`, `copy-drawing` and `mark-keyframe`; for `move-keyframe`, the frame the keyframe goes to.
         #[arg(long)]
         to: Option<u32>,
-        /// For `move-frames` and `copy-frames`: the frame they go to.
+        /// For `move-frames`, `copy-frames` and `copy-drawing`: the frame they go to.
         #[arg(long)]
         dest: Option<u32>,
         #[arg(long)]
@@ -357,7 +357,7 @@ pub(crate) enum Command {
         /// Easing for `set-ease`, from -100 (starts slowly) to 100 (ends slowly).
         #[arg(long, allow_hyphen_values = true)]
         ease: Option<i8>,
-        /// For `move-keyframe`, `move-frames` and `copy-frames`: the layer they go to (default:
+        /// For `move-keyframe`, `move-frames`, `copy-frames`, `copy-drawing`: the layer they go to (default:
         /// their own).
         #[arg(long)]
         onto: Option<uuid::Uuid>,
