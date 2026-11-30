@@ -1,0 +1,19 @@
+# Stroke styles, the Pencil's modes and the stick figure.
+line-style-straight = 직선
+line-style-smooth = 부드럽게
+line-style-ink = 잉크
+line-style-brush = 브러시
+line-style-hint = 그리는 선이 어떻게 나오는지 보여 줍니다. 선 도구와 연필의 ‘직선화’는 곧은 조각이 되고, ‘부드럽게’는 곡선, ‘잉크’는 그린 그대로의 선, 브러시는 칠이 있는 획이 됩니다. Shift를 누르면 연필이나 브러시 획이 직선이 됩니다.
+pencil-mode-straighten = 직선화
+pencil-mode-smooth = 부드럽게
+pencil-mode-ink = 잉크
+opt-pencil-mode = 연필 모드
+menu-item-insert-stick-figure = 막대 인간
+figure-part-head = 머리
+figure-part-body = 몸통
+figure-part-arm-left = 왼팔
+figure-part-arm-right = 오른팔
+figure-part-leg-left = 왼다리
+figure-part-leg-right = 오른다리
+figure-insert = 막대 인간
+figure-inserted = 막대 인간을 레이어 여섯 개에 그렸습니다

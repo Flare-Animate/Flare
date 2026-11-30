@@ -1,0 +1,19 @@
+# Stroke styles, the Pencil's modes and the stick figure.
+line-style-straight = Прямая
+line-style-smooth = Сглаженная
+line-style-ink = Тушь
+line-style-brush = Кисть
+line-style-hint = Как получается рисуемая линия. Инструмент «Линия» и «Выпрямить» у карандаша дают прямые отрезки, «Сгладить» даёт кривые, «Тушь» оставляет линию как нарисована, а кисть даёт закрашенный мазок. С Shift мазок карандаша или кисти выходит прямым.
+pencil-mode-straighten = Выпрямить
+pencil-mode-smooth = Сгладить
+pencil-mode-ink = Тушь
+opt-pencil-mode = Режим карандаша
+menu-item-insert-stick-figure = Человечек из палочек
+figure-part-head = Голова
+figure-part-body = Туловище
+figure-part-arm-left = Левая рука
+figure-part-arm-right = Правая рука
+figure-part-leg-left = Левая нога
+figure-part-leg-right = Правая нога
+figure-insert = Человечек из палочек
+figure-inserted = Человечек из палочек нарисован на шести слоях

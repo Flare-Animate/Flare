@@ -150,6 +150,8 @@ pub enum MenuAction {
     /// Object Drawing on the drawing tools: on, each shape is a drawing object of its own; off,
     /// Merge Drawing, where shapes on a layer cut and join each other.
     ToggleObjectDrawing,
+    /// Insert > Stick Figure: a head, body, arms and legs on six new layers, ready to animate.
+    InsertStickFigure,
     TestMovie,
     ZoomIn,
     ZoomOut,
@@ -220,7 +222,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 162] = [
+    pub const ALL: [MenuAction; 163] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -329,6 +331,7 @@ impl MenuAction {
         Self::ToggleLoop,
         Self::ToggleMute,
         Self::ToggleObjectDrawing,
+        Self::InsertStickFigure,
         Self::TestMovie,
         Self::ZoomIn,
         Self::ZoomOut,

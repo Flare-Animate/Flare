@@ -81,6 +81,7 @@ mod splash;
 mod stage;
 mod stage_furniture;
 mod stage_menu;
+mod stick_figure;
 mod symbol_dialog;
 mod symbols;
 mod tabs;

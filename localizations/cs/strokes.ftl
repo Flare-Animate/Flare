@@ -1,0 +1,19 @@
+# Stroke styles, the Pencil's modes and the stick figure.
+line-style-straight = Rovná
+line-style-smooth = Hladká
+line-style-ink = Tuš
+line-style-brush = Štětec
+line-style-hint = Jak vypadá čára, kterou kreslíte. Nástroj Čára a Narovnat u Tužky dělají rovné úseky, Vyhladit dělá křivky, Tuš ponechá čáru tak, jak je nakreslená, a Štětec dělá vyplněný tah. S Shiftem je tah Tužky nebo Štětce rovný.
+pencil-mode-straighten = Narovnat
+pencil-mode-smooth = Vyhladit
+pencil-mode-ink = Tuš
+opt-pencil-mode = Režim tužky
+menu-item-insert-stick-figure = Panáček z čárek
+figure-part-head = Hlava
+figure-part-body = Tělo
+figure-part-arm-left = Levá ruka
+figure-part-arm-right = Pravá ruka
+figure-part-leg-left = Levá noha
+figure-part-leg-right = Pravá noha
+figure-insert = Panáček z čárek
+figure-inserted = Panáček z čárek nakreslený na šesti vrstvách

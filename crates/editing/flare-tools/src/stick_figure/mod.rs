@@ -21,12 +21,12 @@ mod tests;
 pub const PARTS: usize = 6;
 /// The translation key of each part's layer name, in layer order.
 pub const PART_KEYS: [&str; PARTS] = [
-    "stick-part-head",
-    "stick-part-body",
-    "stick-part-arm-left",
-    "stick-part-arm-right",
-    "stick-part-leg-left",
-    "stick-part-leg-right",
+    "figure-part-head",
+    "figure-part-body",
+    "figure-part-arm-left",
+    "figure-part-arm-right",
+    "figure-part-leg-left",
+    "figure-part-leg-right",
 ];
 /// The layer names when nothing translates them.
 pub const PART_NAMES: [&str; PARTS] = [
@@ -173,7 +173,7 @@ pub fn shapes(figure: &StickFigure) -> Result<Vec<Shape>, StickRefusal> {
             Some(path) => Shape::new(ShapeId::new(), path, Rgba8::TRANSPARENT)
                 .map_err(|_| StickRefusal::BadFigure)?,
         };
-        out.push(shape.with_stroke(stroke.clone()).merged(merged));
+        out.push(shape.with_stroke(stroke).merged(merged));
     }
     Ok(out)
 }

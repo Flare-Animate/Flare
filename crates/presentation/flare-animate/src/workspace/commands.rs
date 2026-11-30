@@ -82,9 +82,9 @@ impl Workspace {
             MenuAction::SelectAll => self.scene_id().is_some_and(|scene| {
                 !ops::spans_at_frame(self.document(), scene, self.frame).is_empty()
             }),
-            MenuAction::PlaceMannequinUnder | MenuAction::PlaceMannequinOnLayer => {
-                !self.document().scenes().is_empty()
-            }
+            MenuAction::PlaceMannequinUnder
+            | MenuAction::PlaceMannequinOnLayer
+            | MenuAction::InsertStickFigure => !self.document().scenes().is_empty(),
             MenuAction::Rewind | MenuAction::StepBackward => self.frame > 0,
             MenuAction::GoToEnd => self.frame + 1 < self.scene_frames(),
             MenuAction::StepForward | MenuAction::ActualSize => true,
@@ -445,6 +445,9 @@ impl Workspace {
             }
             MenuAction::PlaceMannequinOnLayer => {
                 self.place_mannequin_as(PlaceInto::NewLayer);
+            }
+            MenuAction::InsertStickFigure => {
+                self.insert_stick_figure();
             }
             MenuAction::ShowEffects => self.show_pane(Pane::Effects),
             MenuAction::ShowShaders => self.show_pane(Pane::Shaders),

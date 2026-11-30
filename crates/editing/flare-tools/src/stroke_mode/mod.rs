@@ -54,10 +54,10 @@ impl StrokeStyle {
     /// The translation key of its label.
     pub fn label_key(self) -> &'static str {
         match self {
-            Self::Straight => "stroke-style-straight",
-            Self::Smooth => "stroke-style-smooth",
-            Self::Ink => "stroke-style-ink",
-            Self::Brush => "stroke-style-brush",
+            Self::Straight => "line-style-straight",
+            Self::Smooth => "line-style-smooth",
+            Self::Ink => "line-style-ink",
+            Self::Brush => "line-style-brush",
         }
     }
 }
@@ -118,6 +118,17 @@ pub fn pencil_path(mode: PencilMode, points: &[Pos2], tolerance: f32) -> Option<
         PencilMode::Smooth => smooth_path(&simplify(points, tolerance)),
         PencilMode::Straighten => polyline(&simplify(points, tolerance * STRAIGHTEN_TOLERANCE)),
         PencilMode::Ink => polyline(&simplify(points, tolerance * INK_TOLERANCE)),
+    }
+}
+
+/// The points a live preview draws for a drag in `mode`: the line [`pencil_path`] will keep,
+/// flattened to straight pieces.
+pub fn pencil_preview(mode: PencilMode, points: &[Pos2], tolerance: f32) -> Vec<Pos2> {
+    let tolerance = tolerance.max(0.0);
+    match mode {
+        PencilMode::Smooth => crate::pencil::smoothed_points(points, tolerance),
+        PencilMode::Straighten => simplify(points, tolerance * STRAIGHTEN_TOLERANCE),
+        PencilMode::Ink => simplify(points, tolerance * INK_TOLERANCE),
     }
 }
 

@@ -727,6 +727,23 @@ pointer; Shift can be pressed or let go during the drag, and the preview shows w
 Pencil and Brush also have **Straight**: with it on, or while Shift is held, a stroke is the
 straight line between where the drag began and where it ended.
 
+**Pencil modes.** The Pencil has three modes, as in Animate, chosen in its tool options and kept with
+the preferences: Straighten turns a rough drag into straight pieces, Smooth into curves (the default,
+as the Pencil always was) and Ink keeps the line almost as drawn
+(`flare_tools::stroke_mode::PencilMode`). The **stroke style** a line will come out in (Straight for
+the Line tool, the Pencil's Straighten, or any Pencil or Brush stroke while Shift or Straight is on;
+Smooth; Ink; Brush) is shown as a small badge of an original white icon (`stroke-straight`,
+`stroke-smooth`, `stroke-ink`, `stroke-brush`) beside the pointer on the stage, in the tool options
+and in the status bar, and it changes at once when the mode or Shift changes. Object Drawing (J, or
+its checkbox in the options) is shown on the Rectangle, Oval, Line, PolyStar, Polygon, Pencil, Brush
+and Pen, and each of them honours it: every shape they draw goes through the same placing step.
+
+**Insert > Stick Figure** puts a head, body, two arms and two legs on six new layers named for their
+parts, each a drawing object (a merged shape when Object Drawing is off) in the stroke color and
+width in hand, across the middle of the stage, as one undo step. Arms and legs are drawn with a bend
+at the elbow and knee, so each limb is a layer ready to turn about its shoulder or hip
+(`flare_tools::stick_figure`). It is not yet hooked to a rig in the Rigs panel.
+
 **Pen pressure** sets how wide a Brush stroke is, and how wide a Pencil line is. The Pencil's
 **Pressure** option (on by default) has its own **Light touch** (0.1 by default, finer than the
 Brush's); under a pen its line thins where the pen presses lightly and is kept as the filled

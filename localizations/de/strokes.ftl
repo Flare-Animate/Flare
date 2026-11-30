@@ -1,0 +1,19 @@
+# Stroke styles, the Pencil's modes and the stick figure.
+line-style-straight = Gerade
+line-style-smooth = Glatt
+line-style-ink = Tinte
+line-style-brush = Pinsel
+line-style-hint = Wie die gezeichnete Linie wird. Das Linienwerkzeug und das Begradigen des Bleistifts ergeben gerade Stücke, Glätten ergibt Kurven, Tinte behält die Linie wie gezeichnet, und der Pinsel macht einen gefüllten Strich. Mit Umschalt wird ein Bleistift- oder Pinselstrich gerade.
+pencil-mode-straighten = Begradigen
+pencil-mode-smooth = Glätten
+pencil-mode-ink = Tinte
+opt-pencil-mode = Bleistiftmodus
+menu-item-insert-stick-figure = Strichmännchen
+figure-part-head = Kopf
+figure-part-body = Körper
+figure-part-arm-left = Linker Arm
+figure-part-arm-right = Rechter Arm
+figure-part-leg-left = Linkes Bein
+figure-part-leg-right = Rechtes Bein
+figure-insert = Strichmännchen
+figure-inserted = Strichmännchen auf sechs Ebenen gezeichnet

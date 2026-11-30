@@ -222,8 +222,9 @@ impl Workspace {
             .iter()
             .map(|s| Pos2::new(s.x as f32, s.y as f32))
             .collect();
-        let points = flare_tools::pencil::simplify(&points, tolerance);
-        let Some(path) = flare_tools::pencil::smooth_path(&points) else {
+        let Some(path) =
+            flare_tools::stroke_mode::pencil_path(self.paint.pencil_mode, &points, tolerance)
+        else {
             return Ok(None);
         };
         let c = self.paint.stroke_color.to_array();

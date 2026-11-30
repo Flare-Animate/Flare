@@ -139,6 +139,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
         "Insert",
         &[
             Action(A::NewSymbol),
+            Action(A::InsertStickFigure),
             Separator,
             Submenu(
                 "Timeline",

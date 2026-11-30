@@ -100,6 +100,8 @@ pub(super) struct Paint {
     /// Drawing turns what it cuts into straight pieces and has no edge bending yet, so it is
     /// chosen, not imposed on drawings made the way Flare always made them.
     pub(super) object_drawing: bool,
+    /// The Pencil's mode: Straighten, Smooth or Ink, as in Animate.
+    pub(super) pencil_mode: flare_tools::stroke_mode::PencilMode,
     /// Shift is held, which straightens a stroke for as long as it is.
     pub(super) straight_held: bool,
     /// The stroke just committed, shown until the stage picture that has it arrives.
@@ -128,6 +130,7 @@ impl Default for Paint {
             symmetry_center: None,
             straight_edge: false,
             object_drawing: true,
+            pencil_mode: Default::default(),
             straight_held: false,
             settling: None,
             swatches: flare_core::swatches::CustomSwatches::default(),

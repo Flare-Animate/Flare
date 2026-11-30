@@ -58,6 +58,13 @@ impl Workspace {
                     None => "-, -".to_owned(),
                 };
                 ui.label(RichText::new(at).color(theme::text_dim()).monospace());
+                if let Some(style) = self.stroke_style() {
+                    ui.separator();
+                    ui.label(
+                        RichText::new(self.stroke_style_label(style)).color(theme::text_dim()),
+                    );
+                    ui.add(icons::image(style.icon(), 12.0, theme::text_dim()));
+                }
                 ui.add(icons::image("tool-selection", 12.0, theme::text_disabled()));
                 if self.background.mode() == Mode::Threads && self.has_pending_io() {
                     ui.separator();

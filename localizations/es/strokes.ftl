@@ -1,0 +1,19 @@
+# Stroke styles, the Pencil's modes and the stick figure.
+line-style-straight = Recta
+line-style-smooth = Suave
+line-style-ink = Tinta
+line-style-brush = Pincel
+line-style-hint = Cómo queda la línea que dibujas. La herramienta Línea y Enderezar del Lápiz hacen tramos rectos, Suavizar hace curvas, Tinta conserva la línea como la dibujaste y el Pincel hace un trazo relleno. Con Mayús, un trazo de Lápiz o Pincel sale recto.
+pencil-mode-straighten = Enderezar
+pencil-mode-smooth = Suavizar
+pencil-mode-ink = Tinta
+opt-pencil-mode = Modo del lápiz
+menu-item-insert-stick-figure = Figura de palitos
+figure-part-head = Cabeza
+figure-part-body = Cuerpo
+figure-part-arm-left = Brazo izquierdo
+figure-part-arm-right = Brazo derecho
+figure-part-leg-left = Pierna izquierda
+figure-part-leg-right = Pierna derecha
+figure-insert = Figura de palitos
+figure-inserted = Figura de palitos dibujada en seis capas

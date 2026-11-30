@@ -161,6 +161,7 @@ impl MenuAction {
             | Self::WorkspaceSmallScreen => "interface",
             Self::CommandPalette => "search",
             Self::ShowSwatches => "panel-swatches",
+            Self::InsertStickFigure => "stick-figure",
             Self::ShowMannequin
             | Self::ToggleMannequinOnStage
             | Self::PlaceMannequinUnder

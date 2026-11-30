@@ -1,0 +1,19 @@
+# Stroke styles, the Pencil's modes and the stick figure.
+line-style-straight = Straight
+line-style-smooth = Smooth
+line-style-ink = Ink
+line-style-brush = Brush
+line-style-hint = How the line you draw comes out. The Line tool and the Pencil's Straighten make straight pieces, Smooth makes curves, Ink keeps the line as drawn, and the Brush makes a filled stroke. Shift makes a Pencil or Brush stroke straight.
+pencil-mode-straighten = Straighten
+pencil-mode-smooth = Smooth
+pencil-mode-ink = Ink
+opt-pencil-mode = Pencil mode
+menu-item-insert-stick-figure = Stick Figure
+figure-part-head = Head
+figure-part-body = Body
+figure-part-arm-left = Left arm
+figure-part-arm-right = Right arm
+figure-part-leg-left = Left leg
+figure-part-leg-right = Right leg
+figure-insert = Stick figure
+figure-inserted = Stick figure drawn on six layers

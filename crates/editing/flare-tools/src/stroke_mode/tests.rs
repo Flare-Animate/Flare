@@ -83,3 +83,17 @@ fn names_parse_and_map_to_styles() {
     let names: Vec<_> = StrokeStyle::ALL.map(StrokeStyle::name).to_vec();
     assert_eq!(names, ["straight", "smooth", "ink", "brush"]);
 }
+
+#[test]
+fn the_preview_shows_the_points_the_mode_keeps() {
+    let drag = wobble();
+    let straight = pencil_preview(PencilMode::Straighten, &drag, 2.0);
+    let ink = pencil_preview(PencilMode::Ink, &drag, 2.0);
+    let smooth = pencil_preview(PencilMode::Smooth, &drag, 2.0);
+    assert!(straight.len() < ink.len());
+    assert!(
+        smooth.len() > straight.len(),
+        "a curve is flattened to many pieces"
+    );
+    assert!(pencil_preview(PencilMode::Ink, &[], 2.0).is_empty());
+}

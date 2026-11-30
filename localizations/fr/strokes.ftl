@@ -1,0 +1,19 @@
+# Stroke styles, the Pencil's modes and the stick figure.
+line-style-straight = Droite
+line-style-smooth = Lissée
+line-style-ink = Encre
+line-style-brush = Pinceau
+line-style-hint = Le rendu de la ligne que vous tracez. L’outil Ligne et Redresser du Crayon font des segments droits, Lisser fait des courbes, Encre garde la ligne telle que tracée et le Pinceau fait un trait rempli. Avec Maj, un trait de Crayon ou de Pinceau est droit.
+pencil-mode-straighten = Redresser
+pencil-mode-smooth = Lisser
+pencil-mode-ink = Encre
+opt-pencil-mode = Mode du crayon
+menu-item-insert-stick-figure = Bonhomme bâton
+figure-part-head = Tête
+figure-part-body = Corps
+figure-part-arm-left = Bras gauche
+figure-part-arm-right = Bras droit
+figure-part-leg-left = Jambe gauche
+figure-part-leg-right = Jambe droite
+figure-insert = Bonhomme bâton
+figure-inserted = Bonhomme bâton dessiné sur six calques
