@@ -18,8 +18,10 @@ mod scripts;
 mod sequence;
 mod shader;
 mod shortcuts;
+mod stick_figure;
 mod stopmotion;
 mod stopmotion_project;
+mod strokes;
 mod symbol;
 mod symbol_edit;
 mod tween;
@@ -140,6 +142,8 @@ fn run() -> Result<()> {
         Command::Bones { path, frame } => project::bones_list(&path, frame)?,
         Command::Tween { op } => tween::run(op)?,
         Command::Game { op } => game::run(op)?,
+        Command::Stroke { op } => strokes::run(op)?,
+        Command::StickFigure(args) => stick_figure::run(args)?,
         Command::Scripts { op } => scripts::run(op)?,
         Command::Fx { op } => fx::run(op)?,
         Command::Shortcuts { op } => shortcuts::run(op)?,

@@ -2277,6 +2277,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
+ "emath",
  "epaint_default_fonts",
  "flare-as3",
  "flare-audio",

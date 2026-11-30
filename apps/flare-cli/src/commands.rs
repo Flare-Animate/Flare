@@ -275,6 +275,13 @@ pub(crate) enum Command {
         #[command(subcommand)]
         op: crate::scripts::ScriptsCommand,
     },
+    /// Draw a line as the Line tool or the Pencil's modes do, or list the stroke styles.
+    Stroke {
+        #[command(subcommand)]
+        op: crate::strokes::StrokeCommand,
+    },
+    /// Draw a stick figure on six layers, ready to animate.
+    StickFigure(crate::stick_figure::StickFigureArgs),
     /// The game description: entities and components, gravity, runs under scripted input, export.
     Game {
         #[command(subcommand)]
