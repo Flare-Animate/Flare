@@ -143,7 +143,7 @@ impl Player {
         if config.sample_format() != cpal::SampleFormat::F32 {
             return Err(OutputError::UnsupportedFormat);
         }
-        let rate = config.sample_rate().0;
+        let rate = config.sample_rate();
         let channels = usize::from(config.channels()).max(1);
         let (sender, mut engine) = channel(rate);
         let sounds = Prepared::new(Arc::new(sender));

@@ -10,7 +10,7 @@ const PREVIEW_HEIGHT: f32 = 96.0;
 const LABEL_BASE: f32 = 32.0;
 const DETAIL_HEIGHT: f32 = 14.0;
 
-pub(super) fn nav_item(ui: &mut Ui, icon: &str, label: &str, selected: bool) {
+pub(super) fn nav_item(ui: &mut Ui, icon: &str, label: &str, selected: bool) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
     if selected || response.hovered() {
         let fill = if selected {
@@ -36,6 +36,7 @@ pub(super) fn nav_item(ui: &mut Ui, icon: &str, label: &str, selected: bool) {
         FontId::proportional(14.0),
         ink,
     );
+    response
 }
 
 /// A full-width button with an icon; the primary one is filled with the accent.

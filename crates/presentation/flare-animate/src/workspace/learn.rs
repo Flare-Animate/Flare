@@ -19,6 +19,8 @@ pub(super) enum HomeTab {
 
 /// One lesson: its name and summary, the steps in the message files, and what trying it opens.
 pub(super) struct Lesson {
+    /// Only the tests read it, to keep the lessons apart.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(super) id: &'static str,
     pub(super) title: &'static str,
     pub(super) summary: &'static str,
