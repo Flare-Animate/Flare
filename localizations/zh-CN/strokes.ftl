@@ -1,0 +1,19 @@
+# Stroke styles, the Pencil's modes and the stick figure.
+line-style-straight = 直线
+line-style-smooth = 平滑
+line-style-ink = 墨水
+line-style-brush = 画笔
+line-style-hint = 所画线条的效果。线条工具和铅笔的“伸直”得到直线段，“平滑”得到曲线，“墨水”保持线条原样，画笔得到填充笔画。按住 Shift 可使铅笔或画笔笔画变直。
+pencil-mode-straighten = 伸直
+pencil-mode-smooth = 平滑
+pencil-mode-ink = 墨水
+opt-pencil-mode = 铅笔模式
+menu-item-insert-stick-figure = 火柴人
+figure-part-head = 头
+figure-part-body = 身体
+figure-part-arm-left = 左臂
+figure-part-arm-right = 右臂
+figure-part-leg-left = 左腿
+figure-part-leg-right = 右腿
+figure-insert = 火柴人
+figure-inserted = 已在六个图层上绘制火柴人

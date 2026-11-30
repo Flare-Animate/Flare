@@ -127,6 +127,7 @@ mod stage_pointer;
 mod stage_rulers;
 mod status_bar;
 mod stop_motion_panel;
+mod stroke_style;
 mod swatches;
 mod symbol_dialog;
 mod tab_strip;

@@ -25,6 +25,7 @@ mod params_rigs;
 mod params_scripts;
 mod params_shader;
 mod params_shortcuts;
+mod params_strokes;
 mod params_timeline;
 mod params_vector_erase;
 mod params_video;

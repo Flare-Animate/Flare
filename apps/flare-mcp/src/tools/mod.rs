@@ -29,6 +29,7 @@ mod stop_motion;
 mod stopmotion;
 #[cfg(test)]
 mod stopmotion_tests;
+mod strokes;
 mod symbols;
 mod text;
 mod timeline;
@@ -47,6 +48,7 @@ impl FlareServer {
             + Self::export_tools()
             + Self::draw_tools()
             + Self::polygon_tools()
+            + Self::stroke_tools()
             + Self::frame_tools()
             + Self::text_tools()
             + Self::timeline_tools()

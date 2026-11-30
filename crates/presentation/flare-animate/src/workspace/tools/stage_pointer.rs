@@ -153,5 +153,22 @@ impl Workspace {
                 );
             }
         }
+        // How the line will come out (Straight, Smooth, Ink or Brush), beside the pointer, so a
+        // change of mode or a press of Shift shows before the stroke is made. Beside the tool's
+        // own badge where it has one.
+        if let Some(style) = self.stroke_style() {
+            let beside = matches!(
+                stage_pointer(self.tool, self.eraser_rubs()),
+                StagePointer::Marked { .. }
+            );
+            let shift = if beside { BADGE_SIZE + 2.0 } else { 0.0 };
+            let min = at + Vec2::new(CROSS_REACH - 1.0 + shift, CROSS_REACH - 1.0);
+            paint_rimmed(
+                ui,
+                style.icon(),
+                BADGE_SIZE,
+                Rect::from_min_size(min, Vec2::splat(BADGE_SIZE)),
+            );
+        }
     }
 }

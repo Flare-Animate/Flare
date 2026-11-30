@@ -47,6 +47,7 @@ mod sound;
 mod still_images;
 mod stop_motion_project;
 mod stopmotion;
+mod strokes;
 mod swf_import;
 mod symbols;
 mod text;

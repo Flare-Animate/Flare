@@ -1,0 +1,19 @@
+# Stroke styles, the Pencil's modes and the stick figure.
+line-style-straight = Reta
+line-style-smooth = Suave
+line-style-ink = Tinta
+line-style-brush = Pincel
+line-style-hint = Como fica a linha que você desenha. A ferramenta Linha e Endireitar do Lápis fazem trechos retos, Suavizar faz curvas, Tinta mantém a linha como foi desenhada e o Pincel faz um traço preenchido. Com Shift, um traço de Lápis ou Pincel fica reto.
+pencil-mode-straighten = Endireitar
+pencil-mode-smooth = Suavizar
+pencil-mode-ink = Tinta
+opt-pencil-mode = Modo do lápis
+menu-item-insert-stick-figure = Boneco palito
+figure-part-head = Cabeça
+figure-part-body = Corpo
+figure-part-arm-left = Braço esquerdo
+figure-part-arm-right = Braço direito
+figure-part-leg-left = Perna esquerda
+figure-part-leg-right = Perna direita
+figure-insert = Boneco palito
+figure-inserted = Boneco palito desenhado em seis camadas

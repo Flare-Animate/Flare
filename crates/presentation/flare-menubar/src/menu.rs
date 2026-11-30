@@ -140,6 +140,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
         "Insert",
         &[
             Action(A::NewSymbol),
+            Action(A::InsertStickFigure),
             Separator,
             Submenu(
                 "Timeline",
@@ -310,8 +311,8 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
     (
         "Help",
         &[
-            Mock("Flare Help"),
             Action(A::CommandPalette),
+            Action(A::Learn),
             Action(A::KeyboardShortcuts),
             Separator,
             Action(A::About),

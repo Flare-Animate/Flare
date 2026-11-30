@@ -55,6 +55,8 @@ pub struct Preferences {
     /// Object Drawing on the drawing tools; off is Merge Drawing. Files from before it read as
     /// on, which is how everything was drawn then.
     pub object_drawing: bool,
+    /// The Pencil's mode by name (`straighten`, `smooth` or `ink`); anything else reads as smooth.
+    pub pencil_mode: String,
     /// Whether the Pencil follows a pen's pressure, and its lightest touch.
     pub pencil_pressure: bool,
     pub pencil_light: f32,
@@ -96,6 +98,9 @@ pub struct Preferences {
     /// The reference mannequin as it was last posed (`flare_mannequin`'s figure JSON); empty is
     /// the default figure.
     pub mannequin: String,
+    /// The first-run welcome and the Learn page's invitation have been read, so they are not
+    /// shown again.
+    pub learn_welcome_seen: bool,
 }
 
 fn rgb(color: flare_core::Rgba8) -> [u8; 3] {
@@ -137,6 +142,7 @@ impl Default for Preferences {
             brush_bristles: 0,
             brush_grain: 0.0,
             object_drawing: true,
+            pencil_mode: "smooth".to_owned(),
             pencil_pressure: true,
             pencil_light: flare_tools::pencil::DEFAULT_PENCIL_LIGHT,
             brush_builtin_profile: None,
@@ -161,6 +167,7 @@ impl Default for Preferences {
             recent: Vec::new(),
             swatches: Vec::new(),
             mannequin: String::new(),
+            learn_welcome_seen: false,
         }
     }
 }

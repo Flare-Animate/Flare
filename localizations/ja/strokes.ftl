@@ -1,0 +1,19 @@
+# Stroke styles, the Pencil's modes and the stick figure.
+line-style-straight = 直線
+line-style-smooth = スムーズ
+line-style-ink = インク
+line-style-brush = ブラシ
+line-style-hint = 描く線の仕上がりです。線ツールと鉛筆の「ストレート」は直線の部分になり、「スムーズ」は曲線、「インク」は描いたままの線、ブラシは塗りのあるストロークになります。Shift を押すと鉛筆やブラシのストロークは直線になります。
+pencil-mode-straighten = ストレート
+pencil-mode-smooth = スムーズ
+pencil-mode-ink = インク
+opt-pencil-mode = 鉛筆モード
+menu-item-insert-stick-figure = 棒人間
+figure-part-head = 頭
+figure-part-body = 胴体
+figure-part-arm-left = 左腕
+figure-part-arm-right = 右腕
+figure-part-leg-left = 左脚
+figure-part-leg-right = 右脚
+figure-insert = 棒人間
+figure-inserted = 棒人間を6つのレイヤーに描きました

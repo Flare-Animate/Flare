@@ -213,7 +213,7 @@ web-sys = "0.3"
 muda = "0.21.2"          # Native menu bar (macOS); other platforms use the in-window menu.
 # The desktop member must choose native backends/fonts/clipboard/platform features.
 # Do not assume these minimal declarations alone build a desktop application.
-vello_cpu = "0.3.0" # Selected CPU rasterizer; see experiments/renderers/results/REPORT.md. Threads are opt-in per render, and only off the web: see flare-render/Cargo.toml.
+vello_cpu = "0.4.0" # Selected CPU rasterizer; see experiments/renderers/results/REPORT.md. Threads are opt-in per render, and only off the web: see flare-render/Cargo.toml.
 
 # ---- CPU workers and asynchronous application services -----------------------
 rayon = "1"                 # Data parallelism inside one background job (GIF frames), on a pool that leaves a core for the window.
@@ -224,7 +224,7 @@ rtrb = "0.3"                # A lock-free queue from the window thread to the au
 # ---- Audio ---------------------------------------------------------------------
 rubato = "5"                 # Resampling of sounds to the output rate, off the audio thread.
 symphonia = { version = "0.6", default-features = false, features = ["wav", "mp3", "ogg", "vorbis", "flac", "pcm"] }
-cpal = "0.16"
+cpal = "0.17"
 base64 = "0.23"
 
 # ---- Video: no encoder for the person to install ------------------------------

@@ -22,6 +22,7 @@ mod frame_picker;
 mod grid_settings;
 mod history;
 mod layers_panel;
+mod stroke_style;
 pub(crate) use motion_editor::MotionEditor;
 mod info;
 mod motion_editor;

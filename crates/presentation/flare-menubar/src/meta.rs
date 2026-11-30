@@ -162,6 +162,7 @@ impl MenuAction {
             | Self::WorkspaceSmallScreen => "interface",
             Self::CommandPalette => "search",
             Self::ShowSwatches => "panel-swatches",
+            Self::InsertStickFigure => "stick-figure",
             Self::ShowMannequin
             | Self::ToggleMannequinOnStage
             | Self::PlaceMannequinUnder
@@ -262,6 +263,7 @@ impl MenuAction {
             Self::ShowOutput => "panel-tools",
             Self::ShowInfo => "panel-properties",
             Self::ShowHome => "home",
+            Self::Learn => "help",
             Self::Cut => "cut",
             Self::SelectAll => "select-all",
             Self::Rewind => "transport-first",

@@ -1,0 +1,19 @@
+# Stroke styles, the Pencil's modes and the stick figure.
+line-style-straight = Dritta
+line-style-smooth = Morbida
+line-style-ink = Inchiostro
+line-style-brush = Pennello
+line-style-hint = Come risulta la linea che disegni. Lo strumento Linea e Raddrizza della Matita fanno tratti dritti, Smussa fa curve, Inchiostro tiene la linea come disegnata e il Pennello fa un tratto pieno. Con Maiusc un tratto di Matita o Pennello è dritto.
+pencil-mode-straighten = Raddrizza
+pencil-mode-smooth = Smussa
+pencil-mode-ink = Inchiostro
+opt-pencil-mode = Modo della matita
+menu-item-insert-stick-figure = Omino stilizzato
+figure-part-head = Testa
+figure-part-body = Corpo
+figure-part-arm-left = Braccio sinistro
+figure-part-arm-right = Braccio destro
+figure-part-leg-left = Gamba sinistra
+figure-part-leg-right = Gamba destra
+figure-insert = Omino stilizzato
+figure-inserted = Omino stilizzato disegnato su sei livelli

@@ -257,8 +257,11 @@ impl Workspace {
                             self.paint.stroke_color,
                         );
                     }
-                    let points =
-                        flare_tools::pencil::smoothed_points(&to_points(stroke), tolerance);
+                    let points = flare_tools::stroke_mode::pencil_preview(
+                        self.paint.pencil_mode,
+                        &to_points(stroke),
+                        tolerance,
+                    );
                     vec![PreviewStroke {
                         halves: vec![half; points.len()],
                         points,
