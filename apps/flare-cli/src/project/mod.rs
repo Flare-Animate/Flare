@@ -52,7 +52,7 @@ pub use interchange::{
 };
 pub use magic_wand::{WandRequest, magic_wand};
 pub use magnet::{MagnetRequest, magnet};
-pub use multi_frame::transform_frames;
+pub use multi_frame::{TransformFramesArgs, transform_frames};
 pub use polygon::{DrawPolygonArgs, draw_polygon};
 pub use rect::{DrawRectArgs, draw_rect};
 #[allow(unused_imports)]

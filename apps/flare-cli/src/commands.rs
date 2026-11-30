@@ -316,27 +316,7 @@ pub(crate) enum Command {
     /// Edit Multiple Frames: move, scale and turn everything in frames `--from` to `--to` on the
     /// shown, unlocked layers (or `--layer` alone) together, about the middle of all of it, as
     /// one undo step.
-    TransformFrames {
-        path: PathBuf,
-        #[arg(long)]
-        from: u32,
-        #[arg(long)]
-        to: u32,
-        /// Only this layer's frames, as when frames of one layer are selected in the timeline.
-        #[arg(long)]
-        layer: Option<uuid::Uuid>,
-        #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
-        dx: f64,
-        #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
-        dy: f64,
-        #[arg(long, default_value_t = 1.0, allow_hyphen_values = true)]
-        scale_x: f64,
-        #[arg(long, default_value_t = 1.0, allow_hyphen_values = true)]
-        scale_y: f64,
-        /// Clockwise, in degrees.
-        #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
-        rotate: f64,
-    },
+    TransformFrames(project::TransformFramesArgs),
     /// Insert or remove frames and keyframes on a layer (default: the first layer).
     Frame {
         #[arg(value_enum)]
