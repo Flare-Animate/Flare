@@ -86,6 +86,7 @@ mod onion_settings;
 mod open_any;
 mod options_fit;
 mod paint_areas;
+mod paint_frames;
 mod paint_gap_size;
 mod paint_tools;
 mod panel_scrolling;

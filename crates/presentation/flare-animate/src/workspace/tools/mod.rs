@@ -13,6 +13,7 @@ pub(super) mod lasso;
 pub(super) mod magic_wand;
 pub(super) mod magnet;
 pub(super) mod paint;
+pub(super) mod paint_frames;
 pub(super) mod paint_pointer;
 pub(super) mod pen;
 pub(super) mod pen_button;
