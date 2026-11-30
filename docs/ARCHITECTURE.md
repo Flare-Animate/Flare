@@ -149,7 +149,7 @@ after, fainter with distance) beneath the current one using straight-alpha sourc
 blending in `flare-render`. The ghosts are of the active layer only (and what it holds, for a
 folder), evaluated by `flare_eval::evaluate_frame_of_layer`, so the frames around the drawing
 being worked on are not lost among every other layer's; Edit Multiple Frames still shows every
-layer. It is a display aid only: it is off while playing and never affects exports.
+layer, and frames selected in the timeline, edited together, show their own layer only. It is a display aid only: it is off while playing and never affects exports.
 
 ## Layer kinds and blend modes
 

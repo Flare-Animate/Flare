@@ -113,6 +113,7 @@ mod rulers_and_mirror;
 mod save_flare;
 mod save_formats;
 mod scene_name;
+mod selected_frames_edited;
 mod selection_follows_playhead;
 mod shaders_panel;
 mod shortcut_editor;

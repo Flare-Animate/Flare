@@ -188,8 +188,9 @@ impl Workspace {
     /// the earliest ghost to the latest, with a handle at each end in that side's color, to drag.
     fn onion_markers(&self, painter: &Painter, l: &Layout, band: Rect) {
         let onion = self.onion;
-        // Editing multiple frames, its bracket has this part of the ruler and onion skin rests.
-        if !onion.enabled || self.editing_multiple_frames() {
+        // Editing multiple frames, its bracket has this part of the ruler and onion skin rests;
+        // as it does while selected frames are edited together.
+        if !onion.enabled || self.multi_frame_range().is_some() {
             return;
         }
         let (start, end) = l.onion_markers(self.frame, onion.before, onion.after);

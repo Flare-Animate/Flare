@@ -164,6 +164,7 @@ fn run() -> Result<()> {
             path,
             from,
             to,
+            layer,
             dx,
             dy,
             scale_x,
@@ -173,6 +174,7 @@ fn run() -> Result<()> {
             &path,
             from,
             to,
+            layer,
             flare_tools::multi_frame::RangeTransform {
                 dx,
                 dy,

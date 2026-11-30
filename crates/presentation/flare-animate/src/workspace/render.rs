@@ -14,11 +14,16 @@ impl Workspace {
 
     /// The layer onion skin's ghosts are drawn of: the one being drawn on, so the frames around
     /// it are not lost among every other layer's. Edit Multiple Frames shows every layer, since
-    /// any of them can be edited there.
+    /// any of them can be edited there; frames edited because they are selected show only their
+    /// own layer, the only one edited.
     pub(super) fn ghost_layer(&self, onion: OnionSkin) -> Option<flare_core::LayerId> {
-        (onion.enabled && onion.multi.is_none())
-            .then(|| self.active_layer_id())
-            .flatten()
+        if onion.multi.is_some() {
+            self.multi_frame_layer()
+        } else if onion.enabled {
+            self.active_layer_id()
+        } else {
+            None
+        }
     }
 
     /// The part of the stage, and of the pasteboard when it shows, to render and at what size:

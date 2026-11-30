@@ -357,7 +357,7 @@ impl Workspace {
         if response.drag_started()
             && onion.enabled
             && self.timeline_grab.is_none()
-            && !self.editing_multiple_frames()
+            && self.multi_frame_range().is_none()
             && let Some(p) = ui.input(|i| i.pointer.press_origin())
         {
             self.timeline_grab = l

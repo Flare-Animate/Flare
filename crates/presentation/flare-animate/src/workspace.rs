@@ -76,6 +76,7 @@ mod rail;
 mod render;
 mod scene_name;
 mod selection;
+mod selection_check;
 mod shell;
 mod shortcut_editor;
 mod sound;
@@ -257,7 +258,7 @@ pub struct Workspace {
     frame_focus: frame_focus::FrameFocus,
     /// The document state and playhead the selection was last checked against, so an unchanged
     /// one is not rechecked every frame.
-    selection_checked: Option<selection::SelectionStamp>,
+    selection_checked: Option<selection_check::SelectionStamp>,
     /// Bounds of the selected spans, for the document state and selection they were made for.
     selection_rects_cache: std::cell::RefCell<Option<SelectionRects>>,
     /// How close, in stage units, a press must be to a scale handle to grab it.

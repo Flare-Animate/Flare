@@ -314,13 +314,17 @@ pub(crate) enum Command {
         under: Option<uuid::Uuid>,
     },
     /// Edit Multiple Frames: move, scale and turn everything in frames `--from` to `--to` on the
-    /// shown, unlocked layers together, about the middle of all of it, as one undo step.
+    /// shown, unlocked layers (or `--layer` alone) together, about the middle of all of it, as
+    /// one undo step.
     TransformFrames {
         path: PathBuf,
         #[arg(long)]
         from: u32,
         #[arg(long)]
         to: u32,
+        /// Only this layer's frames, as when frames of one layer are selected in the timeline.
+        #[arg(long)]
+        layer: Option<uuid::Uuid>,
         #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
         dx: f64,
         #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]

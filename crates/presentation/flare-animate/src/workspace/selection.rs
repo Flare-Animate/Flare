@@ -40,76 +40,6 @@ impl Workspace {
         self.document().scenes().first().map(|scene| scene.id())
     }
 
-    /// What the selection is checked against: the document state, the playhead and the frames
-    /// edited together.
-    pub(super) fn selection_stamp(&self) -> SelectionStamp {
-        (
-            self.context_serial,
-            self.active().revision(),
-            self.frame,
-            self.multi_frame_range(),
-        )
-    }
-
-    /// Checks the selection again when the document, the playhead or the bracket has changed
-    /// since it was last checked.
-    pub(super) fn refresh_selection(&mut self) {
-        if self.selection_checked != Some(self.selection_stamp()) {
-            self.validate_selection();
-        }
-    }
-
-    /// Drops a selection whose span no longer exists (after undo, delete or open), or is not on
-    /// the stage at the playhead. A keyframe left behind keeps a box, so without this its
-    /// handles sat where the playhead's drawing is and a drag turned the one left behind.
-    pub(super) fn validate_selection(&mut self) {
-        self.selection_checked = Some(self.selection_stamp());
-        // Editing multiple frames, every keyframe in the bracket is on the stage.
-        let (from, to) = self
-            .multi_frame_range()
-            .map_or((self.frame, self.frame), |r| (r.from(), r.to()));
-        if self
-            .frame_range
-            .is_some_and(|r| self.layer(r.layer).is_none())
-        {
-            self.frame_range = None;
-        }
-        if let Some(scene) = self.scene_id() {
-            // One pass over the layers answers for every selected span.
-            let editable: std::collections::HashMap<(LayerId, u32), usize> = self
-                .document()
-                .scenes()
-                .iter()
-                .find(|s| s.id() == scene)
-                .into_iter()
-                .flat_map(|s| s.timeline().layers())
-                .filter(|l| l.is_visible() && !l.is_locked())
-                .flat_map(|l| {
-                    l.spans()
-                        .iter()
-                        .filter(|span| span.start() <= to && span.end() > u64::from(from))
-                        .map(|span| ((l.id(), span.start()), span.element_count()))
-                })
-                .collect();
-            let mut all: Vec<SpanRef> = self.selection_all();
-            all.retain(|span| {
-                editable
-                    .get(&(span.layer, span.start))
-                    .is_some_and(|count| span.element < *count)
-            });
-            self.selected = all.first().copied();
-            self.also_selected = all.into_iter().skip(1).collect();
-        } else {
-            self.selected = None;
-            self.also_selected.clear();
-        }
-        if let Some(symbol) = self.library.selected
-            && self.document().symbol(symbol).is_none()
-        {
-            self.library.selected = None;
-        }
-    }
-
     /// The scene-level element of the topmost shape under `point` at the current frame, looking
     /// through locked layers; with none under it, the shape whose line passes nearest, within a
     /// few screen pixels, so a thin sketched line can be picked without landing on it exactly.
@@ -147,7 +77,7 @@ impl Workspace {
     ) -> Option<SpanRef> {
         let scene = self.scene_id()?;
         let at = DVec2::new(f64::from(point.x), f64::from(point.y));
-        let hit_at = |number: u32| {
+        let hit_at = |number: u32, only: Option<LayerId>| {
             let frame =
                 flare_eval::evaluate_frame_without_camera(self.document(), scene, number).ok()?;
             // The reach is the handles' grab radius: a few screen pixels at any zoom.
@@ -157,15 +87,17 @@ impl Workspace {
                 .filter_map(|index| {
                     ops::locate_hit(self.document(), scene, number, &frame.shapes[index])
                 })
-                .find(|span| keep(*span))
+                .find(|span| keep(*span) && only.is_none_or(|id| span.layer == id))
         };
         // Editing multiple frames, what the playhead's frame does not have under the pointer is
         // looked for in the other keyframes shown, nearest the playhead first.
-        hit_at(self.frame).or_else(|| {
+        // Frames edited because they are selected offer only their own layer's.
+        let only = self.multi_frame_layer();
+        hit_at(self.frame, None).or_else(|| {
             let mut others = self.multi_frames_shown();
             others.retain(|f| *f != self.frame);
             others.sort_by_key(|f| f.abs_diff(self.frame));
-            others.into_iter().find_map(hit_at)
+            others.into_iter().find_map(|number| hit_at(number, only))
         })
     }
 
@@ -300,9 +232,13 @@ impl Workspace {
     pub fn select_all(&mut self) {
         let Some(scene) = self.scene_id() else { return };
         let all = match self.multi_frame_range() {
-            Some(r) => {
-                flare_tools::multi_frame::spans_in_range(self.document(), scene, r.from(), r.to())
-            }
+            Some(r) => flare_tools::multi_frame::spans_in_range(
+                self.document(),
+                scene,
+                r.from(),
+                r.to(),
+                self.multi_frame_layer(),
+            ),
             None => ops::spans_at_frame(self.document(), scene, self.frame),
         };
         self.selected = all.first().copied();
@@ -471,9 +407,6 @@ impl Workspace {
         }
     }
 }
-
-/// The document session, its revision, the playhead and the bracket of multiple-frame editing.
-pub(super) type SelectionStamp = (u64, u64, u32, Option<flare_editor::loop_range::LoopRange>);
 
 /// Whether `layers[index]` is locked, itself or by a locked folder around it.
 pub(super) fn locked_in_folders(layers: &[Layer], index: usize) -> bool {

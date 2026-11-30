@@ -5,11 +5,13 @@
 //!
 //! A span is "in" the range when any of its frames is. The window draws the frames
 //! [`frames_shown`] names; the pickers here gather spans from all of them; and
-//! [`transform_range`] is the whole operation for a command line or an agent.
+//! [`transform_range`] is the whole operation for a command line or an agent. Each takes an
+//! optional layer: frames selected in the timeline belong to one layer, and editing them leaves
+//! the other layers' keyframes alone.
 
 use emath::{Pos2, Rect};
 use flare_commands::Command;
-use flare_core::SceneId;
+use flare_core::{LayerId, SceneId};
 use flare_document::{Content, Document, FrameSpan, Layer};
 use glamx::{DAffine2, DVec2};
 
@@ -45,10 +47,21 @@ fn editable(layers: &[Layer], index: usize) -> bool {
     true
 }
 
-/// The frames to draw for the range `from..=to`: where each keyframe in it first shows, in
-/// order, at most [`MAX_FRAMES_SHOWN`]. A keyframe that began before the range shows at its
-/// first frame.
-pub fn frames_shown(document: &Document, scene: SceneId, from: u32, to: u32) -> Vec<u32> {
+/// Whether `layer` is the one asked for, or any layer when none is.
+fn wanted(layer: &Layer, only: Option<LayerId>) -> bool {
+    only.is_none_or(|id| layer.id() == id)
+}
+
+/// The frames to draw for the range `from..=to` (of `only` that layer, when given): where each
+/// keyframe in it first shows, in order, at most [`MAX_FRAMES_SHOWN`]. A keyframe that began
+/// before the range shows at its first frame.
+pub fn frames_shown(
+    document: &Document,
+    scene: SceneId,
+    from: u32,
+    to: u32,
+    only: Option<LayerId>,
+) -> Vec<u32> {
     let Some(timeline) = scene_timeline(document, scene) else {
         return Vec::new();
     };
@@ -57,6 +70,7 @@ pub fn frames_shown(document: &Document, scene: SceneId, from: u32, to: u32) -> 
         .layers()
         .iter()
         .filter(|l| l.is_visible() && !l.is_camera() && !l.is_guide() && !l.is_folder())
+        .filter(|l| wanted(l, only))
         .flat_map(|l| l.spans().iter().filter(|s| overlaps(s, from, to)))
         .map(|s| s.start().max(from))
         .collect();
@@ -66,9 +80,15 @@ pub fn frames_shown(document: &Document, scene: SceneId, from: u32, to: u32) -> 
     frames
 }
 
-/// Every element in the range on layers that can be changed: what Select All selects while
-/// editing multiple frames. Topmost layer first, then by frame.
-pub fn spans_in_range(document: &Document, scene: SceneId, from: u32, to: u32) -> Vec<SpanRef> {
+/// Every element in the range on layers that can be changed (`only` that one, when given): what
+/// Select All selects while editing multiple frames. Topmost layer first, then by frame.
+pub fn spans_in_range(
+    document: &Document,
+    scene: SceneId,
+    from: u32,
+    to: u32,
+    only: Option<LayerId>,
+) -> Vec<SpanRef> {
     let Some(timeline) = scene_timeline(document, scene) else {
         return Vec::new();
     };
@@ -76,7 +96,7 @@ pub fn spans_in_range(document: &Document, scene: SceneId, from: u32, to: u32) -
     let layers = timeline.layers();
     let mut out = Vec::new();
     for (index, layer) in layers.iter().enumerate() {
-        if !editable(layers, index) {
+        if !wanted(layer, only) || !editable(layers, index) {
             continue;
         }
         for span in layer.spans().iter().filter(|s| overlaps(s, from, to)) {
@@ -99,17 +119,19 @@ pub fn spans_in_range(document: &Document, scene: SceneId, from: u32, to: u32) -
 }
 
 /// What a lasso or marquee around `polygon` selects while editing multiple frames: the elements
-/// it takes in at any of the frames shown, each once, on layers that can be changed.
+/// it takes in at any of the frames shown, each once, on layers that can be changed (`only` that
+/// one, when given).
 pub fn spans_in_polygon_range(
     document: &Document,
     scene: SceneId,
     from: u32,
     to: u32,
+    only: Option<LayerId>,
     polygon: &[Pos2],
 ) -> Vec<SpanRef> {
-    let allowed = spans_in_range(document, scene, from, to);
+    let allowed = spans_in_range(document, scene, from, to, only);
     let mut out: Vec<SpanRef> = Vec::new();
-    for frame in frames_shown(document, scene, from, to) {
+    for frame in frames_shown(document, scene, from, to, only) {
         for found in spans_in_polygon(document, scene, frame, polygon) {
             if allowed.contains(&found) && !out.contains(&found) {
                 out.push(found);
@@ -149,7 +171,8 @@ fn union_bounds(document: &Document, scene: SceneId, refs: &[SpanRef]) -> Option
         .reduce(|a, b| a.union(b))
 }
 
-/// Transforms every element in the range on layers that can be changed, as one list of commands
+/// Transforms every element in the range on layers that can be changed (`only` that one, when
+/// given), as one list of commands
 /// (one undo step), about the middle of all of them together: Edit Multiple Frames with Select
 /// All and Free Transform. `None` when there is nothing to move or the transform does nothing
 /// or cannot be undone (a zero scale).
@@ -158,9 +181,10 @@ pub fn transform_range(
     scene: SceneId,
     from: u32,
     to: u32,
+    only: Option<LayerId>,
     how: RangeTransform,
 ) -> Option<Vec<Command>> {
-    let refs = spans_in_range(document, scene, from, to);
+    let refs = spans_in_range(document, scene, from, to, only);
     if refs.is_empty() {
         return None;
     }
