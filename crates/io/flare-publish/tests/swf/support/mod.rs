@@ -189,7 +189,7 @@ pub fn owned_tags(tags: Vec<Tag<'_>>) -> Vec<Tag<'static>> {
                     action: p.action,
                     depth: p.depth,
                     matrix: p.matrix,
-                    color_transform: None,
+                    color_transform: p.color_transform,
                     ratio: None,
                     name: None,
                     clip_depth: p.clip_depth,

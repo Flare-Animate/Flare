@@ -78,6 +78,9 @@ pub enum SymbolCommand {
         #[arg(long)]
         layer: Option<Uuid>,
     },
+    /// Color Effect: brightness, tint, alpha or advanced on the instance whose keyframe starts at
+    /// `--at`. A motion tween blends it toward the next keyframe's effect.
+    ColorEffect(crate::color_effect::ColorEffectArgs),
     /// Increment Instances: every instance of a symbol whose playback begins at `--from` or
     /// later begins `--by` frames further on (negative moves back).
     Increment {
@@ -181,6 +184,7 @@ pub enum RigCmd {
 
 pub fn run_symbol(op: SymbolCommand) -> Result<Value> {
     match op {
+        SymbolCommand::ColorEffect(args) => crate::color_effect::run(&args),
         SymbolCommand::Increment {
             path,
             symbol,

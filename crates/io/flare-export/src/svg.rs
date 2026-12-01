@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 
 use base64::Engine as _;
 use flare_core::{BitmapId, Rgba8};
-use flare_document::{Bitmap, PathSegment, Shape, StrokeStyle};
+use flare_document::{Bitmap, ColorTransform, PathSegment, Shape, StrokeStyle};
 use flare_eval::{DrawnBitmap, DrawnShape, Frame};
 
 /// An SVG file's text, and what the file leaves out of the frame.
@@ -34,7 +34,7 @@ pub fn frame_svg(
     let mut defs = String::new();
     let mut notes: Vec<String> = Vec::new();
     let mut gradients = 0usize;
-    let mut pictures: HashMap<BitmapId, String> = HashMap::new();
+    let mut pictures: HashMap<(BitmapId, u64), String> = HashMap::new();
 
     if background.a > 0 {
         writeln!(
@@ -171,13 +171,16 @@ fn shape_element(
 fn picture_element(
     picture: &DrawnBitmap<'_>,
     body: &mut String,
-    pictures: &mut HashMap<BitmapId, String>,
+    pictures: &mut HashMap<(BitmapId, u64), String>,
 ) -> Result<(), SvgError> {
-    let href = match pictures.get(&picture.bitmap.id()) {
+    // A picture inside an instance with a color effect is written recolored, once per color.
+    let color = picture.color;
+    let key = (picture.bitmap.id(), color.fingerprint());
+    let href = match pictures.get(&key) {
         Some(href) => href.clone(),
         None => {
-            let href = png_data_uri(picture.bitmap)?;
-            pictures.insert(picture.bitmap.id(), href.clone());
+            let href = png_data_uri(picture.bitmap, &color)?;
+            pictures.insert(key, href.clone());
             href
         }
     };
@@ -245,14 +248,24 @@ fn matrix(cols: &[f64; 6]) -> String {
     )
 }
 
-/// A picture's pixels as a PNG in a data URI.
-fn png_data_uri(bitmap: &Bitmap) -> Result<String, SvgError> {
+/// A picture's pixels, changed by `color`, as a PNG in a data URI.
+fn png_data_uri(bitmap: &Bitmap, color: &ColorTransform) -> Result<String, SvgError> {
+    let recolored: Option<Vec<u8>> = (!color.is_identity()).then(|| {
+        bitmap
+            .pixels()
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|[r, g, b, a]| color.apply(Rgba8::new(*r, *g, *b, *a)).to_array())
+            .collect()
+    });
+    let pixels = recolored.as_deref().unwrap_or(bitmap.pixels());
     let mut png_bytes = Vec::new();
     {
         let mut encoder = png::Encoder::new(&mut png_bytes, bitmap.width(), bitmap.height());
         encoder.set_color(png::ColorType::Rgba);
         encoder.set_depth(png::BitDepth::Eight);
-        encoder.write_header()?.write_image_data(bitmap.pixels())?;
+        encoder.write_header()?.write_image_data(pixels)?;
     }
     Ok(format!(
         "data:image/png;base64,{}",

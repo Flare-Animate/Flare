@@ -559,8 +559,13 @@ the next line and its words wrap, so no row runs past the edge and pushes the va
 of sight (a test draws every tool's options in a 240-point panel in English, German and French). The Tool tab shows only the paint a tool uses: the Paint Bucket its fill (and gradient) with Gap size, Animate's Don't close gaps, Close small gaps, Close medium gaps and Close large gaps (10, 24 and 48 screen points, so the same-looking gap closes at any zoom; small is the default); the Ink Bottle its stroke color, width, cap, join and style; a shape tool both; the Eraser none, only its Size and Faucet. Something selected on the stage: a shape shows Position and size and its Fill and stroke
 (fill color, outline on or off, stroke color, width, cap and join), which are changed on the shape,
 a color when the picker is let go and a number when it is, each one undo step; a symbol instance
-shows its symbol and type, Edit Symbol, Position and size, Looping for a Graphic, and Color Effect,
-Display and Filters dimmed until they exist; several things show their shared Position and size.
+shows its symbol and type, Edit Symbol, Position and size, Looping for a Graphic, and Color Effect:
+a Style list (None, Brightness, Tint, Alpha, Advanced, as Animate has them) and under it the values
+of that style, a percent slider for Brightness, Tint and Alpha, the tint's color, or a multiplier and
+an offset for each of Alpha, Red, Green and Blue. Picking a style keeps the look (Advanced starts at
+what the other style did, the others at no change), a style is applied when picked and a value when
+it is let go, each one undo step, and a line under it says a motion tween blends the effect into the
+next keyframe's. Display and Filters are dimmed until they exist; several things show their shared Position and size.
 Nothing selected but frames: the frame, with its tween and Ease. Nothing at all selected: the
 settings of the tool in hand if it has any (the drawing tools), else the document (size, frame
 rate, background, Publish Settings). Modify > Document asks for the document until the selection or

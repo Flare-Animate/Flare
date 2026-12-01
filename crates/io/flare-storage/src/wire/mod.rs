@@ -9,6 +9,7 @@ use uuid::Uuid;
 mod armature;
 mod attachment;
 mod bitmap;
+mod color;
 mod content;
 mod effects;
 pub(crate) mod game;

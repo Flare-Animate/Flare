@@ -4,8 +4,8 @@ use std::sync::Arc;
 use flare_core::{InstanceId, LayerId, Rgba8, SymbolId, Transform2D};
 
 use crate::{
-    Armature, BitmapInstance, Camera, MAX_CUES_PER_LAYER, MAX_ELEMENTS, Shape, SoundCue,
-    SoundError, SpanInterp,
+    Armature, BitmapInstance, Camera, ColorEffect, ColorEffectError, MAX_CUES_PER_LAYER,
+    MAX_ELEMENTS, Shape, SoundCue, SoundError, SpanInterp,
 };
 use thiserror::Error;
 
@@ -82,6 +82,8 @@ pub struct Instance {
     symbol: SymbolId,
     transform: Transform2D,
     playback: Playback,
+    /// Brightness, tint, alpha or an advanced color change; always valid.
+    color: ColorEffect,
 }
 
 impl Instance {
@@ -91,7 +93,22 @@ impl Instance {
             symbol,
             transform,
             playback: Playback::default(),
+            color: ColorEffect::None,
         }
+    }
+
+    /// The same instance with another color effect.
+    ///
+    /// # Errors
+    /// A value of the effect that is not finite or is out of its range.
+    pub fn with_color_effect(mut self, color: ColorEffect) -> Result<Self, ColorEffectError> {
+        color.validate()?;
+        self.color = color;
+        Ok(self)
+    }
+
+    pub fn color_effect(&self) -> ColorEffect {
+        self.color
     }
 
     /// The same instance playing its symbol another way.

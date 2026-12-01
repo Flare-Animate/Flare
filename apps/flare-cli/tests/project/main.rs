@@ -12,6 +12,7 @@ mod bones;
 mod brush;
 mod brush_stroke;
 mod camera;
+mod color_effects;
 mod editing;
 mod elements;
 mod flipnote;

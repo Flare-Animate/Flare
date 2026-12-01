@@ -12,6 +12,7 @@ mod bitmap_photo;
 mod blend;
 mod camera;
 mod clip_sound;
+mod color_effect;
 mod game;
 mod interp;
 mod layer_queries;
@@ -43,6 +44,8 @@ pub use bitmap_photo::{DEFAULT_PHOTO_QUALITY, Photo};
 pub use blend::LayerBlend;
 pub use camera::{Camera, CameraError, MAX_ZOOM, MIN_ZOOM};
 pub use clip_sound::ClipSound;
+// Everything public there: the effect, its transform, its styles and its ranges.
+pub use color_effect::*;
 pub use interp::{SpanInterp, SpanInterpError};
 pub use mark::{KEYFRAME_MARKS, keyframe_mark_name, parse_keyframe_mark};
 pub use origin::{

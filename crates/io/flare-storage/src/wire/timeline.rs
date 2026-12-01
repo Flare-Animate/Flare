@@ -152,6 +152,8 @@ pub(super) enum ContentWire {
         play: Option<String>,
         #[serde(default)]
         first_frame: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<super::color::ColorWire>,
     },
     /// Absent in files written before bitmaps existed.
     Bitmap {

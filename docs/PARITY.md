@@ -74,7 +74,7 @@ first thing taken over and are in the importer and Flash adapter tests.
 
 ## Gaps against Animate that remain
 
-The outline column's color picker (the chip cycles a palette for now), classic tweens as their own kind (a motion tween on an instance is the nearest), shape hints, tweens of color effects, text menu
+The outline column's color picker (the chip cycles a palette for now), classic tweens as their own kind (a motion tween on an instance is the nearest), shape hints, text menu
 commands, command scripting, keyboard shortcut editor, browser sound and pen input, autosave for
 every tab. These appear as dimmed entries in the menus until built ([UI.md](UI.md)).
 

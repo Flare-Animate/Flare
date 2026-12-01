@@ -124,6 +124,7 @@ impl Workspace {
             shape_paint_edit: None,
             object_edit: None,
             playback_first_edit: None,
+            color_effect_edit: None,
             lip_sync: Default::default(),
             status: None,
             dialog: None,

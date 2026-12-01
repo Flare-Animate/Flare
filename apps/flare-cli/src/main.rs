@@ -4,6 +4,7 @@
 mod bend_edge;
 mod bitmaps;
 mod brush;
+mod color_effect;
 mod commands;
 mod frames;
 mod fx;

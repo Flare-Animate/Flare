@@ -44,6 +44,7 @@ mod guides;
 mod help;
 mod helpers;
 mod import_into;
+mod instance_color;
 mod keyframe_marks;
 mod rig_overlay;
 pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
@@ -331,6 +332,8 @@ pub struct Workspace {
     /// Position and size typed into the Object tab: x, y, width, height.
     /// The first frame being typed or dragged in the Looping section, until it is let go.
     playback_first_edit: Option<u32>,
+    /// The color effect being dragged or typed in the Color Effect section, until it is let go.
+    color_effect_edit: Option<(SpanRef, flare_document::ColorEffect)>,
     /// The Lip Syncing section's settings and the reading in progress.
     lip_sync: lip_sync::LipSyncPanel,
     object_edit: Option<[f32; 4]>,

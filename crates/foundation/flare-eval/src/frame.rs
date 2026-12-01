@@ -18,6 +18,8 @@ pub struct Placed {
     pub symbol: SymbolId,
     /// Composed transform into scene space.
     pub transform: DAffine2,
+    /// Its color effect inside its parents', as it is at this frame.
+    pub color: flare_document::ColorTransform,
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -94,6 +96,7 @@ impl Frame<'_> {
             bitmap.after_shapes.hash(&mut hasher);
             bitmap.opacity.to_bits().hash(&mut hasher);
             bitmap.view_alpha.to_bits().hash(&mut hasher);
+            bitmap.color.fingerprint().hash(&mut hasher);
             bitmap.sheet.hash(&mut hasher);
             bitmap.clips.hash(&mut hasher);
             for value in bitmap.transform.to_cols_array() {
@@ -170,6 +173,9 @@ pub struct DrawnBitmap<'a> {
     /// Maps the bitmap's pixel space (top-left origin) into scene space.
     pub transform: DAffine2,
     pub opacity: f32,
+    /// The color effects of the instances the bitmap is inside; the renderer applies it to each
+    /// pixel.
+    pub color: flare_document::ColorTransform,
     /// How many of `Frame::shapes` come before this bitmap in draw order.
     pub after_shapes: usize,
     pub clips: Vec<usize>,

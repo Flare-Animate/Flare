@@ -30,6 +30,8 @@ struct Slot {
     clip_depth: Option<u16>,
     /// Tells one span of an instance from the next: a new span starts its symbol again.
     token: u64,
+    /// The instance's color effect; the identity for a shape.
+    color: swf::ColorTransform,
 }
 
 /// What a timeline has on screen, kept from frame to frame.
@@ -129,11 +131,12 @@ impl<'d> Builder<'d> {
             let depth =
                 to_depth(base + 1 + u32::try_from(item.element).unwrap_or(u32::MAX - base - 1));
             let last = to_depth(base + slots);
-            let (character, matrix, token) = match &item.content {
+            let (character, matrix, token, color) = match &item.content {
                 LevelContent::Shape { shape, phase } => (
                     self.characters.define(&mut self.defs, shape, *phase)?,
                     matrix(level.view),
                     0,
+                    swf::ColorTransform::IDENTITY,
                 ),
                 LevelContent::Bitmap { .. } => {
                     return Err(PublishError::BitmapsUnsupported { frame });
@@ -144,6 +147,7 @@ impl<'d> Builder<'d> {
                     transform,
                     span_start,
                     playback,
+                    color,
                 } => {
                     use std::hash::{Hash, Hasher};
                     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -152,6 +156,7 @@ impl<'d> Builder<'d> {
                         self.sprite(*symbol, *playback)?,
                         matrix(level.view * *transform),
                         hasher.finish(),
+                        crate::color_transform(color),
                     )
                 }
             };
@@ -179,6 +184,7 @@ impl<'d> Builder<'d> {
                             matrix: crate::matrix(level.view * member.transform),
                             clip_depth: Some(last),
                             token: 0,
+                            color: swf::ColorTransform::IDENTITY,
                         },
                     );
                 }
@@ -191,6 +197,7 @@ impl<'d> Builder<'d> {
                     matrix,
                     clip_depth: None,
                     token,
+                    color,
                 },
             );
         }
@@ -310,24 +317,29 @@ fn difference(old: &BTreeMap<u16, Slot>, now: &BTreeMap<u16, Slot>) -> Vec<Tag<'
                 if before.character == target.character
                     && before.clip_depth == target.clip_depth =>
             {
+                // Only what changed is written; a color going back to none is written too.
                 tags.push(place(
                     *depth,
                     PlaceObjectAction::Modify,
                     Some(target.matrix),
                     None,
+                    (before.color != target.color).then_some(target.color),
                 ));
             }
-            Some(_) => tags.push(place(
+            // A replaced object keeps the color it had unless one is written.
+            Some(before) => tags.push(place(
                 *depth,
                 PlaceObjectAction::Replace(target.character),
                 Some(target.matrix),
                 target.clip_depth,
+                (before.color != target.color).then_some(target.color),
             )),
             None => tags.push(place(
                 *depth,
                 PlaceObjectAction::Place(target.character),
                 Some(target.matrix),
                 target.clip_depth,
+                (target.color != swf::ColorTransform::IDENTITY).then_some(target.color),
             )),
         }
     }

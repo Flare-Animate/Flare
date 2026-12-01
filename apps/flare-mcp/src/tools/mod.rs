@@ -4,6 +4,7 @@
 mod bend_edge;
 mod bones;
 mod brushes;
+mod color_effect;
 mod draw;
 mod effects;
 mod export;
@@ -66,6 +67,7 @@ impl FlareServer {
             + Self::shortcut_tools()
             + Self::shader_tools()
             + Self::symbol_tools()
+            + Self::color_effect_tools()
             + Self::game_tools()
             + Self::pixel_tools()
             + Self::bend_edge_tools()
