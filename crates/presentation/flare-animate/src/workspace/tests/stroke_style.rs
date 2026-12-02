@@ -158,3 +158,26 @@ fn a_stick_figure_follows_object_drawing_and_the_stroke_in_hand() {
     assert!(body.is_merged());
     assert_eq!(body.stroke().map(|s| s.width()), Some(9.0));
 }
+
+#[test]
+fn insert_rigged_stick_figure_makes_a_rig_the_rigs_panel_shows_in_one_undo_step() {
+    let mut ws = workspace();
+    let before = layer_count(&ws);
+    assert!(ws.is_enabled(MenuAction::InsertRiggedStickFigure));
+    ws.perform(MenuAction::InsertRiggedStickFigure);
+    assert_eq!(layer_count(&ws), before + 1);
+    let symbol = ws.rig_symbol().expect("the panel has the figure's symbol");
+    let rig = flare_editor::rig_library::find(ws.document(), symbol)
+        .expect("reads")
+        .expect("a rig");
+    assert_eq!(rig.bones.len(), 10);
+    ws.rig_set_pose(symbol, 2, 3, 0.4);
+    let keyed = flare_editor::rig_library::find(ws.document(), symbol)
+        .expect("reads")
+        .expect("a rig");
+    assert_eq!(keyed.keys.len(), 1, "the panel can key it");
+    ws.undo();
+    ws.undo();
+    assert_eq!(layer_count(&ws), before, "the figure is one undo step");
+    assert!(ws.document().rig_assets().is_empty());
+}

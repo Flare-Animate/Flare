@@ -105,7 +105,7 @@ impl FlareServer {
     }
 
     #[tool(
-        description = "Draw a stick figure on six new layers of the first scene (Head, Body, Left arm, Right arm, Left leg, Right leg), each one drawing object, the limbs bent at elbow and knee, ready to animate. Position and size default to the middle of the stage and four fifths of its height. A size that cannot be drawn is refused and nothing changes. One undo step (needs write access)."
+        description = "Draw a stick figure on six new layers of the first scene (Head, Body, Left arm, Right arm, Left leg, Right leg), each one drawing object, the limbs bent at elbow and knee, ready to animate; with `rig` true it is poseable instead: a symbol for each limb, one holding them, and a rig with a bone for each (angle limits at neck, back, shoulders, elbows, hips, knees) on one layer, for the rig tools and the Rigs panel. Position and size default to the middle of the stage and four fifths of its height. A size that cannot be drawn is refused and nothing changes. One undo step (needs write access)."
     )]
     fn add_stick_figure(&self, Parameters(args): Parameters<AddStickFigure>) -> Outcome {
         self.write(args.expected_revision, |state| {
@@ -120,6 +120,29 @@ impl FlareServer {
                 color: color_or(args.color.as_deref(), Rgba8::opaque(0, 0, 0))?,
                 merged: !args.object_drawing.unwrap_or(true),
             };
+            if args.rig.unwrap_or(false) {
+                let placed = stick_figure::place_rigged(
+                    state.session.document(),
+                    scene,
+                    args.start.unwrap_or(state.playhead),
+                    &figure,
+                    &stick_figure::RigNames::english(),
+                )
+                .map_err(|e| e.to_string())?;
+                let mut out = apply(state, placed.commands)?;
+                out["rigged"] = json!(true);
+                out["symbol"] = json!(placed.symbol.as_uuid());
+                out["layer"] = json!(placed.layer.as_uuid());
+                out["bones"] = json!(placed.bones);
+                out["limb_symbols"] = json!(
+                    placed
+                        .limbs
+                        .iter()
+                        .map(|id| *id.as_uuid())
+                        .collect::<Vec<_>>()
+                );
+                return Ok(out);
+            }
             let placed = stick_figure::place(
                 state.session.document(),
                 scene,
@@ -135,6 +158,7 @@ impl FlareServer {
                 .map(|(name, id)| json!({ "part": name, "layer": id.as_uuid() }))
                 .collect();
             out["layers"] = json!(layers);
+            out["rigged"] = json!(false);
             Ok(out)
         })
     }

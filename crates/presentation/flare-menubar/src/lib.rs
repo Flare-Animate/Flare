@@ -152,6 +152,9 @@ pub enum MenuAction {
     ToggleObjectDrawing,
     /// Insert > Stick Figure: a head, body, arms and legs on six new layers, ready to animate.
     InsertStickFigure,
+    /// Insert > Stick Figure with Rig: the same figure as limb symbols and a rig, which the Rigs
+    /// panel poses.
+    InsertRiggedStickFigure,
     TestMovie,
     ZoomIn,
     ZoomOut,
@@ -222,7 +225,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 163] = [
+    pub const ALL: [MenuAction; 164] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -332,6 +335,7 @@ impl MenuAction {
         Self::ToggleMute,
         Self::ToggleObjectDrawing,
         Self::InsertStickFigure,
+        Self::InsertRiggedStickFigure,
         Self::TestMovie,
         Self::ZoomIn,
         Self::ZoomOut,

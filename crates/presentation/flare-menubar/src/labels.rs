@@ -225,6 +225,7 @@ impl MenuAction {
             Self::NewRasterLayer => "menu-item-new-raster-layer",
             Self::NewLayerFolder => "menu-item-new-layer-folder",
             Self::InsertStickFigure => "menu-item-insert-stick-figure",
+            Self::InsertRiggedStickFigure => "menu-item-insert-rigged-stick-figure",
             Self::New => "menu-item-new",
             Self::SaveAll => "menu-item-save-all",
             Self::OpenRecent => "menu-item-open-recent",

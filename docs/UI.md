@@ -742,7 +742,15 @@ and Pen, and each of them honours it: every shape they draw goes through the sam
 parts, each a drawing object (a merged shape when Object Drawing is off) in the stroke color and
 width in hand, across the middle of the stage, as one undo step. Arms and legs are drawn with a bend
 at the elbow and knee, so each limb is a layer ready to turn about its shoulder or hip
-(`flare_tools::stick_figure`). It is not yet hooked to a rig in the Rigs panel.
+(`flare_tools::stick_figure`).
+
+**Insert > Stick Figure with Rig** makes the same figure poseable: a symbol for each limb (ten: head,
+body, and an upper and lower arm and leg on each side, each drawn about the joint it turns on), one
+symbol holding an instance of each at its joint, and a rig for that symbol with a bone for each limb
+and angle limits at the neck, back, shoulders, elbows (which fold one way), hips and knees. The scene
+gets one layer with the figure, the Rigs panel opens on its rig, and bones can be posed and keyed
+there, as one undo step. The bones carry the instance each one moves; the stage shows the pose as
+bones, since drawing instances through a rig's pose is not built (see SURFACES.md).
 
 **Pen pressure** sets how wide a Brush stroke is, and how wide a Pencil line is. The Pencil's
 **Pressure** option (on by default) has its own **Light touch** (0.1 by default, finer than the

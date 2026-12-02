@@ -84,7 +84,8 @@ impl Workspace {
             }),
             MenuAction::PlaceMannequinUnder
             | MenuAction::PlaceMannequinOnLayer
-            | MenuAction::InsertStickFigure => !self.document().scenes().is_empty(),
+            | MenuAction::InsertStickFigure
+            | MenuAction::InsertRiggedStickFigure => !self.document().scenes().is_empty(),
             MenuAction::Rewind | MenuAction::StepBackward => self.frame > 0,
             MenuAction::GoToEnd => self.frame + 1 < self.scene_frames(),
             MenuAction::StepForward | MenuAction::ActualSize => true,
@@ -448,6 +449,9 @@ impl Workspace {
             }
             MenuAction::InsertStickFigure => {
                 self.insert_stick_figure();
+            }
+            MenuAction::InsertRiggedStickFigure => {
+                self.insert_rigged_stick_figure();
             }
             MenuAction::ShowEffects => self.show_pane(Pane::Effects),
             MenuAction::ShowShaders => self.show_pane(Pane::Shaders),

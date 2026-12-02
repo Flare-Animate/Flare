@@ -3,7 +3,9 @@
 //! Drawing make one in Animate. Every limb is its own drawing object on its own layer, so a
 //! limb is turned about its shoulder or hip by itself. One validated command batch, one undo
 //! step. The desktop's Insert menu, `flare stick-figure` and the MCP server's `add_stick_figure`
-//! all call [`place`].
+//! all call [`place`]. [`place_rigged`] makes the figure poseable instead: one symbol for each
+//! limb, a symbol that holds them, and a rig with a bone for each limb (angle limits at the
+//! shoulders, elbows, hips and knees), so Window > Rigs can pose and key it.
 
 use std::fmt;
 use std::num::NonZeroU32;
@@ -14,8 +16,13 @@ use flare_document::{Cap, Content, Document, FrameSpan, Join, Layer, PathSegment
 
 use crate::common::scene_timeline;
 
+mod rigged;
+#[cfg(test)]
+mod rigged_tests;
 #[cfg(test)]
 mod tests;
+
+pub use rigged::{RIG_PARTS, RigNames, RiggedPlaced, place_rigged};
 
 /// The figure's parts, top layer first.
 pub const PARTS: usize = 6;
@@ -64,6 +71,8 @@ pub enum StickRefusal {
     BadNames,
     /// A layer could not be made.
     TooMany,
+    /// The limbs' symbols or the rig could not be made.
+    NoRig,
 }
 
 impl fmt::Display for StickRefusal {
@@ -73,6 +82,7 @@ impl fmt::Display for StickRefusal {
             Self::BadFigure => "the stick figure's size or position is not usable",
             Self::BadNames => "a stick figure has six parts and needs six layer names",
             Self::TooMany => "the stick figure's layers cannot be made",
+            Self::NoRig => "the stick figure's symbols or rig cannot be made",
         })
     }
 }
@@ -87,11 +97,11 @@ pub struct Placed {
     pub layers: Vec<LayerId>,
 }
 
-fn point(x: f64, y: f64) -> Result<DocumentPoint, StickRefusal> {
+pub(crate) fn point(x: f64, y: f64) -> Result<DocumentPoint, StickRefusal> {
     DocumentPoint::new(x, y).map_err(|_| StickRefusal::BadFigure)
 }
 
-fn polyline(points: &[(f64, f64)]) -> Result<Vec<PathSegment>, StickRefusal> {
+pub(crate) fn polyline(points: &[(f64, f64)]) -> Result<Vec<PathSegment>, StickRefusal> {
     points
         .iter()
         .enumerate()
@@ -106,15 +116,15 @@ fn polyline(points: &[(f64, f64)]) -> Result<Vec<PathSegment>, StickRefusal> {
         .collect()
 }
 
-/// The six shapes of `figure`, in [`PART_NAMES`] order.
-pub fn shapes(figure: &StickFigure) -> Result<Vec<Shape>, StickRefusal> {
+/// The line every part is drawn with, once the figure's numbers are known to be usable.
+pub(crate) fn stroke_of(figure: &StickFigure) -> Result<Stroke, StickRefusal> {
     let StickFigure {
         x,
         top,
         height: h,
         line_width,
         color,
-        merged,
+        ..
     } = *figure;
     let sizes_ok = [x, top, h, line_width].iter().all(|v| v.is_finite())
         && (HEIGHT_RANGE.0..=HEIGHT_RANGE.1).contains(&h)
@@ -123,10 +133,22 @@ pub fn shapes(figure: &StickFigure) -> Result<Vec<Shape>, StickRefusal> {
     if !sizes_ok {
         return Err(StickRefusal::BadFigure);
     }
-    let stroke = Stroke::new(line_width, color)
+    Ok(Stroke::new(line_width, color)
         .map_err(|_| StickRefusal::BadFigure)?
         .with_cap(Cap::Round)
-        .with_join(Join::Round);
+        .with_join(Join::Round))
+}
+
+/// The six shapes of `figure`, in [`PART_NAMES`] order.
+pub fn shapes(figure: &StickFigure) -> Result<Vec<Shape>, StickRefusal> {
+    let stroke = stroke_of(figure)?;
+    let StickFigure {
+        x,
+        top,
+        height: h,
+        merged,
+        ..
+    } = *figure;
     let radius = 0.12 * h;
     let neck = top + 2.0 * radius;
     let shoulder = neck + 0.03 * h;
