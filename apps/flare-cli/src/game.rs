@@ -54,6 +54,40 @@ pub enum GameCommand {
         #[arg(long)]
         entity: u32,
     },
+    /// Print the scene view as data: each entity with a transform, its place, size and role, and
+    /// the event sheet of blocks.
+    Scene { path: PathBuf },
+    /// Move an entity to `--x`, `--y` (its top-left corner), keeping its rotation and scale.
+    Move {
+        path: PathBuf,
+        #[arg(long)]
+        entity: u32,
+        #[arg(long, allow_hyphen_values = true)]
+        x: f64,
+        #[arg(long, allow_hyphen_values = true)]
+        y: f64,
+    },
+    /// Set the library symbol an entity draws (`--symbol`), or clear it when left out.
+    Symbol {
+        path: PathBuf,
+        #[arg(long)]
+        entity: u32,
+        #[arg(long)]
+        symbol: Option<Uuid>,
+    },
+    /// Add an event block: `--when zone` or `--when action:<name>`, then `--destroy`
+    /// never|visitor|this and `--follow` to hand the camera to the visitor.
+    Block {
+        path: PathBuf,
+        #[arg(long)]
+        entity: u32,
+        #[arg(long)]
+        when: String,
+        #[arg(long, default_value = "never")]
+        destroy: String,
+        #[arg(long)]
+        follow: bool,
+    },
     /// Set the gravity, in pixels per second squared.
     Gravity {
         path: PathBuf,
@@ -129,6 +163,54 @@ pub fn run(op: GameCommand) -> Result<Value> {
             session.apply(model::remove_entity(entity))?;
             commit_session(&session, &path)?;
             Ok(json!({ "removed": entity }))
+        }
+        GameCommand::Scene { path } => {
+            let session = open_session(&path)?;
+            Ok(match session.document().game() {
+                Some(game) => json!({
+                    "scene": model::scene_json(game),
+                    "blocks": model::blocks_json(game),
+                }),
+                None => json!({ "scene": [], "blocks": [] }),
+            })
+        }
+        GameCommand::Move { path, entity, x, y } => {
+            let entity = entity_id(entity)?;
+            let mut session = open_session(&path)?;
+            let game = session
+                .document()
+                .game()
+                .context("the project has no game")?;
+            let commands = model::move_to(game, entity, x, y)?;
+            session.apply(commands)?;
+            commit_session(&session, &path)?;
+            Ok(json!({ "entity": entity, "x": x, "y": y }))
+        }
+        GameCommand::Symbol {
+            path,
+            entity,
+            symbol,
+        } => {
+            let entity = entity_id(entity)?;
+            let mut session = open_session(&path)?;
+            let symbol = symbol.map(SymbolId::from_uuid);
+            session.apply(model::set_symbol(entity, symbol))?;
+            commit_session(&session, &path)?;
+            Ok(json!({ "entity": entity, "symbol": symbol.map(|s| s.as_uuid().to_string()) }))
+        }
+        GameCommand::Block {
+            path,
+            entity,
+            when,
+            destroy,
+            follow,
+        } => {
+            let entity = entity_id(entity)?;
+            let mut session = open_session(&path)?;
+            let commands = model::add_block(session.document(), entity, &when, &destroy, follow)?;
+            session.apply(commands)?;
+            commit_session(&session, &path)?;
+            Ok(json!({ "entity": entity, "when": when }))
         }
         GameCommand::Gravity { path, x, y } => {
             let mut session = open_session(&path)?;

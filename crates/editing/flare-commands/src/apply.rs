@@ -96,6 +96,7 @@ fn step(
         | Command::RemoveGameEntity(_)
         | Command::SetGameComponent { .. }
         | Command::RemoveGameComponent { .. }
+        | Command::SetGameEntitySymbol { .. }
         | Command::SetGameGravity { .. } => crate::game::step(game, command)?,
         Command::AddSymbol(symbol) => symbols.push(symbol),
         Command::AddScene(scene) => scenes.push(scene),

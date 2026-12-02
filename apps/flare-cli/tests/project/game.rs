@@ -175,3 +175,59 @@ fn the_game_exports_its_description_and_sheet_and_never_overwrites() {
     ]);
     assert!(!other.status.success());
 }
+
+#[test]
+fn an_entity_is_moved_blocked_and_listed_in_the_scene() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = project(dir.path());
+    let f = file.as_str();
+    json(&["game", "move", f, "--entity", "1", "--x", "-40", "--y", "7"]);
+    json(&[
+        "game",
+        "block",
+        f,
+        "--entity",
+        "1",
+        "--when",
+        "zone",
+        "--destroy",
+        "visitor",
+    ]);
+    let scene = json(&["game", "scene", f]);
+    assert_eq!(scene["scene"][0]["x"], -40.0);
+    assert_eq!(scene["scene"][0]["y"], 7.0);
+    assert_eq!(scene["scene"][0]["role"], "zone");
+    assert_eq!(scene["blocks"][0]["when"], "zone");
+    assert_eq!(scene["blocks"][0]["does"][0]["who"], "visitor");
+    json(&["game", "symbol", f, "--entity", "1"]);
+
+    let before = json(&["game", "show", f]);
+    for args in [
+        vec!["game", "move", f, "--entity", "1", "--x", "nan", "--y", "0"],
+        vec!["game", "move", f, "--entity", "9", "--x", "0", "--y", "0"],
+        vec!["game", "block", f, "--entity", "1", "--when", "never"],
+        vec![
+            "game",
+            "block",
+            f,
+            "--entity",
+            "1",
+            "--when",
+            "zone",
+            "--destroy",
+            "all",
+        ],
+        vec![
+            "game",
+            "symbol",
+            f,
+            "--entity",
+            "1",
+            "--symbol",
+            "00000000-0000-0000-0000-000000000001",
+        ],
+    ] {
+        assert!(!run(&args).status.success(), "{args:?} must be refused");
+    }
+    assert_eq!(json(&["game", "show", f]), before);
+}

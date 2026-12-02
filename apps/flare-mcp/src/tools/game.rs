@@ -14,8 +14,8 @@ use super::export::{export_dir, fresh, write_fresh};
 use crate::color::safe_name;
 use crate::ops::{apply, parse_id};
 use crate::params_game::{
-    AddGameEntity, ExportGame, GameComponentRef, GameEntityRef, RunGame, SetGameComponent,
-    SetGameGravity,
+    AddGameBlock, AddGameEntity, ExportGame, GameComponentRef, GameEntityRef, MoveGameEntity,
+    RunGame, SetGameComponent, SetGameEntitySymbol, SetGameGravity,
 };
 use crate::server::{FlareServer, Outcome};
 
@@ -104,6 +104,71 @@ impl FlareServer {
     fn set_game_gravity(&self, Parameters(a): Parameters<SetGameGravity>) -> Outcome {
         self.write(a.expected_revision, |state| {
             apply(state, model::set_gravity(a.x, a.y))
+        })
+    }
+
+    #[tool(
+        description = "The scene view as data: each entity with a transform, its place, size and role, and the event sheet of blocks (what starts each and what it does)."
+    )]
+    fn get_game_scene(&self) -> Outcome {
+        self.read(|state| {
+            let Some(game) = state.session.document().game() else {
+                return Ok(json!({ "scene": [], "blocks": [] }));
+            };
+            Ok(json!({
+                "scene": model::scene_json(game),
+                "blocks": model::blocks_json(game),
+            }))
+        })
+    }
+
+    #[tool(
+        description = "Move a game entity to x, y (its top-left corner, in pixels), keeping its rotation, scale and pivot. One undo step."
+    )]
+    fn move_game_entity(&self, Parameters(a): Parameters<MoveGameEntity>) -> Outcome {
+        self.write(a.expected_revision, |state| {
+            let id = entity(a.entity)?;
+            let game = state
+                .session
+                .document()
+                .game()
+                .ok_or_else(|| "the project has no game".to_owned())?;
+            let commands = model::move_to(game, id, a.x, a.y).map_err(|e| e.to_string())?;
+            apply(state, commands)
+        })
+    }
+
+    #[tool(
+        description = "Set the library symbol a game entity draws, or clear it by leaving the symbol out. One undo step."
+    )]
+    fn set_game_entity_symbol(&self, Parameters(a): Parameters<SetGameEntitySymbol>) -> Outcome {
+        self.write(a.expected_revision, |state| {
+            let id = entity(a.entity)?;
+            let symbol = a
+                .symbol
+                .as_deref()
+                .map(|text| parse_id(text, "symbol"))
+                .transpose()?
+                .map(SymbolId::from_uuid);
+            apply(state, model::set_symbol(id, symbol))
+        })
+    }
+
+    #[tool(
+        description = "Add an event block to a game entity: when `zone` or `action:<name>` happens, destroy never/visitor/this and optionally hand the camera to the visitor. A zone is added to the entity when it has none, in the same undo step."
+    )]
+    fn add_game_block(&self, Parameters(a): Parameters<AddGameBlock>) -> Outcome {
+        self.write(a.expected_revision, |state| {
+            let id = entity(a.entity)?;
+            let commands = model::add_block(
+                state.session.document(),
+                id,
+                &a.when,
+                a.destroy.as_deref().unwrap_or("never"),
+                a.follow,
+            )
+            .map_err(|e| e.to_string())?;
+            apply(state, commands)
         })
     }
 
