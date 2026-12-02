@@ -88,6 +88,8 @@ pub fn onion_ghosts(frame: u32, frames: u32, before: u32, after: u32) -> Vec<(u3
 pub enum DialogRequest {
     Open,
     SaveAs,
+    /// A picture to put on a new layer at the playhead (File > Import > Import Image).
+    ImportImage,
     ImportSound,
     /// A movie to bring in to draw over (File > Import > Import Video).
     ImportVideo,
@@ -439,6 +441,8 @@ pub(super) enum SpanGrab {
     Move { offset: u32 },
     /// The right edge.
     Resize,
+    /// A clip's left edge: its start moves and its end stays, as a video editor's in point.
+    TrimStart,
     /// The frames selected, `start..=last`, grabbed `offset` frames in from the first.
     Range { last: u32, offset: u32 },
 }
@@ -455,6 +459,8 @@ pub(super) struct SpanDrag {
     pub(super) onto: LayerId,
     /// Alt was held when it was let go: the frames are copied there, not moved.
     pub(super) copy: bool,
+    /// Over the empty row under the layers: a moved keyframe lands on a new layer there.
+    pub(super) below: bool,
 }
 
 /// One level of in-place symbol editing: a scratch document whose scene is the symbol's

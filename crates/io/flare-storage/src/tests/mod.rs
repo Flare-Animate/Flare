@@ -21,10 +21,12 @@ use std::path::Path;
 
 mod armature;
 mod bitmaps;
+mod color_effects;
 mod compression;
 mod effects;
 mod failures;
 mod game;
+mod keyframe_marks;
 mod layer_blend;
 mod many_elements;
 mod merged;
@@ -37,6 +39,7 @@ mod shaders;
 mod stroke_style;
 mod symbol_kinds;
 mod text;
+mod video_symbols;
 mod view_opacity;
 use records::{
     edit_sound, edit_text, edit_values, json, rows, set_json, set_key, set_raw, strip_key,

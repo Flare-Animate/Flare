@@ -12,6 +12,7 @@ path = "src/main.rs"
 
 [dependencies]
 emath.workspace = true
+flare-audio.workspace = true
 flare-core.workspace = true
 flare-fx.workspace = true
 flare-game.workspace = true
@@ -50,8 +51,6 @@ anyhow.workspace = true
 [dev-dependencies]
 # The fixture game whose scripts the `flare scripts` tests read and patch.
 flare-as3 = { workspace = true, features = ["fixtures"] }
-# The voice a lip sync test reads, written as a WAV.
-flare-audio.workspace = true
 psd.workspace = true
 epaint_default_fonts.workspace = true
 png.workspace = true

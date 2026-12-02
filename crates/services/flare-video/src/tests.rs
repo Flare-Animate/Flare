@@ -438,3 +438,6 @@ mod mov;
 
 #[path = "transparent_tests.rs"]
 mod transparent;
+
+#[path = "tests_clip_sound.rs"]
+mod clip_sound;

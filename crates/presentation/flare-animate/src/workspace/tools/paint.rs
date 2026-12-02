@@ -5,7 +5,7 @@
 //! takes the stroke it is on or the fill it is in, and otherwise the color that shows there.
 
 use egui::{Color32, Pos2};
-use flare_core::Rgba8;
+use flare_core::{LayerId, Rgba8};
 use flare_document::{Shape, Stroke as ShapeStroke};
 use flare_eval::Frame;
 use flare_render::Viewport;
@@ -19,8 +19,17 @@ use crate::workspace::*;
 /// zoomed in, but no finer than this.
 const MAX_AREA_DETAIL: f64 = 4.0;
 
+/// The most pixels the areas of one click are looked for in, over every keyframe it paints, so a
+/// click over many keyframes, zoomed in, does not hold the window up. Measured in a release
+/// build: a near stage-sized area at 4x zoom took about 10 ms a keyframe at full detail.
+pub(super) const AREAS_BUDGET: usize = 1 << 22;
+
+/// The fewest pixels one keyframe's area is looked for in, however many keyframes share the
+/// budget: coarser than this and thin gaps between lines are lost.
+pub(super) const MIN_AREA_PIXELS: usize = 1 << 17;
+
 /// What a Paint Bucket click does.
-enum Pour {
+pub(super) enum Pour {
     /// Repaint this shape's own fill.
     Shape(SpanRef),
     /// A new shape filling the area around the click: just above the element it was clicked on,
@@ -41,11 +50,15 @@ fn color(color: Rgba8) -> Color32 {
 }
 
 impl Workspace {
-    /// The Paint Bucket and Ink Bottle: paints what `point` is on, as one undo step.
+    /// The Paint Bucket and Ink Bottle: paints what `point` is on, as one undo step; in every
+    /// keyframe edited together, when frames are (see `paint_frames`).
     pub(in crate::workspace) fn pour_paint(&mut self, point: Pos2) {
+        if self.multi_frame_range().is_some() {
+            return self.pour_across(point);
+        }
         let Some(scene) = self.scene_id() else { return };
         if self.tool == Tool::InkBottle {
-            let at = match self.pour_target(point) {
+            let at = match self.pour_target(point, self.frame, None, MAX_AREA_PIXELS) {
                 Pour::Shape(at) => Some(at),
                 Pour::InsideSymbol => return self.report(tr!(self, "msg-paint-inside-symbol")),
                 Pour::Area(..) | Pour::Nothing => self.text_box_hit(point),
@@ -62,7 +75,7 @@ impl Workspace {
             }
             return;
         }
-        match self.pour_target(point) {
+        match self.pour_target(point, self.frame, None, MAX_AREA_PIXELS) {
             Pour::Shape(at) => {
                 if let Some(commands) = paint::fill(self.document(), scene, at, self.bucket_fill())
                 {
@@ -91,15 +104,21 @@ impl Workspace {
         }
     }
 
-    /// What a click at `point` lands on: for the bucket, a fill or an area to fill; for the ink
-    /// bottle, any shape there. Shapes on locked layers are looked through, as selection looks
-    /// through them, but their lines still close an area.
-    fn pour_target(&self, point: Pos2) -> Pour {
+    /// What a click at `point` on frame `number` lands on: for the bucket, a fill or an area to
+    /// fill; for the ink bottle, any shape there. Shapes on locked layers, and with `only` on
+    /// other layers than that one, are looked through, as selection looks through them, but
+    /// their lines still close an area, looked for in at most `budget` pixels.
+    pub(super) fn pour_target(
+        &self,
+        point: Pos2,
+        number: u32,
+        only: Option<LayerId>,
+        budget: usize,
+    ) -> Pour {
         let Some(scene) = self.scene_id() else {
             return Pour::Nothing;
         };
-        let Ok(frame) =
-            flare_eval::evaluate_frame_without_camera(self.document(), scene, self.frame)
+        let Ok(frame) = flare_eval::evaluate_frame_without_camera(self.document(), scene, number)
         else {
             return Pour::Nothing;
         };
@@ -109,14 +128,18 @@ impl Workspace {
             .into_iter()
             .find_map(|hit| {
                 let drawn = &frame.shapes[hit.index];
-                let span = ops::locate_hit(self.document(), scene, self.frame, drawn)?;
-                self.on_unlocked_layer(span)
-                    .then_some((hit, span, !drawn.path.is_empty()))
+                let span = ops::locate_hit(self.document(), scene, number, drawn)?;
+                let wanted = only.is_none_or(|id| span.layer == id);
+                (wanted && self.on_unlocked_layer(span)).then_some((
+                    hit,
+                    span,
+                    !drawn.path.is_empty(),
+                ))
             });
         let Some((hit, span, inside)) = top else {
             return match self.tool {
                 Tool::Bucket => self
-                    .area_at(&frame, 0, at, gap)
+                    .area_at(&frame, 0, at, gap, budget)
                     .map_or(Pour::Nothing, |shape| Pour::Area(shape, None)),
                 _ => Pour::Nothing,
             };
@@ -134,15 +157,23 @@ impl Workspace {
             return Pour::Nothing;
         }
         // On a fill: an area the lines over it close off, or else the fill itself.
-        match self.area_at(&frame, hit.index + 1, at, gap) {
+        match self.area_at(&frame, hit.index + 1, at, gap, budget) {
             Some(shape) => Pour::Area(shape, Some(span)),
             None => own,
         }
     }
 
     /// A shape filling the area around `at` that the shapes `frame.shapes[from..]` close off,
-    /// looked for at the detail the stage is shown at. `None` when they leave it open.
-    fn area_at(&self, frame: &Frame<'_>, from: usize, at: DVec2, gap: f64) -> Option<Shape> {
+    /// looked for at the detail the stage is shown at, in at most `budget` pixels (and never more
+    /// than [`MAX_AREA_PIXELS`]). `None` when they leave it open.
+    fn area_at(
+        &self,
+        frame: &Frame<'_>,
+        from: usize,
+        at: DVec2,
+        gap: f64,
+        budget: usize,
+    ) -> Option<Shape> {
         let bounds = flare_render::ink_bounds(frame, from)?;
         let inside = (bounds.x..=bounds.x + bounds.width).contains(&at.x)
             && (bounds.y..=bounds.y + bounds.height).contains(&at.y);
@@ -159,7 +190,7 @@ impl Workspace {
             )
         };
         let (w, h) = pixels(detail);
-        let budget = MAX_AREA_PIXELS as f64;
+        let budget = budget.min(MAX_AREA_PIXELS) as f64;
         if w * h > budget {
             detail *= (budget / (w * h)).sqrt() * 0.99;
         }
@@ -266,7 +297,7 @@ impl Workspace {
     }
 
     /// What the Paint Bucket pours: the fill color, or the gradient when one is on.
-    fn bucket_fill(&self) -> Fill {
+    pub(super) fn bucket_fill(&self) -> Fill {
         let start = rgba(self.paint.fill);
         if self.paint.gradient_enabled {
             Fill::Linear {
@@ -280,7 +311,7 @@ impl Workspace {
     }
 
     /// The stroke the Ink Bottle puts on: the stroke controls as they are.
-    fn ink(&self) -> Result<ShapeStroke, flare_document::ShapeError> {
+    pub(super) fn ink(&self) -> Result<ShapeStroke, flare_document::ShapeError> {
         Ok(ShapeStroke::new(
             f64::from(self.paint.stroke_width),
             rgba(self.paint.stroke_color),

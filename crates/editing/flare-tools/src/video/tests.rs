@@ -6,6 +6,26 @@ use flare_document::{Bitmap, Content, MAX_BITMAPS, MAX_TOTAL_BITMAP_BYTES, PlayM
 use super::*;
 use crate::test_support::{Fixture, add, fixture, rect_span};
 
+/// The pictures placed on a new layer of `scene` from `frame`, read from `clip.mp4`.
+fn place(
+    document: &flare_document::Document,
+    scene: SceneId,
+    frame: u32,
+    name: &str,
+    plan: &Plan,
+    pictures: Vec<Vec<u8>>,
+) -> Result<Placed, VideoRefusal> {
+    super::place(
+        document,
+        Destination::Stage { scene, frame },
+        name,
+        "clip.mp4",
+        plan,
+        pictures,
+        super::Soundtrack::Silent,
+    )
+}
+
 fn rate(fps: u32) -> FrameRate {
     FrameRate::new(fps, 1).expect("rate")
 }
@@ -217,7 +237,7 @@ fn the_pictures_play_once_from_one_symbol_on_a_see_through_layer_at_the_bottom_i
     let layers = document.scenes()[0].timeline().layers();
     assert_eq!(layers.len(), 2);
     let layer = layers.last().expect("bottom");
-    assert_eq!((layer.id(), layer.name()), (placed.layer, "clip"));
+    assert_eq!((Some(layer.id()), layer.name()), (placed.layer, "clip"));
     assert_eq!(layer.view_opacity(), 40);
     assert!(!layer.is_locked() && layer.is_visible());
     let [span] = layer.spans() else {
@@ -235,6 +255,8 @@ fn the_pictures_play_once_from_one_symbol_on_a_see_through_layer_at_the_bottom_i
     assert_eq!(instance.playback().mode, PlayMode::PlayOnce);
     let symbol = document.symbol(placed.symbol).expect("in the library");
     assert_eq!(symbol.name(), "clip");
+    let source = symbol.video().expect("marked as a video");
+    assert_eq!((source.file(), source.rate()), ("clip.mp4", rate(24)));
     let starts: Vec<(u32, u32)> = symbol.timeline().layers()[0]
         .spans()
         .iter()
@@ -392,7 +414,8 @@ fn the_video_has_the_box_of_its_pictures_and_a_point_on_them_picks_it() {
     f.session.apply(placed.commands.clone()).expect("applies");
     let document = f.session.document();
     // The 4x2 pictures fitted to the 1920x1080 stage: 1920 wide, 960 tall, 60 down.
-    let bounds = crate::ops::span_bounds(document, f.scene, placed.at).expect("a box to transform");
+    let at = placed.at.expect("on the stage");
+    let bounds = crate::ops::span_bounds(document, f.scene, at).expect("a box to transform");
     assert_eq!(
         (bounds.min.x, bounds.min.y, bounds.max.x, bounds.max.y),
         (0.0, 60.0, 1920.0, 1020.0)
@@ -400,13 +423,13 @@ fn the_video_has_the_box_of_its_pictures_and_a_point_on_them_picks_it() {
     let pick = |x: f64, y: f64| {
         crate::selection::picture_at(document, f.scene, 0, glamx::DVec2::new(x, y))
     };
-    assert_eq!(pick(960.0, 540.0), Some(placed.at));
+    assert_eq!(pick(960.0, 540.0), Some(at));
     assert_eq!(pick(960.0, 30.0), None, "above the pictures");
     let hidden = flare_commands::apply_all(
         document,
         [flare_commands::Command::UpdateLayer {
             scene: f.scene,
-            layer: placed.layer,
+            layer: placed.layer.expect("a layer"),
             change: flare_commands::LayerChange::Visible(false),
         }],
     )
@@ -461,3 +484,8 @@ fn what_was_asked_is_laid_over_the_suggestion_and_the_plan_reads_as_json() {
 
 #[path = "tests_photo.rs"]
 mod photo;
+
+#[path = "tests_library.rs"]
+mod library;
+#[path = "tests_sound.rs"]
+mod sound;

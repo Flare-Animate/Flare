@@ -151,3 +151,67 @@ fn alt_dragging_a_keyframe_copies_it() {
     ws.end_span_drag();
     assert_eq!(active_spans(&ws), vec![(0, 2), (5, 1), (7, 1)]);
 }
+
+#[test]
+fn what_is_copied_on_the_stage_pastes_onto_every_selected_frame_in_the_same_place() {
+    let (ctx, mut ws, mut time) = with_a_gap();
+    let (scene, layer) = (
+        ws.scene_id().expect("scene"),
+        ws.active_layer_id().expect("layer"),
+    );
+    let bounds = |ws: &Workspace, start: u32, element: usize| {
+        let at = flare_tools::ops::SpanRef {
+            layer,
+            start,
+            element,
+        };
+        flare_tools::ops::span_bounds(ws.document(), scene, at).expect("bounds")
+    };
+    // The drawing on frame 0, copied from the stage.
+    ws.set_frame(0);
+    ws.select_all();
+    press_key(&mut ws, &ctx, &mut time, Event::Copy);
+    assert!(!ws.clipboard.is_empty(), "copied on the stage");
+    let original = bounds(&ws, 0, 0);
+
+    // Frames 2 to 5 chosen in the timeline, then Ctrl+V.
+    let at = cell(&ws, 0, 2);
+    click(&mut ws, &ctx, &mut time, at, PointerButton::Primary);
+    assert!(ws.frame_focus.on_frames);
+    ws.select_frames(layer, 2, 5);
+    press_key(&mut ws, &ctx, &mut time, Event::Paste(String::new()));
+    assert_eq!(
+        active_spans(&ws),
+        vec![(0, 2), (2, 3), (5, 1)],
+        "the empty frames got a keyframe"
+    );
+    assert_eq!(bounds(&ws, 2, 0), original, "in the same place");
+    assert_eq!(bounds(&ws, 5, 1), original, "beside frame 5's own drawing");
+    ws.undo();
+    assert_eq!(active_spans(&ws), vec![(0, 2), (5, 1)], "one undo step");
+
+    // Edit > Paste in Place does the same with frames selected.
+    ws.select_frames(layer, 5, 5);
+    ws.perform(MenuAction::PasteInPlace);
+    let layer_now = active_layer(&ws);
+    assert_eq!(layer_now.spans()[1].element_count(), 2);
+}
+
+#[test]
+fn pasting_after_clicking_a_keyframe_does_not_turn_its_frames_into_keyframes() {
+    let (ctx, mut ws, mut time) = with_a_gap();
+    ws.set_frame(0);
+    ws.select_all();
+    press_key(&mut ws, &ctx, &mut time, Event::Copy);
+    // The keyframe on frames 0 and 1, clicked at its first frame, then Ctrl+V.
+    let at = cell(&ws, 0, 0);
+    click(&mut ws, &ctx, &mut time, at, PointerButton::Primary);
+    assert!(ws.frame_focus.on_frames);
+    press_key(&mut ws, &ctx, &mut time, Event::Paste(String::new()));
+    assert_eq!(
+        active_spans(&ws),
+        vec![(0, 2), (5, 1)],
+        "frame 1 still shows the keyframe, now with the paste"
+    );
+    assert_eq!(active_layer(&ws).spans()[0].element_count(), 2);
+}

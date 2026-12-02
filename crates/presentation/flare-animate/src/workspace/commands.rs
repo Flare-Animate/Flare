@@ -48,7 +48,7 @@ impl Workspace {
         }
         match action {
             MenuAction::Open | MenuAction::Save | MenuAction::SaveAs | MenuAction::Quit => true,
-            MenuAction::ImportSound => !self.in_symbol(),
+            MenuAction::ImportSound | MenuAction::ImportImage => !self.in_symbol(),
             // Brought into the scene's document, so not from inside a symbol; one read at a time.
             MenuAction::ImportToStage => {
                 !self.in_symbol() && self.scene_id().is_some() && self.importing_into.is_none()
@@ -228,6 +228,7 @@ impl Workspace {
         match action {
             MenuAction::Open => self.dialog = Some(DialogRequest::Open),
             MenuAction::ImportSound => self.dialog = Some(DialogRequest::ImportSound),
+            MenuAction::ImportImage => self.dialog = Some(DialogRequest::ImportImage),
             MenuAction::ImportVideo => self.dialog = Some(DialogRequest::ImportVideo),
             MenuAction::ImportToStage => self.dialog = Some(DialogRequest::ImportToStage),
             MenuAction::ImportToLibrary => self.dialog = Some(DialogRequest::ImportToLibrary),
@@ -282,6 +283,13 @@ impl Workspace {
             MenuAction::SelectAllFrames => self.select_all_frames(),
             MenuAction::ReverseFrames => self.reverse_frames(),
             MenuAction::Paste => self.paste(),
+            // Onto every frame selected in the timeline, when there are some and the timeline was
+            // clicked last; a range left selected by an earlier frame paste or drag does not count.
+            MenuAction::PasteInPlace
+                if self.frame_range.is_some() && self.frame_focus.on_frames =>
+            {
+                self.paste_onto_frames()
+            }
             MenuAction::PasteInPlace => self.paste_in_place(),
             MenuAction::FlipHorizontal => {
                 self.transform_selection(DAffine2::from_scale(DVec2::new(-1.0, 1.0)))

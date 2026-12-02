@@ -4,6 +4,7 @@
 mod bend_edge;
 mod bitmaps;
 mod brush;
+mod color_effect;
 mod commands;
 mod frames;
 mod fx;
@@ -12,6 +13,7 @@ mod lipsync;
 mod magic_wand;
 mod magnet;
 mod mannequin;
+mod media;
 mod project;
 mod rig_project;
 mod scripts;
@@ -153,6 +155,7 @@ fn run() -> Result<()> {
         Command::ImportInto(args) => project::import_into(args)?,
         Command::LipSync(args) => lipsync::run(args)?,
         Command::BrushImport(args) => brush::run(args)?,
+        Command::Media { op } => media::run(op)?,
         Command::Shader { op } => shader::run(op)?,
         Command::Symbol { op } => symbol::run_symbol(op)?,
         Command::Rig { op } => symbol::run_rig(op)?,
@@ -162,27 +165,7 @@ fn run() -> Result<()> {
             raster,
             under,
         } => project::add_layer(&path, &name, raster, under)?,
-        Command::TransformFrames {
-            path,
-            from,
-            to,
-            dx,
-            dy,
-            scale_x,
-            scale_y,
-            rotate,
-        } => project::transform_frames(
-            &path,
-            from,
-            to,
-            flare_tools::multi_frame::RangeTransform {
-                dx,
-                dy,
-                scale_x,
-                scale_y,
-                rotate_degrees: rotate,
-            },
-        )?,
+        Command::TransformFrames(args) => project::transform_frames(&args)?,
         Command::Frame {
             op,
             path,
@@ -192,6 +175,7 @@ fn run() -> Result<()> {
             layer,
             ease,
             onto,
+            mark,
         } => project::frame_op(
             &path,
             op,
@@ -202,6 +186,7 @@ fn run() -> Result<()> {
                 layer,
                 ease,
                 onto,
+                mark: mark.as_deref(),
             },
         )?,
         Command::ExportFrames {

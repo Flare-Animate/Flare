@@ -5,6 +5,11 @@
 //! two would draw over each other. The bracket starts over the whole scene; its ends are
 //! dragged, and a double click on it gives the whole scene back. The rules are
 //! `flare_tools::multi_frame`'s.
+//!
+//! Selecting frames does the same without the switch: with more than one frame of a layer
+//! selected in the timeline (Shift-click), those frames are the ones edited, and only that
+//! layer's keyframes are shown and picked, so a run of drawings is moved or scaled by selecting
+//! it. The switch, when on, wins: its bracket says what is edited.
 
 use egui::{Painter, Pos2, Rect, Stroke, Vec2};
 use flare_editor::loop_range::{LoopEnd, LoopRange};
@@ -43,11 +48,14 @@ impl Workspace {
         self.display.multi_frame.drag = None;
     }
 
-    /// The frames Edit Multiple Frames takes in while it is on: the bracket's, cut to the scene,
-    /// or the whole scene.
+    /// The frames edited together: while Edit Multiple Frames is on, the bracket's, cut to the
+    /// scene, or the whole scene; otherwise the frames selected in the timeline, when there is
+    /// more than one.
     pub fn multi_frame_range(&self) -> Option<LoopRange> {
         if !self.display.multi_frame.on {
-            return None;
+            return self
+                .selected_frames_edited()
+                .map(|r| LoopRange::new(r.from, r.to));
         }
         let frames = self.scene_frames();
         Some(
@@ -57,6 +65,23 @@ impl Workspace {
                 .and_then(|r| r.within(frames))
                 .unwrap_or(LoopRange::new(0, frames.saturating_sub(1))),
         )
+    }
+
+    /// The one layer whose frames are edited together, when they are the frames selected in the
+    /// timeline; `None` while the switch is on, where every layer is.
+    pub fn multi_frame_layer(&self) -> Option<LayerId> {
+        if self.display.multi_frame.on {
+            return None;
+        }
+        self.selected_frames_edited().map(|r| r.layer)
+    }
+
+    /// The frames selected in the timeline, when they are more than one of a layer that holds
+    /// frames (not a folder).
+    fn selected_frames_edited(&self) -> Option<FrameRange> {
+        self.frame_range
+            .filter(|r| r.to > r.from)
+            .filter(|r| self.layer(r.layer).is_some_and(|l| !l.is_folder()))
     }
 
     /// Sets the bracket's frames; `None` takes in the whole scene.
@@ -69,7 +94,13 @@ impl Workspace {
         let (Some(range), Some(scene)) = (self.multi_frame_range(), self.scene_id()) else {
             return Vec::new();
         };
-        flare_tools::multi_frame::frames_shown(self.document(), scene, range.from(), range.to())
+        flare_tools::multi_frame::frames_shown(
+            self.document(),
+            scene,
+            range.from(),
+            range.to(),
+            self.multi_frame_layer(),
+        )
     }
 
     /// Takes, moves and lets go of an end of the bracket, and a double click on it takes in the
@@ -80,7 +111,11 @@ impl Workspace {
         response: &egui::Response,
         l: &Layout,
     ) -> bool {
-        let Some(range) = self.multi_frame_range() else {
+        // Frames edited because they are selected have no bracket: their cells show them.
+        let Some(range) = self
+            .multi_frame_range()
+            .filter(|_| self.editing_multiple_frames())
+        else {
             return false;
         };
         let (start, end) = l.loop_bar(range);
@@ -131,7 +166,10 @@ impl Workspace {
 
     /// Paints the bracket along the bottom of the ruler `band` while Edit Multiple Frames is on.
     pub(in crate::workspace) fn multi_bar(&self, painter: &Painter, l: &Layout, band: Rect) {
-        let Some(range) = self.multi_frame_range() else {
+        let Some(range) = self
+            .multi_frame_range()
+            .filter(|_| self.editing_multiple_frames())
+        else {
             return;
         };
         let (start, end) = l.loop_bar(range);

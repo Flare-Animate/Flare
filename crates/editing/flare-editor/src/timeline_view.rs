@@ -4,7 +4,9 @@
 //! zoom; the track scrolls horizontally, and empty cells go on to the panel's edge. Fit sets the
 //! zoom at which the scene just fills the panel.
 
+mod clips;
 mod counting;
+pub use clips::{ClipKind, clip_color, clip_of};
 pub use counting::{is_fifth, is_numbered, ruler_step};
 
 pub const MIN_ZOOM: f32 = 0.3;

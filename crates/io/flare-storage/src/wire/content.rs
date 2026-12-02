@@ -5,6 +5,7 @@ use flare_core::{DocumentPoint, InstanceId, Rgba8, ShapeId, SymbolId, Transform2
 use flare_document::{Cap, Content, Gradient, Instance, Join, Shape, Stroke, StrokeStyle};
 use glamx::DAffine2;
 
+use super::color::ColorWire;
 use super::timeline::{
     ContentWire, GradientWire, SegmentWire, StrokeWire, TextWire, cap_from, cap_name, join_from,
     join_name,
@@ -41,6 +42,7 @@ pub(super) fn wire_content(content: &Content) -> ContentWire {
             matrix: instance.transform().as_affine().to_cols_array(),
             play: Some(instance.playback().mode.name().to_owned()),
             first_frame: instance.playback().first_frame,
+            color: ColorWire::of(instance.color_effect()),
         },
         Content::Bitmap(bitmap) => ContentWire::Bitmap {
             id: bitmap.id().as_uuid().to_string(),
@@ -119,13 +121,16 @@ pub(super) fn build_content(content: ContentWire) -> Result<Content, StorageErro
             matrix,
             play,
             first_frame,
-        } => Content::Instance(build_instance(
-            &id,
-            &symbol,
-            matrix,
-            play.as_deref(),
-            first_frame,
-        )?),
+            color,
+        } => {
+            let instance = build_instance(&id, &symbol, matrix, play.as_deref(), first_frame)?;
+            let effect = color.map(ColorWire::build).transpose()?.unwrap_or_default();
+            Content::Instance(
+                instance
+                    .with_color_effect(effect)
+                    .map_err(|error| StorageError::Corrupt(error.to_string()))?,
+            )
+        }
         ContentWire::Bitmap {
             id,
             bitmap,

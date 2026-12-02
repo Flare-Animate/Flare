@@ -13,6 +13,7 @@ flare-document.workspace = true
 flare-eval.workspace = true
 flare-history.workspace = true
 flare-rig.workspace = true
+glamx.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 

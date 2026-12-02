@@ -12,9 +12,11 @@
 
 mod place;
 mod report;
+mod sound;
 
-pub use place::{Placed, place};
-pub use report::{Asked, plan_json};
+pub use place::{Destination, Placed, fit_to_stage, place};
+pub use report::{Asked, plan_json, sound_json};
+pub use sound::{SoundOutcome, Soundtrack, sound_refusal};
 
 use std::fmt;
 
@@ -32,8 +34,9 @@ pub const MAX_VIDEO_SECONDS: f64 = 3600.0;
 pub const DEFAULT_SIDE: u32 = 960;
 /// How much of the video is read unless the person asks for more, in seconds.
 pub const DEFAULT_SECONDS: f64 = 60.0;
-/// How opaque the stage draws the video while editing, in percent, unless asked otherwise.
-pub const DEFAULT_OPACITY: u8 = 50;
+/// How opaque the stage draws the video while editing, in percent, unless asked otherwise: fully,
+/// as a video editor shows its footage. Lower it to trace over the video.
+pub const DEFAULT_OPACITY: u8 = 100;
 /// Above this many bytes of pictures an import is large: the project is slow to save and open.
 pub const LARGE_BYTES: u64 = 256 * 1024 * 1024;
 

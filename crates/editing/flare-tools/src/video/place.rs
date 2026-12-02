@@ -1,7 +1,8 @@
 //! The pictures read from a video as one batch: each distinct picture joins the bitmap library
-//! once, a Graphic symbol shows them one to a frame (a picture that repeats is held, not stored
-//! again), and an instance of the symbol, fitted to the stage and playing once, sits on a new
-//! layer at the bottom of the scene for as many frames as there are pictures.
+//! once, and a Graphic symbol marked as the video shows them one to a frame (a picture that
+//! repeats is held, not stored again). Brought to the stage, an instance of the symbol, fitted to
+//! the stage and playing once, also sits on a new layer at the bottom of the scene for as many
+//! frames as there are pictures; brought to the library, the symbol waits there to be placed.
 
 use std::collections::HashMap;
 use std::num::NonZeroU32;
@@ -11,43 +12,59 @@ use flare_core::{BitmapId, InstanceId, LayerId, SceneId, SymbolId, Transform2D};
 use flare_document::{
     Bitmap, BitmapError, BitmapInstance, Content, Document, FrameSpan, Instance, Layer,
     MAX_BITMAPS, MAX_TOTAL_BITMAP_BYTES, PlayMode, Playback, Symbol, SymbolKind, Timeline,
+    VideoSource,
 };
 use glamx::{DAffine2, DVec2};
 
-use super::{Plan, TooLarge, VideoRefusal};
+use super::{Plan, SoundOutcome, Soundtrack, TooLarge, VideoRefusal};
 use crate::common::{SpanRef, scene_timeline};
 use crate::library::{MAX_SYMBOL_NAME_CHARS, free_symbol_name};
+
+/// Where [`place`] puts the video.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Destination {
+    /// On a new layer at the bottom of `scene`, whose keyframe starts at `frame`.
+    Stage { scene: SceneId, frame: u32 },
+    /// In the library only, to be placed on the timeline later.
+    Library,
+}
 
 /// What [`place`] made.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Placed {
     pub commands: Vec<Command>,
-    /// The new layer, at the bottom of the scene.
-    pub layer: LayerId,
+    /// The new layer, at the bottom of the scene, when the video went to the stage.
+    pub layer: Option<LayerId>,
     /// The Graphic symbol holding the pictures.
     pub symbol: SymbolId,
-    /// The instance of it, as an element of the layer's one keyframe.
-    pub at: SpanRef,
+    /// The instance of it, as an element of the layer's one keyframe, when on the stage.
+    pub at: Option<SpanRef>,
     /// Frames of the timeline the video takes: one per picture read.
     pub frames: u32,
     /// Pictures added to the library: those read, less the ones that repeat.
     pub distinct: usize,
     /// Each picture's size in pixels.
     pub size: (u32, u32),
+    /// What became of the video's sound.
+    pub sound: SoundOutcome,
 }
 
-/// The pictures of `plan` read from the video, as a layer called `name` at the bottom of
-/// `scene` whose keyframe starts at `frame`. Fewer pictures than the plan said is normal (a
-/// movie's length is rounded); each must be the plan's size.
+/// The pictures of `plan` read from the video file called `file`, as a symbol called `name`,
+/// brought to `to`, with the video's sound when `soundtrack` holds one that can be kept. Fewer
+/// pictures than the plan said is normal (a movie's length is rounded); each must be the plan's
+/// size.
 pub fn place(
     document: &Document,
-    scene: SceneId,
-    frame: u32,
+    to: Destination,
     name: &str,
+    file: &str,
     plan: &Plan,
     pictures: Vec<Vec<u8>>,
+    soundtrack: Soundtrack,
 ) -> Result<Placed, VideoRefusal> {
-    scene_timeline(document, scene).ok_or(VideoRefusal::NoSuchScene)?;
+    if let Destination::Stage { scene, .. } = to {
+        scene_timeline(document, scene).ok_or(VideoRefusal::NoSuchScene)?;
+    }
     if pictures.is_empty() {
         return Err(VideoRefusal::NoPictures);
     }
@@ -65,8 +82,29 @@ pub fn place(
         plan.settings.photo_quality,
         pictures,
     )?;
-    let symbol = video_symbol(document, &name, &library.order)?;
+    let (sound, sound_outcome) = super::sound::keep(document, &name, soundtrack);
+    let source = VideoSource::new(file, plan.settings.rate)
+        .or_else(|_| VideoSource::new(&name, plan.settings.rate))
+        .map_err(|e| VideoRefusal::Build(e.to_string()))?
+        .with_sound(sound_outcome.sound());
+    let symbol = video_symbol(document, &name, &library.order)?.with_video(Some(source));
     let symbol_id = symbol.id();
+    let distinct = library.added.len();
+    let mut commands: Vec<Command> = library.added.into_iter().map(Command::AddBitmap).collect();
+    commands.extend(sound.map(Command::AddSound));
+    commands.push(Command::AddSymbol(symbol));
+    let Destination::Stage { scene, frame } = to else {
+        return Ok(Placed {
+            commands,
+            layer: None,
+            symbol: symbol_id,
+            at: None,
+            frames,
+            distinct,
+            size: plan.size,
+            sound: sound_outcome,
+        });
+    };
     let instance = Instance::new(
         InstanceId::new(),
         symbol_id,
@@ -85,22 +123,20 @@ pub fn place(
     )
     .map_err(|e| VideoRefusal::Build(e.to_string()))?
     .with_view_opacity(plan.settings.opacity);
-    let distinct = library.added.len();
-    let mut commands: Vec<Command> = library.added.into_iter().map(Command::AddBitmap).collect();
-    commands.push(Command::AddSymbol(symbol));
     commands.push(Command::AddLayer { scene, layer });
     Ok(Placed {
         commands,
-        layer: layer_id,
+        layer: Some(layer_id),
         symbol: symbol_id,
-        at: SpanRef {
+        at: Some(SpanRef {
             layer: layer_id,
             start: frame,
             element: 0,
-        },
+        }),
         frames,
         distinct,
         size: plan.size,
+        sound: sound_outcome,
     })
 }
 
@@ -223,7 +259,7 @@ fn video_symbol(
 }
 
 /// The pictures scaled to fit inside the stage, kept in proportion, and centred on it.
-fn fit_to_stage(document: &Document, (w, h): (u32, u32)) -> Result<Transform2D, VideoRefusal> {
+pub fn fit_to_stage(document: &Document, (w, h): (u32, u32)) -> Result<Transform2D, VideoRefusal> {
     let stage = document.stage();
     let (sw, sh) = (f64::from(stage.width()), f64::from(stage.height()));
     let (pw, ph) = (f64::from(w), f64::from(h));

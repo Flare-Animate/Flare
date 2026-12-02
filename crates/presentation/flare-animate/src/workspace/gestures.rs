@@ -296,6 +296,7 @@ impl Workspace {
                 scene,
                 r.from(),
                 r.to(),
+                self.multi_frame_layer(),
                 &polygon,
             ),
             None => ops::spans_in_polygon(self.document(), scene, self.frame, &polygon),

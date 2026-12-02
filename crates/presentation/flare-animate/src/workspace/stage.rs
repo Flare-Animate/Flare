@@ -54,6 +54,7 @@ impl Workspace {
         self.rotation_dial(ui, &response);
         self.transform_pointer(ui, &response);
         self.tool_pointer(ui, &response);
+        self.stage_media_drop(&response);
     }
 
     /// Everything on the stage that turns with it: the picture, the furniture over it, and what

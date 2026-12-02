@@ -79,13 +79,7 @@ impl Importer {
             );
             return None;
         };
-        if node.child("color").is_some() {
-            self.note(
-                Severity::Unsupported,
-                place,
-                "instance color effects are ignored",
-            );
-        }
+        let color = self.color_effect(node, place);
         if node.child("filters").is_some() {
             self.note(Severity::Unsupported, place, "instance filters are ignored");
         }
@@ -110,9 +104,14 @@ impl Importer {
             .attr("firstFrame")
             .and_then(|v| v.trim().parse::<u32>().ok())
             .unwrap_or(0);
+        let instance = Instance::new(InstanceId::new(), symbol, transform)
+            .with_playback(flare_document::Playback { mode, first_frame });
+        // `color_effect` gives only valid effects; the plain instance is the fallback all the same.
         Some(Content::Instance(
-            Instance::new(InstanceId::new(), symbol, transform)
-                .with_playback(flare_document::Playback { mode, first_frame }),
+            instance
+                .clone()
+                .with_color_effect(color)
+                .unwrap_or(instance),
         ))
     }
 

@@ -166,7 +166,8 @@ impl Workspace {
                     timeline_view::visible_layers(s.timeline().layers(), &self.collapsed_folders)
                 })
                 .unwrap_or_default();
-            let height = ROW * (rows.len() as f32 + 1.0);
+            // The ruler, a row a layer, and an empty row under them to drop a clip on.
+            let height = ROW * (rows.len() as f32 + 2.0);
             let label_w = self.display.timeline_names;
             let track_width = (available - label_w).max(0.0);
             if std::mem::take(&mut self.timeline_fit) {
@@ -187,6 +188,10 @@ impl Workspace {
             self.timeline_rows(&painter, &layout, &rows, shown);
             self.timeline_labels(ui, &painter, &layout, &rows);
             self.layer_drop_line(&painter, &layout, &rows);
+            self.timeline_media_drop(&response, &painter, &layout, &rows);
+            self.paint_free_drag(&painter, &layout, &rows);
+            self.free_drag_cursor(&response, &layout, &rows);
+            self.clip_edge_cursor(&response, &layout, &rows);
             self.timeline_ruler(&painter, &layout, shown);
             self.layer_name_editor(
                 ui,
@@ -265,21 +270,31 @@ impl Workspace {
             && !l.on_labels(p)
             && let Some(id) = l.row_at(p).and_then(|i| self.row_layer(rows, i))
             && (self.begin_frames_drag(id, l.frame_at(p.x))
-                || self.begin_span_drag(id, l.frame_at(p.x), 6.0 / l.per_frame))
+                || self.begin_span_drag(id, l.frame_at(p.x), 6.0 / l.per_frame)
+                || self.begin_cue_drag(id, l.frame_at(p.x)))
         {
             self.select_layer(id);
         }
-        if matches!(self.timeline_grab, Some(Grab::Span(_))) {
+        if matches!(self.timeline_grab, Some(Grab::Span(_) | Grab::Cue(_))) {
             if response.dragged()
                 && let Some(p) = response.interact_pointer_pos()
             {
-                let onto = l.row_at(p).and_then(|i| self.row_layer(rows, i));
-                self.update_span_drag(l.frame_at(p.x).floor().max(0.0) as u32, onto);
+                let row = l.row_at(p);
+                let onto = row.and_then(|i| self.row_layer(rows, i));
+                // The empty row under the layers takes what is dropped on a new layer.
+                let below = row.is_some_and(|i| i >= rows.len());
+                let frame = l.frame_at(p.x).floor().max(0.0) as u32;
+                self.update_span_drag(frame, onto);
+                self.follow_free_drag(frame, onto, below);
             }
             if response.drag_stopped() {
                 // Alt as it is let go copies the frames instead of moving them, as in Animate.
                 self.set_span_drag_copy(ui.input(|i| i.modifiers.alt));
-                self.end_span_drag();
+                if matches!(self.timeline_grab, Some(Grab::Cue(_))) {
+                    self.end_cue_drag();
+                } else if !self.end_span_below() {
+                    self.end_span_drag();
+                }
             }
         } else if (response.clicked() || response.dragged())
             && let Some(p) = response.interact_pointer_pos()
@@ -342,7 +357,7 @@ impl Workspace {
         if response.drag_started()
             && onion.enabled
             && self.timeline_grab.is_none()
-            && !self.editing_multiple_frames()
+            && self.multi_frame_range().is_none()
             && let Some(p) = ui.input(|i| i.pointer.press_origin())
         {
             self.timeline_grab = l

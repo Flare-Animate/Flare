@@ -75,9 +75,9 @@ impl Workspace {
             Picked::Instance { .. } => {
                 self.looping_section(ui);
                 self.lip_sync_section(ui);
+                self.color_effect_section(ui);
                 let none = tr!(self, "opt-none");
                 for (icon, title, label) in [
-                    ("fill-color", "opt-color-effect", "opt-style"),
                     ("eye", "opt-display", "opt-blend"),
                     ("gradient", "opt-filters", "opt-filters"),
                 ] {

@@ -12,7 +12,7 @@
 use std::borrow::Cow;
 
 use flare_core::{InstanceId, LayerId, Rgba8, SceneId};
-use flare_document::{Content, Document, Instance, Layer, Shape, Timeline, Tween};
+use flare_document::{ColorTransform, Content, Document, Instance, Layer, Shape, Timeline};
 use glamx::DAffine2;
 
 pub(crate) const MAX_DEPTH: usize = 64;
@@ -82,6 +82,7 @@ fn evaluate_frame_seen_by(
         view,
         &mut Vec::new(),
         &[],
+        ColorTransform::IDENTITY,
         Top {
             show_reference,
             only,
@@ -99,6 +100,7 @@ fn walk<'a>(
     parent: DAffine2,
     path: &mut Vec<InstanceId>,
     inherited: &[usize],
+    color: ColorTransform,
     top: Top,
     out: &mut Frame<'a>,
 ) -> Result<(), EvalError> {
@@ -179,18 +181,21 @@ fn walk<'a>(
                 clips: &clips,
                 guide,
                 outline: Some(layer.outline_or_default(index)),
+                color,
             },
             out,
         )?;
         // A transparent layer (or folder) fades all it drew, symbols inside it too.
         let alpha = view_alpha_of(layers, index);
         if alpha < 1.0 {
-            out.shapes[shapes..]
-                .iter_mut()
-                .for_each(|s| s.view_alpha *= alpha);
-            out.bitmaps[bitmaps..]
-                .iter_mut()
-                .for_each(|b| b.view_alpha *= alpha);
+            let sheet = u32::try_from(index + 1).unwrap_or(u32::MAX);
+            let sheet = |own: u32| if path.is_empty() { sheet } else { own };
+            out.shapes[shapes..].iter_mut().for_each(|s| {
+                (s.view_alpha, s.sheet) = (s.view_alpha * alpha, sheet(s.sheet));
+            });
+            out.bitmaps[bitmaps..].iter_mut().for_each(|b| {
+                (b.view_alpha, b.sheet) = (b.view_alpha * alpha, sheet(b.sheet));
+            });
         }
         if path.is_empty() {
             effects::record(document, layer, frame, (shapes, bitmaps), out);
@@ -207,6 +212,8 @@ struct Steer<'s> {
     guide: Option<&'s Shape>,
     /// The layer's outline color; the first palette color when not known.
     outline: Option<Rgba8>,
+    /// The color effects of the instances the layer is inside, outermost last.
+    color: ColorTransform,
 }
 
 /// One layer's content at `frame`, added to `out` with the given clip regions.
@@ -223,6 +230,7 @@ fn walk_layer<'a>(
         clips,
         guide,
         outline,
+        color,
     } = steer;
     let Some(span) = layer.span_at(frame) else {
         return Ok(());
@@ -236,11 +244,15 @@ fn walk_layer<'a>(
         match element {
             Content::Empty => {}
             Content::Shape(shape) => {
-                let (shape, phase) = if index == 0 {
+                let (mut shape, mut phase) = if index == 0 {
                     shape_at(layer, span, frame, shape)
                 } else {
                     (Cow::Borrowed(shape), 0)
                 };
+                if !color.is_identity() {
+                    phase = color::phase_with(phase, &color);
+                    shape = Cow::Owned(color::recolored(&shape, &color));
+                }
                 out.shapes.push(DrawnShape {
                     path: path.clone(),
                     shape,
@@ -249,10 +261,16 @@ fn walk_layer<'a>(
                     clips: clips.to_vec(),
                     outline: outline.unwrap_or(flare_document::OUTLINE_PALETTE[0]),
                     view_alpha: 1.0,
+                    sheet: 0,
                 });
             }
             Content::Instance(instance) => {
                 // Only the first element of a span takes the span's tween.
+                let own = if index == 0 {
+                    tweened_color(layer, frame, instance)
+                } else {
+                    instance.color_effect().transform()
+                };
                 let local = if index == 0 {
                     // One bad tween must not blank the frame: hold the keyframe and say so.
                     hold_on_error(
@@ -266,7 +284,7 @@ fn walk_layer<'a>(
                 walk_instance(
                     document,
                     instance,
-                    parent * local,
+                    (parent * local, own.then(color)),
                     span.start(),
                     frame,
                     path,
@@ -281,9 +299,11 @@ fn walk_layer<'a>(
                         bitmap,
                         transform: parent * placed.transform().as_affine(),
                         opacity: placed.opacity(),
+                        color,
                         after_shapes: out.shapes.len(),
                         clips: clips.to_vec(),
                         view_alpha: 1.0,
+                        sheet: 0,
                     });
                 }
             }
@@ -301,7 +321,10 @@ fn walk_layer<'a>(
                     walk_instance(
                         document,
                         joint.instance(),
-                        parent * placed,
+                        (
+                            parent * placed,
+                            joint.instance().color_effect().transform().then(color),
+                        ),
                         started,
                         frame,
                         path,
@@ -315,13 +338,14 @@ fn walk_layer<'a>(
     Ok(())
 }
 
-/// One instance placed by `transform` (into scene space) and followed into its symbol, whose
-/// clock started at frame `started`.
+/// One instance placed by `transform` (into scene space), its colors changed by `color` (its own
+/// effect inside its parents'), and followed into its symbol, whose clock started at frame
+/// `started`.
 #[allow(clippy::too_many_arguments)]
 fn walk_instance<'a>(
     document: &'a Document,
     instance: &Instance,
-    transform: DAffine2,
+    (transform, color): (DAffine2, ColorTransform),
     started: u32,
     frame: u32,
     path: &mut Vec<InstanceId>,
@@ -333,6 +357,7 @@ fn walk_instance<'a>(
         path: path.clone(),
         symbol: instance.symbol(),
         transform,
+        color,
     });
     if let Some(symbol) = document.symbol(instance.symbol()) {
         let length = symbol.timeline().frame_count();
@@ -346,6 +371,7 @@ fn walk_instance<'a>(
                 transform,
                 path,
                 clips,
+                color,
                 Top::default(),
                 out,
             )?;
@@ -390,91 +416,14 @@ fn child_frame(
     u32::try_from(frame).unwrap_or(u32::MAX)
 }
 
-/// The shape a span shows at `frame`: its own, or a step of its shape tween toward the next
-/// adjacent span's shape. A tween that cannot be built (no shape after it, or two outlines that
-/// cannot be matched) holds the span's own shape.
-fn shape_at<'a>(
-    layer: &'a Layer,
-    span: &'a flare_document::FrameSpan,
-    frame: u32,
-    shape: &'a Shape,
-) -> (Cow<'a, Shape>, u64) {
-    let own = (Cow::Borrowed(shape), 0);
-    if span.tween() != Tween::Shape || frame == span.start() {
-        return own;
-    }
-    let Some(Content::Shape(target)) = layer.span_at_start(span.end()).map(|next| next.content())
-    else {
-        return own;
-    };
-    let t = morph::span_fraction(
-        span,
-        f64::from(frame - span.start()) / f64::from(span.duration().get()),
-    );
-    match morph::morph(shape, target, t) {
-        // Not zero, so a step is never taken for the shape itself.
-        Some(step) => (Cow::Owned(step), t.to_bits().max(1)),
-        None => own,
-    }
-}
-
-/// Applies a linear motion tween toward the next adjacent span on the same layer.
-///
-/// Interpolates rotation (shortest arc), signed scales, skew and translation, so shear and
-/// reflection tween like any other matrix; only a non-finite matrix is an error.
-fn tweened(
-    layer: &Layer,
-    frame: u32,
-    instance: &Instance,
-    guide: Option<&Shape>,
-) -> Result<DAffine2, EvalError> {
-    let (id, from) = (instance.id(), instance.transform().as_affine());
-    let Some(span) = layer.span_at(frame) else {
-        return Ok(from);
-    };
-    if span.tween() != Tween::Linear {
-        return Ok(from);
-    }
-    let Some(next) = layer.span_at_start(span.end()) else {
-        return Ok(from);
-    };
-    let Content::Instance(target) = next.content() else {
-        return Ok(from);
-    };
-    if target.symbol() != instance.symbol() {
-        return Ok(from);
-    }
-    let to = target.transform().as_affine();
-    let t = morph::span_fraction(
-        span,
-        f64::from(frame - span.start()) / f64::from(span.duration().get()),
-    );
-    // With a guide the registration point rides the guide's path, from its start to its end,
-    // instead of going straight from one position to the other.
-    let position = guide.and_then(|shape| guide::point_along(shape.path(), t));
-    affine::interpolate(from, to, t, position).ok_or(EvalError::UnsupportedTween(id))
-}
-
-/// A failed tween holds the keyframe's own matrix and records why.
-fn hold_on_error(
-    result: Result<DAffine2, EvalError>,
-    keyframe: DAffine2,
-    warnings: &mut Vec<String>,
-) -> DAffine2 {
-    result.unwrap_or_else(|error| {
-        warnings.push(error.to_string());
-        keyframe
-    })
-}
-
-/// Whether a motion tween can start or end at `matrix`: any finite 2D affine matrix can,
-/// shear and reflection included.
-pub fn can_tween(matrix: DAffine2) -> bool {
-    matrix.is_finite()
-}
-
 mod affine;
 mod armature;
+mod color;
+mod tween;
+
+use tween::{hold_on_error, shape_at, tweened, tweened_color};
+
+pub use tween::can_tween;
 mod camera;
 mod guide;
 mod inbetween;

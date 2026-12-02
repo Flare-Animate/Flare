@@ -11,6 +11,7 @@ use swf::Tag;
 
 mod armature;
 mod camera;
+mod color_effects;
 mod elements;
 mod frames;
 mod shapes;

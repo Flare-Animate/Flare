@@ -53,7 +53,7 @@ fn empty_frames(start: u32, duration: u32) -> Option<FrameSpan> {
 }
 
 /// `like` over other frames, with all its elements and its motion.
-fn retime(like: &FrameSpan, start: u32, duration: u32) -> Option<FrameSpan> {
+pub(crate) fn retime(like: &FrameSpan, start: u32, duration: u32) -> Option<FrameSpan> {
     Some(like.retimed(start, NonZeroU32::new(duration)?))
 }
 
@@ -64,7 +64,7 @@ fn fresh(like: &FrameSpan, start: u32, duration: u32) -> Option<FrameSpan> {
 }
 
 /// Replaces a layer's whole span list. Removals come first, so every step is valid.
-fn replace_spans(scene: SceneId, layer: &Layer, new: Vec<FrameSpan>) -> Vec<Command> {
+pub(crate) fn replace_spans(scene: SceneId, layer: &Layer, new: Vec<FrameSpan>) -> Vec<Command> {
     let removals = layer.spans().iter().map(|old| Command::RemoveSpan {
         scene,
         layer: layer.id(),
@@ -159,7 +159,7 @@ pub fn paste_frames(
 
 /// `spans` with the frames from `at` up to `stop` emptied: a span inside goes, and one the range
 /// cuts through keeps its two ends, the far one with fresh identities so IDs stay unique.
-fn cleared(spans: &[FrameSpan], at: u32, stop: u64) -> Option<Vec<FrameSpan>> {
+pub(crate) fn cleared(spans: &[FrameSpan], at: u32, stop: u64) -> Option<Vec<FrameSpan>> {
     let mut out = Vec::with_capacity(spans.len() + 2);
     for s in spans {
         if s.end() <= u64::from(at) || u64::from(s.start()) >= stop {
@@ -279,13 +279,15 @@ pub fn remove_frame(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Com
 /// past the end).
 fn split_at(scene: SceneId, layer: &Layer, frame: u32, blank: bool) -> Option<Vec<Command>> {
     let spans = layer.spans();
-    // The new part: nothing for a blank keyframe, else a copy of everything the span holds.
+    // The new part: nothing for a blank keyframe, else a copy of everything the span holds. It is
+    // a keyframe of its own, so it starts unmarked.
     let make = |from: &FrameSpan, start: u32, duration: u32| {
         if blank {
             span(start, duration, Content::Empty, from)
         } else {
             fresh(from, start, duration)
         }
+        .map(|s| s.with_mark(None))
     };
     let mut out = Vec::with_capacity(spans.len() + 1);
     if let Some(at) = spans
@@ -344,7 +346,7 @@ pub fn convert_to_keyframes(scene: SceneId, layer: &Layer, frame: u32) -> Option
         .collect();
     out.push(retime(target, target.start(), 1)?);
     for offset in 1..target.duration().get() {
-        out.push(fresh(target, target.start().checked_add(offset)?, 1)?);
+        out.push(fresh(target, target.start().checked_add(offset)?, 1)?.with_mark(None));
     }
     out.sort_by_key(FrameSpan::start);
     Some(replace_spans(scene, layer, out))
@@ -386,7 +388,7 @@ pub fn clear_keyframe(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<C
 
 /// Whether `candidate` (start, end) would overlap any span of `layer` other than the one
 /// starting at `skip`.
-fn collides(layer: &Layer, skip: u32, start: u32, end: u64) -> bool {
+pub(crate) fn collides(layer: &Layer, skip: u32, start: u32, end: u64) -> bool {
     layer
         .spans()
         .iter()
@@ -451,9 +453,11 @@ pub fn resize_span(
 }
 
 mod drop;
+mod marks;
 mod moves;
 mod ranges;
 pub use drop::drop_span;
+pub use marks::mark_keyframes;
 pub use moves::{FramePlacement, place_frames};
 pub use ranges::{ReverseRefusal, remove_frames, reverse_frames};
 
@@ -461,6 +465,8 @@ pub use ranges::{ReverseRefusal, remove_frames, reverse_frames};
 mod drop_tests;
 #[cfg(test)]
 mod element_tests;
+#[cfg(test)]
+mod mark_tests;
 #[cfg(test)]
 mod move_tests;
 #[cfg(test)]

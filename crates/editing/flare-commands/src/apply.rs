@@ -304,6 +304,19 @@ fn step(
             *slot = slot.clone().with_interp(interp);
             Ok(())
         })?,
+        Command::SetKeyframeMark {
+            scene,
+            layer,
+            start,
+            mark,
+        } => edit_layer(scenes, scene, layer, |spans| {
+            let slot = spans
+                .iter_mut()
+                .find(|span| span.start() == start)
+                .ok_or(EditError::NoSuchSpan(start))?;
+            *slot = slot.clone().with_mark(mark);
+            Ok(())
+        })?,
     }
     Ok(())
 }

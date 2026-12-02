@@ -25,6 +25,10 @@ pub use flare_import::{MAX_SHADER_GRAPH_FILE_BYTES, SEQUENCE_EXTENSIONS, read_se
 pub use flare_import::{
     MAX_STILL_BYTES as MAX_REFERENCE_BYTES, STILL_EXTENSIONS as REFERENCE_EXTENSIONS,
 };
+/// The pictures File > Import > Import Image offers, and the largest one it reads.
+pub use flare_import::{
+    MAX_STILL_BYTES as MAX_PICTURE_BYTES, STILL_EXTENSIONS as PICTURE_EXTENSIONS,
+};
 pub use flare_input::PenFeed;
 pub use workspace::{
     AudioEvent, DialogRequest, FrameOp, IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES,

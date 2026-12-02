@@ -69,10 +69,16 @@ impl Workspace {
     }
 
     pub(crate) fn library_panel(&mut self, ui: &mut Ui) {
+        self.library_sections(ui);
+        if self.library.section == crate::workspace::symbols::LibrarySection::Media {
+            return self.media_section(ui);
+        }
+        // A video's symbol is listed under Media, with its pictures, not here.
         let entries: Vec<(SymbolId, String, flare_document::SymbolKind)> = self
             .document()
             .symbols()
             .iter()
+            .filter(|s| s.video().is_none())
             .map(|s| (s.id(), s.name().to_owned(), s.kind()))
             .collect();
         let ctx = ui.ctx().clone();

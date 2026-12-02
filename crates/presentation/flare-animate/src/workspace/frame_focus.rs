@@ -49,13 +49,63 @@ impl Workspace {
     }
 
     /// Paste (Cmd/Ctrl+V): frames, at the playhead of the active layer, when the timeline was
-    /// clicked last and frames were what was copied last; else what was copied on the stage.
+    /// clicked last and frames were what was copied last; what was copied on the stage onto every
+    /// frame selected in the timeline (or the one clicked), where it was copied from, when the
+    /// timeline was clicked last; else what was copied on the stage, at the stage's centre.
     pub(super) fn paste_in_focus(&mut self) {
         let focus = self.frame_focus;
         if focus.on_frames && focus.frames_copied_last && self.frame_clipboard.is_some() {
             self.paste_frames();
+        } else if focus.on_frames && !self.clipboard.is_empty() {
+            self.paste_onto_frames();
         } else {
             self.paste();
+        }
+    }
+
+    /// Pastes what was copied on the stage onto each frame selected in the timeline (with none
+    /// selected, the playhead's) of their layer, each copy where the original was, as one undo
+    /// step: lines copied on one frame stay in the same place on every frame they go onto.
+    pub fn paste_onto_frames(&mut self) {
+        let (Some(scene), Some((layer, from, to))) = (self.scene_id(), self.frames_in_play())
+        else {
+            return self.paste_in_place();
+        };
+        let plan = flare_tools::ops::paste_into_frames(
+            self.document(),
+            scene,
+            flare_tools::drawing::Target::Layer(layer),
+            &self.clipboard,
+            (from, to),
+            glamx::DVec2::ZERO,
+            &tr!(self, "name-new-layer", &[("n", "1")]),
+        );
+        let plan = match plan {
+            Ok(plan) => plan,
+            Err(flare_tools::ops::PasteRefusal::MissingSymbol) => {
+                return self.report(tr!(self, "msg-paste-symbol-missing"));
+            }
+            Err(refusal) => {
+                let name = self.layer(layer).map(|l| l.name().to_owned());
+                let (name, reason) = (name.unwrap_or_default(), refusal.to_string());
+                let text = tr!(
+                    self,
+                    "msg-paste-refused",
+                    &[("name", &name), ("reason", &reason)]
+                );
+                return self.report(text);
+            }
+        };
+        if plan.commands.is_empty() {
+            return;
+        }
+        self.run_batch(plan.commands, "paste");
+        if self.status.is_none() {
+            // Every copy is chosen; the ones on the stage at the playhead stay so.
+            self.selected = plan.placed.first().copied();
+            self.also_selected = plan.placed.iter().skip(1).copied().collect();
+            self.current_layer = Some(plan.layer);
+            self.validate_selection();
         }
     }
 
@@ -108,6 +158,7 @@ impl Workspace {
             frame,
             onto: layer,
             copy: false,
+            below: false,
         }));
         true
     }

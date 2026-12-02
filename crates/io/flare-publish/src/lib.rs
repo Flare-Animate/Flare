@@ -226,18 +226,38 @@ impl Characters {
     }
 }
 
+/// An instance's color effect as SWF writes it: multipliers in 8.8 fixed point, offsets whole.
+pub(crate) fn color_transform(color: &flare_document::ColorTransform) -> swf::ColorTransform {
+    let multiply = color.multiply.map(swf::Fixed8::from_f32);
+    // Offsets are validated to ±255 and blending keeps them there, so the cast cannot wrap.
+    let add = color
+        .add
+        .map(|value| value.round().clamp(-255.0, 255.0) as i16);
+    swf::ColorTransform {
+        r_multiply: multiply[0],
+        g_multiply: multiply[1],
+        b_multiply: multiply[2],
+        a_multiply: multiply[3],
+        r_add: add[0],
+        g_add: add[1],
+        b_add: add[2],
+        a_add: add[3],
+    }
+}
+
 pub(crate) fn place(
     depth: u16,
     action: PlaceObjectAction,
     matrix: Option<Matrix>,
     clip_depth: Option<u16>,
+    color_transform: Option<swf::ColorTransform>,
 ) -> Tag<'static> {
     Tag::PlaceObject(Box::new(PlaceObject {
         version: 2,
         action,
         depth,
         matrix,
-        color_transform: None,
+        color_transform,
         ratio: None,
         name: None,
         clip_depth,

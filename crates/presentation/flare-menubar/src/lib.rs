@@ -32,6 +32,9 @@ pub enum MenuAction {
     SaveAll,
     OpenRecent,
     PublishSettings,
+    /// File > Import > Import Image: a picture into the Library and onto a new layer at the
+    /// playhead, as Import Sound and Import Video bring theirs.
+    ImportImage,
     ImportSound,
     /// File > Import > Import Video: a movie on a layer of its own, to draw over.
     ImportVideo,
@@ -222,7 +225,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 163] = [
+    pub const ALL: [MenuAction; 164] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -230,6 +233,7 @@ impl MenuAction {
         Self::SaveAll,
         Self::OpenRecent,
         Self::PublishSettings,
+        Self::ImportImage,
         Self::ImportSound,
         Self::ImportVideo,
         Self::ImportImageSequence,

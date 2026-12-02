@@ -89,6 +89,13 @@ impl App {
                     |app, path| app.workspace.import_sound(&path),
                 );
             }
+            DialogRequest::ImportImage => {
+                let filter = text(self, "dlg-filter-image");
+                self.ask(
+                    move || dialogs::pick_image(&filter, &flare_animate::PICTURE_EXTENSIONS),
+                    |app, path| app.workspace.import_file(&path, true),
+                );
+            }
             DialogRequest::ImportVideo => {
                 let filter = text(self, "dlg-filter-video");
                 self.ask(
@@ -192,7 +199,7 @@ impl App {
                 let to_stage = request == DialogRequest::ImportToStage;
                 self.ask(
                     move || dialogs::pick_image(&filter, &flare_animate::IMPORT_INTO_EXTENSIONS),
-                    move |app, path| app.workspace.import_into_document(&path, to_stage),
+                    move |app, path| app.workspace.import_file(&path, to_stage),
                 );
             }
             DialogRequest::ImportBrushProfiles => {

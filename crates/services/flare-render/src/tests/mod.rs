@@ -13,6 +13,7 @@ use std::num::NonZeroU32;
 mod bitmaps;
 mod blend;
 mod camera;
+mod color_effects;
 mod effects;
 mod masks;
 mod paint_hits;

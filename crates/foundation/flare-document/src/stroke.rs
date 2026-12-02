@@ -88,6 +88,13 @@ impl Stroke {
         self
     }
 
+    /// The same stroke in another color, everything else kept.
+    #[must_use]
+    pub fn with_color(mut self, color: Rgba8) -> Self {
+        self.color = color;
+        self
+    }
+
     /// The same stroke with corners of another kind.
     #[must_use]
     pub fn with_join(mut self, join: Join) -> Self {

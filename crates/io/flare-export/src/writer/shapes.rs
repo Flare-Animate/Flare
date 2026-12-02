@@ -231,6 +231,7 @@ pub(super) fn write_instance(out: &mut Xml, instance: &Instance, names: &Names) 
         ],
     );
     out.close("matrix");
+    super::color::write_color(out, instance.color_effect());
     out.close("DOMSymbolInstance");
 }
 

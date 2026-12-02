@@ -150,11 +150,16 @@ pub fn eval(path: &Path, frame: u32, scene: Option<Uuid>) -> Result<Value> {
     let items: Vec<Value> = placed
         .iter()
         .map(|item| {
-            json!({
+            let mut out = json!({
                 "path": item.path.iter().map(|id| id.as_uuid()).collect::<Vec<_>>(),
                 "symbol": item.symbol.as_uuid(),
                 "matrix": item.transform.to_cols_array(),
-            })
+            });
+            // What the color effects come to at this frame, tweens blended; left out when none.
+            if !item.color.is_identity() {
+                out["color"] = json!({ "multiply": item.color.multiply, "add": item.color.add });
+            }
+            out
         })
         .collect();
     Ok(json!({ "frame": frame, "placed": items }))

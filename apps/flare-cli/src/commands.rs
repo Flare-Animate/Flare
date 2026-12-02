@@ -60,11 +60,9 @@ pub(crate) enum Command {
     RenameScene { path: PathBuf, name: String },
     /// Add a sound file (WAV, MP3, Ogg Vorbis or FLAC) on a new layer.
     SoundImport(crate::project::SoundImportArgs),
-    /// Bring a video in to draw over: its pictures, taken at --fps, one to a frame of the
-    /// timeline from --frame, in one Graphic symbol on a new see-through layer at the bottom of
-    /// the first scene. Move or scale that instance and every picture follows. Prints what the
-    /// import makes (frames, memory, the animation's length at the document's rate) and refuses
-    /// one too large for the document, saying what would fit. Needs ffmpeg on the PATH.
+    /// Bring a video in to draw over: its pictures (at --fps, one a frame from --frame) in a
+    /// Graphic symbol on a new bottom layer, its sound in step ("sound" says if it was kept).
+    /// Prints what it makes; refuses one too large, saying what would fit. Needs ffmpeg.
     VideoImport(crate::video::VideoImportArgs),
     /// Store the library's bitmaps as photos (JPEG, about a ninth of the room for video frames)
     /// or lossless, as Animate's Bitmap Properties do; every bitmap unless `--bitmap` names some.
@@ -78,6 +76,11 @@ pub(crate) enum Command {
     /// The same reading the desktop app's File > Import > Import Brush Presets uses. With
     /// `--out` also writes them as Flare's portable brush-profile file.
     BrushImport(crate::brush::BrushImportArgs),
+    /// The Library's pictures and videos: list, import, place as clips, trim, remove.
+    Media {
+        #[command(subcommand)]
+        op: crate::media::MediaCommand,
+    },
     /// List or import portable shader-graph assets.
     Shader {
         #[command(subcommand)]
@@ -318,25 +321,9 @@ pub(crate) enum Command {
         under: Option<uuid::Uuid>,
     },
     /// Edit Multiple Frames: move, scale and turn everything in frames `--from` to `--to` on the
-    /// shown, unlocked layers together, about the middle of all of it, as one undo step.
-    TransformFrames {
-        path: PathBuf,
-        #[arg(long)]
-        from: u32,
-        #[arg(long)]
-        to: u32,
-        #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
-        dx: f64,
-        #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
-        dy: f64,
-        #[arg(long, default_value_t = 1.0, allow_hyphen_values = true)]
-        scale_x: f64,
-        #[arg(long, default_value_t = 1.0, allow_hyphen_values = true)]
-        scale_y: f64,
-        /// Clockwise, in degrees.
-        #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
-        rotate: f64,
-    },
+    /// shown, unlocked layers (or `--layer` alone) together, about the middle of all of it, as
+    /// one undo step.
+    TransformFrames(project::TransformFramesArgs),
     /// Insert or remove frames and keyframes on a layer (default: the first layer).
     Frame {
         #[arg(value_enum)]
@@ -345,11 +332,11 @@ pub(crate) enum Command {
         /// Zero-based frame the operation applies at (the first, for a range).
         #[arg(long)]
         at: u32,
-        /// The last frame of the range, for `remove-frames`, `reverse-frames`, `move-frames` and
-        /// `copy-frames`; for `move-keyframe`, the frame the keyframe goes to.
+        /// The last frame of the range, for `remove-frames`, `reverse-frames`, `move-frames`,
+        /// `copy-frames`, `copy-drawing` and `mark-keyframe`; for `move-keyframe`, the frame the keyframe goes to.
         #[arg(long)]
         to: Option<u32>,
-        /// For `move-frames` and `copy-frames`: the frame they go to.
+        /// For `move-frames`, `copy-frames` and `copy-drawing`: the frame they go to.
         #[arg(long)]
         dest: Option<u32>,
         #[arg(long)]
@@ -357,10 +344,14 @@ pub(crate) enum Command {
         /// Easing for `set-ease`, from -100 (starts slowly) to 100 (ends slowly).
         #[arg(long, allow_hyphen_values = true)]
         ease: Option<i8>,
-        /// For `move-keyframe`, `move-frames` and `copy-frames`: the layer they go to (default:
+        /// For `move-keyframe`, `move-frames`, `copy-frames`, `copy-drawing`: the layer they go to (default:
         /// their own).
         #[arg(long)]
         onto: Option<uuid::Uuid>,
+        /// For `mark-keyframe`: red, orange, yellow, green, cyan, blue, purple, pink, an RRGGBB
+        /// hex, or none to take the mark off.
+        #[arg(long)]
+        mark: Option<String>,
     },
     /// Rename, hide/show, lock/unlock, reorder, duplicate, delete or make transparent a layer;
     /// show all layers, or lock or hide all but one.

@@ -43,6 +43,8 @@ pub fn render_stage_viewport(
 
 struct Run<'a> {
     alpha: f32,
+    /// The scene layer the run is a sheet of; see [`flare_eval::DrawnShape::sheet`].
+    sheet: u32,
     /// How the run is laid over what came before; a blended layer is always a run alone.
     blend: LayerBlend,
     frame: Frame<'a>,
@@ -108,28 +110,37 @@ fn runs<'a>(frame: &Frame<'a>) -> Vec<Run<'a>> {
     );
     let mut runs: Vec<Run<'a>> = Vec::new();
     for item in items {
-        let alpha = match &item {
-            Item::Shape(s) => s.view_alpha,
-            Item::Bitmap(b) => b.view_alpha,
+        let (alpha, sheet) = match &item {
+            Item::Shape(s) => (s.view_alpha, s.sheet),
+            Item::Bitmap(b) => (b.view_alpha, b.sheet),
             Item::Effects(run) => frame
                 .shapes
                 .get(run.shapes.start)
                 .filter(|_| !run.shapes.is_empty())
-                .map(|s| s.view_alpha)
-                .or_else(|| frame.bitmaps.get(run.bitmaps.start).map(|b| b.view_alpha))
-                .unwrap_or(1.0),
+                .map(|s| (s.view_alpha, s.sheet))
+                .or_else(|| {
+                    frame
+                        .bitmaps
+                        .get(run.bitmaps.start)
+                        .map(|b| (b.view_alpha, b.sheet))
+                })
+                .unwrap_or((1.0, 0)),
         };
         let blend = match &item {
             Item::Effects(run) => run.blend,
             _ => LayerBlend::Normal,
         };
+        // Opaque things need no sheet of their own; a faded one keeps to its layer's.
         let same = blend.is_normal()
-            && runs
-                .last()
-                .is_some_and(|r| r.alpha.to_bits() == alpha.to_bits() && r.blend.is_normal());
+            && runs.last().is_some_and(|r| {
+                r.alpha.to_bits() == alpha.to_bits()
+                    && (alpha >= 1.0 || r.sheet == sheet)
+                    && r.blend.is_normal()
+            });
         if !same {
             runs.push(Run {
                 alpha,
+                sheet,
                 blend,
                 frame: Frame {
                     clips: frame.clips.clone(),

@@ -152,6 +152,8 @@ pub(super) enum ContentWire {
         play: Option<String>,
         #[serde(default)]
         first_frame: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<super::color::ColorWire>,
     },
     /// Absent in files written before bitmaps existed.
     Bitmap {
@@ -229,6 +231,9 @@ pub(super) struct SpanWire {
     /// More elements above `content`; absent in files written before a span could hold several.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(super) extras: Vec<ContentWire>,
+    /// The keyframe's timeline mark, RGB; absent when unmarked and in files from before marks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) mark: Option<[u8; 3]>,
 }
 
 pub(super) fn default_visible() -> bool {
@@ -337,6 +342,7 @@ impl TimelineWire {
                         duration: span.duration().get(),
                         content: wire_content(span.content()),
                         extras: span.extras().iter().map(wire_content).collect(),
+                        mark: span.mark().map(|c| [c.r, c.g, c.b]),
                     })
                     .collect(),
             })
@@ -367,7 +373,8 @@ impl TimelineWire {
                         .with_extras(extras)?
                         .with_tween(tween)
                         .with_ease(span.ease)
-                        .with_interp(span.interp.as_ref().map(InterpWire::build).transpose()?),
+                        .with_interp(span.interp.as_ref().map(InterpWire::build).transpose()?)
+                        .with_mark(span.mark.map(|[r, g, b]| Rgba8::opaque(r, g, b))),
                 );
             }
             let cues = layer
@@ -468,6 +475,7 @@ mod tests {
         let wire: SpanWire = serde_json::from_str(old).expect("old span");
         assert!(wire.interp.is_none());
         assert_eq!(wire.ease, -40);
+        assert!(wire.mark.is_none(), "and unmarked");
     }
 
     #[test]

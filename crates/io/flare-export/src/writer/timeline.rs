@@ -171,6 +171,17 @@ pub(super) fn write_layer(
             ),
         });
     }
+    let marked = layer.spans().iter().filter(|s| s.mark().is_some()).count();
+    if marked > 0 {
+        // A timeline aid only, like the opacity above: nothing drawn changes.
+        ctx.notes.push(Diagnostic {
+            severity: Severity::Warning,
+            location: format!("{place} / layer \"{}\"", layer.name()),
+            message: format!(
+                "{marked} keyframe(s) are marked with a color; XFL has no place for that, so they open unmarked"
+            ),
+        });
+    }
     if layer.is_raster() {
         // Its pictures are written as bitmaps like any other; only the kind is lost.
         ctx.notes.push(Diagnostic {

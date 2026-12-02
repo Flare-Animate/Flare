@@ -2,7 +2,7 @@
 use super::*;
 use flare_core::SymbolId;
 use flare_core::{DocumentId, FrameRate, LayerId, Transform2D};
-use flare_document::{FrameSpan, Layer, Scene, Symbol};
+use flare_document::{FrameSpan, Layer, Scene, Symbol, Tween};
 use glamx::DVec2;
 use std::num::NonZeroU32;
 fn at(x: f64) -> Transform2D {

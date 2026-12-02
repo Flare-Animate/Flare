@@ -19,6 +19,8 @@ pub enum PasteRefusal {
     Unplaceable,
     /// The layer, or the keyframe on it, cannot take it (see [`DrawRefusal`]).
     Layer(DrawRefusal),
+    /// More frames than one paste goes onto (`MAX_PASTE_FRAMES`), or none.
+    TooManyFrames,
 }
 
 impl fmt::Display for PasteRefusal {
@@ -27,6 +29,11 @@ impl fmt::Display for PasteRefusal {
             Self::MissingSymbol => f.write_str("a symbol it uses is not in this document"),
             Self::Unplaceable => f.write_str("it would land somewhere that is not a place"),
             Self::Layer(refusal) => refusal.fmt(f),
+            Self::TooManyFrames => write!(
+                f,
+                "it goes onto at most {} frames at once",
+                super::MAX_PASTE_FRAMES
+            ),
         }
     }
 }

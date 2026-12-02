@@ -116,3 +116,47 @@ fn frames_move_and_copy_as_runs_gaps_close_and_a_drawing_holds_the_keyframe_befo
     }
     assert_eq!(std::fs::read(&file).expect("read"), before);
 }
+
+#[test]
+fn copy_drawing_puts_what_one_frame_shows_onto_a_run_of_frames_in_place() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    json(&["new", &file]);
+    json(&["draw-rect", &file, "--rect", "30", "40", "10", "10"]);
+    let out = json(&[
+        "frame",
+        "copy-drawing",
+        &file,
+        "--at",
+        "0",
+        "--dest",
+        "3",
+        "--to",
+        "5",
+    ]);
+    assert_eq!(
+        out["copies"], 1,
+        "one keyframe holds the empty frames 3 to 5"
+    );
+    let doc = flare_storage::load(Path::new(&file)).expect("load");
+    let layer = &doc.scenes()[0].timeline().layers()[0];
+    let shown = |frame| {
+        let span = layer.span_at(frame).expect("a keyframe");
+        flare_tools::ops::span_bounds(
+            &doc,
+            doc.scenes()[0].id(),
+            flare_tools::ops::SpanRef {
+                layer: layer.id(),
+                start: span.start(),
+                element: 0,
+            },
+        )
+        .expect("bounds")
+    };
+    assert_eq!(shown(3), shown(0), "in the same place");
+    assert_eq!(shown(5), shown(0));
+    let refused = run(&["frame", "copy-drawing", &file, "--at", "40", "--dest", "1"]);
+    assert!(!refused.status.success(), "frame 40 shows nothing");
+    let refused = run(&["frame", "copy-drawing", &file, "--at", "0"]);
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("--dest"));
+}

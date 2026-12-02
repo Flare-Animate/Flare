@@ -215,8 +215,9 @@ What the real files exposed, and what was fixed:
 Still missing, from the same files:
 
 - **Frame scripts** (178 FLAs carry them), **movie clip clocks**, **frame labels**, **text**
-  (`DOMStaticText`, `DOMDynamicText`), **radial and multi-stop gradients**, **instance colour
-  effects** (`instance color effects are ignored`, 10 FLAs), **filters**, **blend modes**, **sound**.
+  (`DOMStaticText`, `DOMDynamicText`), **radial and multi-stop gradients**, **filters**, **blend
+  modes**, **sound**. Instance colour effects (10 FLAs in that run) have been imported since
+  2026-11-30, and a SWF's colour transforms with them.
 
 ## Motion object curves (2026-11-07)
 
@@ -231,7 +232,7 @@ is Flare's own. What is done:
   (degrees, leaning the second axis), `Scale_X` and `Scale_Y` (percent). Each is relative to its
   value at the first tick, so frame 0 is the instance as it was placed.
 - Not imported, each named in the diagnostics: a non-zero time map (the keys keep their own
-  timing); `Skew_Y`; colour curves (`Colors`, waiting for instance colour effects); filter
+  timing); `Skew_Y`; colour curves (`Colors`: instances have colour effects now, but the curves are not yet read into keyframes of them); filter
   curves. A key with a value that is not a number is skipped; two keys at the same time make the
   curve unreadable and it is reported.
 - A tween over 4096 frames stays linear and says so. The `motionObjectXML` is kept as source

@@ -11,7 +11,7 @@ use crate::server::{FlareServer, Outcome};
 #[tool_router(router = timeline_tools, vis = "pub(super)")]
 impl FlareServer {
     #[tool(
-        description = "Insert or remove frames and keyframes on a layer, or move or copy a run of frames (needs write access)."
+        description = "Insert or remove frames and keyframes on a layer, move or copy a run of frames, copy what one frame shows onto a run of frames in the same place (copy_drawing), or mark keyframes with a color in the timeline (needs write access)."
     )]
     fn frame_operation(&self, Parameters(args): Parameters<FrameOp>) -> Outcome {
         self.write(args.expected_revision, |state| {
@@ -31,6 +31,31 @@ impl FlareServer {
             let find = |id| layers.iter().find(|l| l.id() == id);
             let layer = find(layer_id).ok_or("layer disappeared")?;
             let at = args.at;
+            if let FrameOperation::CopyDrawing = args.operation {
+                let dest = args
+                    .dest
+                    .ok_or("copy_drawing needs `dest`, the first frame it goes onto")?;
+                let to = args.to.unwrap_or(dest);
+                let document = state.session.document();
+                let items = flare_tools::ops::copy_frame(document, scene, layer_id, at);
+                if items.is_empty() {
+                    return Err(format!("frame {at} of this layer shows nothing to copy"));
+                }
+                let plan = flare_tools::ops::paste_into_frames(
+                    document,
+                    scene,
+                    flare_tools::drawing::Target::Layer(onto_id),
+                    &items,
+                    (dest, to),
+                    glamx::DVec2::ZERO,
+                    "Layer 1",
+                )
+                .map_err(|e| format!("cannot copy it onto frames {dest} to {to}: {e}"))?;
+                let copies = plan.placed.len();
+                let mut out = apply(state, plan.commands)?;
+                out["copies"] = serde_json::json!(copies);
+                return Ok(out);
+            }
             let commands = match args.operation {
                 FrameOperation::MoveKeyframe => {
                     let to = args
@@ -77,6 +102,20 @@ impl FlareServer {
                     frames::insert_blank_keyframe(scene, layer, at)
                 }
                 FrameOperation::ClearKeyframe => frames::clear_keyframe(scene, layer, at),
+                FrameOperation::CopyDrawing => None,
+                FrameOperation::MarkKeyframe => {
+                    let text = args.mark.as_deref().ok_or(
+                        "mark_keyframe needs `mark`: a color name, an RRGGBB hex, or none",
+                    )?;
+                    let mark = flare_document::parse_keyframe_mark(text).ok_or_else(|| {
+                        format!("{text:?} is not a keyframe mark: give red, orange, yellow, green, cyan, blue, purple, pink, an RRGGBB hex, or none")
+                    })?;
+                    let to = args.to.unwrap_or(at);
+                    frames::mark_keyframes(scene, layer, at, to, mark).ok_or_else(|| {
+                        format!("no keyframe in frames {at} to {to} of this layer would change: there is none, or each is marked that way already")
+                    })?
+                    .into()
+                }
             }
             .ok_or_else(|| {
                 format!(

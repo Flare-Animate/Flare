@@ -30,7 +30,7 @@ Executables are in `apps/`. The folders mean:
 | foundation | `flare-mannequin` | The posable reference figure, a 3D drawing figure: a man's or a woman's body with seven proportions, seventeen joints held to anatomical limits, built-in poses (`data/poses.json`), forward kinematics, one smooth skinned surface built from cross-sections, a camera that turns round a focus, slides and zooms toward a point, with optional perspective, copying a pose from marks on a picture, and a software renderer that shades it with guide lines, an outline and a floor shadow; posing by dragging any part with pinned hands and feet, by rings that turn one axis, by a turn about the line of sight or a two-bone reach; a bounded, versioned JSON form and a `Request` the command line and MCP server build a figure from. See The reference mannequin below. |
 | editing | `flare-commands` | The vocabulary of edits (`Command`) and applying a batch as one validated step, including atomic shader-library replacement. |
 | editing | `flare-history` | `EditorSession`: undo and redo over validated edits, snapshots, the saved mark. |
-| editing | `flare-editor` | Operations built on commands: frame and keyframe operations, in-place symbol editing support, and the shader graph library's add, replace and remove (`shader_library`), which the Shaders panel, `flare shader` and the MCP server all use. |
+| editing | `flare-editor` | Operations built on commands: frame and keyframe operations, in-place symbol editing support, the shader graph library's add, replace and remove (`shader_library`), which the Shaders panel, `flare shader` and the MCP server all use, and the Library's pictures and videos (`media`: what they are, adding a picture, placing one on the timeline as a clip, trimming a clip's start and removing one). |
 | editing | `flare-tools` | What the tools compute with no window, a folder for each tool with its code and tests: the Pen's paths and the shape a finished path makes, the Pencil's smoothing, the Brush's pressure-sensitive outlines (one width function for the outline and the live preview, with speed and tapers), nibs, pressure profiles and bounded JSON preset collections, the Free Transform handles, selection and lasso picking, Edit Multiple Frames (the keyframes a range shows, picks and transforms), the anchor point tools, the Magnet (`magnet`: pulling the points of lines and shapes near a point with a smooth falloff, adding points where a line is too sparse to bend), the Ruler and the Mirror, the Magic Wand (picking the pixels of a bitmap by color and clearing them), placing the reference mannequin on a layer (`mannequin`), a video brought in to draw over (`video`: what an import makes and whether it fits, and the symbol and layer it becomes), and the operations of the Paint Bucket, Ink Bottle and Eyedropper, the Eraser (cutting fills and lines along its path with `i_overlay`, or deleting whole elements) and the vector erasers (`eraser::vector`: the same cut deciding which whole shapes a tip touches or a box or loop holds; `eraser::segment`: a line split where the edges of the lines crossing it meet it, a thin fill sliced along them), Merge Drawing (`drawing::merge_into`: a merged shape's fill cutting and joining the keyframe's merged drawing, with the cutting the Eraser uses), Text, grouping, the clipboard, alignment, tweens and Graphic playback, and lip sync (`lipsync`: a mouth Graphic's span turned into Single Frame keys of its drawings, from a mapping of shapes to frames). |
 | editing | `flare-stopmotion` | The stop-motion domain as data: a capture session, its frames, onion skin and the timeline it exports to. No camera is opened here (`NoCamera` answers with a named error). |
 | io | `flare-storage` | The `.flare` SQLite container with compressed CBOR records: save, load, revalidation (including shader graph node validation), crash recovery files. |
@@ -82,6 +82,7 @@ optional two-color linear `Gradient` (painted instead of the solid fill, in the 
 coordinates, so it follows transforms) and an optional `Stroke` (width, color, and how its ends and corners look; round by default). An `Instance` references a symbol and carries a full
 finite 2D affine matrix (shear and reflection are preserved, not decomposed away).
 A symbol has a kind: Graphic, Movie Clip or Button. The kind is kept, edited in the Library, saved in the project and exchanged through XFL, and played as follows: a Graphic and a Movie Clip are parent-clocked, looping over their own length from the frame their instance starts on (a movie clip has no clock beyond that, and no scripts); a Button shows its first frame, the Up state, and its Over, Down and Hit states are not used. A Graphic instance also carries Animate's frame setting: Loop, Play Once (then holds the last frame), Single Frame, Loop Reverse (counts down and wraps) or Play Once Reverse (counts down, then holds the symbol's first frame), and the first frame it starts on; they are saved in the project and exchanged through XFL (`loop`, `firstFrame`).
+Every instance also carries Animate's Color Effect (`ColorEffect`: None, Brightness, Tint, Alpha or Advanced), validated to Animate's ranges when it is set; each style comes down to a `ColorTransform`, a multiply and an add per channel on straight colors, which is also the SWF color transform. It is saved in the project (left out when none, so older files load unchanged) and exchanged through XFL (`color/Color`).
 
 Invariants, enforced by constructors and by `Document::new`, which reports every
 violation as a `Diagnostic`:
@@ -135,7 +136,7 @@ shown. Saving applies pending symbol edits first.
 
 `evaluate_frame` is pure: no I/O, rendering or UI state. Instances are identified by their
 instance path, so two uses of one symbol keep separate clocks and transforms. Hidden layers
-are skipped. A span may also carry a `SpanInterp` (`flare-document`: a `flare-tween` family, easing and handles, optional in the project file so old files load unchanged). `flare_eval::span_fraction` uses it in place of the Ease slider, `inbetween_content` makes in-between keys (strokes through `interpolate_sequence`, other shapes through the contour morph, instances and cameras by their transform), and `flare_tools::tween` sets it and creates in-betweens as command batches. Linear tweens work for any finite 2D affine matrix, as Animate's do (`flare-eval`'s `affine` module): a matrix is split into translation, rotation, a skew and two signed scales (a reflection is a negative scale), and each is interpolated on its own, the rotation by the shortest arc. The ends and equal matrices come back exactly, and a change of handedness passes through a collapsed axis. Only a non-finite matrix fails, and the evaluator then holds the keyframe's own matrix and adds a message to `Frame::warnings` instead of failing the frame. Depth (64) and node
+are skipped. A span may also carry a `SpanInterp` (`flare-document`: a `flare-tween` family, easing and handles, optional in the project file so old files load unchanged). `flare_eval::span_fraction` uses it in place of the Ease slider, `inbetween_content` makes in-between keys (strokes through `interpolate_sequence`, other shapes through the contour morph, instances and cameras by their transform), and `flare_tools::tween` sets it and creates in-betweens as command batches. Linear tweens work for any finite 2D affine matrix, as Animate's do (`flare-eval`'s `affine` module): a matrix is split into translation, rotation, a skew and two signed scales (a reflection is a negative scale), and each is interpolated on its own, the rotation by the shortest arc. The ends and equal matrices come back exactly, and a change of handedness passes through a collapsed axis. Only a non-finite matrix fails, and the evaluator then holds the keyframe's own matrix and adds a message to `Frame::warnings` instead of failing the frame. A motion tween blends the instance's color effect too, as a `ColorTransform`, by the same eased fraction as the matrix, so color and motion keep step; an instance's effect is combined with its parents' on the way down, and each shape is recolored on its own (as Flash does: a faded symbol's overlapping parts show through each other), keeping its identity for picking and taking a new `phase`, so caches keyed on shape and phase never mix two colors. Pictures carry the combined transform to the renderer, which applies it to each pixel before premultiplying. `evaluate_level` gives each instance its own blended transform, which the SWF publisher writes on the placement. Depth (64) and node
 count (100,000) are bounded.
 
 `render` maps document units 1:1 to pixels from the top-left, draws fills then strokes in
@@ -149,7 +150,7 @@ after, fainter with distance) beneath the current one using straight-alpha sourc
 blending in `flare-render`. The ghosts are of the active layer only (and what it holds, for a
 folder), evaluated by `flare_eval::evaluate_frame_of_layer`, so the frames around the drawing
 being worked on are not lost among every other layer's; Edit Multiple Frames still shows every
-layer. It is a display aid only: it is off while playing and never affects exports.
+layer, and frames selected in the timeline, edited together, show their own layer only. It is a display aid only: it is off while playing and never affects exports.
 
 ## Layer kinds and blend modes
 
@@ -350,7 +351,7 @@ an error naming it.
 
 ## Import (SWF)
 
-`flare import <movie.swf> <out.flare>` (and File > Open, the browser's picker, and the MCP tool `import_project`) reads a Flash movie, found by what the file starts with (`FWS`, `CWS` or `ZWS`) rather than its name, using Ruffle's `swf` crate. The size a movie claims for itself once decompressed is checked before anything is allocated for it, and the counts of symbols, frames and keyframes are capped. Every shape character becomes a Graphic symbol and every sprite a Movie Clip symbol with a timeline of its own; the main timeline becomes one scene with a layer for each depth, the highest on top, and names given by Export Assets name the symbols. A SWF holds the position of each object on each frame, not tweens, so each frame an object changes on is a keyframe. The edges of a shape are turned into shapes by the same code as XFL's (`shapes_from`), so a stroke along a fill's boundary is its outline in both. Imported: stage size, frame rate and background; solid fills and strokes with their caps and joins; placements with their matrices. Reported and left out: gradients (a gradient takes the color of its first stop), picture fills, text, buttons, pictures, video, sound, scripts, color effects, filters, blend modes, masks and frame labels. The movie's bytes are kept with the document: publishing it as a SWF while unchanged writes the original file back byte for byte (`Published::original`), and an edited one is rebuilt. Verification is the movie `flare-publish` writes, imported back and drawn (`apps/flare-cli/tests/project/formats.rs`), and movies built tag by tag in `crates/io/flare-import/tests/swf.rs`, including every truncation and random damage.
+`flare import <movie.swf> <out.flare>` (and File > Open, the browser's picker, and the MCP tool `import_project`) reads a Flash movie, found by what the file starts with (`FWS`, `CWS` or `ZWS`) rather than its name, using Ruffle's `swf` crate. The size a movie claims for itself once decompressed is checked before anything is allocated for it, and the counts of symbols, frames and keyframes are capped. Every shape character becomes a Graphic symbol and every sprite a Movie Clip symbol with a timeline of its own; the main timeline becomes one scene with a layer for each depth, the highest on top, and names given by Export Assets name the symbols. A SWF holds the position of each object on each frame, not tweens, so each frame an object changes on is a keyframe. The edges of a shape are turned into shapes by the same code as XFL's (`shapes_from`), so a stroke along a fill's boundary is its outline in both. Imported: stage size, frame rate and background; solid fills and strokes with their caps and joins; placements with their matrices and color transforms (as Advanced color effects, kept from frame to frame as a player keeps them, brought into Animate's ranges with a note). Reported and left out: gradients (a gradient takes the color of its first stop), picture fills, text, buttons, pictures, video, sound, scripts, filters, blend modes, masks and frame labels. The movie's bytes are kept with the document: publishing it as a SWF while unchanged writes the original file back byte for byte (`Published::original`), and an edited one is rebuilt. Verification is the movie `flare-publish` writes, imported back and drawn (`apps/flare-cli/tests/project/formats.rs`), and movies built tag by tag in `crates/io/flare-import/tests/swf.rs`, including every truncation and random damage.
 
 ## Import (legacy binary FLA)
 
@@ -396,8 +397,9 @@ holes (edges are decoded and chained into contours per fill); the library, each 
 Graphic, Movie Clip or Button type; layer folders (a layer in a folder points at it by index, and a hidden or locked
 folder hides or locks what it holds); motion tweens between instances and shape tweens between shapes (with the ease, `acceleration` in XFL). A keyframe with several elements stays one span: the elements are kept together in the layer, in the order the file lists them (a tween on such a keyframe is the first element's and the others are held, with a note).
 
-XFL linear gradients of two colors are imported as gradients, laid on the shape by the file's matrix (the matrix is in pixels, unlike the edges, and maps a square 32768 units wide; the numbers of a real file were checked against that) only if that puts a square about the shape's size on it; a radial gradient, one with more stops (the first and last are kept), or one that does not fit its shape is imported as the average of its first and last stop, with a warning. SWF import still takes a gradient's first stop. Reported and not imported: bitmap fills, bitmaps, text, video, sound, frame scripts, filters,
-color effects, blend modes, masks, guides, primitives, and
+XFL linear gradients of two colors are imported as gradients, laid on the shape by the file's matrix (the matrix is in pixels, unlike the edges, and maps a square 32768 units wide; the numbers of a real file were checked against that) only if that puts a square about the shape's size on it; a radial gradient, one with more stops (the first and last are kept), or one that does not fit its shape is imported as the average of its first and last stop, with a warning. SWF import still takes a gradient's first stop. An instance's Color Effect (the `color/Color` element: brightness, tint, alpha or the eight
+advanced values) is imported, a value beyond Animate's range brought into it with a note. Reported and not imported: bitmap fills, bitmaps, text, video, sound, frame scripts, filters,
+blend modes, masks, guides, primitives, and
 symbol runtime behaviour (a movie clip's own clock and a button's states keep their type but are not carried out, with a warning).
 What is not imported is kept as source data (see Source preservation) and the file itself is kept
 with the document, so that exporting an unchanged import writes the original back (see Source preservation).
@@ -630,7 +632,7 @@ turned back by the same view before a tool sees it, so no tool knows about the t
 picture is rendered for the box around the turned panel. The turn is a view and is never saved
 in the document. A layer can be made a mask for the layer directly below it (Modify > Timeline): the mask is never drawn, and the layer below shows only where the mask has shapes (the union of its shapes at that frame; overlapping shapes of opposite winding cut holes). Masked artwork can only be picked where it shows. XFL export writes real mask layers; XFL import still keeps masks as preserved source data, and SWF publishing reports that masks are not written. Sounds: File > Import Sound reads and decodes a file on a worker, keeps the original file in the project (the document shares it, so snapshots stay cheap), and puts a cue at the playhead on a new layer. A cue plays its sound from its frame while the timeline plays; sounds start with playback, again when the loop wraps or the playhead jumps back, and stop on pause. Cues move with their frames when frames are inserted or removed, and deleting a layer removes sounds nothing else plays. XFL export and SWF publishing report that sounds are not written. The Text tool opens a small editor where you click; Place (Ctrl/Cmd+Enter) turns the text into a filled shape in the active layer's keyframe, in the chosen font family and size, with the font work done on a worker. Shift-click on timeline cells selects frames of a layer; Copy Frames and Paste Frames (Ctrl/Cmd+Alt+C, V, or the plain Copy and Paste keys after a click in the timeline) copy them and paste them from the playhead, replacing what is there, and dragging them moves them (`frames::place_frames`; Alt copies). Shift-click builds a multi-selection that moves and deletes together (other
 commands act on the first selected span). Duplicate (Cmd/Ctrl+D) copies the selection into the same keyframes nudged aside (onto a new layer only where the keyframe tweens); Copy and Paste (Cmd/Ctrl+C, V) remember the selection and paste it
-centered on the stage at the current frame on new layers; Paste in Place (Edit menu) puts it back where it was. An instance whose symbol is missing from the document is refused. The Modify menu flips, rotates by 90 degrees and scales the selection about its
+centered on the stage at the current frame on new layers; Paste in Place (Edit menu) puts it back where it was. Pasted after a click in the timeline, or by Paste in Place with frames selected, it goes onto every selected frame in place (`clipboard::paste_into_frames`: a keyframe held from before the run is split at its first frame, one running past its end keeps its length so the frames after are not made keyframes, frames with none get a blank keyframe, then each keyframe of the run takes a copy with its own identities, one batch); `flare frame copy-drawing` and the MCP `frame_operation` `copy_drawing` do the same from what one frame shows (`clipboard::copy_frame`). An instance whose symbol is missing from the document is refused. The Modify menu flips, rotates by 90 degrees and scales the selection about its
 center. Eight handles on the
 selection's bounds scale it by dragging (Shift keeps proportions); dragging just outside a
 corner rotates it about its center (Shift snaps to 15 degrees); Alt-dragging an edge handle skews
@@ -835,6 +837,72 @@ UI thread; `flare video-import` and the MCP `import_video` call `flare_import::i
 read through stand-in shell scripts in place of ffprobe and ffmpeg (`Runtime::use_video_tools`,
 `FlareServer::with_video_tools`), so the wiring is checked where ffmpeg is not installed; the real
 ffmpeg is exercised by `flare-ffmpeg`'s own tests where it is.
+
+`flare_tools::video::place` takes a `Destination`: the stage, as above, or the Library only, where
+the batch adds the pictures and the symbol and no layer. Either way the symbol is marked as a
+video (`Symbol::video`, a `VideoSource` of the file's name and the pictures taken a second). The
+mark adds nothing to draw; it is how the Library tells a video from other symbols and the
+timeline draws its keyframes as a clip. It is saved as an optional field of the symbol's record,
+left out for every other symbol, so other symbols are written and fingerprinted as before and a
+build that does not know the field opens the video as a plain Graphic (no schema change).
+
+## Media in the Library
+
+`flare_editor::media` is the Library's Media section for every surface. `assets` lists the videos
+(the marked symbols, with their size from the first picture, their frames, file and rate, and the
+bytes of their pictures counted once) and the images (bitmaps no video shows), and `find` takes a
+name or an id as typed. `add_image` makes the command that adds a decoded picture, keeping one the
+library already has instead of adding it twice (a duplicate bitmap is refused by the commands), and
+refuses past `MAX_BITMAPS` or the room for pictures. `place` puts an asset on a `Track` from a frame:
+a layer, where the clip replaces the frames it covers through the same `frames::cleared` a dragged
+keyframe uses, or a new layer at the bottom of the scene, shown whole. A video
+is an instance of its symbol, Play Once, one frame per picture; a picture is a bitmap instance to
+the end of the scene and at least a second; both are fitted to the stage and centred. Locked,
+folder, camera, reference and raster layers are refused (`takes_clips` is the same test, for the
+timeline's red outline). `trim_start` moves a keyframe's start and keeps its end, and moves the
+first frame of each instance in it by as much, so a video's pictures stay on their frames; `trim`
+does that and a new end (`frames::resize_span`) in one batch. `remove` takes out a picture, or a
+video with the pictures no other symbol or scene shows, and refuses while any timeline shows it.
+`timeline_view::clip_of` says when a keyframe is a clip (one element, a video's instance or a
+picture) and its name, and `clip_color` its bar's color. `remove` takes a video's sound out with
+it unless a cue or another video plays it.
+
+Sounds are the Media section's third kind (`AssetId::Sound`): every sound no video owns, its
+length in frames at the document's rate. `add_sound` adds a decoded one (`flare_runtime::
+decode_sound` for the command line and the MCP server; the desktop's audio worker), `place` starts
+it with a cue on a layer (any but a locked one, a folder or the camera, `takes_sound`; another cue
+on that frame is refused) or on a new layer, and `remove` refuses while a cue plays it. Moving on
+the timeline is shared too: `move_cue` moves a cue along its layer, onto another or onto a new one
+in one batch; `move_to_new_layer` moves a keyframe onto a new layer at the bottom, out of its old
+one first so no element is ever in two places; `move_on_timeline` picks between them and
+`frames::drop_span`, for `flare media move` and the MCP server's `move_clip`. The desktop's
+timeline drives the same with the pointer (`workspace/timeline_free_drag.rs`): a press on a sound's
+bar where no keyframe is holds it (`Grab::Cue`), and the empty row under the layers takes a held
+keyframe or sound onto a new layer. A video's layer is opaque when made: footage is shown whole,
+and the layer's view opacity is there to trace over it.
+
+A video's sound is the video's, not a layer's: `VideoSource::sound` names one of the document's
+sounds (validated like a cue's, `Diagnostic::DanglingVideoSound`, and kept in the `.flare` file as
+an optional id on the video's mark, so older files and fingerprints are unchanged), and
+`Document::clip_sounds` derives, for a timeline, every clip of such a video with the frame it
+starts on, how long it lasts and how far into the sound its first frame is (its instance's first
+frame over the video's rate). `ClipSound::heard_from` says what to play from any frame. Nothing is
+stored per clip, so moving, trimming or splitting a clip cannot leave its sound behind. Editor
+playback and scrubbing (`workspace/sound.rs`) and the movie's sound track (`flare_video::audio`)
+read it beside the cues; a clip inside a symbol, one frozen on a single frame and one played
+backwards are silent. On import `flare_ffmpeg::read_sound_with` reads the first sound stream, as
+long as the pictures, as FLAC (lossless, an encoder every ffmpeg has, and one `flare-audio`
+decodes), bounded by `MAX_SOUND_BYTES`; `flare_import::read_soundtrack_with` skips it when the
+pictures' rate changes the video's speed, and `flare_tools::video::place` decodes it to check it
+and adds it with the symbol in the same batch, or reports why it was left out (`SoundOutcome`),
+never failing the pictures for it. The desktop and the browser read a picture
+with `flare_import::read_still` on a thread of their own (inline in tests); `flare media` and the
+MCP server's `list_media`, `import_media`, `place_media`, `trim_clip` and `remove_media` call the
+same functions. Bringing a picture straight onto the timeline (File > Import > Import Image,
+Import to Stage, `flare media import --frame`, `import_media` with `frame`) is
+`media::add_and_place`: the placing is worked out on the document the import makes, and the
+import's commands and the placing's go in one batch, so one undo takes both back and a refused
+place brings nothing in.
 
 ## Symbols and rigging
 

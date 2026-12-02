@@ -68,7 +68,7 @@ Each entry names the module and a minimal repro. Items in another agent's module
    across the sample: "frame scripts are not imported" (30 files of the `.fla`/`.xfl` rows),
    "scripts are not imported" (21 `.swf`), "frame labels and scenes are not imported" (12 `.swf`),
    "sound ... not imported" (11 `.swf`), "DOMDynamicText / DOMStaticText / DOMOvalObject is not
-   imported" (`.fla`/`.xfl`), "buttons are not imported" and "color effects are not imported" (`.swf`).
+   imported" (`.fla`/`.xfl`) and "buttons are not imported" (`.swf`); "color effects are not imported" was one too, until SWF color transforms were imported (2026-11-30).
    Repro: `flare import /home/user/ref/flash-samples/web/flashbang/shumway/test/swfs/blendmode/blendmode_1.swf out.flare`.
 6. **Flipnote sound.** `keke.ppm` and `memoC.kwz` import, but their sound is not imported ("1 audio
    tracks have no Flare sound layer yet"). Owner: flare-import `flipnote/`, a known gap in

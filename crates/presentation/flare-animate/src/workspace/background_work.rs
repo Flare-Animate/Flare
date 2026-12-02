@@ -61,6 +61,7 @@ impl Workspace {
                 match result {
                     Ok((bytes, audio)) => self.add_sound(&path, bytes, audio),
                     Err(message) => {
+                        self.audio.to_library = false;
                         let text = tr!(
                             self,
                             "msg-cannot-import-sound",

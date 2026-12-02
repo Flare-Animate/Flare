@@ -2,7 +2,10 @@
 
 use crate::xfl::{ImportError, Severity};
 use flare_core::{InstanceId, LayerId, SymbolId, Transform2D};
-use flare_document::{Content, FrameSpan, Instance, Layer, Symbol, SymbolKind, Timeline};
+use flare_document::{
+    ColorEffect, ColorTransform, Content, FrameSpan, Instance, Layer, MAX_MULTIPLIER, MAX_OFFSET,
+    Symbol, SymbolKind, Timeline,
+};
 use glamx::DAffine2;
 use std::collections::BTreeMap;
 use std::num::NonZeroU32;
@@ -17,11 +20,12 @@ type Matrix = [f64; 6];
 
 const IDENTITY: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
-/// What stands at a depth: a character and where it is put.
+/// What stands at a depth: a character, where it is put and how its colors are changed.
 #[derive(Clone, Copy, PartialEq)]
 struct Put {
     character: swf::CharacterId,
     matrix: Matrix,
+    color: swf::ColorTransform,
 }
 
 fn matrix(m: &swf::Matrix) -> Matrix {
@@ -112,13 +116,6 @@ impl Movie {
             pending.insert(depth, None);
             return;
         }
-        if placement.color_transform.is_some() {
-            self.note(
-                Severity::Unsupported,
-                place,
-                "color effects are not imported",
-            );
-        }
         if placement.filters.as_ref().is_some_and(|f| !f.is_empty()) {
             self.note(Severity::Unsupported, place, "filters are not imported");
         }
@@ -133,10 +130,12 @@ impl Movie {
             .copied()
             .unwrap_or_else(|| current.get(&depth).map(|(put, _)| *put));
         let moved = placement.matrix.as_ref().map(matrix);
+        // A color, like a matrix, stays as it was unless the placement gives a new one.
+        let recolored = placement.color_transform;
         let put = match placement.action {
             swf::PlaceObjectAction::Place(id) | swf::PlaceObjectAction::Replace(id) => {
                 let kept = if matches!(placement.action, swf::PlaceObjectAction::Replace(_)) {
-                    there.map(|t| t.matrix)
+                    there
                 } else {
                     None
                 };
@@ -151,7 +150,10 @@ impl Movie {
                 }
                 Put {
                     character: id,
-                    matrix: moved.or(kept).unwrap_or(IDENTITY),
+                    matrix: moved.or(kept.map(|t| t.matrix)).unwrap_or(IDENTITY),
+                    color: recolored
+                        .or(kept.map(|t| t.color))
+                        .unwrap_or(swf::ColorTransform::IDENTITY),
                 }
             }
             swf::PlaceObjectAction::Modify => {
@@ -159,6 +161,7 @@ impl Movie {
                 Put {
                     character: there.character,
                     matrix: moved.unwrap_or(there.matrix),
+                    color: recolored.unwrap_or(there.color),
                 }
             }
             swf::PlaceObjectAction::None => return,
@@ -221,12 +224,47 @@ impl Movie {
             );
             return Ok(());
         };
-        let content = Content::Instance(Instance::new(InstanceId::new(), symbol, transform));
+        let instance = Instance::new(InstanceId::new(), symbol, transform);
+        let effect = self.color_effect(&put.color, place);
+        let content = Content::Instance(
+            instance
+                .clone()
+                .with_color_effect(effect)
+                .unwrap_or(instance),
+        );
         spans
             .entry(depth)
             .or_default()
             .push(FrameSpan::new(since, duration, content));
         Ok(())
+    }
+
+    /// A placement's color transform as an Advanced effect, brought into Animate's ranges with a
+    /// note when it went beyond them (a SWF's multipliers reach 128).
+    fn color_effect(&mut self, color: &swf::ColorTransform, place: &str) -> ColorEffect {
+        if *color == swf::ColorTransform::IDENTITY {
+            return ColorEffect::None;
+        }
+        let multiply = [
+            color.r_multiply,
+            color.g_multiply,
+            color.b_multiply,
+            color.a_multiply,
+        ]
+        .map(|m| m.to_f32());
+        let add = [color.r_add, color.g_add, color.b_add, color.a_add].map(f32::from);
+        let kept = ColorTransform {
+            multiply: multiply.map(|m| m.clamp(-MAX_MULTIPLIER, MAX_MULTIPLIER)),
+            add: add.map(|o| o.clamp(-MAX_OFFSET, MAX_OFFSET)),
+        };
+        if kept.multiply != multiply || kept.add != add {
+            self.note(
+                Severity::Info,
+                place,
+                "a color effect beyond Animate's range was brought into it",
+            );
+        }
+        ColorEffect::Advanced(kept)
     }
 
     fn define_shape(&mut self, shape: &swf::Shape) -> Result<(), ImportError> {

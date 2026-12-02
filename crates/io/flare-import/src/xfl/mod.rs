@@ -23,6 +23,7 @@ use std::collections::HashMap;
 use std::io::{self, Read};
 use thiserror::Error;
 
+mod color;
 mod elements;
 mod entry;
 mod gradient;

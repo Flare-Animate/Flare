@@ -34,7 +34,8 @@ impl FlareServer {
                                     "spans": l.spans().len(), "elements": elements,
                                     "merged": flare_tools::drawing::merged_count(l),
                                     "armature": flare_tools::bones::is_armature_layer(l),
-                                    "effects": l.effects().is_some() })
+                                    "effects": l.effects().is_some(),
+                                    "marks": marks(l) })
                         })
                         .collect();
                     let frames = scene.timeline().frame_count();
@@ -78,9 +79,16 @@ impl FlareServer {
                 |path: &[InstanceId]| path.iter().map(|i| json!(i.as_uuid())).collect::<Vec<_>>();
             Ok(json!({
                 "frame": args.frame,
-                "placed": evaluated.placed.iter().map(|p| json!({
-                    "path": ids(&p.path), "symbol": p.symbol.as_uuid(),
-                    "matrix": p.transform.to_cols_array() })).collect::<Vec<_>>(),
+                "placed": evaluated.placed.iter().map(|p| {
+                    let mut out = json!({
+                        "path": ids(&p.path), "symbol": p.symbol.as_uuid(),
+                        "matrix": p.transform.to_cols_array() });
+                    // The color effects at this frame, tweens blended; left out when none.
+                    if !p.color.is_identity() {
+                        out["color"] = json!({ "multiply": p.color.multiply, "add": p.color.add });
+                    }
+                    out
+                }).collect::<Vec<_>>(),
                 "shapes": evaluated.shapes.iter().map(|s| json!({
                     "shape": s.shape.id().as_uuid(), "owner_path": ids(&s.path),
                     "matrix": s.transform.to_cols_array() })).collect::<Vec<_>>(),
@@ -154,4 +162,17 @@ impl FlareServer {
             }))
         })
     }
+}
+
+/// The layer's marked keyframes, each as its first frame and its mark's name.
+fn marks(layer: &flare_document::Layer) -> Vec<serde_json::Value> {
+    layer
+        .spans()
+        .iter()
+        .filter_map(|s| {
+            s.mark().map(
+                |m| json!({ "frame": s.start(), "mark": flare_document::keyframe_mark_name(m) }),
+            )
+        })
+        .collect()
 }

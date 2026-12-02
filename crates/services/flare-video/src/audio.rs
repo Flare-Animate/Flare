@@ -1,5 +1,6 @@
-//! The sound of a movie: every sound cued in the first scene, mixed to stereo and encoded as
-//! AAC-LC a frame at a time, so a long film is never held whole.
+//! The sound of a movie: every sound cued in the first scene, and the sound of every video clip
+//! in it, in step with the clip's pictures, mixed to stereo and encoded as AAC-LC a frame at a
+//! time, so a long film is never held whole.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -48,25 +49,38 @@ impl Track {
         let mut decoded: HashMap<SoundId, Arc<flare_audio::Audio>> = HashMap::new();
         let seconds_per_frame = f64::from(rate.1) / f64::from(rate.0);
         let mut any = false;
+        let mut audio_of = |id: SoundId| -> Result<Option<Arc<flare_audio::Audio>>, String> {
+            let Some(sound) = document.sound(id) else {
+                return Ok(None);
+            };
+            if let Some(audio) = decoded.get(&id) {
+                return Ok(Some(audio.clone()));
+            }
+            let audio = flare_audio::decode(sound.data())
+                .map_err(|e| format!("Cannot read the sound \"{}\": {e}", sound.name()))?;
+            let audio = audio
+                .resampled(RATE)
+                .ok_or_else(|| format!("The sound \"{}\" is too long to prepare", sound.name()))?;
+            let audio = Arc::new(audio);
+            decoded.insert(id, audio.clone());
+            Ok(Some(audio))
+        };
+        let delay_of = |frame: u32| (f64::from(frame) * seconds_per_frame * f64::from(RATE)) as u64;
         for (_, cue) in scene.timeline().cues() {
-            let Some(sound) = document.sound(cue.sound) else {
+            if let Some(audio) = audio_of(cue.sound)? {
+                mixer.play(audio, delay_of(cue.start));
+                any = true;
+            }
+        }
+        let fps = 1.0 / seconds_per_frame;
+        for (_, clip) in document.clip_sounds(scene.timeline()) {
+            let (Some(audio), Some((offset, length))) =
+                (audio_of(clip.sound)?, clip.heard_from(clip.start, fps))
+            else {
                 continue;
             };
-            let audio = match decoded.get(&cue.sound) {
-                Some(audio) => audio.clone(),
-                None => {
-                    let audio = flare_audio::decode(sound.data())
-                        .map_err(|e| format!("Cannot read the sound \"{}\": {e}", sound.name()))?;
-                    let audio = audio.resampled(RATE).ok_or_else(|| {
-                        format!("The sound \"{}\" is too long to prepare", sound.name())
-                    })?;
-                    let audio = Arc::new(audio);
-                    decoded.insert(cue.sound, audio.clone());
-                    audio
-                }
-            };
-            let delay = (f64::from(cue.start) * seconds_per_frame * f64::from(RATE)) as u64;
-            mixer.play(audio, delay);
+            let excerpt = flare_audio::Excerpt::slice(offset, length);
+            mixer.play_excerpt(audio, delay_of(clip.start), excerpt);
             any = true;
         }
         if !any {

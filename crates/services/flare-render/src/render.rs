@@ -340,11 +340,19 @@ fn draw_bitmap(
         return;
     };
     let mut pixmap = Pixmap::new(w, h);
+    // The color effect of the symbols it is in works on straight colors, so before premultiplying.
+    let effect = (!drawn.color.is_identity()).then_some(drawn.color);
     for (out, rgba) in pixmap
         .data_mut()
         .iter_mut()
         .zip(bitmap.pixels().as_chunks::<4>().0)
     {
+        let rgba = match effect {
+            Some(effect) => effect
+                .apply(Rgba8::new(rgba[0], rgba[1], rgba[2], rgba[3]))
+                .to_array(),
+            None => *rgba,
+        };
         let a = u16::from(rgba[3]);
         let mul = |c: u8| ((u16::from(c) * a + 127) / 255) as u8;
         out.r = mul(rgba[0]);

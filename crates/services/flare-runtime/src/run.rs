@@ -308,6 +308,7 @@ fn show_text_preview(frame: &mut flare_eval::Frame<'_>, preview: &crate::jobs::T
             clips: Vec::new(),
             outline: flare_core::Rgba8::TRANSPARENT,
             view_alpha: 1.0,
+            sheet: 0,
         }),
         (None, None) => {}
     }

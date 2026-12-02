@@ -2390,6 +2390,7 @@ dependencies = [
  "flare-history",
  "flare-rig",
  "flare-tween",
+ "glamx",
  "proptest",
  "serde_json",
  "thiserror 2.0.18",

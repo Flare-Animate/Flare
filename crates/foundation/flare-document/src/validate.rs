@@ -65,6 +65,8 @@ pub enum Diagnostic {
     ArmatureRigsDiffer(LayerId),
     #[error("a cue on layer {layer:?} plays sound {sound:?}, which is not in the document")]
     DanglingSound { layer: LayerId, sound: SoundId },
+    #[error("the video {symbol:?} plays sound {sound:?}, which is not in the document")]
+    DanglingVideoSound { symbol: SymbolId, sound: SoundId },
     #[error("the game description: {0}")]
     Game(#[from] flare_game::GameError),
     #[error(
@@ -223,6 +225,16 @@ pub(crate) fn validate_sounds(document: &Document) -> Vec<Diagnostic> {
                     });
                 }
             }
+        }
+    }
+    for symbol in &document.symbols {
+        if let Some(sound) = symbol.video().and_then(crate::VideoSource::sound)
+            && !ids.contains(&sound)
+        {
+            out.push(Diagnostic::DanglingVideoSound {
+                symbol: symbol.id(),
+                sound,
+            });
         }
     }
     out

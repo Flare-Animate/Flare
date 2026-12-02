@@ -262,6 +262,9 @@ fn nothing_in_these_sections_is_left_in_english() {
         ("msg-history-original", &["de", "es", "fr", "pt-BR"][..]),
         ("movie-pause", &["de", "fr"][..]),
         ("start-version", &["de", "fr"][..]),
+        // The same color words in German and French.
+        ("msg-mark-orange", &["de", "fr"][..]),
+        ("msg-mark-cyan", &["de", "fr"][..]),
         // Names of video formats and of the standard ad sizes, used as they are everywhere.
         ("start-size-hd", &ALL_BUT_ENGLISH[..]),
         ("start-size-4k", &ALL_BUT_ENGLISH[..]),

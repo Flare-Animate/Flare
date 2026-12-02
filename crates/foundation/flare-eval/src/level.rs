@@ -11,7 +11,10 @@ use flare_core::{InstanceId, SymbolId};
 use flare_document::{Content, Document, Playback, Shape, Timeline};
 use glamx::DAffine2;
 
-use super::{ClipShape, EvalError, Frame, Steer, hidden_by_folder, shape_at, tweened, walk_layer};
+use super::{
+    ClipShape, EvalError, Frame, Steer, hidden_by_folder, shape_at, tweened, tweened_color,
+    walk_layer,
+};
 
 /// What one layer shows.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,6 +36,9 @@ pub enum LevelContent<'a> {
         /// again.
         span_start: u32,
         playback: Playback,
+        /// Its own color effect at this frame, blended along a motion tween; a symbol's
+        /// contents carry their own, so this is not combined with any parent's.
+        color: flare_document::ColorTransform,
     },
 }
 
@@ -145,6 +151,7 @@ pub fn evaluate_level<'a>(
                         transform: placed,
                         span_start: started,
                         playback: instance.playback(),
+                        color: instance.color_effect().transform(),
                     },
                     clip,
                 });
@@ -181,6 +188,11 @@ pub fn evaluate_level<'a>(
                     },
                     span_start: span.start(),
                     playback: instance.playback(),
+                    color: if element == 0 {
+                        tweened_color(layer, frame, instance)
+                    } else {
+                        instance.color_effect().transform()
+                    },
                 },
             };
             level.items.push(LevelItem {

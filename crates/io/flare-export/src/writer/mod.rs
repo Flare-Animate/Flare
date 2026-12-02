@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use thiserror::Error;
 
+mod color;
 mod files;
 mod replace;
 mod shapes;

@@ -177,8 +177,9 @@ impl Workspace {
     // ---- dragging spans in the timeline -----------------------------------------------
 
     /// Starts dragging the span of `layer` under the fractional frame position `at`: its right
-    /// edge (within `edge` frames) resizes, the rest moves. False when there is no span there
-    /// or the layer is locked, in which case the drag should scrub instead.
+    /// edge (within `edge` frames) resizes, a clip's left edge trims its start, the rest moves.
+    /// False when there is no span there or the layer is locked, in which case the drag should
+    /// scrub instead.
     pub(super) fn begin_span_drag(&mut self, layer: LayerId, at: f32, edge: f32) -> bool {
         if !at.is_finite() || at < 0.0 {
             return false;
@@ -197,8 +198,13 @@ impl Workspace {
         else {
             return false;
         };
+        // Only a clip has a left edge to trim: on a drawing the first frame is where it is moved.
+        let clip = span.duration().get() > 1
+            && flare_editor::timeline_view::clip_of(self.document(), span).is_some();
         let grab = if span.end() as f32 - at <= edge {
             SpanGrab::Resize
+        } else if clip && at - span.start() as f32 <= edge {
+            SpanGrab::TrimStart
         } else {
             SpanGrab::Move {
                 offset: frame - span.start(),
@@ -211,6 +217,7 @@ impl Workspace {
             frame,
             onto: layer,
             copy: false,
+            below: false,
         }));
         true
     }
@@ -231,6 +238,9 @@ impl Workspace {
         let Some(Grab::Span(drag)) = self.timeline_grab else {
             return None;
         };
+        if drag.below {
+            return None;
+        }
         if let SpanGrab::Range { last, offset } = drag.grab {
             let length = last.saturating_sub(drag.start).saturating_add(1);
             return Some((drag.onto, drag.frame.saturating_sub(offset), length));
@@ -254,6 +264,11 @@ impl Workspace {
                     .saturating_sub(drag.start)
                     .max(1),
             ),
+            SpanGrab::TrimStart => {
+                let end = u32::try_from(span.end()).ok()?;
+                let to = drag.frame.min(end.saturating_sub(1));
+                (drag.layer, to, end - to)
+            }
             SpanGrab::Range { .. } => return None,
         })
     }
@@ -289,6 +304,10 @@ impl Workspace {
                 frames::resize_span(scene, found, drag.start, duration),
                 "resize",
             ),
+            SpanGrab::TrimStart => (
+                flare_editor::media::trim_start(scene, found, drag.start, start),
+                "trim",
+            ),
         };
         let unchanged = match drag.grab {
             SpanGrab::Move { .. } | SpanGrab::Range { .. } => {
@@ -299,6 +318,7 @@ impl Workspace {
                 .iter()
                 .find(|s| s.start() == drag.start)
                 .is_some_and(|s| s.duration().get() == duration),
+            SpanGrab::TrimStart => start == drag.start,
         };
         match commands {
             Some(commands) => {
@@ -310,10 +330,10 @@ impl Workspace {
                 self.validate_selection();
             }
             None if !unchanged => {
-                let key = if what == "move" {
-                    "msg-cannot-move-span"
-                } else {
-                    "msg-cannot-resize-span"
+                let key = match what {
+                    "move" => "msg-cannot-move-span",
+                    "trim" => "media-cannot-trim",
+                    _ => "msg-cannot-resize-span",
                 };
                 self.report(self.tr(key));
             }

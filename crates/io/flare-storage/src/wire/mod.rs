@@ -9,6 +9,7 @@ use uuid::Uuid;
 mod armature;
 mod attachment;
 mod bitmap;
+mod color;
 mod content;
 mod effects;
 pub(crate) mod game;
@@ -68,6 +69,21 @@ pub(crate) struct SymbolWire {
     #[serde(default)]
     kind: String,
     timeline: TimelineWire,
+    /// Set on a video's pictures. Left out when unset, so other symbols are written (and
+    /// fingerprinted) as before; a build that does not know it reads the video as a Graphic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    video: Option<VideoWire>,
+}
+
+/// A video symbol's mark: the file's name and the pictures taken a second.
+#[derive(Serialize, Deserialize)]
+pub(crate) struct VideoWire {
+    file: String,
+    rate: (u32, u32),
+    /// The id of the video's sound, one of the document's sounds; left out when it has none,
+    /// and in files written before videos kept their sound.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sound: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -164,10 +180,30 @@ impl SymbolWire {
             name: symbol.name().to_owned(),
             kind: symbol.kind().name().to_owned(),
             timeline: TimelineWire::of(symbol.timeline()),
+            video: symbol.video().map(|v| VideoWire {
+                file: v.file().to_owned(),
+                rate: (v.rate().numerator(), v.rate().denominator()),
+                sound: v.sound().map(|s| s.as_uuid().to_string()),
+            }),
         }
     }
 
     pub(crate) fn build(self, id: &str) -> Result<Symbol, StorageError> {
+        let video = self
+            .video
+            .map(|v| {
+                let rate = flare_core::FrameRate::new(v.rate.0, v.rate.1)
+                    .map_err(|e| StorageError::Corrupt(format!("invalid video rate: {e}")))?;
+                let sound = v
+                    .sound
+                    .as_deref()
+                    .map(|s| uuid(s).map(flare_core::SoundId::from_uuid))
+                    .transpose()?;
+                flare_document::VideoSource::new(&v.file, rate)
+                    .map(|mark| mark.with_sound(sound))
+                    .map_err(|e| StorageError::Corrupt(format!("invalid video: {e}")))
+            })
+            .transpose()?;
         // A name that is not a kind is a damaged file, not something to guess at.
         let kind = if self.kind.is_empty() {
             SymbolKind::Graphic
@@ -181,7 +217,8 @@ impl SymbolWire {
             self.name,
             self.timeline.build()?,
         )
-        .with_kind(kind))
+        .with_kind(kind)
+        .with_video(video))
     }
 }
 

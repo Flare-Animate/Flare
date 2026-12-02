@@ -65,7 +65,7 @@ pub use movie::{
 pub use picture::{STILL_ENDINGS, is_still_ending, picture_bytes};
 pub use pixels::{PixelJob, WAND_PREVIEW_SIDE, WandPicked};
 pub use run::{run_audio, run_io, run_render};
-pub use sound::{SoundImportError, SoundLayer, sound_layer};
+pub use sound::{SoundImportError, SoundLayer, decode_sound, sound_layer};
 pub use sprites::{MAX_SHEET_FRAMES, MAX_SHEET_SIDE, SpriteSheet, sprite_sheet};
 pub use text::{
     ExtraFonts, add_google_fonts, font_families, google_font_families, run_text, text_shape,

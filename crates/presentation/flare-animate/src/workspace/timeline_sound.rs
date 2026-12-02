@@ -8,6 +8,8 @@ use flare_audio::Peaks;
 const FILL: Color32 = Color32::from_rgb(214, 140, 60);
 /// The waveform, dark on the fill so it reads in both themes.
 const WAVE: Color32 = Color32::from_rgb(92, 50, 14);
+/// A video clip's sound, a dark violet over the clip's own, faint enough to read its name over.
+const CLIP_WAVE: Color32 = Color32::from_rgba_premultiplied(48, 32, 88, 110);
 
 /// The most a quiet sound's waveform is enlarged: a soft recording (a tenth of full scale, say)
 /// still fills the bar, while near-silence keeps looking like near-silence, not like sound.
@@ -86,6 +88,50 @@ pub(super) fn sound_bar(
         FontId::proportional(10.0),
         Color32::BLACK,
     );
+}
+
+/// A video clip's sound along the clip's bar, so its beats show under the pictures they go
+/// with: the bar's left edge is `from_seconds` into the sound (a clip trimmed at its start
+/// skips that much of it).
+pub(super) fn clip_wave(
+    painter: &Painter,
+    bar: Rect,
+    peaks: &Peaks,
+    from_seconds: f64,
+    seconds_per_point: f64,
+) {
+    let on_screen = bar.intersect(painter.clip_rect());
+    painter.extend(clip_wave_shapes(
+        bar,
+        on_screen,
+        peaks,
+        from_seconds,
+        seconds_per_point,
+    ));
+}
+
+/// The lines [`clip_wave`] paints, for the part of `bar` inside `clip`.
+pub(super) fn clip_wave_shapes(
+    bar: Rect,
+    clip: Rect,
+    peaks: &Peaks,
+    from_seconds: f64,
+    seconds_per_point: f64,
+) -> Vec<Shape> {
+    let usable = seconds_per_point > 0.0 && from_seconds.is_finite() && from_seconds >= 0.0;
+    if !usable {
+        return Vec::new();
+    }
+    // The whole sound laid out from where it would start, shown only over the clip.
+    let lead = (from_seconds / seconds_per_point) as f32;
+    let whole = Rect::from_min_max(Pos2::new(bar.min.x - lead, bar.min.y), bar.max);
+    waveform(
+        whole.shrink2(Vec2::new(0.0, 2.0)),
+        bar.intersect(clip),
+        peaks,
+        seconds_per_point,
+        Stroke::new(1.0, CLIP_WAVE),
+    )
 }
 
 #[cfg(test)]
