@@ -110,6 +110,7 @@ mod save_flare;
 mod save_formats;
 mod scene_name;
 mod selection_follows_playhead;
+mod shader_editor;
 mod shaders_panel;
 mod shortcut_editor;
 mod sound_scrub;
