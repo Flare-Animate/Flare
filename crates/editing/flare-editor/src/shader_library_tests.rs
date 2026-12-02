@@ -4,6 +4,7 @@ use flare_core::{DocumentId, FrameRate, ShaderNode};
 use flare_history::EditorSession;
 
 use super::*;
+use crate::shader_edit::{NodeKind, ShaderEdit};
 
 fn graph(red: f32) -> ShaderGraph {
     ShaderGraph::new(
@@ -67,4 +68,62 @@ fn removing_takes_the_graph_out_and_refuses_one_that_is_not_there_or_a_blank_nam
         set_graph(session.document(), "  ", graph(0.1)),
         Err(ShaderLibraryError::Asset(_))
     ));
+}
+
+#[test]
+fn a_new_graph_is_edited_as_one_undo_step_for_the_whole_batch_and_a_bad_batch_changes_nothing() {
+    let mut session = session();
+    let new = create_graph(session.document(), "tint").expect("create");
+    session.apply([new]).expect("apply");
+    assert_eq!(
+        create_graph(session.document(), " tint "),
+        Err(ShaderLibraryError::Taken("tint".to_owned()))
+    );
+    let before = find(session.document(), "tint")
+        .expect("tint")
+        .graph()
+        .clone();
+    let batch = [
+        ShaderEdit::AddNode {
+            op: NodeKind::Constant,
+            inputs: vec![],
+            value: Some(0.5),
+            channel: None,
+        },
+        ShaderEdit::Connect {
+            node: 5,
+            slot: 2,
+            source: 6,
+        },
+    ];
+    let (command, edited) = edit_graph(session.document(), "tint", &batch).expect("edit");
+    assert_eq!(edited.added.len(), 1);
+    session.apply([command]).expect("apply");
+    assert_ne!(
+        find(session.document(), "tint").expect("tint").graph(),
+        &before
+    );
+    assert!(session.undo(), "one undo for both edits");
+    assert_eq!(
+        find(session.document(), "tint").expect("tint").graph(),
+        &before
+    );
+
+    let bad = [ShaderEdit::Connect {
+        node: 5,
+        slot: 0,
+        source: 6,
+    }];
+    assert!(matches!(
+        edit_graph(session.document(), "tint", &bad),
+        Err(ShaderLibraryError::Edit(_))
+    ));
+    assert_eq!(
+        edit_graph(session.document(), "nothing", &batch).expect_err("missing"),
+        ShaderLibraryError::Missing("nothing".to_owned())
+    );
+    assert_eq!(
+        find(session.document(), "tint").expect("tint").graph(),
+        &before
+    );
 }

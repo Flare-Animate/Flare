@@ -12,6 +12,7 @@ pub mod layers_to_symbol;
 pub mod loop_range;
 pub mod model_library;
 pub mod rig_library;
+pub mod shader_edit;
 pub mod shader_library;
 pub mod stop_motion_library;
 pub mod timeline_view;

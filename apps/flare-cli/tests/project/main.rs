@@ -42,6 +42,7 @@ mod rendering;
 mod rig_project;
 mod save_formats;
 mod scripts;
+mod shader_edit;
 mod shortcuts;
 mod sound;
 mod still_images;
