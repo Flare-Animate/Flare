@@ -28,7 +28,7 @@ impl WebApp {
                 self.deliver(&name, picture_mime(&ending), bytes);
             }
             DialogRequest::ExportMovie => {
-                // The browser writes an animated GIF or APNG; MP4, QuickTime and the ffmpeg
+                // The browser writes an animated GIF, APNG or WebP; MP4, QuickTime and the ffmpeg
                 // containers need the desktop app, which has the video encoders.
                 let Some(name) = self.prompt_file_name("movie.gif") else {
                     return;
@@ -37,12 +37,12 @@ impl WebApp {
                 let ending = ending_of(&name);
                 let (document, _) = self.workspace.image_export();
                 let backdrop = self.workspace.publish_settings().backdrop();
-                let bytes = if matches!(ending.as_str(), "gif" | "apng") {
-                    flare_runtime::picture_bytes(&document, 0, &ending, backdrop)
-                } else {
-                    Err(format!(
-                        "The browser writes a movie as .gif or .apng, not .{ending}; MP4, QuickTime and the other video formats need the desktop app."
-                    ))
+                let bytes = match ending.as_str() {
+                    "gif" | "apng" => flare_runtime::picture_bytes(&document, 0, &ending, backdrop),
+                    "webp" => flare_runtime::animated_webp_bytes(&document, backdrop),
+                    _ => Err(format!(
+                        "The browser writes a movie as .gif, .apng or .webp, not .{ending}; MP4, QuickTime and the other video formats need the desktop app."
+                    )),
                 };
                 self.deliver(&name, picture_mime(&ending), bytes);
             }

@@ -811,11 +811,53 @@ and goes through `flare_editor::stop_motion_library`.
 
 ## Game
 
-The Game panel (Window > Game, in the icon strip by default) edits the project's game description
-with `flare_tools::game`, so each edit is one undo step: gravity, entities (add, remove), the
-chosen entity's components set from `name=value` fields or removed, and a run of up to 600 frames
-at the document's rate that says how many events happened and the state's digest. Scripted input,
-the entities drawn and the export are in `flare game` and the MCP server.
+The Game panel (Window > Game, in the icon strip by default) is a small game-engine editor over
+the project's game description, in the layout of Unity, GDevelop and Scratch. Every edit goes
+through `flare_tools::game`, so each is one undo step and the library refuses what is not valid.
+
+- **Play, Pause and Stop** sit over everything. Play runs the description live (`LiveRun`, the same
+  world `flare game run` steps) at the document's rate with the arrow keys, Space and Enter as the
+  keys held; the scene shows the entities where the run has moved them, and Stop puts them back.
+  A run never changes the project.
+- **Scene view**: every entity with a transform as a box (a body, a trigger zone, a camera's view, a
+  UI element, a marker), with its library picture drawn in the box. Drag a box to move it (one undo
+  step on release); the chosen box has an X (red) and a Y (green) arrow that hold the move to one
+  axis. Drag the background to pan, scroll to zoom.
+- **Entities**: the list, with a name field, a template (Empty, Player, Platform, Ball, Coin, Zone,
+  Camera: each one batch of components) and Add. A game is flat, so it is a list, not a tree.
+- **Assets**: the library's symbols with a picture each; a click gives the picture to the chosen
+  entity, or makes a new entity drawing it when none is chosen.
+- **Inspector**: the world's gravity (X, Y and the None, Earth and Moon presets) and the chosen
+  entity's components as typed fields (numbers, switches, choices, text) with Remove, and Add
+  component. A drag or typing is one undo step when it ends; a value the library refuses is said
+  and changes nothing.
+- **Events**: the event sheet, the game's reactions read from its components as "When this: do that"
+  rows (a zone entered, an action pressed, a key held, the game started), a form that adds a block
+  to the chosen entity (adding the zone it waits for in the same step), and the scripted run with
+  its digest.
+
+When the panel is 700 points wide or more the sections sit side by side (entities and assets, the
+scene over the events, the inspector). Narrower, as on a phone, a segmented switch shows one
+section at a time and the scene takes the panel's height. The export is in `flare game export`
+and the MCP server.
+
+## Tour
+
+Help > Learn lists short lessons, and Take the tour (the Home welcome) and each lesson's Try it
+start an interactive tour over the real workspace, as the tutorials of Godot and game engines
+do: the interface is dimmed, the widget the step is about is lit with a ring, and a callout
+says what it is for, with Back, Next and Skip (Escape skips too). The dimming is only paint, so the
+lit widget works, and a step that waits for an action (picking the Pencil, opening Window > Rigs,
+Publish) finishes when the person does it; Next always works, so a step is never a trap.
+
+The steps are `flare_tour`'s: a target id (`tool.pencil`, `menu.file`, `panel.timeline`,
+`bar.publish`), the message key of the words (in every language) and what finishes the step. The
+workspace registers where each of those widgets was drawn this frame (only while a tour runs), so
+a step whose widget is not on screen (a panel shut or tabbed behind another, a menu folded into
+the "»" menu on a phone) first opens the panel it names and otherwise shows its callout in the
+middle with no hole in the dimming. On a window under 600 points the callout is a sheet along the
+bottom. `flare tour` and the MCP `list_tours` print the tours as data in any language of the
+interface.
 
 ## Effects
 

@@ -11,9 +11,11 @@ point; this page says what was ported, what it does now, and what is still open.
 
 Built: the world, the nine systems, trigger zones, declarative hooks, named input actions,
 scripted runs, the description's commands and storage, the `flare game` commands, the MCP tools,
-the game export, and the Game panel (Window > Game) on the desktop and in the browser: gravity,
-entities, components, a Game workspace and a run under a scripted input. Not yet: the entities
-drawn, and the export in the panel (a gap recorded in [SURFACES.md](SURFACES.md)).
+the game export, and the Game panel (Window > Game) on the desktop and in the browser, laid out as
+a game-engine editor: Play, Pause and Stop over a live run, a scene view of the entities (drawn
+with their library pictures, moved by dragging), the entity and asset lists, a component
+inspector, gravity presets and an event sheet (see [UI.md](UI.md)). Not yet: the export in the panel
+(a gap recorded in [SURFACES.md](SURFACES.md)).
 
 ## The model
 
@@ -111,6 +113,7 @@ changed only through command batches in `flare-commands`:
 | `RemoveGameEntity(id)` | Removes it; refused while a camera follows it |
 | `SetGameComponent { entity, component }` | Sets one component, replacing one of its kind |
 | `RemoveGameComponent { entity, kind }` | Removes one; refused while another component needs it |
+| `SetGameEntitySymbol { entity, symbol }` | Sets the library symbol an entity draws, or clears it; the document checks the symbol exists |
 | `SetGameGravity { x, y }` | Sets the world's gravity |
 
 A batch is validated once, as a whole, like every other batch: a refused command fails the batch and
@@ -128,8 +131,18 @@ same checks as an edit, so a damaged file is refused rather than run.
 
 The command line (`flare game`) and the MCP server (`get_game`, `add_game_entity`,
 `set_game_component`, `remove_game_component`, `remove_game_entity`, `set_game_gravity`,
-`run_game`, `export_game`) are thin layers over `flare_tools::game`, which builds the command
-batches and runs the world, and over `flare_runtime::export_game`, which writes the files. Each
+`run_game`, `export_game`, and for the scene view `get_game_scene`, `move_game_entity`,
+`set_game_entity_symbol`, `add_game_block`; the command line has `scene`, `move`, `symbol` and
+`block`, and `add-entity --template`) are thin layers over `flare_tools::game`, which builds the
+command batches and runs the world, and over `flare_runtime::export_game`, which writes the files.
+
+`flare_tools::game` is also what the panel draws from, one module each: `scene` (the entities as
+boxes with a position, size and role, hit testing, and the move), `live` (`LiveRun`, the world
+stepped a frame at a time under held keys, bounded by the run limit, keeping the latest events),
+`blocks` (the event sheet: hooks, controls and auto-playing components read as "when, do" rows, and
+the batch that adds a block with its zone), `inspect` (a component as named typed fields, and
+`set_field`, which sets one through the same parser as `set-component`) and `templates` (Player,
+Platform, Ball, Coin, Zone, Camera: each one batch). Each
 edit is one batch, so one undo step, and a refused edit changes nothing.
 
 - **Runs** take a script of frames separated by `;`, with keys separated by `,` in a frame, and an
