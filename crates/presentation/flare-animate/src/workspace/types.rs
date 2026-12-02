@@ -95,6 +95,8 @@ pub enum DialogRequest {
     ImportShader,
     /// Write the chosen shader graph out as a `.json` file.
     ExportShader,
+    /// A model file (glTF, GLB or OBJ) for the mannequin to wear.
+    ImportMannequinModel,
     /// Several pictures (PNG) to add as stop-motion frames.
     AddStopMotionFrames,
     /// Several numbered pictures (PNG) to make one layer of keyframes.

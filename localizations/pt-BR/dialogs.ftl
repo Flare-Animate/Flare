@@ -32,3 +32,4 @@ dlg-filter-sprite-sheet = Imagem de folha de sprites
 dlg-filter-movie-scripts = Filme Flash
 dlg-filter-image-sequence = Imagens PNG
 dlg-filter-shader = Grafo de sombreador
+dlg-filter-mannequin-model = Modelo 3D (glTF, GLB, OBJ)

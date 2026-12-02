@@ -336,6 +336,8 @@ impl MenuAction {
             Self::ToggleMannequinOnStage => "menu-item-mannequin-on-stage",
             Self::PlaceMannequinUnder => "menu-item-mannequin-under",
             Self::PlaceMannequinOnLayer => "menu-item-mannequin-on-layer",
+            Self::ImportMannequinModel => "menu-item-mannequin-import-model",
+            Self::NextMannequinModel => "menu-item-mannequin-next-model",
             Self::ShowEffects => "menu-item-show-effects",
             Self::ShowShaders => "menu-item-show-shaders",
             Self::ShowRigs => "menu-item-show-rigs",

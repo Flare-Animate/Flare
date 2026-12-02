@@ -893,6 +893,15 @@ Wave), Mirror and Reset; Pinned; Bend, Twist and Side sliders for the picked joi
 the whole body); Proportions (head, shoulders, hips, arms, legs, torso and build); and View (turn,
 tilt, perspective, zoom, and Front, Side and Back).
 
+The model row under the body chooses what the posed figure wears: the built-in body, or a model of
+your own (a glTF, a GLB with embedded buffers, or an OBJ, up to 8 MiB, 100 000 vertices and
+triangles; Import model... in the panel or View > Mannequin > Import Model...). The model is fitted to
+the figure's height, stood on the floor, and each point of it follows the nearest bone, giving way
+smoothly to the joint at the end of that bone, so the skeleton, its limits, the rings and the poses
+all work as before; guide lines are not drawn on it. It is kept in the project (up to eight, schema
+9, one undo step to add or remove each; View > Mannequin > Next Model cycles them), and Place and
+the stage copy use it. Textures and materials are not read, only triangles.
+
 On the Stage shows the figure over the stage, see-through, at a place and height of its own (the
 middle of the stage, four fifths of its height, to start); it is only drawn on the screen and is
 never in the document or an export. Place on a Layer puts it, shaded as the view shows it, as a

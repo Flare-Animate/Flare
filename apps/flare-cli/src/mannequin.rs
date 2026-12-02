@@ -6,8 +6,10 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Args, Subcommand};
+use flare_editor::model_library;
 use flare_mannequin::{
-    Board, Look, MAX_FIGURE_BYTES, MAX_MARK, MAX_PICTURE_SIDE, Marks, Placement, Request,
+    Board, CustomModel, Look, MAX_FIGURE_BYTES, MAX_MARK, MAX_MODEL_FILE_BYTES, MAX_PICTURE_SIDE,
+    Marks, Placement, Request,
 };
 use serde_json::{Value, json};
 
@@ -47,7 +49,25 @@ pub enum MannequinCommand {
         /// Leave out the guide lines.
         #[arg(long)]
         no_guides: bool,
+        /// A model file of your own (glTF, GLB or OBJ) for the figure to wear.
+        #[arg(long)]
+        model_file: Option<PathBuf>,
     },
+    /// Add a model of your own (glTF, GLB or OBJ, up to 8 MiB, triangles only) to the project, for
+    /// the mannequin to wear in place of its built-in body; one of the same name is replaced.
+    /// One undo step.
+    Import {
+        path: PathBuf,
+        /// The model file.
+        model: PathBuf,
+        /// The name the project keeps it by; the file's name by default.
+        #[arg(long)]
+        name: Option<String>,
+    },
+    /// List the models the project holds.
+    Models { path: PathBuf },
+    /// Take a model out of the project. One undo step.
+    RemoveModel { path: PathBuf, name: String },
     /// Place the figure, shaded as the panel shows it, as a picture on a new layer at the
     /// top of the first scene, from `--frame` to the end of the scene, drawn half see-through
     /// while editing, as one undo step.
@@ -82,6 +102,10 @@ pub enum MannequinCommand {
         /// `flare layer opacity`, hide it with `flare layer hide`).
         #[arg(long, conflicts_with_all = ["layer", "new_keyframe"])]
         under: bool,
+        /// The figure wears this model of the project's (`flare mannequin models` lists them)
+        /// in place of its built-in body.
+        #[arg(long)]
+        model: Option<String>,
     },
 }
 
@@ -146,6 +170,19 @@ fn found_marks(path: &Path) -> Result<Marks> {
     flare_pose::find_pose_in_file(&name, &bytes).map_err(|e| anyhow!(e))
 }
 
+/// A model file, read up to its limit and no further.
+fn read_model(path: &Path) -> Result<Vec<u8>> {
+    let meta =
+        std::fs::metadata(path).with_context(|| format!("cannot read {}", path.display()))?;
+    if meta.len() > MAX_MODEL_FILE_BYTES as u64 {
+        bail!(
+            "{} is too large for a model: the most is {MAX_MODEL_FILE_BYTES} bytes",
+            path.display()
+        );
+    }
+    std::fs::read(path).with_context(|| format!("cannot read {}", path.display()))
+}
+
 fn read_small(path: &Path) -> Result<String> {
     let meta =
         std::fs::metadata(path).with_context(|| format!("cannot read {}", path.display()))?;
@@ -208,8 +245,13 @@ pub fn run(op: MannequinCommand) -> Result<Value> {
             width,
             height,
             no_guides,
+            model_file,
         } => {
             let figure = look.build()?;
+            let model = model_file
+                .as_deref()
+                .map(|file| CustomModel::from_file(&read_model(file)?).map_err(|e| anyhow!(e)))
+                .transpose()?;
             let sides = 16..=MAX_PICTURE_SIDE;
             if !(sides.contains(&width) && sides.contains(&height)) {
                 bail!("the picture's width and height are each 16 to {MAX_PICTURE_SIDE}");
@@ -222,13 +264,47 @@ pub fn run(op: MannequinCommand) -> Result<Value> {
                 ..Look::default()
             };
             let picture = figure
-                .render(placement, width, height, look)
+                .render_with(model.as_ref(), placement, width, height, look)
                 .context("the picture is too large")?;
             let bytes =
                 flare_runtime::rgba_png(width, height, picture.rgba()).map_err(|e| anyhow!(e))?;
             std::fs::write(&out, bytes)
                 .with_context(|| format!("cannot write {}", out.display()))?;
             Ok(json!({ "path": out, "width": width, "height": height }))
+        }
+        MannequinCommand::Import { path, model, name } => {
+            let name = match name {
+                Some(name) => name,
+                None => model
+                    .file_stem()
+                    .and_then(|stem| stem.to_str())
+                    .context("the model's file has no name; give one with --name")?
+                    .to_owned(),
+            };
+            let bytes = read_model(&model)?;
+            let mut session = crate::project::open_session(&path)?;
+            let (command, stored) = model_library::import(session.document(), &name, &bytes)?;
+            session.apply([command])?;
+            crate::project::commit_session(&session, &path)?;
+            Ok(json!({
+                "model": stored.name, "vertices": stored.vertices,
+                "triangles": stored.triangles, "bytes": stored.bytes,
+            }))
+        }
+        MannequinCommand::Models { path } => {
+            let session = crate::project::open_session(&path)?;
+            let models: Vec<Value> = model_library::list(session.document())
+                .into_iter()
+                .map(|m| json!({ "model": m.name, "vertices": m.vertices, "triangles": m.triangles, "bytes": m.bytes }))
+                .collect();
+            Ok(json!({ "models": models }))
+        }
+        MannequinCommand::RemoveModel { path, name } => {
+            let mut session = crate::project::open_session(&path)?;
+            let command = model_library::remove(session.document(), &name)?;
+            session.apply([command])?;
+            crate::project::commit_session(&session, &path)?;
+            Ok(json!({ "removed": name.trim() }))
         }
         MannequinCommand::Place {
             path,
@@ -241,9 +317,15 @@ pub fn run(op: MannequinCommand) -> Result<Value> {
             layer,
             new_keyframe,
             under,
+            model,
         } => {
             let figure = look.build()?;
             let mut session = crate::project::open_session(&path)?;
+            let model = model
+                .as_deref()
+                .map(|name| model_library::load(session.document(), name))
+                .transpose()?;
+            let dressed = flare_tools::mannequin::Dressed::new(&figure, model.as_ref());
             let scene = session
                 .document()
                 .scenes()
@@ -263,10 +345,10 @@ pub fn run(op: MannequinCommand) -> Result<Value> {
             let document = session.document();
             let placed = match layer {
                 None if under => flare_tools::mannequin::place_under(
-                    document, scene, frame, &figure, placement, &name,
+                    document, scene, frame, dressed, placement, &name,
                 ),
                 None => {
-                    flare_tools::mannequin::place(document, scene, frame, &figure, placement, &name)
+                    flare_tools::mannequin::place(document, scene, frame, dressed, placement, &name)
                 }
                 Some(id) => {
                     let layer = document.scenes()[0]
@@ -282,7 +364,7 @@ pub fn run(op: MannequinCommand) -> Result<Value> {
                         flare_tools::mannequin::Keyframe::Join
                     };
                     flare_tools::mannequin::place_onto(
-                        document, scene, frame, &figure, placement, layer, keyframe, &name,
+                        document, scene, frame, dressed, placement, layer, keyframe, &name,
                     )
                 }
             }

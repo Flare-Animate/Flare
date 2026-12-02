@@ -57,6 +57,7 @@ mod layers;
 mod learn;
 mod lip_sync;
 mod mannequin;
+mod mannequin_model;
 mod mannequin_reference;
 mod open_any;
 mod outlines;

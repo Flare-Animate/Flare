@@ -29,6 +29,7 @@ mod lossless;
 mod magic_wand;
 mod magnet;
 mod mannequin;
+mod mannequin_models;
 mod merge_drawing;
 mod moho;
 mod movies;

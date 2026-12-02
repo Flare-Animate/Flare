@@ -118,6 +118,30 @@ impl App {
                     },
                 );
             }
+            DialogRequest::ImportMannequinModel => {
+                let filter = text(self, "dlg-filter-mannequin-model");
+                // Read where the picker is, refusing a file larger than any model first.
+                self.ask(
+                    move || {
+                        let path = dialogs::pick_image(&filter, &["gltf", "glb", "obj"])?;
+                        let name = path.file_stem()?.to_string_lossy().into_owned();
+                        let read = (|| {
+                            let meta = std::fs::metadata(&path).map_err(|e| e.to_string())?;
+                            if meta.len() > flare_animate::MAX_MANNEQUIN_MODEL_BYTES as u64 {
+                                return Err("the file is larger than a model may be".to_owned());
+                            }
+                            std::fs::read(&path).map_err(|e| e.to_string())
+                        })();
+                        Some((name, read))
+                    },
+                    |app, (name, read)| match read {
+                        Ok(bytes) => {
+                            app.workspace.import_mannequin_model(&name, &bytes);
+                        }
+                        Err(error) => app.workspace.mannequin_model_failed(&name, &error),
+                    },
+                );
+            }
             DialogRequest::ExportShader => {
                 let Some((name, bytes)) = self.workspace.shader_export() else {
                     return;

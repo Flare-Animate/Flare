@@ -15,6 +15,7 @@ mod layer_kind;
 mod layer_ops;
 mod magnet;
 mod mannequin;
+mod mannequin_models;
 mod multi_frame;
 mod pixels;
 mod polygon;
@@ -75,6 +76,7 @@ impl FlareServer {
             + Self::project_rig_tools()
             + Self::stop_motion_tools()
             + Self::mannequin_tools()
+            + Self::mannequin_model_tools()
             + Self::video_tools()
             + Self::script_tools()
     }

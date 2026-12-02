@@ -165,7 +165,9 @@ impl MenuAction {
             Self::ShowMannequin
             | Self::ToggleMannequinOnStage
             | Self::PlaceMannequinUnder
-            | Self::PlaceMannequinOnLayer => "panel-mannequin",
+            | Self::PlaceMannequinOnLayer
+            | Self::ImportMannequinModel
+            | Self::NextMannequinModel => "panel-mannequin",
             Self::ShowEffects => "panel-effects",
             Self::ShowShaders => "panel-shaders",
             Self::ShowRigs => "panel-rigs",

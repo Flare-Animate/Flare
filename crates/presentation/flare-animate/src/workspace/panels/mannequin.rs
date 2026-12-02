@@ -41,6 +41,8 @@ impl Workspace {
                 ui.add_space(6.0);
                 self.mannequin_figure_row(ui);
                 ui.add_space(6.0);
+                self.mannequin_model_row(ui);
+                ui.add_space(6.0);
                 self.mannequin_pins(ui);
                 ui.add_space(6.0);
                 self.mannequin_joint(ui);

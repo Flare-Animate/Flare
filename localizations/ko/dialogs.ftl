@@ -32,3 +32,4 @@ dlg-filter-sprite-sheet = 스프라이트 시트 그림
 dlg-filter-movie-scripts = Flash 동영상
 dlg-filter-image-sequence = PNG 그림
 dlg-filter-shader = 셰이더 그래프
+dlg-filter-mannequin-model = 3D 모델 (glTF, GLB, OBJ)

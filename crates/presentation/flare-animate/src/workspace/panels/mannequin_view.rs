@@ -129,6 +129,7 @@ impl Workspace {
             shadow: true,
         };
         let figure = self.mannequin.figure;
+        let worn = self.mannequin_model();
         let ctx = ui.ctx().clone();
         show(
             &ctx,
@@ -138,6 +139,7 @@ impl Workspace {
             inside,
             size,
             look,
+            worn.as_ref().map(|(model, token)| (model.as_ref(), *token)),
         )
         .is_some()
     }

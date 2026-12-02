@@ -201,6 +201,8 @@ impl Workspace {
             | MenuAction::ShowSwatches
             | MenuAction::ShowMannequin
             | MenuAction::ToggleMannequinOnStage
+            | MenuAction::ImportMannequinModel
+            | MenuAction::NextMannequinModel
             | MenuAction::ShowEffects
             | MenuAction::ShowShaders
             | MenuAction::ShowRigs
@@ -441,6 +443,10 @@ impl Workspace {
             MenuAction::ToggleMannequinOnStage => {
                 self.mannequin.on_stage = !self.mannequin.on_stage;
             }
+            MenuAction::ImportMannequinModel => {
+                self.dialog = Some(DialogRequest::ImportMannequinModel);
+            }
+            MenuAction::NextMannequinModel => self.cycle_mannequin_model(),
             MenuAction::PlaceMannequinUnder => {
                 self.place_mannequin_as(PlaceInto::Underlay);
             }

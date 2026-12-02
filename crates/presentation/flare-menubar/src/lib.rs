@@ -214,6 +214,10 @@ pub enum MenuAction {
     PlaceMannequinUnder,
     /// View > Mannequin > Insert on a New Layer: the figure as a picture on a layer at the top.
     PlaceMannequinOnLayer,
+    /// View > Mannequin > Import Model...: a model of your own for the figure to wear.
+    ImportMannequinModel,
+    /// View > Mannequin > Next Model: the built-in body, then each model of the project in turn.
+    NextMannequinModel,
     /// Window > Effects: the active layer's effects as a node graph.
     ShowEffects,
     ShowShaders,
@@ -225,7 +229,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 164] = [
+    pub const ALL: [MenuAction; 166] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -385,6 +389,8 @@ impl MenuAction {
         Self::ToggleMannequinOnStage,
         Self::PlaceMannequinUnder,
         Self::PlaceMannequinOnLayer,
+        Self::ImportMannequinModel,
+        Self::NextMannequinModel,
         Self::ShowEffects,
         Self::ShowShaders,
         Self::ShowRigs,

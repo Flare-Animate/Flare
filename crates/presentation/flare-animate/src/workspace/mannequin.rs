@@ -7,8 +7,8 @@ use std::cell::RefCell;
 
 use egui::{Color32, Pos2, Rect};
 use flare_mannequin::{
-    Body, Camera, Grab, Joint, Look, MAX_PICTURE_SIDE, Mannequin, Picture, Placement, Pose,
-    Proportions, RingGrab,
+    Body, Camera, CustomModel, Grab, Joint, Look, MAX_PICTURE_SIDE, Mannequin, Picture, Placement,
+    Pose, Proportions, RingGrab,
 };
 
 use super::*;
@@ -63,7 +63,7 @@ impl PlaceInto {
 /// A picture of the figure made for the screen, and what it was made of, so it is made again
 /// only when that changes.
 pub(crate) struct Shown {
-    key: (Mannequin, Placement, [u32; 2], Look),
+    key: (Mannequin, Placement, [u32; 2], Look, u64),
     pub(crate) texture: egui::TextureHandle,
     pub(crate) picture: Picture,
 }
@@ -100,6 +100,10 @@ pub(crate) struct MannequinState {
     pub(crate) loading: Option<super::mannequin_reference::Loading>,
     /// The view is to frame the figure the next time it is drawn (it knows its size then).
     pub(crate) frame_next: bool,
+    /// The name of the project's model the figure wears; none is the built-in body.
+    pub(crate) wear: Option<String>,
+    /// That model, read back, while the project's copy stays as it was.
+    pub(crate) wearing: RefCell<Option<super::mannequin_model::Wearing>>,
 }
 
 impl Default for MannequinState {
@@ -127,6 +131,8 @@ impl Default for MannequinState {
             reference: None,
             loading: None,
             frame_next: false,
+            wear: None,
+            wearing: RefCell::new(None),
         }
     }
 }
@@ -141,10 +147,18 @@ pub(crate) fn show<'a>(
     placement: Placement,
     size: [u32; 2],
     look: Look,
+    model: Option<(&CustomModel, u64)>,
 ) -> Option<&'a Shown> {
-    let key = (*figure, placement, size, look);
+    let key = (
+        *figure,
+        placement,
+        size,
+        look,
+        model.map_or(0, |(_, token)| token),
+    );
     if slot.as_ref().is_none_or(|s| s.key != key) {
-        let picture = figure.render(placement, size[0], size[1], look)?;
+        let picture =
+            figure.render_with(model.map(|(m, _)| m), placement, size[0], size[1], look)?;
         let image = egui::ColorImage::from_rgba_unmultiplied(
             [size[0] as usize, size[1] as usize],
             picture.rgba(),
@@ -275,12 +289,17 @@ impl Workspace {
         };
         let name = tr!(self, "mannequin-layer-name");
         let figure = self.mannequin.figure;
+        let worn = self.mannequin_model();
+        let figure = flare_tools::mannequin::Dressed::new(
+            &figure,
+            worn.as_ref().map(|(model, _)| model.as_ref()),
+        );
         let placed = match (self.mannequin.into, self.active_layer_id()) {
             (PlaceInto::Underlay, _) => flare_tools::mannequin::place_under(
                 self.document(),
                 scene,
                 self.frame,
-                &figure,
+                figure,
                 placement,
                 &name,
             ),
@@ -288,7 +307,7 @@ impl Workspace {
                 self.document(),
                 scene,
                 self.frame,
-                &figure,
+                figure,
                 placement,
                 &name,
             ),
@@ -302,7 +321,7 @@ impl Workspace {
                     self.document(),
                     scene,
                     self.frame,
-                    &figure,
+                    figure,
                     placement,
                     layer,
                     keyframe,
@@ -365,7 +384,12 @@ impl Workspace {
             guides: self.mannequin.guides,
             ..Look::default()
         };
-        let (lo, hi) = figure.bounds(placement, look.shadow);
+        let worn = self.mannequin_model();
+        let (lo, hi) = figure.bounds_with(
+            worn.as_ref().map(|(model, _)| model.as_ref()),
+            placement,
+            look.shadow,
+        );
         let screen = |p: [f64; 2]| to_screen(Pos2::new(p[0] as f32, p[1] as f32));
         let (top_left, bottom_right) = (screen(lo), screen(hi));
         let area = Rect::from_two_pos(top_left, bottom_right).expand(2.0);
@@ -398,6 +422,7 @@ impl Workspace {
             inside,
             size,
             look,
+            worn.as_ref().map(|(model, token)| (model.as_ref(), *token)),
         ) else {
             return;
         };

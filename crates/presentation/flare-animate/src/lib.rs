@@ -26,6 +26,7 @@ pub use flare_import::{
     MAX_STILL_BYTES as MAX_REFERENCE_BYTES, STILL_EXTENSIONS as REFERENCE_EXTENSIONS,
 };
 pub use flare_input::PenFeed;
+pub use flare_mannequin::MAX_MODEL_FILE_BYTES as MAX_MANNEQUIN_MODEL_BYTES;
 pub use workspace::{
     AudioEvent, DialogRequest, FrameOp, IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES,
     MAX_ONION_FRAMES, MAX_PREFERENCES_BYTES, MIN_WINDOW_SIZE, OnionSkin, Pictures, Preferences,

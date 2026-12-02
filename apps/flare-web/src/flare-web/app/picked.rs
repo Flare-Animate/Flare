@@ -48,6 +48,14 @@ impl WebApp {
             let name = file.name.strip_suffix(".json").unwrap_or(&file.name);
             self.workspace.import_shader_graph(name, &file.bytes);
         }
+        let models: Vec<Picked> = self.picked_models.borrow_mut().drain(..).collect();
+        for file in models {
+            let stem = file
+                .name
+                .rsplit_once('.')
+                .map_or(file.name.as_str(), |(s, _)| s);
+            self.workspace.import_mannequin_model(stem, &file.bytes);
+        }
         let frames: Vec<_> = self.picked_frames.borrow_mut().drain(..).collect();
         for files in frames {
             self.workspace

@@ -32,3 +32,4 @@ dlg-filter-sprite-sheet = 精灵图图片
 dlg-filter-movie-scripts = Flash 影片
 dlg-filter-image-sequence = PNG 图片
 dlg-filter-shader = 着色器图
+dlg-filter-mannequin-model = 3D 模型 (glTF, GLB, OBJ)
