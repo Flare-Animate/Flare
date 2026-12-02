@@ -46,6 +46,7 @@ pub mod polygon;
 pub mod reshape;
 pub mod ruler;
 pub mod selection;
+pub mod shape_tools;
 pub mod stacking;
 pub mod stick_figure;
 pub mod stroke_mode;

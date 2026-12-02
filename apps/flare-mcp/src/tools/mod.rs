@@ -22,6 +22,7 @@ mod read;
 mod rigs;
 mod scripts;
 mod shaders;
+mod shapes;
 mod shortcuts;
 mod sound;
 mod stop_motion;
@@ -47,6 +48,7 @@ impl FlareServer {
             + Self::export_tools()
             + Self::draw_tools()
             + Self::polygon_tools()
+            + Self::shape_tools()
             + Self::stroke_tools()
             + Self::frame_tools()
             + Self::text_tools()
