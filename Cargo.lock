@@ -2388,6 +2388,7 @@ dependencies = [
  "flare-document",
  "flare-eval",
  "flare-history",
+ "flare-mannequin",
  "flare-rig",
  "flare-tween",
  "proptest",
@@ -2533,6 +2534,7 @@ dependencies = [
 name = "flare-mannequin"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "flare-core",
  "proptest",
  "serde",
@@ -2826,6 +2828,7 @@ dependencies = [
  "flare-document",
  "flare-fx",
  "flare-game",
+ "flare-mannequin",
  "flare-rig",
  "flare-tween",
  "glamx",

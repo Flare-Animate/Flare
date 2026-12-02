@@ -15,6 +15,7 @@
 mod body;
 mod camera;
 mod copy;
+mod custom;
 mod figure;
 mod grab;
 mod kinematics;
@@ -38,6 +39,10 @@ mod tests;
 pub use body::{Body, BodyError, Proportion, Proportions};
 pub use camera::{Camera, ZOOM_RANGE};
 pub use copy::LEAN_SLACK;
+pub use custom::{
+    CustomModel, MAX_MODEL_FILE_BYTES, MAX_NAME_CHARS, MAX_STORED_BYTES, MAX_TRIANGLES,
+    MAX_VERTICES, ModelError, checked_name,
+};
 pub use figure::{JointMark, Mannequin};
 pub use grab::Grab;
 pub use kinematics::Posed;
