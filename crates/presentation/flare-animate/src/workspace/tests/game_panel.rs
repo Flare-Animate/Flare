@@ -14,7 +14,7 @@ fn an_entity_is_added_given_a_component_and_removed_each_in_one_undo_step() {
     ws.game_add_entity(" Ball ");
     assert_eq!(entities(&ws), 1);
     assert!(ws.game.selected.is_some(), "the new entity is chosen");
-    ws.game_set_component(ComponentKind::ALL[0], "");
+    ws.game_set_component(ComponentKind::Sprite, "");
     let first = ws
         .document()
         .game()

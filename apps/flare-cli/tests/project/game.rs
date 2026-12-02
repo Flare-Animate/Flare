@@ -231,3 +231,31 @@ fn an_entity_is_moved_blocked_and_listed_in_the_scene() {
     }
     assert_eq!(json(&["game", "show", f]), before);
 }
+
+#[test]
+fn a_template_adds_a_ready_made_entity_in_one_step() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = project(dir.path());
+    let f = file.as_str();
+    let added = json(&[
+        "game",
+        "add-entity",
+        f,
+        "Coin",
+        "--template",
+        "coin",
+        "--x",
+        "30",
+        "--y",
+        "40",
+    ]);
+    assert_eq!(added["entity"], 2);
+    let scene = json(&["game", "scene", f]);
+    assert_eq!(scene["scene"][1]["x"], 30.0);
+    assert_eq!(scene["scene"][1]["role"], "zone");
+    assert!(
+        !run(&["game", "add-entity", f, "X", "--template", "dragon"])
+            .status
+            .success()
+    );
+}

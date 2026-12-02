@@ -11,6 +11,11 @@ pub struct AddGameEntity {
     pub name: String,
     /// The ID of a library symbol the entity draws, if any.
     pub symbol: Option<String>,
+    /// A ready-made entity: empty, player, platform, ball, coin, zone or camera.
+    pub template: Option<String>,
+    /// Where a template puts the entity (top-left corner). Default 0.
+    pub x: Option<f64>,
+    pub y: Option<f64>,
     pub expected_revision: Option<u64>,
 }
 

@@ -29,6 +29,14 @@ pub enum GameCommand {
         name: String,
         #[arg(long)]
         symbol: Option<Uuid>,
+        /// A ready-made entity: empty, player, platform, ball, coin, zone or camera.
+        #[arg(long)]
+        template: Option<String>,
+        /// Where the template puts it (top-left corner).
+        #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
+        x: f64,
+        #[arg(long, default_value_t = 0.0, allow_hyphen_values = true)]
+        y: f64,
     },
     /// Set a component of an entity: its kind (transform, sprite, body, control, camera, ui,
     /// audio, particle or script) and `name=value` fields. Every field is named; a misspelt one
@@ -129,10 +137,24 @@ pub enum GameCommand {
 pub fn run(op: GameCommand) -> Result<Value> {
     match op {
         GameCommand::Show { path } => Ok(model::describe(open_session(&path)?.document())),
-        GameCommand::AddEntity { path, name, symbol } => {
+        GameCommand::AddEntity {
+            path,
+            name,
+            symbol,
+            template,
+            x,
+            y,
+        } => {
             let mut session = open_session(&path)?;
             let symbol = symbol.map(SymbolId::from_uuid);
-            let (id, commands) = model::add_entity(session.document(), &name, symbol)?;
+            let (id, commands) = match template {
+                None => model::add_entity(session.document(), &name, symbol)?,
+                Some(text) => {
+                    let template = model::Template::parse(&text)
+                        .with_context(|| format!("{text:?} is not a template"))?;
+                    model::add_from_template(session.document(), template, &name, x, y, symbol)?
+                }
+            };
             session.apply(commands)?;
             commit_session(&session, &path)?;
             Ok(json!({ "entity": id }))

@@ -58,8 +58,22 @@ impl FlareServer {
                 .map(|text| parse_id(text, "symbol"))
                 .transpose()?
                 .map(SymbolId::from_uuid);
-            let (id, commands) = model::add_entity(state.session.document(), &a.name, symbol)
-                .map_err(|e| e.to_string())?;
+            let (id, commands) = match a.template.as_deref() {
+                None => model::add_entity(state.session.document(), &a.name, symbol),
+                Some(text) => {
+                    let template = model::Template::parse(text)
+                        .ok_or_else(|| format!("{text:?} is not a template"))?;
+                    model::add_from_template(
+                        state.session.document(),
+                        template,
+                        &a.name,
+                        a.x.unwrap_or(0.0),
+                        a.y.unwrap_or(0.0),
+                        symbol,
+                    )
+                }
+            }
+            .map_err(|e| e.to_string())?;
             let mut value = apply(state, commands)?;
             value["entity"] = json!(id);
             Ok(value)

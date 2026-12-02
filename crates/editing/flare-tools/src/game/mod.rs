@@ -15,6 +15,7 @@ mod blocks;
 mod inspect;
 mod live;
 mod scene;
+mod templates;
 
 pub use blocks::{Block, BlockDo, BlockWhen, add_block, blocks, blocks_json};
 pub use inspect::{Field, FieldKind, choices, fields_of, from_fields, set_field};
@@ -22,6 +23,7 @@ pub use live::{KEPT_EVENTS, LiveRun};
 pub use scene::{
     MARKER_SIZE, Role, SceneItem, hit, items, live_items, move_to, scene_json, set_symbol,
 };
+pub use templates::{Template, add_from_template};
 
 /// Adds an entity named `name`, optionally drawing `symbol`. Returns its new ID with the batch.
 pub fn add_entity(
@@ -148,5 +150,7 @@ pub fn playback_json(playback: &Playback) -> Value {
 mod inspect_tests;
 #[cfg(test)]
 mod scene_tests;
+#[cfg(test)]
+mod template_tests;
 #[cfg(test)]
 mod tests;

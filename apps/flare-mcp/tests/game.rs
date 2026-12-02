@@ -175,3 +175,25 @@ async fn the_scene_is_read_and_an_entity_moved_blocked_and_refused() {
     }
     assert_eq!(f.ok("get_game", json!({})).await, before);
 }
+
+#[tokio::test]
+async fn a_template_entity_is_added_at_a_place_and_an_unknown_one_is_refused() {
+    let f = fixture(true, true).await;
+    let added = f
+        .ok(
+            "add_game_entity",
+            json!({ "name": "Ball", "template": "ball", "x": 12, "y": 34 }),
+        )
+        .await;
+    assert_eq!(added["entity"], 1);
+    let scene = f.ok("get_game_scene", json!({})).await;
+    assert_eq!(scene["scene"][0]["x"], 12.0);
+    assert_eq!(scene["scene"][0]["role"], "dynamic body");
+    let (is_error, _) = f
+        .tool(
+            "add_game_entity",
+            json!({ "name": "X", "template": "dragon" }),
+        )
+        .await;
+    assert!(is_error);
+}

@@ -37,10 +37,25 @@ impl Workspace {
         {
             return Some(handle.clone());
         }
+        let handle = self.render_symbol_texture(ctx, symbol, BOX, "library-preview")?;
+        self.library.preview = Some((symbol, revision, handle.clone()));
+        Some(handle)
+    }
+
+    /// The first frame of `symbol` drawn to fit a square of `size` points, as a texture called
+    /// `name`. `None` when the symbol is missing or draws nothing.
+    pub(crate) fn render_symbol_texture(
+        &self,
+        ctx: &egui::Context,
+        symbol: SymbolId,
+        size: f32,
+        name: &str,
+    ) -> Option<egui::TextureHandle> {
+        let boxed = size;
         let document = self.session.document();
         let bounds = flare_tools::ops::symbol_bounds(document, symbol)?;
         let (w, h) = (bounds.width().max(1.0), bounds.height().max(1.0));
-        let scale = (BOX / w).min(BOX / h);
+        let scale = (boxed / w).min(boxed / h);
         let (pw, ph) = (
             (w * scale).ceil().max(1.0) as u32,
             (h * scale).ceil().max(1.0) as u32,
@@ -63,9 +78,7 @@ impl Workspace {
         .ok()?;
         let picture =
             egui::ColorImage::from_rgba_unmultiplied([pw as usize, ph as usize], image.rgba());
-        let handle = ctx.load_texture("library-preview", picture, egui::TextureOptions::LINEAR);
-        self.library.preview = Some((symbol, revision, handle.clone()));
-        Some(handle)
+        Some(ctx.load_texture(name, picture, egui::TextureOptions::LINEAR))
     }
 
     pub(crate) fn library_panel(&mut self, ui: &mut Ui) {
