@@ -50,6 +50,7 @@ mod swf_import;
 mod symbols;
 mod text;
 mod to_bitmap;
+mod tour;
 mod transparent;
 mod tween;
 mod vector_erase;

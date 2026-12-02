@@ -18,6 +18,7 @@ impl Workspace {
 
     pub fn set_tool(&mut self, tool: Tool) {
         if self.tool != tool {
+            self.tour_tool(tool);
             self.cancel_drag();
             self.pen.clear();
             self.finish_text_for_tool_change();

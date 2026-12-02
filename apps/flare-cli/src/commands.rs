@@ -282,6 +282,8 @@ pub(crate) enum Command {
     },
     /// Draw a stick figure on six layers, ready to animate.
     StickFigure(crate::stick_figure::StickFigureArgs),
+    /// The interactive tours as data: each tour's steps, the widget each lights and its words.
+    Tour(crate::tour::TourArgs),
     /// The game description: entities and components, gravity, runs under scripted input, export.
     Game {
         #[command(subcommand)]

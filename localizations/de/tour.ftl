@@ -1,0 +1,14 @@
+tour-next = Weiter
+tour-back = Zurück
+tour-skip = Tour überspringen
+tour-done = Fertig
+tour-step = Schritt { $n } von { $total }
+tour-do-it = Probiere es jetzt aus oder drücke Weiter.
+tour-welcome-title = Willkommenstour
+tour-welcome-menus = Die Menüs enthalten jeden Befehl. Datei öffnet, speichert und importiert deine Arbeit.
+tour-welcome-tools = Das Werkzeugfeld: Hier wählst du Stift, Pinsel, Formen und mehr.
+tour-welcome-stage = Auf der Bühne zeichnest du und platzierst Dinge.
+tour-welcome-timeline = Die Zeitleiste enthält Ebenen und Bilder. Wähle ein Bild und spiele ab.
+tour-welcome-library = Die Bibliothek bewahrt deine Symbole zur Wiederverwendung auf.
+tour-welcome-properties = Eigenschaften zeigen die Einstellungen des Ausgewählten.
+tour-welcome-publish = Veröffentlichen exportiert deine Arbeit als Video, Bilder oder Spiel. Das war die Tour.

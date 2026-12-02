@@ -32,6 +32,7 @@ mod strokes;
 mod symbols;
 mod text;
 mod timeline;
+mod tour;
 mod tween;
 mod vector_erase;
 mod video;
@@ -66,6 +67,7 @@ impl FlareServer {
             + Self::shader_tools()
             + Self::symbol_tools()
             + Self::game_tools()
+            + Self::tour_tools()
             + Self::pixel_tools()
             + Self::bend_edge_tools()
             + Self::magnet_tools()

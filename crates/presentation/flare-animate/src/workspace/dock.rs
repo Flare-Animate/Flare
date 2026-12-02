@@ -189,5 +189,6 @@ impl Workspace {
             Pane::StopMotion => scrolling(ui, &mut |ui| self.stop_motion_panel(ui)),
             Pane::Game => inset.show(ui, |ui| self.game_panel(ui)).inner,
         }
+        self.tour_register_pane(pane, ui.max_rect());
     }
 }

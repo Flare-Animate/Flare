@@ -28,6 +28,8 @@ impl Workspace {
             library: symbols::LibraryState::default(),
             shaders: panels::shaders::ShaderPanel::default(),
             game: panels::game::GamePanel::default(),
+            tour: None,
+            tour_targets: flare_tour::Targets::default(),
             rigs: panels::rigs::RigPanel::default(),
             stop_motion: panels::stop_motion::StopMotionPanel::default(),
             importing: None,

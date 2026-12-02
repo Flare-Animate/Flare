@@ -88,6 +88,7 @@ mod tabs;
 mod to_bitmap;
 mod tools;
 mod touch;
+mod tour;
 mod transform_cursor;
 mod window_controls;
 mod workspaces;
@@ -156,6 +157,9 @@ pub struct Workspace {
     publish: PublishSettings,
     /// The Home page's state: the recent projects and how they are listed.
     home: home::HomeState,
+    /// The interactive tour being walked, if any, and where the widgets it points at were drawn.
+    tour: Option<flare_tour::TourRun>,
+    tour_targets: flare_tour::Targets,
     /// Folders shown shut in the timeline, hiding the layers inside.
     collapsed_folders: std::collections::HashSet<LayerId>,
     /// The library panel's state.

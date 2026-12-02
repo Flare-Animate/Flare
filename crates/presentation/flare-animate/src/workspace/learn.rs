@@ -1,9 +1,9 @@
 //! The Learn page: short, hands-on lessons on the Home page, and the first-run welcome that
 //! points at them. A lesson names its steps and opens the tool or panel it teaches, so a person
-//! can follow it in the workspace rather than read about it.
+//! can follow it in the workspace rather than read about it: Try it starts the lesson's tour
+//! (`flare_tour`), which lights the real widgets one step at a time.
 
 use egui::{Align, Layout, RichText, Ui};
-use flare_menubar::MenuAction;
 use flare_ui::theme;
 
 use super::home::section_title;
@@ -17,15 +17,13 @@ pub(super) enum HomeTab {
     Learn,
 }
 
-/// One lesson: its name and summary, the steps in the message files, and what trying it opens.
+/// One lesson: its name and summary, and the steps in the message files. Its `id` is also the id
+/// of the tour that walks it.
 pub(super) struct Lesson {
-    /// Only the tests read it, to keep the lessons apart.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(super) id: &'static str,
     pub(super) title: &'static str,
     pub(super) summary: &'static str,
     pub(super) steps: &'static [&'static str],
-    pub(super) action: MenuAction,
 }
 
 /// The lessons, in the order a new person meets them.
@@ -39,7 +37,6 @@ pub(super) const LESSONS: [Lesson; 7] = [
             "learn-draw-step-2",
             "learn-draw-step-3",
         ],
-        action: MenuAction::ToolPencil,
     },
     Lesson {
         id: "frames",
@@ -50,7 +47,6 @@ pub(super) const LESSONS: [Lesson; 7] = [
             "learn-frames-step-2",
             "learn-frames-step-3",
         ],
-        action: MenuAction::ShowTimeline,
     },
     Lesson {
         id: "symbols",
@@ -61,7 +57,6 @@ pub(super) const LESSONS: [Lesson; 7] = [
             "learn-symbols-step-2",
             "learn-symbols-step-3",
         ],
-        action: MenuAction::NewSymbol,
     },
     Lesson {
         id: "animate",
@@ -72,14 +67,12 @@ pub(super) const LESSONS: [Lesson; 7] = [
             "learn-animate-step-2",
             "learn-animate-step-3",
         ],
-        action: MenuAction::ToggleMotionTween,
     },
     Lesson {
         id: "rig",
         title: "learn-rig-title",
         summary: "learn-rig-summary",
         steps: &["learn-rig-step-1", "learn-rig-step-2", "learn-rig-step-3"],
-        action: MenuAction::ShowRigs,
     },
     Lesson {
         id: "effects",
@@ -90,7 +83,6 @@ pub(super) const LESSONS: [Lesson; 7] = [
             "learn-effects-step-2",
             "learn-effects-step-3",
         ],
-        action: MenuAction::ShowEffects,
     },
     Lesson {
         id: "publish",
@@ -101,7 +93,6 @@ pub(super) const LESSONS: [Lesson; 7] = [
             "learn-publish-step-2",
             "learn-publish-step-3",
         ],
-        action: MenuAction::Publish,
     },
 ];
 
@@ -161,7 +152,7 @@ impl Workspace {
                 });
             });
         if tour {
-            self.home.tab = HomeTab::Learn;
+            self.start_tour("welcome");
         }
         if skip {
             self.dismiss_welcome();
@@ -197,11 +188,9 @@ impl Workspace {
         }
     }
 
-    /// Follows a lesson: Home goes away, and the tool, panel or window it teaches opens.
+    /// Follows a lesson: Home goes away and the lesson's tour starts over the workspace.
     pub(super) fn try_lesson(&mut self, lesson: &Lesson) {
-        self.home.welcome_seen = true;
-        self.set_home(false);
-        self.perform(lesson.action);
+        self.start_tour(lesson.id);
     }
 
     /// The welcome has been read; it is not shown again.
@@ -212,6 +201,7 @@ impl Workspace {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::expect_used)]
     use super::*;
 
     #[test]
@@ -230,16 +220,12 @@ mod tests {
     }
 
     #[test]
-    fn the_lessons_cover_the_workspace() {
-        let actions: Vec<MenuAction> = LESSONS.iter().map(|lesson| lesson.action).collect();
-        for wanted in [
-            MenuAction::ToolPencil,
-            MenuAction::ShowTimeline,
-            MenuAction::ShowRigs,
-            MenuAction::ShowEffects,
-            MenuAction::Publish,
-        ] {
-            assert!(actions.contains(&wanted), "{wanted:?} has no lesson");
+    fn every_lesson_has_a_tour_with_the_same_steps() {
+        for lesson in &LESSONS {
+            let tour = flare_tour::tour(lesson.id).expect("a tour for the lesson");
+            assert_eq!(tour.title, lesson.title, "{}", lesson.id);
+            let texts: Vec<&str> = tour.steps.iter().map(|s| s.text).collect();
+            assert_eq!(texts, lesson.steps, "{} says the same words", lesson.id);
         }
     }
 }
