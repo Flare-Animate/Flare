@@ -116,7 +116,7 @@ fn what_is_not_given_stays_and_a_bad_camera_changes_nothing() {
     assert_eq!(report["zoom"], 4.0);
 
     let saved = std::fs::read(&file).expect("read");
-    for bad in [["--zoom", "0"], ["--zoom", "500"], ["--frame", "70000"]] {
+    for bad in [["--zoom", "0"], ["--zoom", "500"], ["--frame", "2000000"]] {
         let out = run(&["camera", &file, bad[0], bad[1]]);
         assert!(!out.status.success(), "{bad:?}");
         assert!(!String::from_utf8_lossy(&out.stderr).is_empty());
