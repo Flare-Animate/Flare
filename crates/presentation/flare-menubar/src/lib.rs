@@ -155,6 +155,9 @@ pub enum MenuAction {
     ToggleObjectDrawing,
     /// Insert > Stick Figure: a head, body, arms and legs on six new layers, ready to animate.
     InsertStickFigure,
+    /// Insert > Stick Figure with Rig: the same figure as limb symbols and a rig, which the Rigs
+    /// panel poses.
+    InsertRiggedStickFigure,
     TestMovie,
     ZoomIn,
     ZoomOut,
@@ -214,6 +217,10 @@ pub enum MenuAction {
     PlaceMannequinUnder,
     /// View > Mannequin > Insert on a New Layer: the figure as a picture on a layer at the top.
     PlaceMannequinOnLayer,
+    /// View > Mannequin > Import Model...: a model of your own for the figure to wear.
+    ImportMannequinModel,
+    /// View > Mannequin > Next Model: the built-in body, then each model of the project in turn.
+    NextMannequinModel,
     /// Window > Effects: the active layer's effects as a node graph.
     ShowEffects,
     ShowShaders,
@@ -225,7 +232,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 164] = [
+    pub const ALL: [MenuAction; 167] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -336,6 +343,7 @@ impl MenuAction {
         Self::ToggleMute,
         Self::ToggleObjectDrawing,
         Self::InsertStickFigure,
+        Self::InsertRiggedStickFigure,
         Self::TestMovie,
         Self::ZoomIn,
         Self::ZoomOut,
@@ -385,6 +393,8 @@ impl MenuAction {
         Self::ToggleMannequinOnStage,
         Self::PlaceMannequinUnder,
         Self::PlaceMannequinOnLayer,
+        Self::ImportMannequinModel,
+        Self::NextMannequinModel,
         Self::ShowEffects,
         Self::ShowShaders,
         Self::ShowRigs,

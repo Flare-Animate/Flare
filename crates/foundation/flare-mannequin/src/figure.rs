@@ -2,6 +2,7 @@
 //! picture.
 
 use crate::body::{Body, Build, Proportions};
+use crate::custom::{CustomModel, mesh_for};
 use crate::kinematics::{Posed, pose_figure};
 use crate::math::Vec3;
 use crate::pose::Pose;
@@ -59,11 +60,20 @@ impl Mannequin {
     }
 
     /// The body's surface at rest, and where the pose puts it.
+    #[cfg(test)]
     pub(crate) fn surface(&self) -> (Mesh, Skinned) {
+        self.surface_with(None)
+    }
+
+    /// The surface of `model`, the person's own, in place of the built-in body when there is one.
+    pub(crate) fn surface_with(&self, model: Option<&CustomModel>) -> (Mesh, Skinned) {
         let build = self.build();
         let rest = pose_figure(&build, &Pose::default());
         let posed = pose_figure(&build, &self.pose);
-        let mesh = body(&build, &rest);
+        let mesh = match model {
+            Some(model) => mesh_for(model, &build, &rest),
+            None => body(&build, &rest),
+        };
         let skinned = skin(&mesh, &rest, &posed);
         (mesh, skinned)
     }
@@ -85,7 +95,17 @@ impl Mannequin {
     /// The smallest box round the figure in the picture at `placement`, and round its shadow
     /// too when `shadow` is asked for, as its least and greatest corners.
     pub fn bounds(&self, placement: Placement, shadow: bool) -> ([f64; 2], [f64; 2]) {
-        let (_, skinned) = self.surface();
+        self.bounds_with(None, placement, shadow)
+    }
+
+    /// [`Mannequin::bounds`] for the figure wearing `model`.
+    pub fn bounds_with(
+        &self,
+        model: Option<&CustomModel>,
+        placement: Placement,
+        shadow: bool,
+    ) -> ([f64; 2], [f64; 2]) {
+        let (_, skinned) = self.surface_with(model);
         let projector = self.projector(placement);
         let mut low = [f64::MAX; 2];
         let mut high = [f64::MIN; 2];

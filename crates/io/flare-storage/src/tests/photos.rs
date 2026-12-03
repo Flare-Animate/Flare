@@ -106,7 +106,7 @@ fn a_file_with_a_photo_needs_the_photo_schema_and_others_do_not() {
     save(&plain, &path).expect("save");
     assert_eq!(version(&path), crate::records::BITMAP_SCHEMA_VERSION);
     assert!(
-        crate::records::check_schema_version(crate::records::PHOTO_SCHEMA_VERSION + 1).is_err()
+        crate::records::check_schema_version(crate::records::MODEL_SCHEMA_VERSION + 1).is_err()
     );
 }
 

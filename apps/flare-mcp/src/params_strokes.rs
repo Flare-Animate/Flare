@@ -48,4 +48,7 @@ pub struct AddStickFigure {
     pub object_drawing: Option<bool>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
+    /// Make it poseable: a symbol for each limb, one holding them and a rig with a bone for each,
+    /// on one layer, instead of six layers of drawings. Defaults to false.
+    pub rig: Option<bool>,
 }

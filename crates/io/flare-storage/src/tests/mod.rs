@@ -30,6 +30,7 @@ mod keyframe_marks;
 mod layer_blend;
 mod many_elements;
 mod merged;
+mod models;
 mod origin;
 mod photos;
 mod records;

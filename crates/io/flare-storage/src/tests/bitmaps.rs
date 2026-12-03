@@ -61,7 +61,7 @@ fn a_build_that_knows_only_version_one_would_name_the_version() {
     save(&document, &path).expect("save");
     Connection::open(&path)
         .expect("open")
-        .pragma_update(None, "user_version", 9)
+        .pragma_update(None, "user_version", 10)
         .expect("set");
     let error = load(&path).expect_err("refused");
     assert!(error.to_string().contains("newer Flare"), "{error}");

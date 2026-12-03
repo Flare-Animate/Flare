@@ -4,8 +4,8 @@ use flare_core::{BitmapId, InstanceId, LayerId, SceneId, ShapeId, SoundId, Symbo
 use thiserror::Error;
 
 use crate::{
-    Anchor, Content, Document, MAX_ATTACHMENTS, MAX_BITMAPS, MAX_RIG_ASSETS, MAX_SHADER_ASSETS,
-    MAX_SOUNDS, MAX_TOTAL_BITMAP_BYTES, MAX_TOTAL_SOUND_BYTES, Timeline,
+    Anchor, Content, Document, MAX_ATTACHMENTS, MAX_BITMAPS, MAX_MODEL_ASSETS, MAX_RIG_ASSETS,
+    MAX_SHADER_ASSETS, MAX_SOUNDS, MAX_TOTAL_BITMAP_BYTES, MAX_TOTAL_SOUND_BYTES, Timeline,
 };
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -87,6 +87,10 @@ pub enum Diagnostic {
     DuplicateRig(SymbolId),
     #[error("a rig is for symbol {0:?}, which is not in the document")]
     DanglingRig(SymbolId),
+    #[error("a document holds at most {MAX_MODEL_ASSETS} mannequin models")]
+    TooManyModelAssets,
+    #[error("mannequin model name {0:?} is duplicated")]
+    DuplicateModelAsset(String),
     #[error("a document holds at most {MAX_SHADER_ASSETS} shader graphs")]
     TooManyShaderAssets,
     #[error("shader graph asset name {0:?} is duplicated")]
@@ -122,6 +126,20 @@ pub(crate) fn validate_rig_assets(document: &Document) -> Vec<Diagnostic> {
         }
         if !document.symbols.iter().any(|s| s.id == rig.symbol()) {
             out.push(Diagnostic::DanglingRig(rig.symbol()));
+        }
+    }
+    out
+}
+
+pub(crate) fn validate_model_assets(document: &Document) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    if document.model_assets.len() > MAX_MODEL_ASSETS {
+        out.push(Diagnostic::TooManyModelAssets);
+    }
+    let mut names = HashSet::with_capacity(document.model_assets.len());
+    for asset in &document.model_assets {
+        if !names.insert(asset.name()) {
+            out.push(Diagnostic::DuplicateModelAsset(asset.name().to_owned()));
         }
     }
     out

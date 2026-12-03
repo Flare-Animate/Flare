@@ -130,6 +130,9 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
                     Action(A::ToggleMannequinOnStage),
                     Action(A::PlaceMannequinUnder),
                     Action(A::PlaceMannequinOnLayer),
+                    Separator,
+                    Action(A::ImportMannequinModel),
+                    Action(A::NextMannequinModel),
                 ],
             ),
             Separator,
@@ -141,6 +144,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
         &[
             Action(A::NewSymbol),
             Action(A::InsertStickFigure),
+            Action(A::InsertRiggedStickFigure),
             Separator,
             Submenu(
                 "Timeline",

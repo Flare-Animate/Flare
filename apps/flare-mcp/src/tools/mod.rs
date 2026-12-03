@@ -17,6 +17,7 @@ mod layer_ops;
 mod magnet;
 mod mannequin;
 mod media;
+mod mannequin_models;
 mod multi_frame;
 mod pixels;
 mod polygon;
@@ -24,6 +25,7 @@ mod read;
 mod rigs;
 mod scripts;
 mod shaders;
+mod shapes;
 mod shortcuts;
 mod sound;
 mod stop_motion;
@@ -49,6 +51,7 @@ impl FlareServer {
             + Self::export_tools()
             + Self::draw_tools()
             + Self::polygon_tools()
+            + Self::shape_tools()
             + Self::stroke_tools()
             + Self::frame_tools()
             + Self::text_tools()
@@ -76,6 +79,7 @@ impl FlareServer {
             + Self::project_rig_tools()
             + Self::stop_motion_tools()
             + Self::mannequin_tools()
+            + Self::mannequin_model_tools()
             + Self::video_tools()
             + Self::media_tools()
             + Self::script_tools()

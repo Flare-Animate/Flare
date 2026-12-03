@@ -60,6 +60,7 @@ mod layers;
 mod learn;
 mod lip_sync;
 mod mannequin;
+mod mannequin_model;
 mod mannequin_reference;
 mod media_import;
 mod open_any;

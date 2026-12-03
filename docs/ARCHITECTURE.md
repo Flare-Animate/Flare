@@ -222,7 +222,7 @@ running-sum boxes each way).
 ## Storage
 
 A `.flare` file is a SQLite database (`application_id` "FLAR", `user_version` 1, or the version the newest part it holds
-needs: 2 for bitmaps up to 8 for photos; `records::check_schema_version` says which a build reads, and the browser asks
+needs: 2 for bitmaps up to 9 for a mannequin model of the person's own; `records::check_schema_version` says which a build reads, and the browser asks
 it too, getting the tables and the version to write from `flare-storage` rather than keeping copies) with a
 `project` row (frame rate, stage) and an `entity` table with one row for each scene, symbol,
 sound, source attachment and, for an imported file, its source (below). A row's payload is the record's fields as CBOR, compressed with zstd

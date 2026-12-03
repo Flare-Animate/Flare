@@ -79,3 +79,29 @@ fn a_stick_figure_is_six_layers_and_a_bad_size_changes_nothing() {
     assert!(!tiny.status.success());
     assert_eq!(layers(&file).len(), before + 6);
 }
+
+#[test]
+fn a_rigged_stick_figure_is_one_layer_and_a_rig_the_project_poses() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    json(&["new", &file, "--width", "200", "--height", "300"]);
+    let before = layers(&file).len();
+    let drawn = json(&["stick-figure", &file, "--rig"]);
+    assert_eq!(drawn["rigged"], true, "{drawn}");
+    assert_eq!(drawn["bones"].as_array().map(Vec::len), Some(10));
+    assert_eq!(layers(&file).len(), before + 1);
+    let symbol = drawn["symbol"].as_str().expect("symbol").to_owned();
+    let listed = json(&["rig", "project", "list", &file]);
+    assert_eq!(listed["rigs"][0]["bones"], 10, "{listed}");
+    json(&[
+        "rig", "project", "set-pose", &file, "--symbol", &symbol, "--frame", "3", "--rotate",
+        "2=0.5",
+    ]);
+    let eval = json(&[
+        "rig", "project", "eval", &file, "--symbol", &symbol, "--frame", "3",
+    ]);
+    assert_eq!(eval["bones"].as_array().map(Vec::len), Some(10), "{eval}");
+    let tiny = run(&["stick-figure", &file, "--height", "1", "--rig"]);
+    assert!(!tiny.status.success());
+    assert_eq!(layers(&file).len(), before + 1, "nothing changed");
+}

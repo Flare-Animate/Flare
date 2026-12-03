@@ -17,6 +17,7 @@ mod game;
 mod interp;
 mod layer_queries;
 mod mark;
+mod model;
 mod origin;
 mod rig;
 mod shader;
@@ -48,6 +49,9 @@ pub use clip_sound::ClipSound;
 pub use color_effect::*;
 pub use interp::{SpanInterp, SpanInterpError};
 pub use mark::{KEYFRAME_MARKS, keyframe_mark_name, parse_keyframe_mark};
+pub use model::{
+    MAX_MODEL_ASSETS, MAX_MODEL_NAME_CHARS, MAX_MODEL_PAYLOAD_BYTES, ModelAsset, ModelAssetError,
+};
 pub use origin::{
     Baseline, MAX_ORIGIN_BYTES, MAX_ORIGIN_FILES, MAX_ORIGIN_NAME_BYTES, Origin, OriginData,
     OriginError, OriginFile, OriginKind, SharedOrigin, SymbolBaseline, is_safe_entry_name,
@@ -252,6 +256,7 @@ pub struct Document {
     game: Option<flare_game::GameSpec>,
     shader_assets: Vec<ShaderAsset>,
     rig_assets: Vec<RigAsset>,
+    model_assets: Vec<ModelAsset>,
     stop_motion: Option<StopMotion>,
 }
 
@@ -276,6 +281,7 @@ impl Document {
             game: None,
             shader_assets: Vec::new(),
             rig_assets: Vec::new(),
+            model_assets: Vec::new(),
             stop_motion: None,
         };
         let diagnostics = validate::validate(&document);
@@ -399,6 +405,25 @@ impl Document {
     pub fn with_rig_assets(mut self, rig_assets: Vec<RigAsset>) -> Result<Self, Vec<Diagnostic>> {
         self.rig_assets = rig_assets;
         let diagnostics = validate::validate_rig_assets(&self);
+        if diagnostics.is_empty() {
+            Ok(self)
+        } else {
+            Err(diagnostics)
+        }
+    }
+
+    /// The mannequin models the project holds.
+    pub fn model_assets(&self) -> &[ModelAsset] {
+        &self.model_assets
+    }
+
+    /// Replaces the models, enforcing their count and that each name is used once.
+    pub fn with_model_assets(
+        mut self,
+        model_assets: Vec<ModelAsset>,
+    ) -> Result<Self, Vec<Diagnostic>> {
+        self.model_assets = model_assets;
+        let diagnostics = validate::validate_model_assets(&self);
         if diagnostics.is_empty() {
             Ok(self)
         } else {

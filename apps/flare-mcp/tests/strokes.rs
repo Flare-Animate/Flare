@@ -68,3 +68,26 @@ async fn a_stick_figure_adds_six_layers_in_one_undo_step() {
     f.ok("undo", json!({})).await;
     assert_eq!(layer_count(&f.ok("get_info", json!({})).await), before);
 }
+
+#[tokio::test]
+async fn a_rigged_stick_figure_is_one_layer_and_a_rig_in_one_undo_step() {
+    let f = fixture(true, true).await;
+    let before = layer_count(&f.ok("get_info", json!({})).await);
+    let out = f.ok("add_stick_figure", json!({ "rig": true })).await;
+    assert_eq!(out["rigged"], true, "{out}");
+    assert_eq!(out["bones"].as_array().map(Vec::len), Some(10));
+    assert_eq!(layer_count(&f.ok("get_info", json!({})).await), before + 1);
+    let symbol = out["symbol"].as_str().expect("symbol").to_owned();
+    let eval = f
+        .ok("project_rig_eval", json!({ "symbol": symbol, "frame": 0 }))
+        .await;
+    assert_eq!(eval["bones"].as_array().map(Vec::len), Some(10), "{eval}");
+    let (failed, _) = f
+        .tool("add_stick_figure", json!({ "rig": true, "height": 1 }))
+        .await;
+    assert!(failed);
+    f.ok("undo", json!({})).await;
+    assert_eq!(layer_count(&f.ok("get_info", json!({})).await), before);
+    let listed = f.ok("project_rigs", json!({})).await;
+    assert_eq!(listed["rigs"].as_array().map(Vec::len), Some(0), "{listed}");
+}

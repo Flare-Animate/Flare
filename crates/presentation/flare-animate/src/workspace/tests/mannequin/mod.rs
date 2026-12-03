@@ -6,6 +6,7 @@ use crate::workspace::panels::mannequin_view::{RING_RADIUS, view_placement};
 use egui::PointerButton;
 use flare_mannequin::{Axis, Body, Joint, Proportion};
 
+mod models;
 mod placing;
 
 /// Draws the panel alone for a pass with `events`.

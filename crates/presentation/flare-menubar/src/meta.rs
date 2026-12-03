@@ -162,11 +162,13 @@ impl MenuAction {
             | Self::WorkspaceSmallScreen => "interface",
             Self::CommandPalette => "search",
             Self::ShowSwatches => "panel-swatches",
-            Self::InsertStickFigure => "stick-figure",
+            Self::InsertStickFigure | Self::InsertRiggedStickFigure => "stick-figure",
             Self::ShowMannequin
             | Self::ToggleMannequinOnStage
             | Self::PlaceMannequinUnder
-            | Self::PlaceMannequinOnLayer => "panel-mannequin",
+            | Self::PlaceMannequinOnLayer
+            | Self::ImportMannequinModel
+            | Self::NextMannequinModel => "panel-mannequin",
             Self::ShowEffects => "panel-effects",
             Self::ShowShaders => "panel-shaders",
             Self::ShowRigs => "panel-rigs",

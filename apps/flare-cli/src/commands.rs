@@ -11,12 +11,7 @@ pub(crate) enum Command {
     /// Identify a possible container from at most 4096 bytes, without executing it.
     Inspect { path: PathBuf },
     /// Inspect a validated rational frame rate and one zero-based frame boundary.
-    Rate {
-        numerator: u32,
-        denominator: u32,
-        #[arg(long, default_value_t = 0)]
-        frame: u64,
-    },
+    Rate(crate::rate::RateArgs),
     /// Stop-motion sessions, their captures and their views.
     #[command(flatten)]
     StopMotion(stopmotion::Commands),
@@ -120,6 +115,11 @@ pub(crate) enum Command {
     DrawRect(crate::project::DrawRectArgs),
     /// Draw a shape through the corners given, as the Polygon tool does.
     DrawPolygon(crate::project::DrawPolygonArgs),
+    /// Draw with the Pen, Oval or PolyStar tool: `draw pen`, `draw oval`, `draw polystar`.
+    Draw {
+        #[command(subcommand)]
+        op: crate::draw_shapes::DrawCommand,
+    },
     /// Magic Wand: pick the pixels of a bitmap whose color is like the one at each point (stage
     /// coordinates, in the first scene) and clear them, or with --keep clear all the others.
     MagicWand(crate::magic_wand::MagicWandArgs),
