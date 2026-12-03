@@ -257,6 +257,8 @@ fn nothing_in_these_sections_is_left_in_english() {
         ("start-preset-web", &["de", "es", "fr", "pt-BR", "ja"][..]),
         ("start-preset-portrait", &["fr"][..]),
         ("msg-options", &["fr"][..]),
+        // "3D model" and the format names read the same in Czech.
+        ("dlg-filter-mannequin-model", &["cs"][..]),
         ("start-col-name", &["de", "fr"][..]),
         ("start-kind-file", &[][..]),
         ("msg-history-original", &["de", "es", "fr", "pt-BR"][..]),
