@@ -20,6 +20,7 @@ impl Workspace {
         if self.panels.workspaces.active == to {
             return;
         }
+        self.end_phone_arrangement();
         let current = self.panels.layout.clone();
         match self.panels.workspaces.switch(current, to) {
             Ok(layout) => {
@@ -40,6 +41,7 @@ impl Workspace {
     /// Saves the arrangement on screen as a workspace of the person's own and makes it the one in
     /// use. A name already saved is replaced.
     pub fn save_workspace(&mut self, name: &str) -> bool {
+        self.end_phone_arrangement();
         let current = self.panels.layout.clone();
         match self.panels.workspaces.save_as(name, current) {
             Ok(()) => {

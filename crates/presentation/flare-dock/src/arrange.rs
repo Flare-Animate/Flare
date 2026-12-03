@@ -36,6 +36,8 @@ pub struct Plan<'a> {
     pub timeline_on_top: bool,
     pub left: &'a [&'a [Pane]],
     pub right: &'a [&'a [Pane]],
+    /// How much of the window's width the right column takes.
+    pub right_share: f32,
 }
 
 /// The tool strip down the whole left edge, then the stage with the timeline and output as tabs
@@ -47,6 +49,7 @@ pub fn arrangement(side: &[Pane]) -> Tree<Pane> {
         timeline_on_top: false,
         left: &[],
         right: &[side],
+        right_share: SIDE_SHARE,
     })
 }
 
@@ -84,7 +87,7 @@ pub fn arrange(plan: &Plan<'_>) -> Tree<Pane> {
     shares.push(1.0);
     if let Some(right) = right {
         row.push(right);
-        shares.push(0.23);
+        shares.push(plan.right_share);
     }
     let work = if row.len() == 1 {
         middle
@@ -128,6 +131,9 @@ fn column(tiles: &mut Tiles<Pane>, stacks: &[&[Pane]], placed: &mut Vec<Pane>) -
 /// The timeline's share of the height under the top bar, as Animate's on a 1280 by 720 screen
 /// (about 170 of 663 points): the stage takes the rest.
 pub const TIMELINE_SHARE: f32 = 0.26;
+
+/// The share of the window's width the panels on the right take.
+pub const SIDE_SHARE: f32 = 0.23;
 
 /// The tool strip's share of the window's width: 38 px of 1280, one tool wide.
 const TOOLS_SHARE: f32 = 0.03;

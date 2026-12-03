@@ -85,3 +85,29 @@ fn a_pointer_window_is_never_rearranged() {
     assert!(ws.phone_stash.is_none());
     assert_eq!(ws.panels.layout.strip, before);
 }
+
+#[test]
+fn a_workspace_chosen_on_a_phone_still_goes_into_the_strip_and_is_the_one_kept() {
+    let mut ws = Workspace::untitled().expect("workspace");
+    ws.set_touch(true);
+    ws.apply_phone_arrangement(390.0);
+    ws.switch_preset(flare_dock::Preset::Game);
+    ws.apply_phone_arrangement(390.0);
+    assert!(
+        ws.panels.layout.in_strip(flare_dock::Pane::Game),
+        "the Game panel is in the strip on a phone, not squeezed beside the stage"
+    );
+    let kept = ws
+        .phone_stash
+        .as_ref()
+        .expect("the person's own arrangement is put away");
+    assert!(
+        !kept.in_strip(flare_dock::Pane::Game),
+        "the arrangement kept is the Game workspace's, which docks the panel"
+    );
+    ws.apply_phone_arrangement(1280.0);
+    assert!(
+        !ws.panels.layout.in_strip(flare_dock::Pane::Game),
+        "a wide window gives the Game workspace back"
+    );
+}

@@ -165,6 +165,11 @@ pub enum Command {
         entity: flare_game::EntityId,
         kind: flare_game::ComponentKind,
     },
+    /// Sets the library symbol an entity draws, or clears it.
+    SetGameEntitySymbol {
+        entity: flare_game::EntityId,
+        symbol: Option<flare_core::SymbolId>,
+    },
     /// Sets the world's gravity, in pixels per second squared.
     SetGameGravity {
         x: f64,

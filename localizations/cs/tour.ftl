@@ -1,0 +1,14 @@
+tour-next = Další
+tour-back = Zpět
+tour-skip = Přeskočit prohlídku
+tour-done = Hotovo
+tour-step = Krok { $n } z { $total }
+tour-do-it = Zkuste to hned, nebo stiskněte Další.
+tour-welcome-title = Úvodní prohlídka
+tour-welcome-menus = Nabídky obsahují všechny příkazy. Soubor otevírá, ukládá a importuje vaši práci.
+tour-welcome-tools = Panel Nástroje: tady vyberete tužku, štětec, tvary a další.
+tour-welcome-stage = Jeviště je místo, kde kreslíte a umísťujete objekty.
+tour-welcome-timeline = Časová osa obsahuje vrstvy a snímky. Vyberte snímek a přehrajte.
+tour-welcome-library = Knihovna uchovává vaše symboly, takže je můžete znovu použít.
+tour-welcome-properties = Vlastnosti ukazují nastavení právě vybraného objektu.
+tour-welcome-publish = Publikovat exportuje práci jako video, obrázky nebo hru. To je celá prohlídka.

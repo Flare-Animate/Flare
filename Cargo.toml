@@ -47,6 +47,7 @@ members = [
     "crates/services/flare-video",
     "crates/services/flare-pose",
     "crates/services/flare-recent",
+    "crates/services/flare-tour",
     "crates/services/flare-platform",
     "crates/services/flare-tablet",
     "crates/services/flare-webfonts",
@@ -122,6 +123,7 @@ flare-dock = { path = "crates/presentation/flare-dock" }
 flare-menubar = { path = "crates/presentation/flare-menubar" }
 flare-profile = { path = "crates/foundation/flare-profile" }
 flare-recent = { path = "crates/services/flare-recent" }
+flare-tour = { path = "crates/services/flare-tour" }
 flare-pose = { path = "crates/services/flare-pose" }
 flare-ui = { path = "crates/presentation/flare-ui" }
 flare-animate = { path = "crates/presentation/flare-animate" }

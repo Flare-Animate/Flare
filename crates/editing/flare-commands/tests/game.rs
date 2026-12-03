@@ -164,3 +164,35 @@ fn a_new_entity_takes_the_next_free_id() {
     let game = doc.game().expect("game");
     assert_eq!(game.next_id().expect("free").get(), 4);
 }
+
+#[test]
+fn an_entity_symbol_is_set_and_cleared_and_refused_when_not_in_the_library() {
+    let symbol = Symbol::new(SymbolId::new(), "hero", Timeline::new(vec![]));
+    let known = symbol.id();
+    let doc = document(vec![symbol]);
+    let doc = apply_all(&doc, vec![Command::AddGameEntity(entity(1, None))])
+        .expect("add")
+        .expect("changed");
+    let set = |symbol| {
+        vec![Command::SetGameEntitySymbol {
+            entity: id(1),
+            symbol,
+        }]
+    };
+    let drawn = apply_all(&doc, set(Some(known)))
+        .expect("set")
+        .expect("changed");
+    let kept = drawn.game().expect("game").entity(id(1)).expect("entity");
+    assert_eq!(kept.symbol(), Some(known));
+    let cleared = apply_all(&drawn, set(None))
+        .expect("clear")
+        .expect("changed");
+    let kept = cleared.game().expect("game").entity(id(1)).expect("entity");
+    assert_eq!(kept.symbol(), None);
+    assert!(apply_all(&doc, set(Some(SymbolId::new()))).is_err());
+    let nobody = vec![Command::SetGameEntitySymbol {
+        entity: id(7),
+        symbol: None,
+    }];
+    assert!(apply_all(&doc, nobody).is_err(), "no such entity");
+}

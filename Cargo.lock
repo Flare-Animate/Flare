@@ -2238,6 +2238,7 @@ dependencies = [
  "flare-storage",
  "flare-text",
  "flare-tools",
+ "flare-tour",
  "flare-tween",
  "flare-ui",
  "glamx",
@@ -2292,6 +2293,7 @@ dependencies = [
  "flare-fx",
  "flare-game",
  "flare-history",
+ "flare-i18n",
  "flare-import",
  "flare-mannequin",
  "flare-menubar",
@@ -2305,6 +2307,7 @@ dependencies = [
  "flare-storage",
  "flare-text",
  "flare-tools",
+ "flare-tour",
  "flare-tween",
  "flare-video",
  "flare-webfonts",
@@ -2564,6 +2567,7 @@ dependencies = [
  "flare-fx",
  "flare-game",
  "flare-history",
+ "flare-i18n",
  "flare-import",
  "flare-mannequin",
  "flare-menubar",
@@ -2576,6 +2580,7 @@ dependencies = [
  "flare-storage",
  "flare-text",
  "flare-tools",
+ "flare-tour",
  "flare-tween",
  "flare-video",
  "flare-webfonts",
@@ -2907,6 +2912,14 @@ dependencies = [
  "quick-xml 0.42.0",
  "serde_json",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "flare-tour"
+version = "0.1.0"
+dependencies = [
+ "flare-i18n",
+ "serde_json",
 ]
 
 [[package]]

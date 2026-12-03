@@ -102,7 +102,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
             Action(A::ExitSymbol),
             Separator,
             Action(A::Preferences),
-            Mock("Keyboard Shortcuts..."),
+            Action(A::KeyboardShortcuts),
         ],
     ),
     (
@@ -237,7 +237,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
     (
         "Commands",
         &[
-            Mock("Run Command..."),
+            Action(A::CommandPalette),
             Mock("Manage Saved Commands..."),
             Mock("Get More Commands..."),
             Separator,
@@ -312,16 +312,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
             ),
         ],
     ),
-    (
-        "Help",
-        &[
-            Action(A::CommandPalette),
-            Action(A::Learn),
-            Action(A::KeyboardShortcuts),
-            Separator,
-            Action(A::About),
-        ],
-    ),
+    ("Help", &[Action(A::Learn), Separator, Action(A::About)]),
 ];
 
 /// The commands that have no menu item, because Animate has none for them either: the tools are

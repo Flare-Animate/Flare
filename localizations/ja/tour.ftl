@@ -1,0 +1,14 @@
+tour-next = 次へ
+tour-back = 戻る
+tour-skip = ツアーをスキップ
+tour-done = 完了
+tour-step = ステップ { $n } / { $total }
+tour-do-it = 今すぐ試すか、次へを押してください。
+tour-welcome-title = ようこそツアー
+tour-welcome-menus = メニューにはすべてのコマンドがあります。ファイルでは作品を開く・保存・読み込みができます。
+tour-welcome-tools = ツールパネル:鉛筆、ブラシ、図形などをここで選びます。
+tour-welcome-stage = ステージは、描いたり物を配置したりする場所です。
+tour-welcome-timeline = タイムラインにはレイヤーとフレームがあります。フレームを選んで再生しましょう。
+tour-welcome-library = ライブラリにはシンボルが保存され、何度でも再利用できます。
+tour-welcome-properties = プロパティには、選択中のものの設定が表示されます。
+tour-welcome-publish = 公開すると、作品を動画・画像・ゲームとして書き出せます。ツアーは以上です。

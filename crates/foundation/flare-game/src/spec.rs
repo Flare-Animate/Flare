@@ -357,6 +357,16 @@ impl GameSpec {
         entity.set_component(component)
     }
 
+    /// Sets the library symbol an entity draws (`None` clears it). The document checks that the
+    /// symbol exists.
+    pub fn set_symbol(&mut self, id: EntityId, symbol: Option<SymbolId>) -> Result<(), GameError> {
+        self.entities
+            .get_mut(&id)
+            .ok_or(GameError::NoSuchEntity(id))?
+            .symbol = symbol;
+        Ok(())
+    }
+
     /// Removes a component. Refused while another component needs it, or while a camera
     /// follows the entity and the component is its transform.
     pub fn remove_component(&mut self, id: EntityId, kind: ComponentKind) -> Result<(), GameError> {

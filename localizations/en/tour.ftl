@@ -1,0 +1,14 @@
+tour-next = Next
+tour-back = Back
+tour-skip = Skip tour
+tour-done = Done
+tour-step = Step { $n } of { $total }
+tour-do-it = Try it now, or press Next.
+tour-welcome-title = Welcome tour
+tour-welcome-menus = The menus hold every command. File opens, saves and imports your work.
+tour-welcome-tools = The Tools panel: pick the pencil, brush, shapes and more here.
+tour-welcome-stage = The stage is where you draw and place things.
+tour-welcome-timeline = The timeline holds your layers and frames. Select a frame, then play.
+tour-welcome-library = The library keeps your symbols so you can reuse them.
+tour-welcome-properties = Properties show the settings of whatever is selected.
+tour-welcome-publish = Publish exports your work as video, images or a game. That is the tour.

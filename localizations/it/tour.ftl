@@ -1,0 +1,14 @@
+tour-next = Avanti
+tour-back = Indietro
+tour-skip = Salta il tour
+tour-done = Fatto
+tour-step = Passo { $n } di { $total }
+tour-do-it = Provalo ora, oppure premi Avanti.
+tour-welcome-title = Tour di benvenuto
+tour-welcome-menus = I menu contengono ogni comando. File apre, salva e importa il tuo lavoro.
+tour-welcome-tools = Il pannello Strumenti: qui scegli matita, pennello, forme e altro.
+tour-welcome-stage = Lo stage è dove disegni e posizioni gli elementi.
+tour-welcome-timeline = La timeline contiene livelli e fotogrammi. Seleziona un fotogramma e riproduci.
+tour-welcome-library = La libreria conserva i simboli per riutilizzarli.
+tour-welcome-properties = Proprietà mostra le impostazioni della selezione.
+tour-welcome-publish = Pubblica esporta il lavoro come video, immagini o gioco. Il tour finisce qui.

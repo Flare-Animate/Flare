@@ -28,6 +28,7 @@ mod stopmotion_project;
 mod strokes;
 mod symbol;
 mod symbol_edit;
+mod tour;
 mod tween;
 mod vector_erase;
 mod video;
@@ -134,6 +135,7 @@ fn run() -> Result<()> {
         Command::Bones { path, frame } => project::bones_list(&path, frame)?,
         Command::Tween { op } => tween::run(op)?,
         Command::Game { op } => game::run(op)?,
+        Command::Tour(args) => tour::run(args)?,
         Command::Stroke { op } => strokes::run(op)?,
         Command::StickFigure(args) => stick_figure::run(args)?,
         Command::Scripts { op } => scripts::run(op)?,

@@ -35,13 +35,14 @@ pub const IMAGE_ENDINGS: [&str; 15] = flare_runtime::STILL_ENDINGS;
 
 /// The endings a movie is written with: an animated GIF, MP4, QuickTime, and the rest of
 /// [`OTHER_MOVIE_ENDINGS`].
-pub const MOVIE_ENDINGS: [&str; 10] = [
-    "gif", "mp4", "mov", "apng", "webm", "mkv", "avi", "mpg", "mpeg", "flv",
+pub const MOVIE_ENDINGS: [&str; 11] = [
+    "gif", "mp4", "mov", "apng", "webp", "webm", "mkv", "avi", "mpg", "mpeg", "flv",
 ];
 
-/// The movie endings the Export Movie dialog's last filter offers: an APNG and the containers
-/// ffmpeg writes (which need ffmpeg on the computer).
-pub const OTHER_MOVIE_ENDINGS: [&str; 7] = ["apng", "webm", "mkv", "avi", "mpg", "mpeg", "flv"];
+/// The movie endings the Export Movie dialog's last filter offers: an APNG, an animated WebP and
+/// the containers ffmpeg writes (which need ffmpeg on the computer).
+pub const OTHER_MOVIE_ENDINGS: [&str; 8] =
+    ["apng", "webp", "webm", "mkv", "avi", "mpg", "mpeg", "flv"];
 
 /// Writes one frame to `path` in the format its ending names (a PNG when it has none), over
 /// `backdrop`. `done` gets the outcome, worded for the person. An ending that is no still
@@ -110,6 +111,10 @@ pub fn write_movie(
         None => write_gif(document, &path.with_extension("gif"), backdrop),
         Some("gif") => write_gif(document, path, backdrop),
         Some("apng") => write_new(path, &flare_runtime::apng_bytes(document, backdrop)?),
+        Some("webp") => write_new(
+            path,
+            &flare_runtime::animated_webp_bytes(document, backdrop)?,
+        ),
         Some("mp4") => flare_video::write_mp4_over(document, path, backdrop),
         Some("mov") => flare_video::write_mov_over(document, path, backdrop),
         Some(other) => match flare_ffmpeg::CONTAINERS

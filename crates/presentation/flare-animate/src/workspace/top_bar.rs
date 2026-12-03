@@ -126,8 +126,9 @@ impl Workspace {
         let more_tip = tr!(self, "bar-more-menus");
         egui::MenuBar::new().ui(ui, |ui| {
             let shown = menus_that_fit(ui, &titles, ui.available_width());
-            for ((_, entries), title) in MENU_LAYOUT.iter().zip(&titles).take(shown) {
-                ui.menu_button(title.as_str(), |ui| self.menu_entries(ui, entries));
+            for ((name, entries), title) in MENU_LAYOUT.iter().zip(&titles).take(shown) {
+                let menu = ui.menu_button(title.as_str(), |ui| self.menu_entries(ui, entries));
+                self.tour_register_menu(name, menu.response.rect);
             }
             if shown < titles.len() {
                 ui.menu_button(MORE_MENUS, |ui| {
@@ -164,9 +165,10 @@ impl Workspace {
         // Animate's Publish button is next to Play too.
         let publish_tip = tr!(self, "bar-publish");
         let can_publish = self.is_enabled(MenuAction::Publish);
-        if flare_ui::chrome::icon_button(ui, "publish", 16.0, false, can_publish, &publish_tip)
-            .clicked()
-        {
+        let publish =
+            flare_ui::chrome::icon_button(ui, "publish", 16.0, false, can_publish, &publish_tip);
+        self.tour_register("bar.publish", publish.rect);
+        if publish.clicked() {
             self.perform(MenuAction::Publish);
         }
         let (icon, hint) = if self.is_playing() {

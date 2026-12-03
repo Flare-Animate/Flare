@@ -9,6 +9,16 @@ use flare_ui::theme;
 
 use super::*;
 
+/// The height of a control in the status bar, in points: the bar's height less its margin.
+const STATUS_CONTROL: f32 = 22.0;
+
+/// Below this width the status bar leaves out the document's size, the pointer and the stroke
+/// style's name.
+const NARROW_STATUS: f32 = 520.0;
+
+/// Below this width the bar above the stage puts its buttons on a row of their own.
+const NARROW_BAR: f32 = 520.0;
+
 /// Space between one document tab and the next, in points.
 const TAB_GAP: f32 = 3.0;
 
@@ -31,38 +41,50 @@ impl Workspace {
             Some(status) => RichText::new(status.as_str()).color(theme::warning()),
             None => RichText::new(hint).color(theme::text_dim()),
         };
+        // A phone has no room for the document's size, the pointer's place and the stroke style's
+        // name beside the frame: they are left out rather than run off the bar's left edge.
+        let narrow = ui.available_width() < NARROW_STATUS;
+        // The bar is a fixed height; a touch button is taller than that, so its controls are held
+        // to the bar's own height instead of hanging below the window.
+        ui.spacing_mut().interact_size.y = STATUS_CONTROL;
         ui.horizontal(|ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 // The zoom is in the bar above the stage; here is what the document is made of,
                 // and a click opens its settings.
-                let stage = self.document().stage();
-                let rate = self.document().frame_rate();
-                let fps = rate.per_second();
-                let facts = format!("{} × {} px · {fps:.2} fps", stage.width(), stage.height())
-                    .replace(".00 fps", " fps");
-                if ui
-                    .add(
-                        egui::Button::new(RichText::new(facts).color(theme::text_dim()))
-                            .frame(false),
-                    )
-                    .on_hover_text(settings_tip)
-                    .clicked()
-                {
-                    self.perform(MenuAction::DocumentSettings);
-                }
-                ui.separator();
-                self.frame_picker_button(ui, RichText::new(frame_text).color(theme::text_dim()));
-                ui.separator();
-                let at = match self.pointer_stage {
-                    Some(p) => format!("{:.0}, {:.0}", p.x, p.y),
-                    None => "-, -".to_owned(),
-                };
-                ui.label(RichText::new(at).color(theme::text_dim()).monospace());
-                if let Some(style) = self.stroke_style() {
+                if !narrow {
+                    let stage = self.document().stage();
+                    let rate = self.document().frame_rate();
+                    let fps = rate.per_second();
+                    let facts = format!("{} × {} px · {fps:.2} fps", stage.width(), stage.height())
+                        .replace(".00 fps", " fps");
+                    if ui
+                        .add(
+                            egui::Button::new(RichText::new(facts).color(theme::text_dim()))
+                                .frame(false),
+                        )
+                        .on_hover_text(settings_tip)
+                        .clicked()
+                    {
+                        self.perform(MenuAction::DocumentSettings);
+                    }
                     ui.separator();
-                    ui.label(
-                        RichText::new(self.stroke_style_label(style)).color(theme::text_dim()),
-                    );
+                }
+                self.frame_picker_button(ui, RichText::new(frame_text).color(theme::text_dim()));
+                if !narrow {
+                    ui.separator();
+                    let at = match self.pointer_stage {
+                        Some(p) => format!("{:.0}, {:.0}", p.x, p.y),
+                        None => "-, -".to_owned(),
+                    };
+                    ui.label(RichText::new(at).color(theme::text_dim()).monospace());
+                }
+                if let Some(style) = self.stroke_style() {
+                    if !narrow {
+                        ui.separator();
+                        ui.label(
+                            RichText::new(self.stroke_style_label(style)).color(theme::text_dim()),
+                        );
+                    }
                     ui.add(icons::image(style.icon(), 12.0, theme::text_dim()));
                 }
                 ui.add(icons::image("tool-selection", 12.0, theme::text_disabled()));
@@ -199,20 +221,11 @@ impl Workspace {
 
     // ---- stage bar ---------------------------------------------------------------------
 
-    /// The bar above the stage: where you are, and zoom.
+    /// The bar above the stage: where you are, and zoom. A bar too narrow for the name and every
+    /// button (a phone) puts the buttons in a row of their own under the name, so the name never
+    /// runs under them.
     pub(crate) fn stage_bar(&mut self, ui: &mut Ui) {
-        let tips = [
-            tr!(self, "bar-zoom-in"),
-            tr!(self, "bar-zoom-out"),
-            tr!(self, "bar-zoom-fit"),
-            tr!(self, "bar-camera-preview"),
-            tr!(self, "bar-snap"),
-            tr!(self, "bar-rulers"),
-            tr!(self, "bar-grid"),
-        ];
-        let [zoom_in, zoom_out, zoom_fit, camera, snap, rulers, grid] = &tips;
-        // The menu's own words, which say what a click does now.
-        let pasteboard = self.label(MenuAction::TogglePasteboard);
+        let narrow = ui.available_width() < NARROW_BAR;
         ui.horizontal(|ui| {
             let crumbs = self.breadcrumb();
             ui.add(icons::image("scene", 16.0, theme::text_dim()));
@@ -238,81 +251,106 @@ impl Workspace {
                     break;
                 }
             }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if chrome::icon_button(ui, "zoom-in", BAR_ICON, false, true, zoom_in).clicked() {
-                    self.perform(MenuAction::ZoomIn);
-                }
-                let extent = self.stage_extent();
-                let mut percent = self.stage_view.scale(self.stage_panel, extent) * 100.0;
-                let before = percent;
-                ui.add(
-                    egui::DragValue::new(&mut percent)
-                        .range(5.0..=3200.0)
-                        .speed(2.0)
-                        .suffix("%")
-                        .fixed_decimals(0),
-                );
-                if (percent - before).abs() > f32::EPSILON {
-                    self.set_stage_percent(percent);
-                }
-                if chrome::icon_button(ui, "zoom-out", BAR_ICON, false, true, zoom_out).clicked() {
-                    self.perform(MenuAction::ZoomOut);
-                }
-                if chrome::icon_button(ui, "zoom-fit", BAR_ICON, false, true, zoom_fit).clicked() {
-                    self.perform(MenuAction::ZoomFit);
-                }
-                self.rotation_readout(ui);
-                if self.has_camera()
-                    && chrome::icon_button(
-                        ui,
-                        "tool-camera",
-                        BAR_ICON,
-                        self.camera_preview,
-                        true,
-                        camera,
-                    )
-                    .clicked()
-                {
-                    self.set_camera_preview(!self.camera_preview);
-                }
-                if chrome::icon_button(ui, "snap", BAR_ICON, self.display.snap_to_grid, true, snap)
-                    .clicked()
-                {
-                    self.perform(MenuAction::ToggleSnap);
-                }
-                if chrome::icon_button(
-                    ui,
-                    "ruler",
-                    BAR_ICON,
-                    self.display.show_rulers,
-                    true,
-                    rulers,
-                )
-                .clicked()
-                {
-                    self.perform(MenuAction::ToggleRulers);
-                }
-                // Laid out from the right: the arrow for the grid's settings sits just after it.
-                self.grid_settings_button(ui, BAR_ICON);
-                if chrome::icon_button(ui, "grid", BAR_ICON, self.display.show_grid, true, grid)
-                    .clicked()
-                {
-                    self.perform(MenuAction::ToggleGrid);
-                }
-                if chrome::icon_button(
-                    ui,
-                    "pasteboard",
-                    BAR_ICON,
-                    self.display.show_pasteboard,
-                    true,
-                    &pasteboard,
-                )
-                .clicked()
-                {
-                    self.perform(MenuAction::TogglePasteboard);
-                }
-            });
+            if !narrow {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    self.stage_bar_buttons(ui);
+                });
+            }
         });
+        if narrow {
+            ui.horizontal(|ui| {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    self.stage_bar_buttons(ui);
+                });
+            });
+        }
+    }
+
+    /// The zoom, grid, ruler, snap and camera buttons of the bar above the stage, laid out from
+    /// the right.
+    fn stage_bar_buttons(&mut self, ui: &mut Ui) {
+        let tips = [
+            tr!(self, "bar-zoom-in"),
+            tr!(self, "bar-zoom-out"),
+            tr!(self, "bar-zoom-fit"),
+            tr!(self, "bar-camera-preview"),
+            tr!(self, "bar-snap"),
+            tr!(self, "bar-rulers"),
+            tr!(self, "bar-grid"),
+        ];
+        let [zoom_in, zoom_out, zoom_fit, camera, snap, rulers, grid] = &tips;
+        // The menu's own words, which say what a click does now.
+        let pasteboard = self.label(MenuAction::TogglePasteboard);
+        if chrome::icon_button(ui, "zoom-in", BAR_ICON, false, true, zoom_in).clicked() {
+            self.perform(MenuAction::ZoomIn);
+        }
+        let extent = self.stage_extent();
+        let mut percent = self.stage_view.scale(self.stage_panel, extent) * 100.0;
+        let before = percent;
+        ui.add(
+            egui::DragValue::new(&mut percent)
+                .range(5.0..=3200.0)
+                .speed(2.0)
+                .suffix("%")
+                .fixed_decimals(0),
+        );
+        if (percent - before).abs() > f32::EPSILON {
+            self.set_stage_percent(percent);
+        }
+        if chrome::icon_button(ui, "zoom-out", BAR_ICON, false, true, zoom_out).clicked() {
+            self.perform(MenuAction::ZoomOut);
+        }
+        if chrome::icon_button(ui, "zoom-fit", BAR_ICON, false, true, zoom_fit).clicked() {
+            self.perform(MenuAction::ZoomFit);
+        }
+        self.rotation_readout(ui);
+        if self.has_camera()
+            && chrome::icon_button(
+                ui,
+                "tool-camera",
+                BAR_ICON,
+                self.camera_preview,
+                true,
+                camera,
+            )
+            .clicked()
+        {
+            self.set_camera_preview(!self.camera_preview);
+        }
+        if chrome::icon_button(ui, "snap", BAR_ICON, self.display.snap_to_grid, true, snap)
+            .clicked()
+        {
+            self.perform(MenuAction::ToggleSnap);
+        }
+        if chrome::icon_button(
+            ui,
+            "ruler",
+            BAR_ICON,
+            self.display.show_rulers,
+            true,
+            rulers,
+        )
+        .clicked()
+        {
+            self.perform(MenuAction::ToggleRulers);
+        }
+        // Laid out from the right: the arrow for the grid's settings sits just after it.
+        self.grid_settings_button(ui, BAR_ICON);
+        if chrome::icon_button(ui, "grid", BAR_ICON, self.display.show_grid, true, grid).clicked() {
+            self.perform(MenuAction::ToggleGrid);
+        }
+        if chrome::icon_button(
+            ui,
+            "pasteboard",
+            BAR_ICON,
+            self.display.show_pasteboard,
+            true,
+            &pasteboard,
+        )
+        .clicked()
+        {
+            self.perform(MenuAction::TogglePasteboard);
+        }
     }
 
     /// Shows the stage at `percent` of its real size, about the center of the view.

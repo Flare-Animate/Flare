@@ -228,6 +228,7 @@ impl Workspace {
             return;
         }
         let layer = self.active_layer_id();
+        self.tour_action(action);
         match action {
             MenuAction::Open => self.dialog = Some(DialogRequest::Open),
             MenuAction::ImportSound => self.dialog = Some(DialogRequest::ImportSound),
