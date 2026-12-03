@@ -42,6 +42,7 @@ mod properties;
 mod properties_interp;
 mod properties_object;
 pub(crate) mod rigs;
+pub(crate) mod shader_canvas;
 pub(crate) mod shader_editor;
 pub(crate) mod shader_layout;
 pub(crate) mod shaders;
