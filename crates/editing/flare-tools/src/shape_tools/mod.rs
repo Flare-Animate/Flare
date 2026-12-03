@@ -105,10 +105,10 @@ pub fn polystar(
     if !(SIDES.0..=SIDES.1).contains(&sides) {
         return Err(ShapeToolError::Sides);
     }
-    if let Some(ratio) = inner {
-        if !ratio.is_finite() || !(INNER.0..=INNER.1).contains(&ratio) {
-            return Err(ShapeToolError::Inner);
-        }
+    if let Some(ratio) = inner
+        && (!ratio.is_finite() || !(INNER.0..=INNER.1).contains(&ratio))
+    {
+        return Err(ShapeToolError::Inner);
     }
     Shape::polygon(
         ShapeId::new(),

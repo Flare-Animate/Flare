@@ -139,6 +139,7 @@ impl Default for MannequinState {
 
 /// The picture in `slot`, made again (and its texture with it) when what it shows changed.
 /// None when no picture can be made of that size.
+#[allow(clippy::too_many_arguments)] // a window drawing call: one argument per input it shows
 pub(crate) fn show<'a>(
     ctx: &egui::Context,
     slot: &'a mut Option<Shown>,

@@ -269,7 +269,11 @@ fn values_channels_and_the_output_are_set_and_checked() {
             },
         ),
     ] {
-        assert_eq!(apply(&graph, &[bad.clone()]), Err(expected), "{bad:?}");
+        assert_eq!(
+            apply(&graph, std::slice::from_ref(&bad)),
+            Err(expected),
+            "{bad:?}"
+        );
     }
     for value in [f32::NAN, f32::INFINITY] {
         assert_eq!(

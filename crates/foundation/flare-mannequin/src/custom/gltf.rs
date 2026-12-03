@@ -278,7 +278,9 @@ impl Sink {
             }));
             self.triangles.extend(
                 indices
-                    .chunks_exact(3)
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
                     .map(|t| [base + t[0], base + t[1], base + t[2]]),
             );
         }

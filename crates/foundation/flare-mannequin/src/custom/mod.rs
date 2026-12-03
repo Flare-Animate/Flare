@@ -204,14 +204,18 @@ impl CustomModel {
         let (points, indices) = body.split_at(vertices * 12);
         let float = |c: &[u8]| f32::from_le_bytes([c[0], c[1], c[2], c[3]]);
         let positions: Vec<[f32; 3]> = points
-            .chunks_exact(12)
+            .as_chunks::<12>()
+            .0
+            .iter()
             .map(|c| [float(&c[0..4]), float(&c[4..8]), float(&c[8..12])])
             .collect();
         if positions.iter().flatten().any(|c| !c.is_finite()) {
             return Err(format("a coordinate is not a number"));
         }
         let triangles: Vec<[u32; 3]> = indices
-            .chunks_exact(12)
+            .as_chunks::<12>()
+            .0
+            .iter()
             .map(|c| {
                 let at = |k: usize| u32::from_le_bytes([c[k], c[k + 1], c[k + 2], c[k + 3]]);
                 [at(0), at(4), at(8)]

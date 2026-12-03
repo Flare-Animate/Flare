@@ -54,17 +54,6 @@ fn person() -> CustomModel {
     CustomModel::fitted(points, triangles).expect("a model")
 }
 
-fn obj_of((points, triangles): &Mesh) -> String {
-    let mut text = String::from("# a box\no box\n");
-    for p in points {
-        text += &format!("v {} {} {}\n", p[0], p[1], p[2]);
-    }
-    for t in triangles {
-        text += &format!("f {} {} {}\n", t[0] + 1, t[1] + 1, t[2] + 1);
-    }
-    text
-}
-
 #[test]
 fn an_obj_is_fitted_to_one_unit_tall_on_the_floor_and_centered() {
     // Ten units tall, off to one side, quads with normals and texture numbers.
@@ -339,7 +328,14 @@ fn it_renders_in_place_of_the_built_in_body_at_the_same_height() {
         .render_with(Some(&model), placement, 600, 600, look)
         .expect("picture");
     assert_ne!(built, custom, "not the built-in body");
-    let opaque = |p: &crate::Picture| p.rgba().chunks_exact(4).filter(|c| c[3] > 0).count();
+    let opaque = |p: &crate::Picture| {
+        p.rgba()
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|c| c[3] > 0)
+            .count()
+    };
     assert!(opaque(&custom) > 1000, "something is drawn");
     let (lo, hi) = m.bounds_with(Some(&model), placement, false);
     let (blo, bhi) = m.bounds(placement, false);

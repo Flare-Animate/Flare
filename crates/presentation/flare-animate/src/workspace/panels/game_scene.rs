@@ -2,7 +2,7 @@
 //! chosen one with move arrows, dragged to move it as one undo step; while the game plays, the
 //! boxes are where the live run has put them. Scrolling zooms and dragging the background pans.
 
-use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Color32, FontId, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use flare_core::SymbolId;
 use flare_game::BodyKind;
 use flare_tools::game::{self as model, Role, SceneItem};
