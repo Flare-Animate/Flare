@@ -21,6 +21,7 @@ impl Workspace {
     /// workspace without a panel.
     pub fn restore_layout(&mut self, json: &str) -> Result<(), LayoutError> {
         let (workspaces, layout) = flare_dock::workspaces_from_json(json)?;
+        self.phone_stash = None;
         self.panels.workspaces = workspaces;
         self.panels.layout = layout;
         self.panels.flyout = None;
@@ -29,6 +30,7 @@ impl Workspace {
 
     /// The workspace in use back as it was built in or saved. Never touches the document.
     pub fn reset_layout(&mut self) {
+        self.phone_stash = None;
         self.panels.layout = self.panels.workspaces.reset();
         self.panels.flyout = None;
     }

@@ -14,6 +14,8 @@ pub(crate) const WIDE: f32 = 700.0;
 const LEFT: f32 = 190.0;
 const RIGHT: f32 = 250.0;
 const GAP: f32 = 6.0;
+/// The tallest a section is made, in points, when the room below it has no end.
+const MAX_SECTION: f32 = 640.0;
 const ICON: f32 = 16.0;
 /// The most steps one drawn frame may catch up on, so a stall does not run the game in a burst.
 const MAX_CATCH_UP: u32 = 4;
@@ -126,7 +128,8 @@ impl Workspace {
 
     /// The sections side by side.
     fn game_wide(&mut self, ui: &mut Ui) {
-        let full = ui.available_rect_before_wrap();
+        let mut full = ui.available_rect_before_wrap();
+        full.max.y = full.max.y.min(full.min.y + MAX_SECTION);
         ui.allocate_rect(full, Sense::hover());
         let left = Rect::from_min_size(full.min, vec2(LEFT, full.height()));
         let right = Rect::from_min_max(pos2(full.max.x - RIGHT, full.min.y), full.max);
@@ -174,7 +177,8 @@ impl Workspace {
             self.game.tab = GameTab::ALL[index];
         }
         ui.add_space(4.0);
-        let height = ui.available_height().max(180.0);
+        // Inside a scrolling flyout the height is unbounded, so it is capped; the panel scrolls.
+        let height = ui.available_height().clamp(180.0, MAX_SECTION);
         match self.game.tab {
             GameTab::Scene => self.game_scene(ui, height),
             GameTab::Entities => self.game_entities(ui, height),

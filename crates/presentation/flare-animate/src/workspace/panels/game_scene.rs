@@ -100,13 +100,14 @@ impl Workspace {
         let editing = self.game.live.is_none();
         let selected = self.game.selected;
         if items.is_empty() {
-            painter.text(
-                rect.center(),
-                Align2::CENTER_CENTER,
+            let galley = painter.layout(
                 tr!(self, "game-scene-empty"),
                 FontId::proportional(13.0),
                 theme::text_dim(),
+                rect.width() - 24.0,
             );
+            let at = rect.center() - galley.size() / 2.0;
+            painter.galley(at, galley, theme::text_dim());
         }
         let ctx = ui.ctx().clone();
         for item in &items {
@@ -130,13 +131,14 @@ impl Workspace {
         if editing && let Some(item) = items.iter().find(|i| Some(i.id) == selected) {
             paint_arrows(&painter, to_screen(item.x, item.y));
         }
-        painter.text(
-            rect.left_bottom() + vec2(6.0, -4.0),
-            Align2::LEFT_BOTTOM,
+        let hint = painter.layout(
             tr!(self, "game-scene-hint"),
             FontId::proportional(10.0),
             theme::text_disabled(),
+            rect.width() - 12.0,
         );
+        let at = rect.left_bottom() + vec2(6.0, -4.0 - hint.size().y);
+        painter.galley(at, hint, theme::text_disabled());
 
         if editing {
             self.game_scene_pointer(&response, &items, &to_world, origin, zoom);

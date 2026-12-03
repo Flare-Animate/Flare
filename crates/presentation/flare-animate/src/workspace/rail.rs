@@ -23,6 +23,8 @@ pub(super) const FLYOUT_WIDTH: f32 = 300.0;
 /// The narrowest a panel beside the strip is made, and the room it leaves of the window.
 const FLYOUT_LEAST: f32 = 240.0;
 const FLYOUT_ROOM: f32 = 80.0;
+/// Below this window width the flyout is tall (see `panel_flyout`).
+const PHONE_FLYOUT_BELOW: f32 = 600.0;
 /// The edge of a panel beside the strip that is dragged to widen it.
 const FLYOUT_EDGE: f32 = 6.0;
 
@@ -181,7 +183,14 @@ impl Workspace {
         let rail = rail_width(self.touch);
         let right = screen.right() - rail - 2.0;
         let top = icon.map_or(screen.top() + 40.0, |r| r.top());
-        let max_height = (screen.bottom() - top - 30.0).max(160.0);
+        // A phone's flyout is most of the window's height, whatever icon opened it, so a panel
+        // has room to work in; a wide window keeps the short one under its icon.
+        let least = if screen.width() < PHONE_FLYOUT_BELOW {
+            screen.height() * 0.7
+        } else {
+            160.0
+        };
+        let max_height = (screen.bottom() - top - 30.0).max(least);
         let top = top
             .min(screen.bottom() - max_height - 30.0)
             .max(screen.top());

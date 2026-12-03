@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::arrange::{self, Plan};
+use crate::arrange::{self, Plan, SIDE_SHARE};
 use crate::{Layout, LayoutError, Pane, layout};
 
 /// Largest workspaces file accepted: it holds several layouts.
@@ -78,6 +78,7 @@ impl Preset {
                     &[P::Properties, P::Library, P::Assets],
                     &[P::Color, P::Swatches, P::Align, P::Transform, P::Info],
                 ],
+                right_share: SIDE_SHARE,
             }),
             Self::Designer => arrange::arrange(&Plan {
                 timeline_on_top: true,
@@ -87,11 +88,13 @@ impl Preset {
                     &[P::Align, P::Info, P::Transform],
                     &[P::Color, P::Swatches],
                 ],
+                right_share: SIDE_SHARE,
             }),
             Self::Classic => arrange::arrange(&Plan {
                 timeline_on_top: true,
                 left: &[],
                 right: &[&[P::Properties, P::Assets]],
+                right_share: SIDE_SHARE,
             }),
             Self::Game => arrange::arrange(&Plan {
                 timeline_on_top: false,
@@ -100,6 +103,7 @@ impl Preset {
                     &[P::Game, P::Library, P::Assets],
                     &[P::Properties, P::Transform, P::Info],
                 ],
+                right_share: 0.45,
             }),
             Self::SmallScreen => arrange::arrange(&Plan {
                 timeline_on_top: false,
@@ -124,6 +128,7 @@ impl Preset {
                     P::StopMotion,
                     P::Game,
                 ]],
+                right_share: SIDE_SHARE,
             }),
         };
         let strip = Pane::ALL
