@@ -129,7 +129,7 @@ flare-ui = { path = "crates/presentation/flare-ui" }
 flare-animate = { path = "crates/presentation/flare-animate" }
 
 # ---- Math and vector geometry ------------------------------------------------
-emath = { version = "0.37.0", default-features = false }
+emath = { version = "0.38.0", default-features = false }
 glamx = { version = "0.3.1", default-features = false, features = ["std", "f64"] }
 i_overlay = { version = "9.1.0", default-features = false } # Polygon booleans: the Eraser cuts fills and lines.
 
@@ -171,7 +171,7 @@ jpeg-decoder = { version = "0.3.2", default-features = false }
 usvg = { version = "0.49.0", default-features = false }
 gif = { version = "0.14", default-features = false, features = ["std", "color_quant"] }
 parley = "0.13.0"
-epaint_default_fonts = "0.37"   # egui's own fonts, for tests that need glyphs.
+epaint_default_fonts = "0.38"   # egui's own fonts, for tests that need glyphs.
 skrifa = "0.50.0"          # Glyph outlines for the text tool; one copy, shared with the rasterizer.
 # usvg/resvg, lcms2, libmypaint, specialised codecs: add when a feature needs them.
 
@@ -183,12 +183,12 @@ rten-tensor = "0.28.0"
 
 # ---- GPU and desktop presentation: documented version family ----------------
 wgpu = { version = "30.0", default-features = false }
-egui = { version = "0.37.0", default-features = false }
-eframe = { version = "0.37.0", default-features = false }
+egui = { version = "0.38.0", default-features = false }
+eframe = { version = "0.38.0", default-features = false }
 egui_tiles = { version = "0.18.0", default-features = false }
-egui_extras = { version = "0.37.0", default-features = false, features = ["svg", "image"] }
-egui-wgpu = { version = "0.37.0", default-features = false }
-egui-winit = { version = "0.37.0", default-features = false }
+egui_extras = { version = "0.38.0", default-features = false, features = ["svg", "image"] }
+egui-wgpu = { version = "0.38.0", default-features = false }
+egui-winit = { version = "0.38.0", default-features = false }
 winit = { version = "0.30.13", default-features = false }
 # A pen's pressure from AppKit's events on macOS, which winit does not pass on. The versions the
 # file dialogs and clipboard already bring in.
