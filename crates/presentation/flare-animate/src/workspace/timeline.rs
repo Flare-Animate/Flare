@@ -174,7 +174,9 @@ impl Workspace {
                 self.timeline_zoom = timeline_view::fit_zoom(track_width, u64::from(frames));
             }
             let per_frame = timeline_view::frame_width(self.timeline_zoom);
-            let shown = self.timeline_shown(track_width, per_frame);
+            // How far the frames are scrolled: the view's left edge past the content's.
+            let scrolled = (ui.clip_rect().min.x - ui.max_rect().min.x).max(0.0);
+            let shown = self.timeline_shown(track_width, scrolled, per_frame);
             let (rect, response) = ui.allocate_exact_size(
                 Vec2::new(label_w + per_frame * shown as f32, height),
                 Sense::click_and_drag(),
@@ -217,17 +219,23 @@ impl Workspace {
         });
     }
 
-    /// How many frames the timeline has cells for, `track_width` points wide at `per_frame`
-    /// points a frame. Empty cells go on to the panel's edge, as Animate's do, past the scene's
-    /// last frame, and on to the end of the longest sound, so all of it can be seen and its frames
-    /// clicked (and given frames with F5).
-    pub(super) fn timeline_shown(&self, track_width: f32, per_frame: f32) -> u32 {
+    /// How many frames the timeline has cells for, `track_width` points of it in view at
+    /// `per_frame` points a frame, scrolled `scrolled` points along. The scene's frames, and on to
+    /// the end of the longest sound, so all of it can be seen and its frames clicked; then a panel
+    /// of empty cells past those or past the view, whichever is further, so scrolling right never
+    /// runs out and any frame can be clicked and given frames with F5.
+    pub(super) fn timeline_shown(&self, track_width: f32, scrolled: f32, per_frame: f32) -> u32 {
         let sounds_end = self.document().scenes().first().map_or(0, |s| {
             timeline_view::sounds_end(self.document(), s.timeline())
         });
         let content = u64::from(self.scene_frames()).max(sounds_end);
-        u32::try_from(timeline_view::shown_frames(track_width, per_frame, content))
-            .unwrap_or(u32::MAX)
+        u32::try_from(timeline_view::shown_frames(
+            track_width,
+            scrolled,
+            per_frame,
+            content,
+        ))
+        .unwrap_or(u32::MAX)
     }
 
     /// The layer on the `i`th row shown.

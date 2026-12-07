@@ -635,8 +635,8 @@ in the document. A layer can be made a mask for the layer directly below it (Mod
 commands act on the first selected span). Duplicate (Cmd/Ctrl+D) copies the selection into the same keyframes nudged aside (onto a new layer only where the keyframe tweens); Copy and Paste (Cmd/Ctrl+C, V) remember the selection and paste it
 centered on the stage at the current frame on new layers; Paste in Place (Edit menu) puts it back where it was. Pasted after a click in the timeline, or by Paste in Place with frames selected, it goes onto every selected frame in place (`clipboard::paste_into_frames`: a keyframe held from before the run is split at its first frame, one running past its end keeps its length so the frames after are not made keyframes, frames with none get a blank keyframe, then each keyframe of the run takes a copy with its own identities, one batch); `flare frame copy-drawing` and the MCP `frame_operation` `copy_drawing` do the same from what one frame shows (`clipboard::copy_frame`). An instance whose symbol is missing from the document is refused. The Modify menu flips, rotates by 90 degrees and scales the selection about its
 center. Eight handles on the
-selection's bounds scale it by dragging (Shift keeps proportions); dragging just outside a
-corner rotates it about its center (Shift snaps to 15 degrees); Alt-dragging an edge handle skews
+selection's bounds scale it by dragging (Shift keeps proportions); dragging a corner's round rotate knob, or just outside a
+corner, rotates it about its center (Shift snaps to 15 degrees); Alt-dragging an edge handle skews
 it. A press anywhere inside the frame moves the selection, as in Animate, so a thin line need not
 be hit on its ink (a press on another shape picks that one instead). The pointer shows what a
 press would do and keeps it for the drag: a diagonal resize at the corners, a horizontal or
@@ -645,7 +645,8 @@ mark beside the arrow where it rotates; `flare_tools::free_transform::grab_at` a
 pointer and the press, so they cannot disagree. The selection moves, scales, turns and shears
 on the stage while the drag is held, and the release makes it one undo step. A motion-tweened instance cannot be skewed or mirrored, because a tween only interpolates
 scale, rotation and translation. It supports undo/redo, Delete, Convert to
-Symbol, editing symbols in place, motion tweens, layer management and the frame shortcuts
+Symbol, editing symbols in place, motion tweens (a change part of the way along a motion tween
+starts a keyframe there, `free_transform::own_held`), layer management and the frame shortcuts
 F5/F6/F7 (with Shift for the inverse). Dragging a span in the timeline moves it, dragging its right edge resizes it; neither may overlap another span. The timeline zooms (buttons, pinch or
 Ctrl/Cmd+scroll) and scrolls sideways. On macOS the menu bar is native (muda); everywhere
 else it is drawn in the window. See [decisions/UI-STACK.md](decisions/UI-STACK.md).

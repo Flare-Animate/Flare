@@ -153,3 +153,30 @@ fn switching_style_keeps_the_look_or_changes_nothing() {
     }
     assert_eq!(tint.restyled("sepia"), None);
 }
+
+#[test]
+fn part_of_the_way_between_two_effects_keeps_the_style_when_it_can() {
+    let half = ColorEffect::Alpha(0.0).between(ColorEffect::Alpha(1.0), 0.5);
+    assert_eq!(half, ColorEffect::Alpha(0.5));
+    assert_eq!(
+        ColorEffect::Brightness(-0.5).between(ColorEffect::Brightness(0.5), 0.25),
+        ColorEffect::Brightness(-0.25)
+    );
+    let tint = ColorEffect::Tint {
+        color: Rgba8::opaque(200, 0, 0),
+        amount: 0.5,
+    };
+    assert_eq!(tint.between(tint, 0.7), tint, "the same effect stays");
+    // Two styles meet in what they do to the channels, and stay within Advanced's ranges.
+    let mixed = ColorEffect::None.between(tint, 0.5);
+    assert_eq!(
+        mixed,
+        ColorEffect::Advanced(ColorEffect::None.transform().lerp(tint.transform(), 0.5))
+    );
+    assert_eq!(mixed.validate(), Ok(()));
+    assert_ne!(
+        mixed.transform(),
+        tint.transform(),
+        "half way, not all the way"
+    );
+}

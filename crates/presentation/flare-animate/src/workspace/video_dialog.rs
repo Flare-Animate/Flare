@@ -145,7 +145,7 @@ fn video_choices(
 ) {
     dialog::field(ui, &texts.rate, |ui| {
         let mut fps = form.settings.rate.per_second();
-        let field = egui::DragValue::new(&mut fps)
+        let field = flare_ui::number_field(&mut fps)
             .range(RATES)
             .speed(0.1)
             .max_decimals(3)
@@ -165,7 +165,7 @@ fn video_choices(
     });
     dialog::field(ui, &texts.most, |ui| {
         let mut minutes = form.settings.max_seconds / 60.0;
-        let field = egui::DragValue::new(&mut minutes)
+        let field = flare_ui::number_field(&mut minutes)
             .range(0.05..=MAX_VIDEO_SECONDS / 60.0)
             .speed(0.05)
             .max_decimals(2)
@@ -175,7 +175,7 @@ fn video_choices(
         }
     });
     dialog::field(ui, &texts.size, |ui| {
-        let field = egui::DragValue::new(&mut form.settings.max_side)
+        let field = flare_ui::number_field(&mut form.settings.max_side)
             .range(MIN_VIDEO_SIDE..=MAX_VIDEO_SIDE)
             .speed(4.0)
             .suffix(" px");
@@ -207,7 +207,7 @@ fn video_choices(
             .on_hover_text(&texts.pictures_tip);
         if photo {
             ui.add(
-                egui::DragValue::new(&mut quality)
+                flare_ui::number_field(&mut quality)
                     .range(1..=100)
                     .suffix("%"),
             )

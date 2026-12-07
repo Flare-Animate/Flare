@@ -281,7 +281,7 @@ impl Workspace {
                     .map_or(*value, |(_, v)| v);
                 ui.horizontal(|ui| {
                     ui.label(tr!(self, "shaders-value"));
-                    let response = ui.add(egui::DragValue::new(&mut shown).speed(0.01));
+                    let response = ui.add(flare_ui::number_field(&mut shown).speed(0.01));
                     if response.changed() {
                         self.shaders.draft = Some((node, shown));
                     }

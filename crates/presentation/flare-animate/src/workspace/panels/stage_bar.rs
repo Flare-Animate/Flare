@@ -288,7 +288,7 @@ impl Workspace {
         let mut percent = self.stage_view.scale(self.stage_panel, extent) * 100.0;
         let before = percent;
         ui.add(
-            egui::DragValue::new(&mut percent)
+            flare_ui::number_field(&mut percent)
                 .range(5.0..=3200.0)
                 .speed(2.0)
                 .suffix("%")

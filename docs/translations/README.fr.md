@@ -81,7 +81,7 @@ Réalisé avec Flare : une balle dessinée à la main qui rebondit, s'écrase à
 
 ### Téléchargements
 
-Il n'existe pas encore de version stable. Chaque nuit, une compilation de `main` est publiée en préversion, la [version nightly](https://github.com/Flare-Animate/Flare/releases/tag/nightly) : installeurs Windows et archives ZIP portables, images disque macOS, paquets Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak` et `.tar.gz`, archives de la ligne de commande, APK Android et version navigateur. La version nightly n'est recompilée que lorsque `main` a de nouveaux commits, et ne conserve que la dernière compilation. Ses paquets ne sont pas signés pour la distribution ; voir [docs/RELEASE.md](../RELEASE.md). Pour le reste, compilez depuis les sources (ci-dessous).
+Il n'existe pas encore de version stable. Chaque nuit, une compilation de `main` est publiée en préversion, la [version nightly](https://github.com/Flare-Animate/Flare/releases/tag/nightly) : installeurs Windows et archives ZIP portables, images disque macOS, paquets Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak` et `.tar.gz` portables, archives de la ligne de commande, APK Android et version navigateur. La version nightly n'est recompilée que lorsque `main` a de nouveaux commits, et ne conserve que la dernière compilation. Ses paquets ne sont pas signés pour la distribution ; voir [docs/RELEASE.md](../RELEASE.md). Pour le reste, compilez depuis les sources (ci-dessous).
 
 ## Compiler et lancer
 

@@ -200,7 +200,7 @@ impl Workspace {
                     // Counted from 1 on screen, as the timeline counts.
                     let mut shown = frame.min(frames - 1) + 1;
                     if ui
-                        .add(egui::DragValue::new(&mut shown).range(1..=frames))
+                        .add(flare_ui::number_field(&mut shown).range(1..=frames))
                         .changed()
                     {
                         map = map.with(viseme, shown - 1);

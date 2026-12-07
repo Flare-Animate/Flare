@@ -34,8 +34,8 @@ fn a_shape_tween_is_made_from_the_menu_on_a_selected_shape_and_moves_the_drawing
     assert!(ws.selection_holds_shape());
     assert!(ws.is_enabled(MenuAction::ToggleShapeTween));
     assert!(
-        !ws.is_enabled(MenuAction::ToggleMotionTween),
-        "that is for instances"
+        ws.is_enabled(MenuAction::ToggleMotionTween),
+        "it would make the drawing a symbol"
     );
     assert_eq!(ws.label(MenuAction::ToggleShapeTween), "Create Shape Tween");
     let still = left_edge(&ws, 5);

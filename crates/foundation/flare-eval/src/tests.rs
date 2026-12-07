@@ -364,6 +364,7 @@ mod effects;
 mod elements;
 mod more;
 mod only_layer;
+mod tweened_instance;
 
 #[test]
 fn a_graphic_starts_at_its_first_frame_and_loops_plays_once_or_holds_as_asked() {

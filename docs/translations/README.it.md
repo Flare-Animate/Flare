@@ -81,7 +81,7 @@ Realizzato con Flare: una palla disegnata a mano che rimbalza, si schiaccia all'
 
 ### Download
 
-Non esiste ancora una versione stabile. Ogni notte una build di `main` viene pubblicata come pre-release, la [nightly](https://github.com/Flare-Animate/Flare/releases/tag/nightly): installer per Windows e zip portatili, immagini disco per macOS, pacchetti Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak` e `.tar.gz`, archivi della riga di comando, APK per Android e la build per browser. La nightly viene ricompilata solo quando `main` ha nuovi commit, e conserva solo l'ultima build. I suoi pacchetti non sono firmati per la distribuzione; vedi [docs/RELEASE.md](../RELEASE.md). Per tutto il resto compila dai sorgenti (vedi sotto).
+Non esiste ancora una versione stabile. Ogni notte una build di `main` viene pubblicata come pre-release, la [nightly](https://github.com/Flare-Animate/Flare/releases/tag/nightly): installer per Windows e zip portatili, immagini disco per macOS, pacchetti Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak` e `.tar.gz` portatili, archivi della riga di comando, APK per Android e la build per browser. La nightly viene ricompilata solo quando `main` ha nuovi commit, e conserva solo l'ultima build. I suoi pacchetti non sono firmati per la distribuzione; vedi [docs/RELEASE.md](../RELEASE.md). Per tutto il resto compila dai sorgenti (vedi sotto).
 
 ## Compilazione ed esecuzione
 

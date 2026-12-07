@@ -169,7 +169,7 @@ impl Workspace {
         for (label, a, b) in [("opt-position", 0, 1), ("opt-size", 2, 3)] {
             chrome::row(ui, &self.tr(label), |ui| {
                 for i in [a, b] {
-                    let r = ui.add(egui::DragValue::new(&mut v[i]).speed(0.5).max_decimals(1));
+                    let r = ui.add(flare_ui::number_field(&mut v[i]).speed(0.5).max_decimals(1));
                     changed |= r.changed();
                     done |= r.drag_stopped() || r.lost_focus();
                 }
@@ -239,7 +239,7 @@ impl Workspace {
         chrome::row(ui, &tr!(self, "opt-width"), |ui| {
             let r = ui.add_enabled(
                 e.outline,
-                egui::DragValue::new(&mut e.width)
+                flare_ui::number_field(&mut e.width)
                     .range(0.5..=200.0)
                     .suffix(" px"),
             );

@@ -177,9 +177,9 @@ fn draw_tall(tree: &mut Tree<Pane>, ctx: &egui::Context, height: f32) {
 fn a_short_window_keeps_the_timeline_tall_enough_for_some_layers() {
     let (ctx, mut tree) = (egui::Context::default(), default_layout().tree);
     // Its share of a short window is less than the least it keeps; the next draw makes it that.
-    draw_tall(&mut tree, &ctx, 540.0);
+    draw_tall(&mut tree, &ctx, 420.0);
     assert!(height_of(&tree, Pane::Timeline) < MIN_TIMELINE);
-    draw_tall(&mut tree, &ctx, 540.0);
+    draw_tall(&mut tree, &ctx, 420.0);
     let timeline = find(&tree, Pane::Timeline).expect("docked");
     let stack = tree.tiles.parent_of(timeline).expect("stack");
     let stack = tree.tiles.rect(stack).expect("drawn").height();
@@ -222,4 +222,37 @@ fn hiding_the_timeline_and_output_gives_the_stage_the_whole_height_and_showing_t
     draw(&mut layout.tree, &ctx, 1400.0, true);
     assert!(height_of(&layout.tree, Pane::Timeline) >= MIN_TIMELINE - 1.0);
     assert!((height_of(&layout.tree, Pane::Stage) - with_timeline).abs() < 2.0);
+}
+
+#[test]
+fn the_timeline_drags_down_to_one_layer_and_no_further() {
+    let (ctx, mut tree) = (egui::Context::default(), default_layout().tree);
+    draw_tall(&mut tree, &ctx, 1000.0);
+    draw_tall(&mut tree, &ctx, 1000.0);
+    let timeline = find(&tree, Pane::Timeline).expect("docked");
+    let stack = tree.tiles.parent_of(timeline).expect("stack");
+    let split = tree.tiles.parent_of(stack).expect("split");
+    let stack_height = |tree: &Tree<Pane>| tree.tiles.rect(stack).expect("drawn").height();
+    // A drag of the edge between the stage and the timeline is a change of the split's shares.
+    let drag_to = |tree: &mut Tree<Pane>, share: f32| {
+        let Some(Tile::Container(Container::Linear(linear))) = tree.tiles.get_mut(split) else {
+            panic!("the timeline is in a split");
+        };
+        linear.shares.set_share(stack, share);
+    };
+    // Down to the height of one layer, as a scene of one layer wants (the least used to be 170).
+    drag_to(&mut tree, 0.13);
+    draw_tall(&mut tree, &ctx, 1000.0);
+    draw_tall(&mut tree, &ctx, 1000.0);
+    let short = stack_height(&tree);
+    assert!((MIN_TIMELINE - 1.0..170.0).contains(&short), "{short}");
+    // Past that it stops: tabs, toolbar, ruler and a layer stay in view.
+    drag_to(&mut tree, 0.01);
+    draw_tall(&mut tree, &ctx, 1000.0);
+    draw_tall(&mut tree, &ctx, 1000.0);
+    assert!(
+        (stack_height(&tree) - MIN_TIMELINE).abs() < 1.0,
+        "{}",
+        stack_height(&tree)
+    );
 }

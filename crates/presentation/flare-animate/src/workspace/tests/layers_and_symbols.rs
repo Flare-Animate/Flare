@@ -88,11 +88,15 @@ fn motion_tweens_toggle_on_a_selected_instance_and_interpolate() {
         "a shape starts untweened"
     );
     assert!(
-        !ws.is_enabled(MenuAction::ToggleMotionTween),
-        "a motion tween needs an instance"
+        ws.is_enabled(MenuAction::ToggleMotionTween),
+        "Create Motion Tween makes a drawing a symbol first"
     );
+    // Setting the tween itself still needs an instance.
     ws.set_selection_tween(Tween::Linear);
-    assert!(ws.status().is_some_and(|s| s.contains("needs an instance")));
+    assert!(
+        ws.status()
+            .is_some_and(|s| s.contains("motion tween needs"))
+    );
     ws.convert_selection_to_symbol();
     assert_eq!(ws.selection_tween(), Some(Tween::None));
     // Two keyframes with different positions, tweened between them.

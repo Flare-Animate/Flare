@@ -105,31 +105,31 @@ impl Workspace {
         ui.add_enabled_ui(has, |ui| {
             chrome::row(ui, &scale, |ui| {
                 ui.add(
-                    egui::DragValue::new(&mut edit.scale_x)
+                    flare_ui::number_field(&mut edit.scale_x)
                         .range(1.0..=10_000.0)
                         .suffix("%"),
                 );
                 ui.add(
-                    egui::DragValue::new(&mut edit.scale_y)
+                    flare_ui::number_field(&mut edit.scale_y)
                         .range(1.0..=10_000.0)
                         .suffix("%"),
                 );
             });
             chrome::row(ui, &rotate, |ui| {
                 ui.add(
-                    egui::DragValue::new(&mut edit.rotate)
+                    flare_ui::number_field(&mut edit.rotate)
                         .range(-360.0..=360.0)
                         .suffix("\u{b0}"),
                 );
             });
             chrome::row(ui, &skew, |ui| {
                 ui.add(
-                    egui::DragValue::new(&mut edit.skew_x)
+                    flare_ui::number_field(&mut edit.skew_x)
                         .range(-80.0..=80.0)
                         .suffix("\u{b0}"),
                 );
                 ui.add(
-                    egui::DragValue::new(&mut edit.skew_y)
+                    flare_ui::number_field(&mut edit.skew_y)
                         .range(-80.0..=80.0)
                         .suffix("\u{b0}"),
                 );

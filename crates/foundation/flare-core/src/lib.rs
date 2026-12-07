@@ -4,6 +4,7 @@
 //! logic (document model, commands, rendering) belongs in its own crate.
 #![forbid(unsafe_code)]
 
+pub mod arithmetic;
 pub mod color;
 pub mod convolve;
 pub mod curves;

@@ -147,13 +147,37 @@ pub fn matrix(bounds: Rect, handle: Handle, scale: (f64, f64)) -> DAffine2 {
 
 /// How far outside a corner handle, in multiples of its pick radius, the rotate zone reaches.
 const ROTATE_ZONE: f32 = 3.0;
+/// How far out from a corner, diagonally and in multiples of the pick radius, its rotate knob
+/// sits: far enough that the knob and the scale handle are two targets, not one.
+const ROTATE_KNOB: f32 = 3.5;
 /// Largest skew, as a shear factor (about 80 degrees), so a drag cannot flatten the artwork.
 const MAX_SHEAR: f64 = 5.67;
 /// Rotation snaps to multiples of this many degrees when Shift is held.
 const SNAP_DEGREES: f64 = 15.0;
 
-/// Whether `point` is in the rotate zone: just outside a corner of `bounds`, beyond the scale
-/// handle's own reach but within a few radii of it.
+/// The four corner handles, each of which has a rotate knob beyond it.
+pub const CORNERS: [Handle; 4] = [
+    Handle::TopLeft,
+    Handle::TopRight,
+    Handle::BottomRight,
+    Handle::BottomLeft,
+];
+
+/// Where the rotate knob of `corner` sits on `bounds` with handles `radius` across: out from the
+/// corner along its diagonal, clear of the scale handle, so turning has a target of its own
+/// (drawn as a round knob) and is not a ring just outside the square that scales. `None` for an
+/// edge handle, which has no knob.
+pub fn rotate_knob(bounds: Rect, corner: Handle, radius: f32) -> Option<Pos2> {
+    let (dx, dy) = corner.direction();
+    if dx == 0 || dy == 0 {
+        return None;
+    }
+    let out = emath::Vec2::new(f32::from(dx), f32::from(dy)).normalized();
+    Some(corner.position(bounds) + out * radius * ROTATE_KNOB)
+}
+
+/// Whether `point` turns the selection: on a rotate knob, or anywhere just outside a corner of
+/// `bounds` beyond the scale handle's own reach, within a few radii of it, as in Animate.
 pub fn in_rotate_zone(bounds: Rect, point: Pos2, radius: f32) -> bool {
     if !bounds.min.is_finite() || !bounds.max.is_finite() || !point.is_finite() || radius <= 0.0 {
         return false;
@@ -161,16 +185,11 @@ pub fn in_rotate_zone(bounds: Rect, point: Pos2, radius: f32) -> bool {
     if bounds.contains(point) {
         return false;
     }
-    [
-        Handle::TopLeft,
-        Handle::TopRight,
-        Handle::BottomRight,
-        Handle::BottomLeft,
-    ]
-    .into_iter()
-    .any(|corner| {
+    CORNERS.into_iter().any(|corner| {
         let distance = (corner.position(bounds) - point).length();
-        distance > radius && distance <= radius * ROTATE_ZONE
+        let on_knob = rotate_knob(bounds, corner, radius)
+            .is_some_and(|knob| (knob - point).length() <= radius);
+        on_knob || (distance > radius && distance <= radius * ROTATE_ZONE)
     })
 }
 

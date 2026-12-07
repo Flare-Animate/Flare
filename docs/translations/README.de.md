@@ -81,7 +81,7 @@ Mit Flare gemacht: ein handgezeichneter hüpfender Ball, der sich beim Aufprall 
 
 ### Downloads
 
-Es gibt noch kein stabiles Release. Jede Nacht wird ein Build von `main` als Vorabversion veröffentlicht, das [Nightly-Release](https://github.com/Flare-Animate/Flare/releases/tag/nightly): Windows-Installer und portable ZIPs, macOS-Disk-Images, Linux-Pakete `.deb`, `.rpm`, `.AppImage`, `.flatpak` und `.tar.gz`, die Kommandozeilen-Archive, die Android-APKs und der Browser-Build. Das Nightly wird nur neu gebaut, wenn `main` neue Commits hat, und es behält nur den neuesten Build. Seine Pakete sind nicht für die Verteilung signiert; siehe [docs/RELEASE.md](../RELEASE.md). Für alles andere bauen Sie aus dem Quellcode (unten).
+Es gibt noch kein stabiles Release. Jede Nacht wird ein Build von `main` als Vorabversion veröffentlicht, das [Nightly-Release](https://github.com/Flare-Animate/Flare/releases/tag/nightly): Windows-Installer und portable ZIPs, macOS-Disk-Images, Linux-Pakete `.deb`, `.rpm`, `.AppImage`, `.flatpak` und portable `.tar.gz`, die Kommandozeilen-Archive, die Android-APKs und der Browser-Build. Das Nightly wird nur neu gebaut, wenn `main` neue Commits hat, und es behält nur den neuesten Build. Seine Pakete sind nicht für die Verteilung signiert; siehe [docs/RELEASE.md](../RELEASE.md). Für alles andere bauen Sie aus dem Quellcode (unten).
 
 ## Bauen und starten
 

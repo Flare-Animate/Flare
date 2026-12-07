@@ -423,7 +423,7 @@ mod tween;
 
 use tween::{hold_on_error, shape_at, tweened, tweened_color};
 
-pub use tween::can_tween;
+pub use tween::{can_tween, tweened_instance};
 mod camera;
 mod guide;
 mod inbetween;

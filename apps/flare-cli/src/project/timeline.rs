@@ -163,11 +163,36 @@ pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs<'_>) -> Result<
         commit(&session, path)?;
         return Ok(json!({ "applied": format!("{op:?}"), "frame": to }));
     }
-    if let FrameOperation::MotionTween
-    | FrameOperation::ShapeTween
-    | FrameOperation::RemoveTween
-    | FrameOperation::SetEase = op
-    {
+    if let FrameOperation::MotionTween = op {
+        // As the editor's Create Motion Tween: a drawing becomes a symbol first, and a one-frame
+        // keyframe gets a second to move over.
+        let document = session.document();
+        let start = document
+            .scenes()
+            .first()
+            .and_then(|s| s.timeline().layers().iter().find(|l| l.id() == layer_id))
+            .and_then(|l| l.span_at(at))
+            .map(flare_document::FrameSpan::start)
+            .with_context(|| format!("there is no keyframe at frame {at} of this layer"))?;
+        let span = SpanRef {
+            layer: layer_id,
+            start,
+            element: 0,
+        };
+        let name = flare_tools::library::free_symbol_name(document, |n| format!("Symbol {n}"));
+        let made = ops::create_motion_tween(document, scene, span, &name)
+            .map_err(|refusal| anyhow::anyhow!("cannot create the motion tween: {refusal}"))?;
+        session.apply(made.commands)?;
+        commit(&session, path)?;
+        let symbol = made.symbol.map(|id| *id.as_uuid());
+        return Ok(json!({
+            "applied": format!("{op:?}"),
+            "frame": start,
+            "frames": made.frames,
+            "symbol": symbol,
+        }));
+    }
+    if let FrameOperation::ShapeTween | FrameOperation::RemoveTween | FrameOperation::SetEase = op {
         let document = session.document();
         let start = document
             .scenes()
@@ -182,9 +207,6 @@ pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs<'_>) -> Result<
             element: 0,
         };
         let commands = match op {
-            FrameOperation::MotionTween => {
-                ops::set_tween(document, scene, span, flare_document::Tween::Linear)
-            }
             FrameOperation::ShapeTween => {
                 ops::set_tween(document, scene, span, flare_document::Tween::Shape)
             }
@@ -197,7 +219,7 @@ pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs<'_>) -> Result<
             }
         }
         .with_context(|| {
-            format!("{op:?} does not apply: a motion tween needs an instance, a shape tween a shape, and nothing may already be set that way")
+            format!("{op:?} does not apply: a shape tween needs a shape, and nothing may already be set that way")
         })?;
         session.apply(commands)?;
         commit(&session, path)?;

@@ -2,7 +2,7 @@
 //! as typed fields. A field is edited as the command line sets it (`flare_tools::game::set_field`),
 //! so the same checks refuse the same values, and a drag or typing is one undo step.
 
-use egui::{ComboBox, DragValue, ScrollArea, TextEdit, Ui};
+use egui::{ComboBox, ScrollArea, TextEdit, Ui};
 use flare_game::{Component, ComponentKind, EntityId};
 use flare_tools::game::{Field, FieldKind, fields_of};
 
@@ -38,7 +38,7 @@ impl Workspace {
         let (mut done, mut edited) = (false, false);
         ui.horizontal(|ui| {
             for value in [&mut x, &mut y] {
-                let response = ui.add(DragValue::new(value).speed(1.0));
+                let response = ui.add(flare_ui::number_field(value).speed(1.0));
                 edited |= response.changed();
                 done |= response.drag_stopped() || response.lost_focus();
             }
@@ -166,7 +166,7 @@ impl Workspace {
                 } else {
                     0.5
                 };
-                let mut widget = DragValue::new(&mut value).speed(step);
+                let mut widget = flare_ui::number_field(&mut value).speed(step);
                 if field.kind == FieldKind::Whole {
                     widget = widget.max_decimals(0);
                 }

@@ -57,24 +57,25 @@ fn the_timeline_reaches_the_end_of_a_sound_longer_than_the_scene() {
     let dir = tempfile::tempdir().expect("dir");
     let path = wav_file(dir.path(), "a.wav"); // one second: 24 frames at 24 fps
     let mut ws = blank_workspace();
-    // A panel 100 points wide at 10 points a frame shows 11 cells of the one-frame scene.
-    assert_eq!(ws.timeline_shown(100.0, 10.0), 11);
-    ws.set_frame_in_view(10, 11);
+    // A panel 100 points wide at 10 points a frame is filled with cells (10), and a panel more
+    // lies past it: 21 cells for the one-frame scene.
+    assert_eq!(ws.timeline_shown(100.0, 0.0, 10.0), 21);
+    ws.set_frame_in_view(10, 21);
     ws.import_sound(&path); // cued at frame 10, so it plays to frame 34
     assert_eq!(
-        ws.timeline_shown(100.0, 10.0),
-        34,
-        "cells go on to the sound's end"
+        ws.timeline_shown(100.0, 0.0, 10.0),
+        45,
+        "cells go on to the sound's end, and a panel past it"
     );
-    ws.set_frame_in_view(33, ws.timeline_shown(100.0, 10.0));
+    ws.set_frame_in_view(33, ws.timeline_shown(100.0, 0.0, 10.0));
     assert_eq!(
         ws.frame(),
         33,
         "and the playhead can be put on its last frame"
     );
     assert_eq!(
-        ws.timeline_shown(4000.0, 10.0),
-        401,
-        "a wide panel still fills to its edge"
+        ws.timeline_shown(4000.0, 0.0, 10.0),
+        801,
+        "a wide panel still fills to its edge, and a panel more"
     );
 }

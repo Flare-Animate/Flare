@@ -209,7 +209,7 @@ impl Workspace {
                                 }
                                 let mut degrees = self.stage_view.rotation_degrees();
                                 let field = ui.add(
-                                    egui::DragValue::new(&mut degrees)
+                                    flare_ui::number_field(&mut degrees)
                                         .range(-180.0..=180.0)
                                         .speed(1.0)
                                         .suffix("\u{b0}")

@@ -1,24 +1,30 @@
-//! Moving or transforming what a frame shows when that frame only shows a held drawing.
+//! Moving or transforming what a frame shows when that frame is not a keyframe of its own.
 //!
 //! A layer that holds its drawing shows its last keyframe on every frame after it. Changing the
 //! drawing there must not reach back into the frames before, so the change starts a keyframe at
 //! the frame (a copy of everything held, then the change applied to the copy) and the keyframe
-//! it was held from is kept as long as it was, up to the frame. Anywhere else the edit is the
-//! plain one on the span that shows.
+//! it was held from is kept as long as it was, up to the frame.
+//!
+//! A motion tween is the same, as Animate's is: moving, turning or scaling the tweened instance
+//! part of the way along starts a keyframe there, holding the pose the tween showed (then
+//! changed), and the tween runs on from the earlier keyframe to it and from it to the next. So a
+//! ball is dropped by going to the frame it lands on and dragging it down. A layer under a
+//! motion guide is not split: its tween follows the guide from end to end. Anywhere else the
+//! edit is the plain one on the span that shows.
 
 use std::num::NonZeroU32;
 
 use flare_commands::{Command, apply_all};
-use flare_core::SceneId;
-use flare_document::{Content, Document, FrameSpan, Tween};
+use flare_core::{InstanceId, LayerId, SceneId, Transform2D};
+use flare_document::{Content, Document, FrameSpan, Instance, Layer, Tween};
 use glamx::{DAffine2, DVec2};
 
 use super::{transform_many, translate_many};
 use crate::common::{SpanRef, find_span, fresh_content, scene_timeline};
 
-/// The keyframes that start at `frame` for every ref whose span is only held there, with the refs
-/// as they are once those keyframes exist. Refs of spans that really cover `frame` are returned
-/// unchanged. `None` when there is nothing to start (no ref needs it).
+/// The keyframes that start at `frame` for every ref whose span is only held there, or is a
+/// motion tween part of the way along, with the refs as they are once those keyframes exist.
+/// Other refs are returned unchanged. `None` when there is nothing to start (no ref needs it).
 pub fn own_held(
     document: &Document,
     scene: SceneId,
@@ -26,18 +32,31 @@ pub fn own_held(
     frame: u32,
 ) -> Option<(Vec<Command>, Vec<SpanRef>)> {
     let timeline = scene_timeline(document, scene)?;
+    let layers = timeline.layers();
+    let to_end = u32::try_from(timeline.frame_count())
+        .unwrap_or(u32::MAX)
+        .saturating_sub(frame);
     let mut commands = Vec::new();
     let mut mapped = Vec::with_capacity(refs.len());
-    let mut started: Vec<(flare_core::LayerId, u32)> = Vec::new();
+    let mut started: Vec<(LayerId, u32)> = Vec::new();
     for at in refs {
-        let held = timeline
-            .layers()
-            .iter()
-            .find(|layer| layer.id() == at.layer)
-            .filter(|layer| layer.span_covering(frame).is_none())
-            .and_then(|layer| layer.span_at(frame))
-            .filter(|span| span.start() == at.start && span.tween() == Tween::None);
-        let Some(held) = held else {
+        let Some(index) = layers.iter().position(|layer| layer.id() == at.layer) else {
+            mapped.push(*at);
+            continue;
+        };
+        let layer = &layers[index];
+        let guided = index
+            .checked_sub(1)
+            .is_some_and(|above| layers[above].is_guide());
+        let split = match held_at(layer, at, frame) {
+            Some(held) => Some((held, held_copy(held, frame, to_end)?)),
+            None if !guided => match tweened_at(layer, at, frame) {
+                Some(span) => Some((span, tween_copy(layer, span, frame)?)),
+                None => None,
+            },
+            None => None,
+        };
+        let Some((old, copy)) = split else {
             mapped.push(*at);
             continue;
         };
@@ -49,30 +68,17 @@ pub fn own_held(
             continue;
         }
         started.push((at.layer, at.start));
-        let elements: Vec<Content> = held
-            .elements()
-            .filter(|element| !matches!(element, Content::Empty))
-            .map(|element| fresh_content(element, DAffine2::IDENTITY))
-            .collect::<Option<_>>()?;
-        let before = NonZeroU32::new(frame.checked_sub(held.start())?)?;
-        let to_end = u32::try_from(timeline.frame_count())
-            .unwrap_or(u32::MAX)
-            .saturating_sub(frame);
-        let length = NonZeroU32::new(to_end).unwrap_or(NonZeroU32::MIN);
-        let copy = FrameSpan::new(frame, length, Content::Empty)
-            .with_motion_of(held)
-            .with_elements(elements)
-            .ok()
-            .flatten()?;
+        let before = NonZeroU32::new(frame.checked_sub(old.start())?)?;
         commands.push(Command::RemoveSpan {
             scene,
             layer: at.layer,
-            start: held.start(),
+            start: old.start(),
         });
+        // The earlier part keeps its tween, which now runs to the new keyframe.
         commands.push(Command::InsertSpan {
             scene,
             layer: at.layer,
-            span: held.retimed(held.start(), before),
+            span: old.retimed(old.start(), before),
         });
         commands.push(Command::InsertSpan {
             scene,
@@ -81,6 +87,72 @@ pub fn own_held(
         });
     }
     (!commands.is_empty()).then_some((commands, mapped))
+}
+
+/// The still keyframe `at` names when `layer` only holds it on to `frame`, past its end.
+fn held_at<'l>(layer: &'l Layer, at: &SpanRef, frame: u32) -> Option<&'l FrameSpan> {
+    if layer.span_covering(frame).is_some() {
+        return None;
+    }
+    layer
+        .span_at(frame)
+        .filter(|span| span.start() == at.start && span.tween() == Tween::None)
+}
+
+/// The motion-tweened keyframe `at` names when `frame` is part of the way along it.
+fn tweened_at<'l>(layer: &'l Layer, at: &SpanRef, frame: u32) -> Option<&'l FrameSpan> {
+    layer.span_covering(frame).filter(|span| {
+        span.start() == at.start
+            && span.start() < frame
+            && span.tween() == Tween::Linear
+            && matches!(span.content(), Content::Instance(_))
+    })
+}
+
+/// Everything `held` holds, copied into a keyframe from `frame` for `to_end` frames.
+fn held_copy(held: &FrameSpan, frame: u32, to_end: u32) -> Option<FrameSpan> {
+    let elements: Vec<Content> = held
+        .elements()
+        .filter(|element| !matches!(element, Content::Empty))
+        .map(|element| fresh_content(element, DAffine2::IDENTITY))
+        .collect::<Option<_>>()?;
+    let length = NonZeroU32::new(to_end).unwrap_or(NonZeroU32::MIN);
+    FrameSpan::new(frame, length, Content::Empty)
+        .with_motion_of(held)
+        .with_elements(elements)
+        .ok()
+        .flatten()
+}
+
+/// The rest of the tween `span` from `frame` on, as a keyframe of its own: the tweened instance
+/// as the tween shows it at `frame`, the others it holds copied, and the same tween and easing
+/// on to the next keyframe. It is a new keyframe, so it starts unmarked.
+fn tween_copy(layer: &Layer, span: &FrameSpan, frame: u32) -> Option<FrameSpan> {
+    let Content::Instance(first) = span.content() else {
+        return None;
+    };
+    let (matrix, color) = flare_eval::tweened_instance(layer, frame, first)?;
+    let posed = Instance::new(
+        InstanceId::new(),
+        first.symbol(),
+        Transform2D::new(matrix).ok()?,
+    )
+    .with_playback(first.playback())
+    .with_color_effect(color)
+    .ok()?;
+    let mut elements = vec![Content::Instance(posed)];
+    for element in span.elements().skip(1) {
+        if !matches!(element, Content::Empty) {
+            elements.push(fresh_content(element, DAffine2::IDENTITY)?);
+        }
+    }
+    let length = NonZeroU32::new(u32::try_from(span.end().checked_sub(u64::from(frame))?).ok()?)?;
+    FrameSpan::new(frame, length, Content::Empty)
+        .with_motion_of(span)
+        .with_mark(None)
+        .with_elements(elements)
+        .ok()
+        .flatten()
 }
 
 /// What `edit` makes of `refs` seen from `frame`: with held spans made keyframes of their own

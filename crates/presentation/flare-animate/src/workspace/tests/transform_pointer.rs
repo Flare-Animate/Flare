@@ -128,3 +128,40 @@ fn pressing_inside_the_frame_off_the_ink_moves_the_selection() {
     ws.begin_drag(Pos2::new(85.0, 40.0));
     assert!(ws.drag.is_none() && !ws.has_selection());
 }
+
+#[test]
+fn a_drag_from_a_rotate_knob_turns_the_selection() {
+    let ctx = egui::Context::default();
+    let mut ws = transforming(&ctx);
+    let bounds = ws.selection_bounds().expect("selected");
+    let knob = flare_tools::free_transform::handles::rotate_knob(
+        bounds,
+        Handle::BottomRight,
+        ws.handle_radius,
+    )
+    .expect("knob");
+    assert_eq!(ws.transform_grab(knob).map(|(g, _)| g), Some(Grab::Rotate));
+    // A quarter turn about the middle, (30, 30): the knob carried round to the bottom left.
+    let centre = bounds.center();
+    let turned = centre + egui::Vec2::new(-(knob.y - centre.y), knob.x - centre.x);
+    ws.begin_drag(knob);
+    ws.update_drag(turned);
+    assert_eq!(ws.stage_grab(), Some(Grab::Rotate));
+    ws.end_drag();
+    let after = shape_bounds(&ws);
+    // A square turned a quarter turn about its middle lands on itself; its first corner moved.
+    assert!((after.width() - bounds.width()).abs() < 1e-3, "{after:?}");
+    let scene = ws.scene_id().expect("scene");
+    let path = match ops::find_element(ws.document(), scene, ws.selected.expect("selected")) {
+        Some(Content::Shape(shape)) => shape.path().to_vec(),
+        other => panic!("not a shape: {other:?}"),
+    };
+    let first = match path.first() {
+        Some(flare_document::PathSegment::MoveTo(p)) => p.as_vec(),
+        other => panic!("no start: {other:?}"),
+    };
+    assert!(
+        (first.x - 50.0).abs() < 1e-3 && (first.y - 10.0).abs() < 1e-3,
+        "the top-left corner went to the top right: {first:?}"
+    );
+}

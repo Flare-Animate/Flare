@@ -252,7 +252,7 @@ fn track_row(
         let mut shown = (*value * scale).round();
         let number = ui.add_sized(
             [NUMBER_WIDTH, TRACK_HEIGHT + 4.0],
-            egui::DragValue::new(&mut shown)
+            crate::number_field(&mut shown)
                 .range(0.0..=scale)
                 .max_decimals(0)
                 .suffix(suffix),
@@ -277,7 +277,7 @@ fn rgb_row(ui: &mut Ui, hsb: Hsb, texts: &ColorTexts) -> Option<Color32> {
         ] {
             letter(ui, text);
             typed |= ui
-                .add(egui::DragValue::new(channel).range(0..=255))
+                .add(crate::number_field(channel).range(0..=255))
                 .on_hover_text(&text.name)
                 .changed();
         }
