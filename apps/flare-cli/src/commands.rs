@@ -127,6 +127,11 @@ pub(crate) enum Command {
     /// and drag it to another, as the Selection tool does on the desktop: the edge curves through
     /// the drop and its ends stay; one undo step. No edge near the point is an error.
     BendEdge(crate::bend_edge::BendEdgeArgs),
+    /// Move Corner: take hold of the end or corner of merged drawing nearest a stage point (first
+    /// scene) and move it to another, as the Selection tool does on the desktop; every merged
+    /// line that meets it there moves with it, so joined lines stay joined; one undo step. No end
+    /// or corner near the point is an error.
+    MoveCorner(crate::move_corner::MoveCornerArgs),
     /// Magnet: pull the lines and shapes near a stage point (first scene) toward another, most
     /// at the point and not at all at the edge of the circle, adding points where a line has too
     /// few to bend; one undo step. Nothing in reach is an error.

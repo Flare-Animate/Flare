@@ -71,15 +71,6 @@ fn line_edge(segment: usize, a: DVec2, b: DVec2, closing: bool) -> Edge {
 /// How near `p` comes to the edge, and where: the distance, the edge's parameter and the point.
 fn nearest_on(edge: &Edge, p: DVec2) -> (f64, f64, DVec2) {
     let [a, c1, c2, b] = edge.curve;
-    let mut best = (f64::INFINITY, 0.0, a);
-    for i in 0..=SAMPLES {
-        let t = i as f64 / SAMPLES as f64;
-        let at = cubic_at(a, c1, c2, b, t);
-        let d = (at - p).length();
-        if d < best.0 {
-            best = (d, t, at);
-        }
-    }
     if edge.straight {
         // A straight edge is measured exactly, not by samples.
         let ab = b - a;
@@ -88,6 +79,15 @@ fn nearest_on(edge: &Edge, p: DVec2) -> (f64, f64, DVec2) {
             let t = ((p - a).dot(ab) / len_sq).clamp(0.0, 1.0);
             let at = a + ab * t;
             return ((at - p).length(), t, at);
+        }
+    }
+    let mut best = (f64::INFINITY, 0.0, a);
+    for i in 0..=SAMPLES {
+        let t = i as f64 / SAMPLES as f64;
+        let at = cubic_at(a, c1, c2, b, t);
+        let d = (at - p).length();
+        if d < best.0 {
+            best = (d, t, at);
         }
     }
     best

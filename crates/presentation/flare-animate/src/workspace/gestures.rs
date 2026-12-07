@@ -11,6 +11,11 @@ use flare_input::{InputSample, PointerKind};
 
 use super::*;
 
+/// How far a line's end reaches for a point to join, in handle radii (two of them is 16 screen
+/// points). A hand drawing end to end misses by more than a handle's width: at one radius, lines
+/// meant to meet were left 10 to 20 points apart.
+const LINE_JOIN_REACH: f32 = 2.0;
+
 impl Workspace {
     #[cfg(test)]
     pub(super) fn begin_drag(&mut self, point: Pos2) {
@@ -19,6 +24,7 @@ impl Workspace {
 
     pub(super) fn begin_drag_with(&mut self, point: Pos2, additive: bool) {
         self.drag_cancelled = false;
+        let point = self.line_joint(point);
         // Drawing lets go of the selection, as Animate does, so its box is not left over the
         // new stroke (it looked like the stroke had become a rectangle's outline).
         if matches!(
@@ -340,7 +346,7 @@ impl Workspace {
     /// is what was shown.
     pub(super) fn draw_end(&self, drag: &Drag) -> Pos2 {
         if !self.uniform_scale {
-            return drag.current;
+            return self.line_joint(drag.current);
         }
         match self.tool {
             Tool::Line => flare_tools::line::constrain(drag.start, drag.current),
@@ -349,6 +355,33 @@ impl Workspace {
             }
             _ => drag.current,
         }
+    }
+
+    /// With the Line tool, `point` moved onto the nearest point of merged drawing on the active
+    /// layer within reach, so a line drawn from or to the end of another joins it there and the
+    /// two move together when that end is dragged, as Animate's Snap to Objects joins them.
+    /// Any other tool, or nothing in reach, leaves it where it is.
+    pub(super) fn line_joint(&self, point: Pos2) -> Pos2 {
+        self.line_joint_target(point).unwrap_or(point)
+    }
+
+    /// The point of merged drawing a line started or ended at `point` would join, if one is in
+    /// reach and the Line tool is in hand. The stage rings it, so the join is seen before the
+    /// press or the release.
+    pub(super) fn line_joint_target(&self, point: Pos2) -> Option<Pos2> {
+        if self.tool != Tool::Line {
+            return None;
+        }
+        let at = glamx::DVec2::new(f64::from(point.x), f64::from(point.y));
+        flare_tools::reshape::joint_near(
+            self.document(),
+            self.scene_id()?,
+            self.frame,
+            self.active_layer_id()?,
+            at,
+            f64::from(self.handle_radius * LINE_JOIN_REACH),
+        )
+        .map(|p| Pos2::new(p.x as f32, p.y as f32))
     }
 
     /// Escape, tool switches and focus loss cancel a gesture without committing it.

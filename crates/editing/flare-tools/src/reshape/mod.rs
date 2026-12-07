@@ -1,12 +1,18 @@
-//! Reshaping a drawn line by dragging its edge, as Animate's Selection tool does with merged
-//! drawing: take hold of any point along an outline (not only its corners) and pull, and that
-//! piece of the outline curves after the pull while its two ends stay put. Where the Magnet bends
-//! everything near a point, this bends the one edge that was grabbed.
+//! Reshaping a drawn line with the Selection tool, as Animate does with merged drawing. Take hold
+//! of a line along its length and pull, and that piece of the outline curves after the pull while
+//! its two ends stay put; take hold of its end or a corner (see `joint`) and the corner moves,
+//! with every line that meets it there. Where the Magnet bends everything near a point, this
+//! bends the one edge that was grabbed. [`grab_at`] says which a press would take, which is also
+//! what the pointer shows before the press.
 //!
 //! Only merged drawing (see `drawing::merge`) is reshaped this way; a drawing object is first
 //! selected and edited by its points, as in Animate.
 
 mod bend;
+mod corner;
+mod joint;
+#[cfg(test)]
+mod joint_tests;
 #[cfg(test)]
 mod tests;
 
@@ -18,6 +24,9 @@ use glamx::DVec2;
 use crate::common::{SpanRef, find_element, replace_element, scene_timeline};
 
 pub use bend::bend_shape;
+pub use joint::{
+    CornerGrab, JOIN, MAX_JOINED, corner_at, joint_near, move_corner, move_corner_near,
+};
 
 /// Why an edge was not reshaped.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -26,6 +35,8 @@ pub enum ReshapeError {
     NotFinite,
     #[error("no merged line or shape has an edge within {tolerance} of ({x}, {y})")]
     NoEdge { x: f64, y: f64, tolerance: f64 },
+    #[error("no merged line or shape has an end or corner within {tolerance} of ({x}, {y})")]
+    NoCorner { x: f64, y: f64, tolerance: f64 },
     #[error("the edge cannot be reshaped (the drawing would be too complex or too large)")]
     Refused,
 }
@@ -46,6 +57,43 @@ pub struct EdgeGrab {
     pub t: f64,
     /// The point on the edge that was taken, which follows the pull.
     pub point: DVec2,
+}
+
+/// What a press of the Selection tool on merged drawing takes hold of.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Grab {
+    /// The end of a line or a corner, which moves (Animate's pointer shows a corner beside it).
+    Corner(CornerGrab),
+    /// A point along an edge, which bends it (Animate's pointer shows a curve beside it).
+    Edge(EdgeGrab),
+}
+
+/// What a press at `at` takes hold of: a corner within `tolerance` before an edge, as Animate
+/// does, so the end of a line moves rather than bends.
+pub fn grab_at(
+    document: &Document,
+    scene: SceneId,
+    frame: u32,
+    layer: Option<LayerId>,
+    at: DVec2,
+    tolerance: f64,
+) -> Option<Grab> {
+    corner_at(document, scene, frame, layer, at, tolerance)
+        .map(Grab::Corner)
+        .or_else(|| edge_at(document, scene, frame, layer, at, tolerance).map(Grab::Edge))
+}
+
+/// The commands that drag what `grab` took hold of to `to`: one batch, one undo step.
+pub fn drag(
+    document: &Document,
+    scene: SceneId,
+    grab: &Grab,
+    to: DVec2,
+) -> Result<Vec<Command>, ReshapeError> {
+    match grab {
+        Grab::Corner(corner) => move_corner(document, scene, corner, to),
+        Grab::Edge(edge) => bend(document, scene, edge, to),
+    }
 }
 
 /// The tolerance a caller asked for, kept between 0 and [`MAX_TOLERANCE`]; one that is not a
@@ -86,7 +134,7 @@ pub fn edge_at(
             let Content::Shape(shape) = content else {
                 continue;
             };
-            if !shape.is_merged() {
+            if !shape.is_merged() || !corner::within_reach(shape.path(), at, tolerance) {
                 continue;
             }
             if let Some((distance, segment, t, point)) = bend::nearest_edge(shape.path(), at)

@@ -14,6 +14,9 @@ const AXIS_INK: Color32 = Color32::from_rgb(255, 120, 200);
 /// The smallest a tip is shown across on screen, in points, however small it paints.
 const MIN_TIP: f32 = 5.0;
 
+/// The radius of the ring round a point a line will join, in screen points.
+const JOINT_RING: f32 = 7.0;
+
 impl Workspace {
     /// Where the symmetry axes cross, in stage units: the middle of the stage until set.
     pub(super) fn symmetry_center(&self) -> DVec2 {
@@ -230,6 +233,31 @@ impl Workspace {
         painter.galley(at, galley, Color32::WHITE);
     }
 
+    /// Where the Line tool will join what is drawn, ringed on the stage: before the press, the
+    /// point the line would start on; while dragging, the start it took and the point the end
+    /// would land on.
+    pub(super) fn line_joint_rings(&self) -> Vec<Pos2> {
+        if self.tool != Tool::Line {
+            return Vec::new();
+        }
+        match self.drag.filter(|d| d.mode == DragMode::Draw) {
+            Some(drag) => [
+                self.line_joint_target(drag.start),
+                (!self.uniform_scale)
+                    .then(|| self.line_joint_target(drag.current))
+                    .flatten(),
+            ]
+            .into_iter()
+            .flatten()
+            .collect(),
+            None => self
+                .pointer_stage
+                .and_then(|p| self.line_joint_target(p))
+                .into_iter()
+                .collect(),
+        }
+    }
+
     /// The rubber band of a rectangle, oval or line being dragged out, until the pointer is let go
     /// (what it becomes is held by [`Self::draw_settling`]).
     pub(super) fn draw_drag_preview(
@@ -239,6 +267,15 @@ impl Workspace {
         scale: f32,
     ) {
         self.draw_magnet(painter, &to_screen, scale);
+        for joint in self.line_joint_rings() {
+            let at = to_screen(joint);
+            painter.circle_stroke(
+                at,
+                JOINT_RING,
+                Stroke::new(3.0, Color32::from_black_alpha(200)),
+            );
+            painter.circle_stroke(at, JOINT_RING, Stroke::new(1.5, flare_ui::theme::accent()));
+        }
         if let Some(drag) = self.drag.filter(|d| d.mode == DragMode::Draw) {
             let (from, to) = (to_screen(drag.start), to_screen(self.draw_end(&drag)));
             let preview = Rect::from_two_pos(from, to);

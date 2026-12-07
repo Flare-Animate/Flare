@@ -3,7 +3,8 @@
 //! the line being drawn. A tool whose icon has a point where it acts is drawn as the pointer with
 //! that point on the spot. Any other tool shows a fine cross on the spot with its icon beside it,
 //! so the icon never covers where a click lands. The Selection tool keeps the system's arrow,
-//! which is its icon already.
+//! which is its icon already, with a corner or a curve beside it over drawn lines, as Animate
+//! shows whether a press there moves a corner or bends the line.
 
 use egui::{Color32, CursorIcon, Painter, Pos2, Rect, Response, Stroke, Ui, Vec2};
 
@@ -14,6 +15,10 @@ const PICTURE_SIZE: f32 = 22.0;
 
 /// How big the icon beside the cross is drawn, in screen points.
 const BADGE_SIZE: f32 = 16.0;
+
+/// About how wide and tall the system's arrow is from its point, in screen points.
+const ARROW_WIDTH: f32 = 11.0;
+const ARROW_HEIGHT: f32 = 18.0;
 
 /// How far the cross reaches from the spot, and the gap left at its middle so the spot shows.
 const CROSS_REACH: f32 = 7.0;
@@ -125,7 +130,18 @@ impl Workspace {
             return;
         }
         match stage_pointer(self.tool, self.eraser_rubs()) {
-            StagePointer::Arrow => {}
+            StagePointer::Arrow => {
+                if let Some(mark) = self.reshape_mark() {
+                    // Below and right of the arrow's point, clear of the arrow itself.
+                    let min = at + Vec2::new(ARROW_WIDTH, ARROW_HEIGHT - BADGE_SIZE / 2.0);
+                    paint_rimmed(
+                        ui,
+                        mark.icon(),
+                        BADGE_SIZE,
+                        Rect::from_min_size(min, Vec2::splat(BADGE_SIZE)),
+                    );
+                }
+            }
             StagePointer::Tip => {
                 if self.brush_cursor().is_some() {
                     ui.ctx().set_cursor_icon(CursorIcon::None);
