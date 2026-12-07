@@ -446,6 +446,16 @@ middle of each instance. The bones of every visible, unlocked armature are drawn
 pale wedges with a circle at each joint, the one last touched in the accent color. The Selection
 tool poses: a press on a joint, on an instance the armature carries, or on a bone (which is pulled
 by its tip) drags it, the bones following the pointer as it moves, and letting go keys the pose at
+## Free Transform
+
+The selection's frame has eight square handles that scale it (Shift keeps the proportions at a
+corner; Alt on an edge skews), and off each corner a round rotate knob on a short stem, out along the
+corner's diagonal, three and a half handle radii away (about 28 points at any zoom): turning has a
+target of its own, clear of the square that scales, as Glaxnimate keeps the two apart
+(`flare_tools::free_transform::handles::rotate_knob`). As in Animate, a press just outside a corner
+turns too, and the pointer shows a turning mark wherever a press would turn. Shift snaps a turn to
+steps of 15 degrees. The knobs are hidden while a drag is held.
+
 the playhead. A joint is pulled by inverse kinematics, the joints above it turning within their
 limits; a root moves the whole armature. Between two poses the drag makes a pose of its own, which
 the one before tweens into. With the Bone tool, Properties shows the joint last touched: its Turn,

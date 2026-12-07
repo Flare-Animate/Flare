@@ -1,3 +1,5 @@
+#![allow(clippy::expect_used)]
+
 use emath::{Pos2, Rect};
 
 use super::handles::Handle;
@@ -61,4 +63,32 @@ fn inside_moves_just_outside_a_corner_rotates_and_far_off_is_nothing() {
         "below the bottom edge, past its handle"
     );
     assert_eq!(grab_at(frame(), Pos2::new(f32::NAN, 1.0), 4.0, false), None);
+}
+
+#[test]
+fn each_corner_has_a_rotate_knob_clear_of_its_scale_handle() {
+    use super::handles::{CORNERS, rotate_knob};
+    let radius = 4.0;
+    for corner in CORNERS {
+        let knob = rotate_knob(frame(), corner, radius).expect("a corner has a knob");
+        assert_eq!(
+            grab_at(frame(), knob, radius, false),
+            Some(Grab::Rotate),
+            "{corner:?}"
+        );
+        // Out along the corner's diagonal, away from the frame.
+        assert!(!frame().expand(radius).contains(knob), "{corner:?}");
+        // The knob's reach and the handle's do not touch: there is a gap to aim between them.
+        let apart = (knob - corner.position(frame())).length();
+        assert!(apart > 3.0 * radius, "{corner:?}: {apart}");
+    }
+    // Past the old ring, but on the knob, still turns.
+    let knob = rotate_knob(frame(), Handle::BottomRight, radius).expect("knob");
+    let beyond = knob + (knob - Handle::BottomRight.position(frame())).normalized() * radius * 0.8;
+    assert_eq!(grab_at(frame(), beyond, radius, false), Some(Grab::Rotate));
+    assert_eq!(
+        rotate_knob(frame(), Handle::Top, radius),
+        None,
+        "edges have none"
+    );
 }

@@ -95,6 +95,7 @@ mod to_bitmap;
 mod tools;
 mod touch;
 mod transform_cursor;
+mod transform_frame;
 mod window_controls;
 mod workspaces;
 use tools::{anchors, stroke_preview, text_preview};
