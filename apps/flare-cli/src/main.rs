@@ -6,6 +6,7 @@ mod bitmaps;
 mod brush;
 mod color_effect;
 mod commands;
+mod draw_shapes;
 mod frames;
 mod fx;
 mod game;
@@ -15,6 +16,7 @@ mod magnet;
 mod mannequin;
 mod media;
 mod project;
+mod rate;
 mod rig_project;
 mod scripts;
 mod sequence;
@@ -26,6 +28,7 @@ mod stopmotion_project;
 mod strokes;
 mod symbol;
 mod symbol_edit;
+mod tour;
 mod tween;
 mod vector_erase;
 mod video;
@@ -36,7 +39,6 @@ use std::io::{Read, Write};
 use anyhow::{Context, Result, bail};
 use clap::Parser;
 use commands::Command;
-use flare_core::FrameRate;
 use flare_flash::inspect_prefix;
 use serde_json::json;
 
@@ -87,18 +89,7 @@ fn run() -> Result<()> {
                 "validation": "prefix_only_not_full_format_validation"
             })
         }
-        Command::Rate {
-            numerator,
-            denominator,
-            frame,
-        } => {
-            let rate = FrameRate::new(numerator, denominator)?;
-            json!({
-                "rate": rate,
-                "zero_based_frame": frame,
-                "frame_start_nanoseconds_floor": rate.frame_start_ns(frame)?
-            })
-        }
+        Command::Rate(args) => rate::run(args)?,
         Command::New {
             path,
             numerator,
@@ -144,6 +135,7 @@ fn run() -> Result<()> {
         Command::Bones { path, frame } => project::bones_list(&path, frame)?,
         Command::Tween { op } => tween::run(op)?,
         Command::Game { op } => game::run(op)?,
+        Command::Tour(args) => tour::run(args)?,
         Command::Stroke { op } => strokes::run(op)?,
         Command::StickFigure(args) => stick_figure::run(args)?,
         Command::Scripts { op } => scripts::run(op)?,
@@ -274,6 +266,7 @@ fn run() -> Result<()> {
         }
         Command::DrawRect(args) => project::draw_rect(args)?,
         Command::DrawPolygon(args) => project::draw_polygon(args)?,
+        Command::Draw { op } => draw_shapes::run(op)?,
         Command::MagicWand(args) => magic_wand::run(args)?,
         Command::BendEdge(args) => bend_edge::run(args)?,
         Command::Magnet(args) => magnet::run(args)?,

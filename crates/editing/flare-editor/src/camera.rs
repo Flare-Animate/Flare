@@ -10,8 +10,10 @@ use flare_commands::Command;
 use flare_core::{LayerId, SceneId};
 use flare_document::{Camera, Content, Document, FrameSpan, Layer, Tween};
 
-/// The last frame a camera keyframe may be set on; a SWF has no more frames than this.
-pub const MAX_CAMERA_FRAME: u32 = 65_535;
+/// The last frame a camera keyframe may be set on: about 11 hours at 24 frames a second. The
+/// timeline itself is not capped at a SWF's 65,535 frames (only SWF export is); this bounds the
+/// camera so a typo cannot ask for a layer billions of frames long.
+pub const MAX_CAMERA_FRAME: u32 = 1_000_000;
 
 /// The camera looking at `frame`: the layer's own there, or the one that shows the stage as it
 /// is. `None` when the scene does not exist.

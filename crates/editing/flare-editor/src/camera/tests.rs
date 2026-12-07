@@ -141,3 +141,12 @@ fn an_unknown_scene_or_a_frame_past_the_limit_changes_nothing() {
     );
     assert!(set_camera_key(s.document(), id, MAX_CAMERA_FRAME, camera(1.0, 1.0), None).is_some());
 }
+
+#[test]
+fn a_camera_key_may_be_set_past_a_swfs_frame_limit() {
+    // An hour-long animation at 24 frames a second is 86,400 frames: more than a SWF holds, but
+    // the timeline is not a SWF, so the camera follows it. Only a runaway frame is refused.
+    let (s, id) = session(10);
+    assert!(set_camera_key(s.document(), id, 86_400, camera(1.0, 1.0), None).is_some());
+    assert!(set_camera_key(s.document(), id, u32::MAX, camera(1.0, 1.0), None).is_none());
+}

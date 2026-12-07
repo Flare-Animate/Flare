@@ -24,6 +24,7 @@ impl Workspace {
             self.chrome_ready = true;
             self.styled_for = Some(self.theme_mode);
         }
+        self.tour_targets.clear();
         self.ensure_palette(&ctx);
         flare_ui::scale::apply(&ctx, self.interface_size);
         let now = ui.input(|i| i.time);
@@ -123,6 +124,7 @@ impl Workspace {
         self.command_palette_window(&ctx);
         self.new_document_window(&ctx);
         self.splash_window(&ctx);
+        self.tour_window(&ctx);
         if self.playing {
             ctx.request_repaint();
         }

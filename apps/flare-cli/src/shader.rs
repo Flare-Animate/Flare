@@ -13,6 +13,8 @@ use serde_json::{Value, json};
 use crate::project;
 
 const MAX_SHADER_FILE_BYTES: u64 = flare_import::MAX_SHADER_GRAPH_FILE_BYTES as u64;
+/// The most edits one command makes, so a list cannot run without end.
+const MAX_EDITS: usize = 1024;
 
 #[derive(Subcommand)]
 pub(crate) enum ShaderCommand {
@@ -23,6 +25,28 @@ pub(crate) enum ShaderCommand {
         path: PathBuf,
         name: String,
         graph: PathBuf,
+    },
+    /// Add a new graph to start from: the picture passed through unchanged. A name the project
+    /// has is refused.
+    New { path: PathBuf, name: String },
+    /// List the kinds of node: what each is called, what its inputs take and what it gives.
+    Ops,
+    /// List a graph's nodes: each one's number, op, inputs and settings, and the output.
+    Show { path: PathBuf, name: String },
+    /// Edit a graph's nodes, all or none, as one undo step. Each `--edit` is a JSON object, as
+    /// `{"edit":"add_node","op":"sin"}`, `{"edit":"set_value","node":0,"value":0.5}`,
+    /// `{"edit":"set_channel","node":1,"channel":2}`, `{"edit":"connect","node":5,"slot":0,
+    /// "source":7}`, `{"edit":"remove_node","node":3}`, `{"edit":"set_output","node":5}` or
+    /// `{"edit":"prune"}`; `--file` holds a JSON list of them. A connection may run from a later
+    /// node to an earlier one (the graph is put in order again); a loop or a number where a color
+    /// goes is refused.
+    Edit {
+        path: PathBuf,
+        name: String,
+        #[arg(long = "edit")]
+        edits: Vec<String>,
+        #[arg(long)]
+        file: Option<PathBuf>,
     },
     /// Take a named graph out of the project (one undo step in the apps).
     Remove { path: PathBuf, name: String },
@@ -59,6 +83,32 @@ pub(crate) fn run(command: ShaderCommand) -> Result<Value> {
                 }).collect::<Vec<_>>()
             }))
         }
+        ShaderCommand::New { path, name } => {
+            let mut session = project::open_session(&path)?;
+            let command = flare_editor::shader_library::create_graph(session.document(), &name)?;
+            session.apply([command])?;
+            project::commit_session(&session, &path)?;
+            let asset = flare_editor::shader_library::find(session.document(), &name)
+                .context("the graph was not stored")?;
+            let mut out = flare_editor::shader_edit::describe(asset.graph());
+            out["created"] = json!(name.trim());
+            Ok(out)
+        }
+        ShaderCommand::Ops => Ok(flare_editor::shader_edit::catalog()),
+        ShaderCommand::Show { path, name } => {
+            let session = project::open_session(&path)?;
+            let asset = flare_editor::shader_library::find(session.document(), &name)
+                .with_context(|| format!("shader graph {name:?} is not in this project"))?;
+            let mut out = flare_editor::shader_edit::describe(asset.graph());
+            out["name"] = json!(asset.name());
+            Ok(out)
+        }
+        ShaderCommand::Edit {
+            path,
+            name,
+            edits,
+            file,
+        } => edit(&path, &name, &edits, file.as_deref()),
         ShaderCommand::Import { path, name, graph } => import(&path, &name, &graph),
         ShaderCommand::Export { path, name, out } => export(&path, &name, &out),
         ShaderCommand::Remove { path, name } => {
@@ -78,6 +128,51 @@ pub(crate) fn run(command: ShaderCommand) -> Result<Value> {
             transparent,
         } => render(&path, &out, &shaders, frame, width, height, transparent),
     }
+}
+
+fn edit(
+    path: &std::path::Path,
+    name: &str,
+    edits: &[String],
+    file: Option<&std::path::Path>,
+) -> Result<Value> {
+    use flare_editor::shader_edit::ShaderEdit;
+    let mut list: Vec<ShaderEdit> = Vec::new();
+    if let Some(file) = file {
+        let meta =
+            std::fs::metadata(file).with_context(|| format!("cannot read {}", file.display()))?;
+        if meta.len() > MAX_SHADER_FILE_BYTES {
+            bail!("{} is too large for a list of edits", file.display());
+        }
+        let text = std::fs::read_to_string(file)
+            .with_context(|| format!("cannot read {}", file.display()))?;
+        list.extend(
+            serde_json::from_str::<Vec<ShaderEdit>>(&text)
+                .with_context(|| format!("{} is not a list of shader edits", file.display()))?,
+        );
+    }
+    for text in edits {
+        if text.len() as u64 > MAX_SHADER_FILE_BYTES {
+            bail!("an --edit is too large");
+        }
+        list.push(
+            serde_json::from_str(text).with_context(|| format!("{text:?} is not a shader edit"))?,
+        );
+    }
+    if list.is_empty() {
+        bail!("give at least one --edit or a --file");
+    }
+    if list.len() > MAX_EDITS {
+        bail!("at most {MAX_EDITS} edits at once");
+    }
+    let mut session = project::open_session(path)?;
+    let (command, edited) =
+        flare_editor::shader_library::edit_graph(session.document(), name, &list)?;
+    session.apply([command])?;
+    project::commit_session(&session, path)?;
+    let mut out = flare_editor::shader_edit::edit_report(&edited);
+    out["name"] = json!(name.trim());
+    Ok(out)
 }
 
 fn export(path: &std::path::Path, name: &str, out: &std::path::Path) -> Result<Value> {

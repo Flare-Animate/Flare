@@ -785,7 +785,15 @@ and Pen, and each of them honours it: every shape they draw goes through the sam
 parts, each a drawing object (a merged shape when Object Drawing is off) in the stroke color and
 width in hand, across the middle of the stage, as one undo step. Arms and legs are drawn with a bend
 at the elbow and knee, so each limb is a layer ready to turn about its shoulder or hip
-(`flare_tools::stick_figure`). It is not yet hooked to a rig in the Rigs panel.
+(`flare_tools::stick_figure`).
+
+**Insert > Stick Figure with Rig** makes the same figure poseable: a symbol for each limb (ten: head,
+body, and an upper and lower arm and leg on each side, each drawn about the joint it turns on), one
+symbol holding an instance of each at its joint, and a rig for that symbol with a bone for each limb
+and angle limits at the neck, back, shoulders, elbows (which fold one way), hips and knees. The scene
+gets one layer with the figure, the Rigs panel opens on its rig, and bones can be posed and keyed
+there, as one undo step. The bones carry the instance each one moves; the stage shows the pose as
+bones, since drawing instances through a rig's pose is not built (see SURFACES.md).
 
 **Pen pressure** sets how wide a Brush stroke is, and how wide a Pencil line is. The Pencil's
 **Pressure** option (on by default) has its own **Light touch** (0.1 by default, finer than the
@@ -854,11 +862,53 @@ and goes through `flare_editor::stop_motion_library`.
 
 ## Game
 
-The Game panel (Window > Game, in the icon strip by default) edits the project's game description
-with `flare_tools::game`, so each edit is one undo step: gravity, entities (add, remove), the
-chosen entity's components set from `name=value` fields or removed, and a run of up to 600 frames
-at the document's rate that says how many events happened and the state's digest. Scripted input,
-the entities drawn and the export are in `flare game` and the MCP server.
+The Game panel (Window > Game, in the icon strip by default) is a small game-engine editor over
+the project's game description, in the layout of Unity, GDevelop and Scratch. Every edit goes
+through `flare_tools::game`, so each is one undo step and the library refuses what is not valid.
+
+- **Play, Pause and Stop** sit over everything. Play runs the description live (`LiveRun`, the same
+  world `flare game run` steps) at the document's rate with the arrow keys, Space and Enter as the
+  keys held; the scene shows the entities where the run has moved them, and Stop puts them back.
+  A run never changes the project.
+- **Scene view**: every entity with a transform as a box (a body, a trigger zone, a camera's view, a
+  UI element, a marker), with its library picture drawn in the box. Drag a box to move it (one undo
+  step on release); the chosen box has an X (red) and a Y (green) arrow that hold the move to one
+  axis. Drag the background to pan, scroll to zoom.
+- **Entities**: the list, with a name field, a template (Empty, Player, Platform, Ball, Coin, Zone,
+  Camera: each one batch of components) and Add. A game is flat, so it is a list, not a tree.
+- **Assets**: the library's symbols with a picture each; a click gives the picture to the chosen
+  entity, or makes a new entity drawing it when none is chosen.
+- **Inspector**: the world's gravity (X, Y and the None, Earth and Moon presets) and the chosen
+  entity's components as typed fields (numbers, switches, choices, text) with Remove, and Add
+  component. A drag or typing is one undo step when it ends; a value the library refuses is said
+  and changes nothing.
+- **Events**: the event sheet, the game's reactions read from its components as "When this: do that"
+  rows (a zone entered, an action pressed, a key held, the game started), a form that adds a block
+  to the chosen entity (adding the zone it waits for in the same step), and the scripted run with
+  its digest.
+
+When the panel is 700 points wide or more the sections sit side by side (entities and assets, the
+scene over the events, the inspector). Narrower, as on a phone, a segmented switch shows one
+section at a time and the scene takes the panel's height. The export is in `flare game export`
+and the MCP server.
+
+## Tour
+
+Help > Learn lists short lessons, and Take the tour (the Home welcome) and each lesson's Try it
+start an interactive tour over the real workspace, as the tutorials of Godot and game engines
+do: the interface is dimmed, the widget the step is about is lit with a ring, and a callout
+says what it is for, with Back, Next and Skip (Escape skips too). The dimming is only paint, so the
+lit widget works, and a step that waits for an action (picking the Pencil, opening Window > Rigs,
+Publish) finishes when the person does it; Next always works, so a step is never a trap.
+
+The steps are `flare_tour`'s: a target id (`tool.pencil`, `menu.file`, `panel.timeline`,
+`bar.publish`), the message key of the words (in every language) and what finishes the step. The
+workspace registers where each of those widgets was drawn this frame (only while a tour runs), so
+a step whose widget is not on screen (a panel shut or tabbed behind another, a menu folded into
+the "»" menu on a phone) first opens the panel it names and otherwise shows its callout in the
+middle with no hole in the dimming. On a window under 600 points the callout is a sheet along the
+bottom. `flare tour` and the MCP `list_tours` print the tours as data in any language of the
+interface.
 
 ## Effects
 
@@ -927,6 +977,15 @@ body, the built-in poses (Stand, T-Pose, A-Pose, Walk, Run, Sit, Crouch, Kneel, 
 Wave), Mirror and Reset; Pinned; Bend, Twist and Side sliders for the picked joint (and Raise for
 the whole body); Proportions (head, shoulders, hips, arms, legs, torso and build); and View (turn,
 tilt, perspective, zoom, and Front, Side and Back).
+
+The model row under the body chooses what the posed figure wears: the built-in body, or a model of
+your own (a glTF, a GLB with embedded buffers, or an OBJ, up to 8 MiB, 100 000 vertices and
+triangles; Import model... in the panel or View > Mannequin > Import Model...). The model is fitted to
+the figure's height, stood on the floor, and each point of it follows the nearest bone, giving way
+smoothly to the joint at the end of that bone, so the skeleton, its limits, the rings and the poses
+all work as before; guide lines are not drawn on it. It is kept in the project (up to eight, schema
+9, one undo step to add or remove each; View > Mannequin > Next Model cycles them), and Place and
+the stage copy use it. Textures and materials are not read, only triangles.
 
 On the Stage shows the figure over the stage, see-through, at a place and height of its own (the
 middle of the stage, four fifths of its height, to start); it is only drawn on the screen and is

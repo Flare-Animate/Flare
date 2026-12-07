@@ -20,6 +20,15 @@ const THUMB: u32 = 48;
 #[derive(Default)]
 pub(crate) struct ShaderPanel {
     pub(crate) selected: Option<String>,
+    /// The node chosen in the editor, and the output plug waiting to be joined to an input.
+    pub(crate) node: Option<usize>,
+    pub(crate) pending: Option<usize>,
+    /// A constant being dragged: its node and the number, until it is let go.
+    pub(crate) draft: Option<(usize, f32)>,
+    /// The big picture of the chosen graph.
+    pub(crate) preview: Option<(ShaderGraph, TextureHandle)>,
+    /// Where the canvas was last drawn, so a test can find a plug on the screen.
+    pub(crate) canvas: Option<egui::Rect>,
     thumbs: HashMap<String, (ShaderGraph, TextureHandle)>,
 }
 
@@ -134,6 +143,9 @@ impl Workspace {
         }
         let chosen = self.shaders.selected.is_some();
         ui.horizontal(|ui| {
+            if ui.button(tr!(self, "shaders-new")).clicked() {
+                self.new_shader_graph("");
+            }
             if ui.button(tr!(self, "shaders-import")).clicked() {
                 self.dialog = Some(DialogRequest::ImportShader);
             }
@@ -157,6 +169,7 @@ impl Workspace {
             chrome::empty_state(ui, "panel-shaders", &tr!(self, "shaders-empty"));
             return;
         }
+        // A graph chosen is edited below its list.
         let ctx = ui.ctx().clone();
         egui::ScrollArea::vertical()
             .auto_shrink([false, false])
@@ -171,6 +184,8 @@ impl Workspace {
                         ui.vertical(|ui| {
                             if ui.selectable_label(selected, name).clicked() {
                                 self.shaders.selected = Some(name.clone());
+                                self.shaders.node = None;
+                                self.shaders.pending = None;
                             }
                             let count = graph.nodes().len().to_string();
                             ui.label(
@@ -184,6 +199,7 @@ impl Workspace {
                         });
                     });
                 }
+                self.shader_editor(ui);
                 ui.add_space(6.0);
                 ui.label(egui::RichText::new(tr!(self, "shaders-note")).color(theme::text_dim()));
             });

@@ -1,0 +1,14 @@
+tour-next = Suivant
+tour-back = Retour
+tour-skip = Passer la visite
+tour-done = Terminé
+tour-step = Étape { $n } sur { $total }
+tour-do-it = Essayez maintenant, ou appuyez sur Suivant.
+tour-welcome-title = Visite de bienvenue
+tour-welcome-menus = Les menus contiennent toutes les commandes. Fichier ouvre, enregistre et importe votre travail.
+tour-welcome-tools = Le panneau Outils : choisissez ici le crayon, le pinceau, les formes et plus.
+tour-welcome-stage = La scène est l'endroit où vous dessinez et placez les éléments.
+tour-welcome-timeline = Le scénario contient vos calques et images. Sélectionnez une image, puis lisez.
+tour-welcome-library = La bibliothèque conserve vos symboles pour les réutiliser.
+tour-welcome-properties = Les propriétés affichent les réglages de la sélection.
+tour-welcome-publish = Publier exporte votre travail en vidéo, images ou jeu. C'est la fin de la visite.

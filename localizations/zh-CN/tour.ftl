@@ -1,0 +1,14 @@
+tour-next = 下一步
+tour-back = 上一步
+tour-skip = 跳过导览
+tour-done = 完成
+tour-step = 第 { $n } 步,共 { $total } 步
+tour-do-it = 现在就试试,或点击下一步。
+tour-welcome-title = 欢迎导览
+tour-welcome-menus = 菜单包含所有命令。“文件”用于打开、保存和导入作品。
+tour-welcome-tools = 工具面板:在这里选择铅笔、画笔、形状等工具。
+tour-welcome-stage = 舞台是绘制和摆放内容的地方。
+tour-welcome-timeline = 时间轴包含图层和帧。选中一帧后即可播放。
+tour-welcome-library = 库中保存元件,可重复使用。
+tour-welcome-properties = 属性面板显示所选内容的设置。
+tour-welcome-publish = 发布可将作品导出为视频、图像或游戏。导览到此结束。

@@ -1,7 +1,8 @@
 //! The reference mannequin: what a figure can be, a picture of one, and placing one on a layer
 //! to draw over.
 
-use flare_mannequin::{Board, Look, Mannequin, Marks, Placement, Request};
+use flare_editor::model_library;
+use flare_mannequin::{Board, CustomModel, Look, Mannequin, Marks, Placement, Request};
 use rmcp::{handler::server::wrapper::Parameters, tool, tool_router};
 use serde_json::json;
 
@@ -80,6 +81,7 @@ impl Ask {
 /// The figure standing in a picture `width` by `height`, nine tenths as tall as it.
 fn picture_png(
     figure: &Mannequin,
+    model: Option<&CustomModel>,
     width: u32,
     height: u32,
     guides: bool,
@@ -93,7 +95,7 @@ fn picture_png(
         ..Look::default()
     };
     let picture = figure
-        .render(placement, width, height, look)
+        .render_with(model, placement, width, height, look)
         .ok_or_else(|| "the picture is too large".to_owned())?;
     flare_runtime::rgba_png(width, height, picture.rgba())
 }
@@ -151,7 +153,19 @@ impl FlareServer {
             }
             let dir = export_dir(state)?;
             let out = fresh(&dir, &safe_file_name_with(&args.name, "png")?)?;
-            let bytes = picture_png(&figure, width, height, args.guides.unwrap_or(true))?;
+            let model = args
+                .model
+                .as_deref()
+                .map(|name| model_library::load(state.session.document(), name))
+                .transpose()
+                .map_err(|e| e.to_string())?;
+            let bytes = picture_png(
+                &figure,
+                model.as_ref(),
+                width,
+                height,
+                args.guides.unwrap_or(true),
+            )?;
             write_fresh(&out, &bytes)?;
             Ok(json!({ "path": out.to_string_lossy(), "width": width, "height": height }))
         })
@@ -201,6 +215,13 @@ impl FlareServer {
             })?;
             let frame = args.frame.unwrap_or(0);
             let document = state.session.document();
+            let model = args
+                .model
+                .as_deref()
+                .map(|name| model_library::load(document, name))
+                .transpose()
+                .map_err(|e| e.to_string())?;
+            let dressed = flare_tools::mannequin::Dressed::new(&figure, model.as_ref());
             if args.under.unwrap_or(false)
                 && (args.layer.is_some() || args.new_keyframe.unwrap_or(false))
             {
@@ -210,13 +231,13 @@ impl FlareServer {
             }
             let placed = match args.layer.as_deref() {
                 None if args.under.unwrap_or(false) => flare_tools::mannequin::place_under(
-                    document, scene, frame, &figure, placement, &name,
+                    document, scene, frame, dressed, placement, &name,
                 ),
                 None if args.new_keyframe.unwrap_or(false) => {
                     return Err("new_keyframe needs the layer to place it on".to_owned());
                 }
                 None => {
-                    flare_tools::mannequin::place(document, scene, frame, &figure, placement, &name)
+                    flare_tools::mannequin::place(document, scene, frame, dressed, placement, &name)
                 }
                 Some(text) => {
                     let layer = target_layer(state, Some(text))?;
@@ -229,7 +250,7 @@ impl FlareServer {
                         state.session.document(),
                         scene,
                         frame,
-                        &figure,
+                        dressed,
                         placement,
                         layer,
                         keyframe,

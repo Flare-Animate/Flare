@@ -10,6 +10,7 @@
 
 use flare_core::Rgba8;
 
+use crate::custom::CustomModel;
 use crate::figure::{Mannequin, on_floor};
 use crate::raster::{Canvas, Corner, Lines};
 use crate::skeleton::Joint;
@@ -113,6 +114,19 @@ impl Mannequin {
         height: u32,
         look: Look,
     ) -> Option<Picture> {
+        self.render_with(None, placement, width, height, look)
+    }
+
+    /// [`Mannequin::render`] for the figure wearing `model`, the person's own, in place of the
+    /// built-in body.
+    pub fn render_with(
+        &self,
+        model: Option<&CustomModel>,
+        placement: Placement,
+        width: u32,
+        height: u32,
+        look: Look,
+    ) -> Option<Picture> {
         let sides = 1..=MAX_PICTURE_SIDE;
         if !(sides.contains(&width) && sides.contains(&height)) {
             return None;
@@ -128,7 +142,7 @@ impl Mannequin {
             [placement.center[0] * scale, placement.center[1] * scale],
             placement.height * scale,
         )?;
-        let (mesh, skinned) = self.surface();
+        let (mesh, skinned) = self.surface_with(model);
         let projector = self.projector(placement);
         let turn = self.view.rotation();
         let shadow = look.shadow && self.view.pitch() > 0.0;

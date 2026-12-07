@@ -46,6 +46,7 @@ pub struct WebApp {
     picked_movies: Rc<RefCell<Vec<Picked>>>,
     /// Shader graph files picked, added to the project on the next frame.
     picked_shaders: Rc<RefCell<Vec<Picked>>>,
+    picked_models: Rc<RefCell<Vec<Picked>>>,
     picked_frames: Rc<RefCell<Vec<SequenceFiles>>>,
     /// Picture sequences picked, turned into a project on the next frame.
     picked_sequences: Rc<RefCell<Vec<SequenceFiles>>>,
@@ -76,6 +77,7 @@ impl WebApp {
             picked_to_library: Rc::default(),
             picked_movies: Rc::default(),
             picked_shaders: Rc::default(),
+            picked_models: Rc::default(),
             picked_frames: Rc::default(),
             picked_sequences: Rc::default(),
             messages: Rc::default(),
@@ -202,6 +204,17 @@ impl WebApp {
                     label,
                     &["json"],
                     flare_import::MAX_SHADER_GRAPH_FILE_BYTES,
+                    None,
+                );
+            }
+            DialogRequest::ImportMannequinModel => {
+                let label = self.workspace.interface_text("dlg-filter-mannequin-model");
+                self.pick_into(
+                    ctx,
+                    &self.picked_models,
+                    label,
+                    &["gltf", "glb", "obj"],
+                    flare_animate::MAX_MANNEQUIN_MODEL_BYTES,
                     None,
                 );
             }

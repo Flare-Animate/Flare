@@ -64,6 +64,27 @@ pub struct PlaceMannequin {
     /// layers, below every drawing, shown on the stage and in no export. Not with `layer` or
     /// `new_keyframe`. Change its opacity with `set_layer_opacity`, hide the layer to switch it off.
     pub under: Option<bool>,
+    /// A model of the project's own for the figure to wear in place of the built-in body
+    /// (`list_mannequin_models` lists them; `import_mannequin_model` adds one).
+    pub model: Option<String>,
+    /// Fail unless the project is at this revision (from get_info).
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ImportMannequinModel {
+    /// The model's file name in the export directory (.gltf with embedded buffers, .glb or .obj).
+    pub source: String,
+    /// The name the project keeps it by; the file's name by default. One of the same name is
+    /// replaced.
+    pub name: Option<String>,
+    /// Fail unless the project is at this revision (from get_info).
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct RemoveMannequinModel {
+    pub name: String,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }
@@ -94,6 +115,8 @@ pub struct PictureMannequin {
     pub height: Option<u32>,
     /// Draw the guide lines on the body (default true).
     pub guides: Option<bool>,
+    /// A model of the project's own for the figure to wear, as place_mannequin takes it.
+    pub model: Option<String>,
     /// File name only: letters, digits, '.', '_' or '-'. ".png" is added when missing.
     pub name: String,
 }

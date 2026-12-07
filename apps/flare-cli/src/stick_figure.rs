@@ -1,5 +1,5 @@
 //! `flare stick-figure`: a head, body, two arms and two legs, each on a layer of its own, ready
-//! to animate. The figure is `flare_tools::stick_figure`, shared with the desktop app and the MCP
+//! to animate (or, with `--rig`, a rigged figure the Rigs panel can pose). The figure is `flare_tools::stick_figure`, shared with the desktop app and the MCP
 //! server.
 
 use std::path::PathBuf;
@@ -35,6 +35,10 @@ pub struct StickFigureArgs {
     /// Merge Drawing instead of drawing objects.
     #[arg(long)]
     merge: bool,
+    /// Make it poseable: a symbol for each limb, one that holds them and a rig with a bone for
+    /// each (angle limits at the neck, back, shoulders, elbows, hips and knees), on one layer.
+    #[arg(long)]
+    rig: bool,
 }
 
 pub fn run(args: StickFigureArgs) -> Result<Value> {
@@ -57,6 +61,23 @@ pub fn run(args: StickFigureArgs) -> Result<Value> {
         color,
         merged: args.merge,
     };
+    if args.rig {
+        let placed = stick_figure::place_rigged(
+            session.document(),
+            scene,
+            args.start,
+            &figure,
+            &stick_figure::RigNames::english(),
+        )?;
+        session.apply(placed.commands)?;
+        commit_session(&session, &args.path)?;
+        return Ok(json!({
+            "drawn": true, "rigged": true, "symbol": placed.symbol.as_uuid(),
+            "layer": placed.layer.as_uuid(), "bones": placed.bones,
+            "limb_symbols": placed.limbs.iter().map(|id| *id.as_uuid()).collect::<Vec<_>>(),
+            "object_drawing": !args.merge,
+        }));
+    }
     let placed = stick_figure::place(
         session.document(),
         scene,
@@ -71,5 +92,5 @@ pub fn run(args: StickFigureArgs) -> Result<Value> {
         .zip(&placed.layers)
         .map(|(name, id)| json!({ "part": name, "layer": id.as_uuid() }))
         .collect();
-    Ok(json!({ "drawn": true, "layers": layers, "object_drawing": !args.merge }))
+    Ok(json!({ "drawn": true, "rigged": false, "layers": layers, "object_drawing": !args.merge }))
 }

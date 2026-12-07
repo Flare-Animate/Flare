@@ -2238,6 +2238,7 @@ dependencies = [
  "flare-storage",
  "flare-text",
  "flare-tools",
+ "flare-tour",
  "flare-tween",
  "flare-ui",
  "glamx",
@@ -2292,6 +2293,7 @@ dependencies = [
  "flare-fx",
  "flare-game",
  "flare-history",
+ "flare-i18n",
  "flare-import",
  "flare-mannequin",
  "flare-menubar",
@@ -2305,6 +2307,7 @@ dependencies = [
  "flare-storage",
  "flare-text",
  "flare-tools",
+ "flare-tour",
  "flare-tween",
  "flare-video",
  "flare-webfonts",
@@ -2388,10 +2391,12 @@ dependencies = [
  "flare-document",
  "flare-eval",
  "flare-history",
+ "flare-mannequin",
  "flare-rig",
  "flare-tween",
  "glamx",
  "proptest",
+ "serde",
  "serde_json",
  "thiserror 2.0.18",
 ]
@@ -2534,6 +2539,7 @@ dependencies = [
 name = "flare-mannequin"
 version = "0.1.0"
 dependencies = [
+ "base64 0.23.1",
  "flare-core",
  "proptest",
  "serde",
@@ -2561,6 +2567,7 @@ dependencies = [
  "flare-fx",
  "flare-game",
  "flare-history",
+ "flare-i18n",
  "flare-import",
  "flare-mannequin",
  "flare-menubar",
@@ -2573,6 +2580,7 @@ dependencies = [
  "flare-storage",
  "flare-text",
  "flare-tools",
+ "flare-tour",
  "flare-tween",
  "flare-video",
  "flare-webfonts",
@@ -2827,6 +2835,7 @@ dependencies = [
  "flare-document",
  "flare-fx",
  "flare-game",
+ "flare-mannequin",
  "flare-rig",
  "flare-tween",
  "glamx",
@@ -2883,6 +2892,7 @@ dependencies = [
  "flare-history",
  "flare-input",
  "flare-mannequin",
+ "flare-rig",
  "flare-tween",
  "glamx",
  "i_overlay",
@@ -2902,6 +2912,14 @@ dependencies = [
  "quick-xml 0.42.0",
  "serde_json",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "flare-tour"
+version = "0.1.0"
+dependencies = [
+ "flare-i18n",
+ "serde_json",
 ]
 
 [[package]]

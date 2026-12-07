@@ -13,6 +13,7 @@ mod color;
 mod content;
 mod effects;
 pub(crate) mod game;
+pub(crate) mod model;
 mod origin;
 pub(crate) mod photo;
 mod settings;
@@ -235,6 +236,7 @@ pub(crate) fn assemble(
     game: Option<flare_game::GameSpec>,
     shader_assets: Vec<ShaderAsset>,
     rig_assets: Vec<flare_document::RigAsset>,
+    model_assets: Vec<flare_document::ModelAsset>,
     stop_motion: Option<flare_document::StopMotion>,
 ) -> Result<Document, StorageError> {
     let settings: Settings = serde_json::from_str(settings)?;
@@ -259,6 +261,8 @@ pub(crate) fn assemble(
         .with_shader_assets(shader_assets)
         .map_err(StorageError::Invalid)?
         .with_rig_assets(rig_assets)
+        .map_err(StorageError::Invalid)?
+        .with_model_assets(model_assets)
         .map_err(StorageError::Invalid)?
         .with_stop_motion(stop_motion)
         .map_err(StorageError::Invalid)?;

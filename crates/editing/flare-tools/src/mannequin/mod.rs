@@ -10,7 +10,7 @@ use std::num::NonZeroU32;
 use flare_commands::Command;
 use flare_core::{BitmapId, InstanceId, LayerId, SceneId, Transform2D};
 use flare_document::{Bitmap, BitmapInstance, Content, Document, FrameSpan, Layer};
-use flare_mannequin::{Look, MAX_PICTURE_SIDE, Mannequin, Picture, Placement};
+use flare_mannequin::{CustomModel, Look, MAX_PICTURE_SIDE, Mannequin, Picture, Placement};
 use glamx::{DAffine2, DVec2};
 
 use crate::common::{SpanRef, scene_timeline};
@@ -23,6 +23,30 @@ pub const REFERENCE_OPACITY: u8 = 50;
 pub const RESOLUTION: f64 = 2.0;
 /// Stage units left clear round the figure, so its outline is not cut.
 const MARGIN: f64 = 2.0;
+
+/// A figure and the model of the person's own it wears in place of the built-in body, if any.
+/// A `&Mannequin` is a figure with the built-in body, so a call that has no model passes it
+/// as it is.
+#[derive(Debug, Clone, Copy)]
+pub struct Dressed<'a> {
+    pub figure: &'a Mannequin,
+    pub model: Option<&'a CustomModel>,
+}
+
+impl<'a> Dressed<'a> {
+    pub fn new(figure: &'a Mannequin, model: Option<&'a CustomModel>) -> Self {
+        Self { figure, model }
+    }
+}
+
+impl<'a> From<&'a Mannequin> for Dressed<'a> {
+    fn from(figure: &'a Mannequin) -> Self {
+        Self {
+            figure,
+            model: None,
+        }
+    }
+}
 
 /// Why the figure was not placed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,11 +87,12 @@ pub struct Placed {
 
 /// The figure pictured for `placement` on the stage, and where the picture's top left corner
 /// goes there and how many of its pixels make a stage unit.
-pub fn picture(
-    figure: &Mannequin,
+pub fn picture<'a>(
+    figure: impl Into<Dressed<'a>>,
     placement: Placement,
 ) -> Result<(Picture, [f64; 2], f64), PlaceRefusal> {
-    let (lo, hi) = figure.bounds(placement, true);
+    let Dressed { figure, model } = figure.into();
+    let (lo, hi) = figure.bounds_with(model, placement, true);
     let corner = [lo[0] - MARGIN, lo[1] - MARGIN];
     let size = [hi[0] - lo[0] + 2.0 * MARGIN, hi[1] - lo[1] + 2.0 * MARGIN];
     let most = f64::from(MAX_PICTURE_SIDE);
@@ -83,18 +108,24 @@ pub fn picture(
     let inside =
         Placement::new(center, placement.height * scale).ok_or(PlaceRefusal::BadPlacement)?;
     let picture = figure
-        .render(inside, pixels(size[0]), pixels(size[1]), Look::default())
+        .render_with(
+            model,
+            inside,
+            pixels(size[0]),
+            pixels(size[1]),
+            Look::default(),
+        )
         .ok_or(PlaceRefusal::BadPlacement)?;
     Ok((picture, corner, scale))
 }
 
 /// Places `figure` at `placement` on a new layer called `name`, at the top of `scene`, in one
 /// keyframe from `frame` to the end of the scene (one frame in an empty one).
-pub fn place(
+pub fn place<'a>(
     document: &Document,
     scene: SceneId,
     frame: u32,
-    figure: &Mannequin,
+    figure: impl Into<Dressed<'a>>,
     placement: Placement,
     name: &str,
 ) -> Result<Placed, PlaceRefusal> {
@@ -106,28 +137,28 @@ pub fn place(
 /// locked so a click on the stage draws and selects on the layers above it and not on it, and
 /// drawn see-through (`REFERENCE_OPACITY`, changed with the layer's opacity). It holds from
 /// `frame` on, so the guide stays under the frames drawn over it. Hide it to toggle it off.
-pub fn place_under(
+pub fn place_under<'a>(
     document: &Document,
     scene: SceneId,
     frame: u32,
-    figure: &Mannequin,
+    figure: impl Into<Dressed<'a>>,
     placement: Placement,
     name: &str,
 ) -> Result<Placed, PlaceRefusal> {
     place_new(document, scene, frame, figure, placement, name, true)
 }
 
-fn place_new(
+fn place_new<'a>(
     document: &Document,
     scene: SceneId,
     frame: u32,
-    figure: &Mannequin,
+    figure: impl Into<Dressed<'a>>,
     placement: Placement,
     name: &str,
     under: bool,
 ) -> Result<Placed, PlaceRefusal> {
     let timeline = scene_timeline(document, scene).ok_or(PlaceRefusal::NoSuchScene)?;
-    let (bitmap, shown, size) = pictured(document, figure, placement, name)?;
+    let (bitmap, shown, size) = pictured(document, figure.into(), placement, name)?;
     let bitmap_id = shown.bitmap();
     let to_end = u32::try_from(timeline.frame_count())
         .unwrap_or(u32::MAX)
@@ -185,18 +216,18 @@ pub enum Keyframe {
 /// keyframe `keyframe` says, as drawing on that layer would go: a locked, hidden, folder, mask,
 /// guide or camera layer is refused. The picture is named `name` in the library.
 #[allow(clippy::too_many_arguments)]
-pub fn place_onto(
+pub fn place_onto<'a>(
     document: &Document,
     scene: SceneId,
     frame: u32,
-    figure: &Mannequin,
+    figure: impl Into<Dressed<'a>>,
     placement: Placement,
     layer: LayerId,
     keyframe: Keyframe,
     name: &str,
 ) -> Result<Placed, PlaceRefusal> {
     let timeline = scene_timeline(document, scene).ok_or(PlaceRefusal::NoSuchScene)?;
-    let (bitmap, shown, size) = pictured(document, figure, placement, name)?;
+    let (bitmap, shown, size) = pictured(document, figure.into(), placement, name)?;
     let bitmap_id = shown.bitmap();
     let content = Content::Bitmap(shown);
     let joined = place_contents(
@@ -272,9 +303,9 @@ type Pictured = (Option<Bitmap>, BitmapInstance, (u32, u32));
 /// The figure as a picture, and an instance showing it where it was placed. The picture is
 /// for the library unless the library has the same one already (the same pose placed again),
 /// which is shown instead.
-fn pictured(
+fn pictured<'a>(
     document: &Document,
-    figure: &Mannequin,
+    figure: impl Into<Dressed<'a>>,
     placement: Placement,
     name: &str,
 ) -> Result<Pictured, PlaceRefusal> {

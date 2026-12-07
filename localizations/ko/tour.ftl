@@ -1,0 +1,14 @@
+tour-next = 다음
+tour-back = 이전
+tour-skip = 둘러보기 건너뛰기
+tour-done = 완료
+tour-step = { $total }단계 중 { $n }단계
+tour-do-it = 지금 해 보거나 다음을 누르세요.
+tour-welcome-title = 시작 둘러보기
+tour-welcome-menus = 메뉴에 모든 명령이 있습니다. 파일에서 작업을 열고 저장하고 가져옵니다.
+tour-welcome-tools = 도구 패널: 연필, 브러시, 도형 등을 여기서 고릅니다.
+tour-welcome-stage = 무대는 그림을 그리고 물체를 배치하는 곳입니다.
+tour-welcome-timeline = 타임라인에는 레이어와 프레임이 있습니다. 프레임을 선택하고 재생하세요.
+tour-welcome-library = 라이브러리에 심볼이 보관되어 다시 사용할 수 있습니다.
+tour-welcome-properties = 속성에는 선택한 항목의 설정이 표시됩니다.
+tour-welcome-publish = 게시하면 작업을 동영상, 이미지, 게임으로 내보냅니다. 둘러보기는 여기까지입니다.

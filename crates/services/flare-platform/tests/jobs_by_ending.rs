@@ -83,6 +83,21 @@ fn an_apng_movie_is_written_and_an_existing_one_is_never_replaced() {
 }
 
 #[test]
+fn an_animated_webp_movie_is_written_and_an_existing_one_is_never_replaced() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("a.webp");
+    jobs::write_movie(&document(), &path, jobs::Backdrop::Stage).expect("webp");
+    let bytes = std::fs::read(&path).expect("webp");
+    assert!(bytes.starts_with(b"RIFF") && bytes[8..12] == *b"WEBP");
+    assert!(
+        bytes.windows(4).any(|w| w == b"ANIM"),
+        "an animated WebP has its animation chunk"
+    );
+    let error = jobs::write_movie(&document(), &path, jobs::Backdrop::Stage).expect_err("exists");
+    assert!(error.contains("already exists"), "{error}");
+}
+
+#[test]
 fn a_movie_ending_nothing_writes_is_refused_with_the_endings_it_takes() {
     let dir = tempfile::tempdir().expect("dir");
     let error = jobs::write_movie(
@@ -119,7 +134,7 @@ fn the_dialog_lists_name_only_endings_the_writers_take() {
         .chain(jobs::OTHER_MOVIE_ENDINGS.iter())
     {
         assert!(
-            ["gif", "apng", "mp4", "mov"].contains(ending)
+            ["gif", "apng", "webp", "mp4", "mov"].contains(ending)
                 || flare_ffmpeg::CONTAINERS
                     .iter()
                     .any(|c| { c.extension == *ending || (*ending == "mpeg" && c.id == "mpeg") }),

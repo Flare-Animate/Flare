@@ -31,10 +31,15 @@ pub fn apply_all(
     let mut game = document.game().cloned();
     let mut shader_assets = document.shader_assets().to_vec();
     let mut rig_assets = document.rig_assets().to_vec();
+    let mut model_assets = document.model_assets().to_vec();
     let mut stop_motion = document.stop_motion().cloned();
     for command in commands {
         if let Command::SetStopMotion(session) = command {
             stop_motion = session;
+            continue;
+        }
+        if let Command::SetModelAssets(models) = command {
+            model_assets = models;
             continue;
         }
         if let Command::SetRigAssets(rigs) = command {
@@ -72,6 +77,7 @@ pub fn apply_all(
             .with_game(game)?
             .with_shader_assets(shader_assets)?
             .with_rig_assets(rig_assets)?
+            .with_model_assets(model_assets)?
             .with_stop_motion(stop_motion)?
             .with_attachments_retained(document.attachments())
             .with_origin(document.origin().cloned()),
@@ -96,6 +102,7 @@ fn step(
         | Command::RemoveGameEntity(_)
         | Command::SetGameComponent { .. }
         | Command::RemoveGameComponent { .. }
+        | Command::SetGameEntitySymbol { .. }
         | Command::SetGameGravity { .. } => crate::game::step(game, command)?,
         Command::AddSymbol(symbol) => symbols.push(symbol),
         Command::AddScene(scene) => scenes.push(scene),
@@ -154,7 +161,7 @@ fn step(
         Command::SetFrameRate(new_rate) => *rate = new_rate,
         Command::SetShaderAssets(assets) => *shader_assets = assets,
         // Handled by the caller, which holds the rigs.
-        Command::SetRigAssets(_) | Command::SetStopMotion(_) => {}
+        Command::SetRigAssets(_) | Command::SetModelAssets(_) | Command::SetStopMotion(_) => {}
         Command::AddBitmap(bitmap) => {
             if let Some(same) = bitmaps
                 .iter()

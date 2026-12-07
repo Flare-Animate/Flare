@@ -14,6 +14,7 @@ pub(crate) fn step(game: &mut Option<GameSpec>, command: Command) -> Result<(), 
         }
         Command::SetGameComponent { entity, component } => spec.set_component(entity, component)?,
         Command::RemoveGameComponent { entity, kind } => spec.remove_component(entity, kind)?,
+        Command::SetGameEntitySymbol { entity, symbol } => spec.set_symbol(entity, symbol)?,
         Command::SetGameGravity { x, y } => *spec = spec.clone().with_gravity(x, y)?,
         _ => return Err(EditError::NotAGameEdit),
     }

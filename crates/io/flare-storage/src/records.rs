@@ -31,6 +31,8 @@ pub const RIG_SCHEMA_VERSION: i64 = 6;
 pub const STOP_MOTION_SCHEMA_VERSION: i64 = 7;
 /// Written by a project with a bitmap kept as a photo (a JPEG); older readers refuse it by name.
 pub const PHOTO_SCHEMA_VERSION: i64 = 8;
+/// Written by a project that holds a mannequin model of the person's own.
+pub const MODEL_SCHEMA_VERSION: i64 = 9;
 
 /// The tables of a project file, the same for the desktop app and the browser (which gets them
 /// from here, so the two cannot drift apart).
@@ -43,7 +45,7 @@ CREATE TABLE project (
 ) STRICT;
 CREATE TABLE entity (
     id TEXT PRIMARY KEY,
-    kind TEXT NOT NULL CHECK (kind IN ('scene', 'symbol', 'attachment', 'sound', 'bitmap', 'photo', 'origin', 'game', 'shader', 'rig', 'stopmotion')),
+    kind TEXT NOT NULL CHECK (kind IN ('scene', 'symbol', 'attachment', 'sound', 'bitmap', 'photo', 'origin', 'game', 'shader', 'rig', 'model', 'stopmotion')),
     ordinal INTEGER NOT NULL,
     payload_version INTEGER NOT NULL CHECK (payload_version > 0),
     codec TEXT NOT NULL CHECK (codec IN ('cbor', 'cbor+zstd')),
@@ -63,7 +65,8 @@ pub fn check_schema_version(version: i64) -> Result<(), StorageError> {
         | SHADER_SCHEMA_VERSION
         | RIG_SCHEMA_VERSION
         | STOP_MOTION_SCHEMA_VERSION
-        | PHOTO_SCHEMA_VERSION => Ok(()),
+        | PHOTO_SCHEMA_VERSION
+        | MODEL_SCHEMA_VERSION => Ok(()),
         other => Err(StorageError::UnsupportedVersion(other)),
     }
 }
@@ -71,7 +74,9 @@ pub fn check_schema_version(version: i64) -> Result<(), StorageError> {
 impl Parts {
     /// The schema version these rows need to be read.
     pub fn schema_version(&self) -> i64 {
-        if self.records.iter().any(|r| r.kind == "photo") {
+        if self.records.iter().any(|r| r.kind == "model") {
+            MODEL_SCHEMA_VERSION
+        } else if self.records.iter().any(|r| r.kind == "photo") {
             PHOTO_SCHEMA_VERSION
         } else if self.records.iter().any(|r| r.kind == "stopmotion") {
             STOP_MOTION_SCHEMA_VERSION
@@ -105,7 +110,7 @@ pub const MAX_RIG_RECORD_BYTES: usize = flare_document::MAX_RIG_PAYLOAD_BYTES + 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Record {
     pub id: String,
-    /// `scene`, `symbol`, `attachment`, `sound`, `bitmap`, `photo`, `origin`, `game`, `shader`, `rig` or `stopmotion`.
+    /// `scene`, `symbol`, `attachment`, `sound`, `bitmap`, `photo`, `origin`, `game`, `shader`, `rig`, `model` or `stopmotion`.
     pub kind: String,
     pub ordinal: i64,
     /// `cbor` or `cbor+zstd`.
@@ -137,6 +142,7 @@ pub(crate) fn limit_of(kind: &str) -> usize {
         "game" => wire::MAX_GAME_RECORD_BYTES,
         "shader" => MAX_SHADER_PAYLOAD_BYTES,
         "rig" => MAX_RIG_RECORD_BYTES,
+        "model" => wire::model::MAX_MODEL_RECORD_BYTES,
         "stopmotion" => MAX_STOP_MOTION_RECORD_BYTES,
         _ => MAX_PAYLOAD_BYTES,
     }
@@ -250,6 +256,14 @@ pub(crate) fn to_parts_within(
         let raw = to_cbor(&wire::RigWire::of(rig))?;
         put(format!("rig-{ordinal}"), "rig", ordinal, &raw)?;
     }
+    for (ordinal, model) in (0_i64..).zip(document.model_assets()) {
+        put(
+            format!("model-{ordinal}"),
+            "model",
+            ordinal,
+            &wire::model::frame(model),
+        )?;
+    }
     if let Some(session) = document.stop_motion() {
         let raw = to_cbor(&wire::StopMotionWire::of(session))?;
         put("stopmotion".to_owned(), "stopmotion", 0, &raw)?;
@@ -278,6 +292,7 @@ pub fn from_parts(mut parts: Parts, zstd: &mut dyn Zstd) -> Result<Document, Sto
     let mut game = None;
     let mut shader_assets = Vec::new();
     let mut rig_assets = Vec::new();
+    let mut model_assets = Vec::new();
     let mut stop_motion = None;
     for record in &parts.records {
         let raw = unpack(
@@ -319,6 +334,12 @@ pub fn from_parts(mut parts: Parts, zstd: &mut dyn Zstd) -> Result<Document, Sto
                 }
                 rig_assets.push(from_cbor::<wire::RigWire>(&raw)?.build()?);
             }
+            "model" => {
+                if model_assets.len() >= flare_document::MAX_MODEL_ASSETS {
+                    return Err(StorageError::Limit("model count"));
+                }
+                model_assets.push(wire::model::unframe(&raw)?);
+            }
             "stopmotion" => {
                 if stop_motion
                     .replace(from_cbor::<wire::StopMotionWire>(&raw)?.build()?)
@@ -350,6 +371,7 @@ pub fn from_parts(mut parts: Parts, zstd: &mut dyn Zstd) -> Result<Document, Sto
         game,
         shader_assets,
         rig_assets,
+        model_assets,
         stop_motion,
     )
 }

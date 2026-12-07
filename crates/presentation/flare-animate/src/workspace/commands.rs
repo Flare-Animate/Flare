@@ -84,7 +84,8 @@ impl Workspace {
             }),
             MenuAction::PlaceMannequinUnder
             | MenuAction::PlaceMannequinOnLayer
-            | MenuAction::InsertStickFigure => !self.document().scenes().is_empty(),
+            | MenuAction::InsertStickFigure
+            | MenuAction::InsertRiggedStickFigure => !self.document().scenes().is_empty(),
             MenuAction::Rewind | MenuAction::StepBackward => self.frame > 0,
             MenuAction::GoToEnd => self.frame + 1 < self.scene_frames(),
             MenuAction::StepForward | MenuAction::ActualSize => true,
@@ -200,6 +201,8 @@ impl Workspace {
             | MenuAction::ShowSwatches
             | MenuAction::ShowMannequin
             | MenuAction::ToggleMannequinOnStage
+            | MenuAction::ImportMannequinModel
+            | MenuAction::NextMannequinModel
             | MenuAction::ShowEffects
             | MenuAction::ShowShaders
             | MenuAction::ShowRigs
@@ -225,6 +228,7 @@ impl Workspace {
             return;
         }
         let layer = self.active_layer_id();
+        self.tour_action(action);
         match action {
             MenuAction::Open => self.dialog = Some(DialogRequest::Open),
             MenuAction::ImportSound => self.dialog = Some(DialogRequest::ImportSound),
@@ -441,6 +445,10 @@ impl Workspace {
             MenuAction::ToggleMannequinOnStage => {
                 self.mannequin.on_stage = !self.mannequin.on_stage;
             }
+            MenuAction::ImportMannequinModel => {
+                self.dialog = Some(DialogRequest::ImportMannequinModel);
+            }
+            MenuAction::NextMannequinModel => self.cycle_mannequin_model(),
             MenuAction::PlaceMannequinUnder => {
                 self.place_mannequin_as(PlaceInto::Underlay);
             }
@@ -449,6 +457,9 @@ impl Workspace {
             }
             MenuAction::InsertStickFigure => {
                 self.insert_stick_figure();
+            }
+            MenuAction::InsertRiggedStickFigure => {
+                self.insert_rigged_stick_figure();
             }
             MenuAction::ShowEffects => self.show_pane(Pane::Effects),
             MenuAction::ShowShaders => self.show_pane(Pane::Shaders),

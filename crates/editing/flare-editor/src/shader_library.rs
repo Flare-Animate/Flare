@@ -6,6 +6,8 @@ use flare_commands::Command;
 use flare_core::ShaderGraph;
 use flare_document::{Document, ShaderAsset, ShaderAssetError};
 
+use crate::shader_edit::{self, Edited, ShaderEdit, ShaderEditError};
+
 /// Why a graph could not be added or removed.
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum ShaderLibraryError {
@@ -13,6 +15,12 @@ pub enum ShaderLibraryError {
     Asset(#[from] ShaderAssetError),
     #[error("shader graph {0:?} is not in this project")]
     Missing(String),
+    #[error("shader graph {0:?} is already in this project")]
+    Taken(String),
+    #[error(transparent)]
+    Edit(#[from] ShaderEditError),
+    #[error(transparent)]
+    Graph(#[from] flare_core::ShaderGraphError),
 }
 
 /// The graph called `name`, as the document has it.
@@ -35,6 +43,29 @@ pub fn set_graph(
     assets.retain(|existing| existing.name() != asset.name());
     assets.push(asset);
     Ok(Command::SetShaderAssets(assets))
+}
+
+/// The command that adds a new graph called `name`, the picture passed through unchanged, to
+/// start editing from. A name the library has is refused.
+pub fn create_graph(document: &Document, name: &str) -> Result<Command, ShaderLibraryError> {
+    if find(document, name).is_some() {
+        return Err(ShaderLibraryError::Taken(name.trim().to_owned()));
+    }
+    set_graph(document, name, shader_edit::starter()?)
+}
+
+/// The command that makes `edits` (all or none) to the graph called `name`, with what they made.
+/// One command, so one undo step however many edits there are.
+pub fn edit_graph(
+    document: &Document,
+    name: &str,
+    edits: &[ShaderEdit],
+) -> Result<(Command, Edited), ShaderLibraryError> {
+    let asset =
+        find(document, name).ok_or_else(|| ShaderLibraryError::Missing(name.trim().to_owned()))?;
+    let edited = shader_edit::apply(asset.graph(), edits)?;
+    let command = set_graph(document, name, edited.graph.clone())?;
+    Ok((command, edited))
 }
 
 /// The command that takes the graph called `name` out of the library.

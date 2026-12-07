@@ -87,7 +87,7 @@ async fn set_camera_keeps_what_is_not_given_and_refuses_what_cannot_be_a_camera(
     for bad in [
         json!({ "frame": 0, "zoom": 0 }),
         json!({ "frame": 0, "zoom": 1000 }),
-        json!({ "frame": 70000 }),
+        json!({ "frame": 2000000 }),
         json!({ "frame": 0, "motion": "sideways" }),
         json!({ "frame": 0, "x": 1, "expected_revision": before + 7 }),
     ] {

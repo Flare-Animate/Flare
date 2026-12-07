@@ -3,8 +3,8 @@
 use flare_core::{BitmapId, FrameRate, LayerId, SceneId, SoundId, SymbolId};
 use flare_document::Timeline;
 use flare_document::{
-    Bitmap, FrameSpan, Layer, Playback, RigAsset, Scene, ShaderAsset, Sound, SoundCue, SpanInterp,
-    Stage, StopMotion, Symbol, SymbolKind,
+    Bitmap, FrameSpan, Layer, ModelAsset, Playback, RigAsset, Scene, ShaderAsset, Sound, SoundCue,
+    SpanInterp, Stage, StopMotion, Symbol, SymbolKind,
 };
 
 /// A property change on a layer.
@@ -72,6 +72,8 @@ pub enum Command {
     SetShaderAssets(Vec<ShaderAsset>),
     /// Replaces the document's rigs atomically. Each is for a symbol that exists.
     SetRigAssets(Vec<RigAsset>),
+    /// Replaces the document's mannequin models atomically.
+    SetModelAssets(Vec<ModelAsset>),
     /// Replaces (or with `None` removes) the stop-motion session atomically. Every picture it
     /// names is in the library.
     SetStopMotion(Option<StopMotion>),
@@ -162,6 +164,11 @@ pub enum Command {
     RemoveGameComponent {
         entity: flare_game::EntityId,
         kind: flare_game::ComponentKind,
+    },
+    /// Sets the library symbol an entity draws, or clears it.
+    SetGameEntitySymbol {
+        entity: flare_game::EntityId,
+        symbol: Option<flare_core::SymbolId>,
     },
     /// Sets the world's gravity, in pixels per second squared.
     SetGameGravity {

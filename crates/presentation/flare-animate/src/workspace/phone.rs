@@ -15,6 +15,15 @@ pub(super) fn is_phone(touch: bool, width: f32) -> bool {
 }
 
 impl Workspace {
+    /// Gives back the arrangement a phone put away, so a change of workspace starts from the
+    /// person's own and not from the phone's strip. The next frame puts the phone's away again.
+    pub(super) fn end_phone_arrangement(&mut self) {
+        if let Some(saved) = self.phone_stash.take() {
+            self.panels.layout = saved;
+            self.panels.flyout = None;
+        }
+    }
+
     /// Puts the side panels away for a phone, or gives back the arrangement put away when the
     /// window is wide again. Called before the rail and dock are drawn each frame; the stage and
     /// the panels that cannot be kept in the strip (the tool strip, the timeline, Output) stay.

@@ -24,6 +24,7 @@ mod params_pixels;
 mod params_rigs;
 mod params_scripts;
 mod params_shader;
+mod params_shapes;
 mod params_shortcuts;
 mod params_strokes;
 mod params_timeline;

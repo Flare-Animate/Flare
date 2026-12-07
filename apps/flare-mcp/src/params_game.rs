@@ -11,6 +11,11 @@ pub struct AddGameEntity {
     pub name: String,
     /// The ID of a library symbol the entity draws, if any.
     pub symbol: Option<String>,
+    /// A ready-made entity: empty, player, platform, ball, coin, zone or camera.
+    pub template: Option<String>,
+    /// Where a template puts the entity (top-left corner). Default 0.
+    pub x: Option<f64>,
+    pub y: Option<f64>,
     pub expected_revision: Option<u64>,
 }
 
@@ -72,4 +77,36 @@ pub struct ExportGame {
     pub end: Option<u32>,
     /// Frames per row. Default: about square.
     pub columns: Option<u32>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct MoveGameEntity {
+    pub entity: u32,
+    /// The new x of the entity's top-left corner, in pixels.
+    pub x: f64,
+    /// The new y of the entity's top-left corner, in pixels.
+    pub y: f64,
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SetGameEntitySymbol {
+    pub entity: u32,
+    /// The ID of the library symbol to draw; leave out to clear it.
+    pub symbol: Option<String>,
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct AddGameBlock {
+    pub entity: u32,
+    /// What starts the block: `zone` (a body enters the entity's zone, which is added when it
+    /// has none) or `action:<name>`.
+    pub when: String,
+    /// Who is removed when it happens: `never` (default), `visitor` or `this`.
+    pub destroy: Option<String>,
+    /// Hand the camera to the visitor.
+    #[serde(default)]
+    pub follow: bool,
+    pub expected_revision: Option<u64>,
 }
