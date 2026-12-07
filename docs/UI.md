@@ -729,6 +729,12 @@ direction. While Shift is held the line keeps to the nearest of eight directions
 (level, upright and the diagonals), and its end is the point of that direction closest to the
 pointer; Shift can be pressed or let go during the drag, and the preview shows what will be drawn.
 
+The **Rectangle** and **Oval** tools keep equal sides while Shift is held, so they draw a square or
+a circle: both sides take the longer of the two the drag has gone, from the corner where it began
+toward the pointer (`flare_tools::square`). As with the Line, Shift can be pressed or let go during
+the drag, and the preview shows the square or circle that will be drawn. PolyStar's sides are
+always equal.
+
 Pencil and Brush also have **Straight**: with it on, or while Shift is held, a stroke is the
 straight line between where the drag began and where it ended.
 

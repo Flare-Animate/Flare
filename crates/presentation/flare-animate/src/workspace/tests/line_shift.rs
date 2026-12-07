@@ -55,21 +55,6 @@ fn without_shift_the_line_ends_at_the_pointer() {
     );
 }
 
-#[test]
-fn shift_does_not_change_what_the_other_shape_tools_draw() {
-    let mut ws = workspace();
-    ws.set_tool(Tool::Rectangle);
-    ws.begin_drag(Pos2::new(10.0, 10.0));
-    ws.uniform_scale = true;
-    ws.update_drag(Pos2::new(90.0, 22.0));
-    ws.end_drag();
-    let b = ops::shape_bounds(&drawn_shape(&ws, 1)).expect("bounds");
-    assert_eq!(
-        (b.min, b.max),
-        (Pos2::new(10.0, 10.0), Pos2::new(90.0, 22.0))
-    );
-}
-
 /// Drags the Line tool across the stage through the window's own events, a little off level,
 /// with `modifiers` held, and returns the committed line's ends.
 fn line_dragged_on_the_stage(modifiers: Modifiers) -> Rect {

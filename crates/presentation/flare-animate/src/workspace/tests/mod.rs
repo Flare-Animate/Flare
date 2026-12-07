@@ -118,6 +118,7 @@ mod scene_name;
 mod selected_frames_edited;
 mod selection_follows_playhead;
 mod shaders_panel;
+mod shape_shift;
 mod shortcut_editor;
 mod sound_scrub;
 mod span_drop;

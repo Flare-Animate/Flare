@@ -335,13 +335,19 @@ impl Workspace {
     }
 
     /// Where the shape being dragged out ends: at the pointer, except that Shift holds a line to
-    /// the nearest of the eight directions 45 degrees apart. The preview and the commit both ask
-    /// here, so what is let go is what was shown.
+    /// the nearest of the eight directions 45 degrees apart and a rectangle or oval to equal
+    /// sides, a square or a circle. The preview and the commit both ask here, so what is let go
+    /// is what was shown.
     pub(super) fn draw_end(&self, drag: &Drag) -> Pos2 {
-        if self.tool == Tool::Line && self.uniform_scale {
-            flare_tools::line::constrain(drag.start, drag.current)
-        } else {
-            drag.current
+        if !self.uniform_scale {
+            return drag.current;
+        }
+        match self.tool {
+            Tool::Line => flare_tools::line::constrain(drag.start, drag.current),
+            Tool::Rectangle | Tool::Ellipse => {
+                flare_tools::square::square(drag.start, drag.current)
+            }
+            _ => drag.current,
         }
     }
 
