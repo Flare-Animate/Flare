@@ -155,6 +155,7 @@ mod timeline_scrub;
 mod tool_pins;
 mod tool_slots;
 mod tool_strip;
+mod tool_tab_stroke;
 mod tools_and_menus;
 mod tools_translated;
 mod tour;

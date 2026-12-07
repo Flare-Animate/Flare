@@ -30,6 +30,8 @@ mod motion_editor_ui;
 mod onion_settings;
 #[cfg(test)]
 pub(super) use info::color_at as info_color_at;
+#[cfg(test)]
+pub(in crate::workspace) use properties::tool_paint;
 pub(in crate::workspace) mod character;
 pub(crate) mod effects;
 pub(crate) mod effects_graph;
