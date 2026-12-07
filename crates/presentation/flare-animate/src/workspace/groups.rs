@@ -249,10 +249,10 @@ impl super::Workspace {
                 ui.set_width(320.0);
                 dialog::title(ui, &title);
                 dialog::field(ui, &from, |ui| {
-                    ui.add(egui::DragValue::new(&mut form.from).range(0..=u32::MAX));
+                    ui.add(flare_ui::number_field(&mut form.from).range(0..=u32::MAX));
                 });
                 dialog::field(ui, &by, |ui| {
-                    ui.add(egui::DragValue::new(&mut form.by).range(i32::MIN..=i32::MAX));
+                    ui.add(flare_ui::number_field(&mut form.by).range(i32::MIN..=i32::MAX));
                 });
                 dialog::footer(
                     ui,

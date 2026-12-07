@@ -153,7 +153,7 @@ impl Workspace {
                 ui.label(format!("{index}"));
                 let mut hold = frame.hold();
                 if ui
-                    .add(egui::DragValue::new(&mut hold).range(1..=MAX_STOP_MOTION_HOLD))
+                    .add(flare_ui::number_field(&mut hold).range(1..=MAX_STOP_MOTION_HOLD))
                     .changed()
                 {
                     self.stop_motion_set_hold(index, hold);
@@ -181,10 +181,12 @@ impl Workspace {
     fn stop_motion_rate_row(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             ui.label(tr!(self, "stop-motion-fps"));
-            ui.add(egui::DragValue::new(&mut self.stop_motion.fps).range(1..=MAX_STOP_MOTION_FPS));
+            ui.add(
+                flare_ui::number_field(&mut self.stop_motion.fps).range(1..=MAX_STOP_MOTION_FPS),
+            );
             ui.label(tr!(self, "stop-motion-hold"));
             ui.add(
-                egui::DragValue::new(&mut self.stop_motion.hold).range(1..=MAX_STOP_MOTION_HOLD),
+                flare_ui::number_field(&mut self.stop_motion.hold).range(1..=MAX_STOP_MOTION_HOLD),
             );
         });
     }

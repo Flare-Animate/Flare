@@ -183,7 +183,7 @@ fn slider_lines<N: egui::emath::Numeric>(
             ui.label(egui::RichText::new(label).color(theme::text_dim()));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.add(
-                    egui::DragValue::new(value)
+                    crate::number_field(value)
                         .range(range.clone())
                         .max_decimals(decimals)
                         .suffix(suffix),

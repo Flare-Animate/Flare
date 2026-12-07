@@ -123,7 +123,7 @@ impl Workspace {
         let mut frame = self.frame;
         let changed = ui
             .add(
-                egui::DragValue::new(&mut frame)
+                flare_ui::number_field(&mut frame)
                     .range(0..=last.max(self.frame))
                     .prefix(format!("{} ", tr!(self, "timeline-frame"))),
             )
@@ -167,13 +167,13 @@ impl Workspace {
         let (mut before, mut after) = (self.onion.before, self.onion.after);
         ui.add_enabled(
             onion,
-            egui::DragValue::new(&mut before)
+            flare_ui::number_field(&mut before)
                 .range(0..=MAX_ONION_FRAMES)
                 .prefix("\u{2190} "),
         );
         ui.add_enabled(
             onion,
-            egui::DragValue::new(&mut after)
+            flare_ui::number_field(&mut after)
                 .range(0..=MAX_ONION_FRAMES)
                 .suffix(" \u{2192}"),
         );

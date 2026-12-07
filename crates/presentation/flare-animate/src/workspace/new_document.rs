@@ -169,9 +169,9 @@ impl Workspace {
                 ui.set_width(ui.available_width());
                 ui.columns(2, |cols| {
                     field(&mut cols[0], self.tr("start-width"));
-                    cols[0].add(egui::DragValue::new(&mut doc.width).range(1..=MAX_STAGE_SIDE));
+                    cols[0].add(flare_ui::number_field(&mut doc.width).range(1..=MAX_STAGE_SIDE));
                     field(&mut cols[1], self.tr("start-height"));
-                    cols[1].add(egui::DragValue::new(&mut doc.height).range(1..=MAX_STAGE_SIDE));
+                    cols[1].add(flare_ui::number_field(&mut doc.height).range(1..=MAX_STAGE_SIDE));
                 });
                 ui.add_space(8.0);
                 field(ui, self.tr("start-units"));
@@ -185,7 +185,7 @@ impl Workspace {
                 ui.add_space(8.0);
                 field(ui, self.tr("start-frame-rate"));
                 ui.add(
-                    egui::DragValue::new(&mut doc.fps)
+                    flare_ui::number_field(&mut doc.fps)
                         .range(1..=MAX_FPS)
                         .suffix(" fps"),
                 );

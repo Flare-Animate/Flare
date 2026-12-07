@@ -48,7 +48,7 @@ impl Workspace {
         chrome::row(ui, &tr!(self, "opt-size"), |ui| {
             let mut shown = self.text.size_edit.unwrap_or(size);
             let response = ui.add(
-                egui::DragValue::new(&mut shown)
+                flare_ui::number_field(&mut shown)
                     .range(flare_text::MIN_SIZE..=flare_text::MAX_SIZE)
                     .suffix(" px"),
             );

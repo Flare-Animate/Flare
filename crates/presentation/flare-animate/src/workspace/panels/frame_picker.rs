@@ -50,7 +50,7 @@ impl Workspace {
         ui.horizontal(|ui| {
             ui.label(tr!(self, "bar-frame-number"));
             let before = number;
-            ui.add(egui::DragValue::new(&mut number).range(1..=frames));
+            ui.add(flare_ui::number_field(&mut number).range(1..=frames));
             if number != before {
                 self.set_frame(number - 1);
             }

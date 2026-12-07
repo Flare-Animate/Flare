@@ -83,6 +83,7 @@ mod narrow_window;
 mod native_pen;
 mod new_document_dialog;
 mod nothing_left_in_english;
+mod number_fields;
 mod object_drawing;
 mod onion_settings;
 mod open_any;

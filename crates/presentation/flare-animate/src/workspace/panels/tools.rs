@@ -365,8 +365,16 @@ impl Workspace {
             .unwrap_or_else(|| egui::pos2(extent.x / 2.0, extent.y / 2.0));
         let before = center;
         chrome::row(ui, &tr!(self, "opt-axes-at"), |ui| {
-            ui.add(egui::DragValue::new(&mut center.x).prefix("x ").speed(1.0));
-            ui.add(egui::DragValue::new(&mut center.y).prefix("y ").speed(1.0));
+            ui.add(
+                flare_ui::number_field(&mut center.x)
+                    .prefix("x ")
+                    .speed(1.0),
+            );
+            ui.add(
+                flare_ui::number_field(&mut center.y)
+                    .prefix("y ")
+                    .speed(1.0),
+            );
         });
         if center != before && center.x.is_finite() && center.y.is_finite() {
             // Far beyond any stage, and kept small enough for the geometry to stay exact.

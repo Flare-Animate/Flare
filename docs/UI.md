@@ -224,6 +224,16 @@ tried with a real screen reader yet.
 
 Interface text is Source Sans 3 Regular (`assets/ui/fonts`, SIL Open Font License, licence text beside it), embedded in the program and placed ahead of egui's built-in fonts, which still cover the glyphs it lacks. On macOS the top bar is 28 px tall, the height of the title bar it replaces, so the window buttons the system draws sit centred in it.
 
+## Number fields
+
+Every number field (Properties, the Align panel, the dialogs, the timeline's frame rate) can be
+dragged, or clicked and typed into, and what is typed may be a sum, as in Inkscape: `1280/2` sets
+640, `(1920 - 100) / 2` sets 910. `+ - * /`, `^` for a power, brackets and signs work with the usual
+precedence, and `×`, `÷` and `−` are read as the operators they look like; a unit the field shows
+(`°`, `%`, `px`) may be typed after the sum. Text that is no number or sum, or comes to no finite
+number (`1/0`), leaves the value as it was. At most 256 characters and 32 levels of brackets
+(`flare_core::arithmetic`, `flare_ui::number_field`).
+
 ## Default layout
 
 Left to right: the tool strip, the stage with the Timeline and Output tabs under it, one stack of tabs (Properties, Library and Assets, as Animate's Essentials has them), and the icon strip at the right edge. As in Animate, the stack runs the window's whole height and the timeline sits under the stage alone, so a long Properties panel is not cut short. Output keeps every message the status bar showed, so a refusal that scrolled past can be read again. The Window menu brings any panel to the front, or opens it beside the strip when it is kept there. Any docked panel can be dragged to another stack or out on its own, and View > Reset Layout restores this arrangement. A layout saved with the timeline running under the stack opens as this default; one saved before the strip existed opens with every panel docked where it was.
@@ -436,16 +446,6 @@ slowly) to 100 (ends slowly); the curve is a blend of a straight line and a quad
 ends and at both extremes but not checked against Animate's. A tweened span is drawn blue (motion)
 or green (shape) with an arrow in the timeline.
 
-## Bones
-
-The Bone tool (in the "…" list) links symbol instances as Animate's does: drag from one instance to
-another and a bone joins them, both leaving their layer for a new armature layer just above it
-("Armature_1"), whose frames are poses and are drawn green in the timeline. A drag from an instance
-already in an armature adds a bone below it; letting go over nothing says so. The joints go in the
-middle of each instance. The bones of every visible, unlocked armature are drawn over the stage as
-pale wedges with a circle at each joint, the one last touched in the accent color. The Selection
-tool poses: a press on a joint, on an instance the armature carries, or on a bone (which is pulled
-by its tip) drags it, the bones following the pointer as it moves, and letting go keys the pose at
 ## Free Transform
 
 The selection's frame has eight square handles that scale it (Shift keeps the proportions at a
@@ -456,6 +456,16 @@ target of its own, clear of the square that scales, as Glaxnimate keeps the two 
 turns too, and the pointer shows a turning mark wherever a press would turn. Shift snaps a turn to
 steps of 15 degrees. The knobs are hidden while a drag is held.
 
+## Bones
+
+The Bone tool (in the "…" list) links symbol instances as Animate's does: drag from one instance to
+another and a bone joins them, both leaving their layer for a new armature layer just above it
+("Armature_1"), whose frames are poses and are drawn green in the timeline. A drag from an instance
+already in an armature adds a bone below it; letting go over nothing says so. The joints go in the
+middle of each instance. The bones of every visible, unlocked armature are drawn over the stage as
+pale wedges with a circle at each joint, the one last touched in the accent color. The Selection
+tool poses: a press on a joint, on an instance the armature carries, or on a bone (which is pulled
+by its tip) drags it, the bones following the pointer as it moves, and letting go keys the pose at
 the playhead. A joint is pulled by inverse kinematics, the joints above it turning within their
 limits; a root moves the whole armature. Between two poses the drag makes a pose of its own, which
 the one before tweens into. With the Bone tool, Properties shows the joint last touched: its Turn,

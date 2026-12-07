@@ -166,7 +166,7 @@ impl Workspace {
         let (mut done, mut edited) = (false, false);
         ui.horizontal(|ui| {
             for value in [&mut x, &mut y] {
-                let response = ui.add(egui::DragValue::new(value).speed(1.0));
+                let response = ui.add(flare_ui::number_field(value).speed(1.0));
                 edited |= response.changed();
                 done |= response.drag_stopped() || response.lost_focus();
             }
@@ -223,7 +223,7 @@ impl Workspace {
         );
         ui.horizontal(|ui| {
             ui.label(tr!(self, "game-frames"));
-            ui.add(egui::DragValue::new(&mut self.game.frames).range(1..=MAX_RUN_FRAMES));
+            ui.add(flare_ui::number_field(&mut self.game.frames).range(1..=MAX_RUN_FRAMES));
             if ui.button(tr!(self, "game-run")).clicked() {
                 self.game_run();
             }

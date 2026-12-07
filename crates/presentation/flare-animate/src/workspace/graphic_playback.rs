@@ -67,7 +67,7 @@ impl Workspace {
         // scrubbing the number is one undo step.
         let mut first = self.playback_first_edit.unwrap_or(current.first_frame) + 1;
         flare_ui::chrome::row(ui, &tr!(self, "msg-first"), |ui| {
-            let response = ui.add(egui::DragValue::new(&mut first).range(1..=frames));
+            let response = ui.add(flare_ui::number_field(&mut first).range(1..=frames));
             if response.changed() {
                 self.playback_first_edit = Some(first - 1);
             }

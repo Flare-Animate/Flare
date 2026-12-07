@@ -164,7 +164,7 @@ impl Workspace {
                 });
                 labelled(ui, "prefs-autosave", &mut |ui| {
                     ui.add(
-                        egui::DragValue::new(&mut edited.autosave_seconds)
+                        flare_ui::number_field(&mut edited.autosave_seconds)
                             .range(5.0..=3600.0)
                             .suffix(" s"),
                     );
@@ -181,7 +181,7 @@ impl Workspace {
                 ] {
                     labelled(ui, key, &mut |ui| {
                         ui.add(
-                            egui::DragValue::new(&mut *size)
+                            flare_ui::number_field(&mut *size)
                                 .range(MIN_GRID..=MAX_GRID)
                                 .suffix(" px"),
                         );
@@ -206,7 +206,7 @@ impl Workspace {
                 ui.checkbox(&mut edited.loop_playback, tr.text("prefs-loop-playback"));
                 labelled(ui, "prefs-line-smoothing", &mut |ui| {
                     ui.add(
-                        egui::DragValue::new(&mut edited.smoothing)
+                        flare_ui::number_field(&mut edited.smoothing)
                             .range(0.0..=20.0)
                             .speed(0.1),
                     );
