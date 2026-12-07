@@ -62,6 +62,7 @@ mod lip_sync;
 mod mannequin;
 mod mannequin_reference;
 mod media_import;
+mod motion_tween;
 mod open_any;
 mod outlines;
 mod palette;

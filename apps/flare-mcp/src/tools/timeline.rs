@@ -11,7 +11,7 @@ use crate::server::{FlareServer, Outcome};
 #[tool_router(router = timeline_tools, vis = "pub(super)")]
 impl FlareServer {
     #[tool(
-        description = "Insert or remove frames and keyframes on a layer, move or copy a run of frames, copy what one frame shows onto a run of frames in the same place (copy_drawing), or mark keyframes with a color in the timeline (needs write access)."
+        description = "Insert or remove frames and keyframes on a layer, move or copy a run of frames, copy what one frame shows onto a run of frames in the same place (copy_drawing), mark keyframes with a color in the timeline, or put a motion or shape tween on a keyframe or take it off (needs write access)."
     )]
     fn frame_operation(&self, Parameters(args): Parameters<FrameOp>) -> Outcome {
         self.write(args.expected_revision, |state| {
@@ -55,6 +55,21 @@ impl FlareServer {
                 let mut out = apply(state, plan.commands)?;
                 out["copies"] = serde_json::json!(copies);
                 return Ok(out);
+            }
+            if let FrameOperation::MotionTween
+            | FrameOperation::ShapeTween
+            | FrameOperation::RemoveTween = args.operation
+            {
+                let start = layer
+                    .span_at(at)
+                    .map(flare_document::FrameSpan::start)
+                    .ok_or_else(|| format!("there is no keyframe at frame {at} of this layer"))?;
+                let span = flare_tools::ops::SpanRef {
+                    layer: layer_id,
+                    start,
+                    element: 0,
+                };
+                return tween(state, scene, span, args.operation);
             }
             let commands = match args.operation {
                 FrameOperation::MoveKeyframe => {
@@ -102,7 +117,10 @@ impl FlareServer {
                     frames::insert_blank_keyframe(scene, layer, at)
                 }
                 FrameOperation::ClearKeyframe => frames::clear_keyframe(scene, layer, at),
-                FrameOperation::CopyDrawing => None,
+                FrameOperation::CopyDrawing
+                | FrameOperation::MotionTween
+                | FrameOperation::ShapeTween
+                | FrameOperation::RemoveTween => None,
                 FrameOperation::MarkKeyframe => {
                     let text = args.mark.as_deref().ok_or(
                         "mark_keyframe needs `mark`: a color name, an RRGGBB hex, or none",
@@ -170,4 +188,33 @@ impl FlareServer {
             apply(state, commands)
         })
     }
+}
+
+/// A motion tween (made as the editor's Create Motion Tween makes it), a shape tween, or none, on
+/// the keyframe `span`.
+fn tween(
+    state: &mut crate::server::State,
+    scene: flare_core::SceneId,
+    span: flare_tools::ops::SpanRef,
+    operation: FrameOperation,
+) -> Result<serde_json::Value, String> {
+    use flare_document::Tween;
+    let document = state.session.document();
+    if let FrameOperation::MotionTween = operation {
+        let name = flare_tools::library::free_symbol_name(document, |n| format!("Symbol {n}"));
+        let made = flare_tools::ops::create_motion_tween(document, scene, span, &name)
+            .map_err(|refusal| format!("cannot create the motion tween: {refusal}"))?;
+        let mut out = apply(state, made.commands)?;
+        out["frames"] = serde_json::json!(made.frames);
+        out["symbol"] = serde_json::json!(made.symbol.map(|id| *id.as_uuid()));
+        return Ok(out);
+    }
+    let kind = match operation {
+        FrameOperation::ShapeTween => Tween::Shape,
+        _ => Tween::None,
+    };
+    let commands = flare_tools::ops::set_tween(document, scene, span, kind).ok_or(
+        "the tween does not apply: a shape tween needs a shape, and nothing may already be set that way",
+    )?;
+    apply(state, commands)
 }

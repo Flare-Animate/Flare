@@ -644,7 +644,8 @@ mark beside the arrow where it rotates; `flare_tools::free_transform::grab_at` a
 pointer and the press, so they cannot disagree. The selection moves, scales, turns and shears
 on the stage while the drag is held, and the release makes it one undo step. A motion-tweened instance cannot be skewed or mirrored, because a tween only interpolates
 scale, rotation and translation. It supports undo/redo, Delete, Convert to
-Symbol, editing symbols in place, motion tweens, layer management and the frame shortcuts
+Symbol, editing symbols in place, motion tweens (a change part of the way along a motion tween
+starts a keyframe there, `free_transform::own_held`), layer management and the frame shortcuts
 F5/F6/F7 (with Shift for the inverse). Dragging a span in the timeline moves it, dragging its right edge resizes it; neither may overlap another span. The timeline zooms (buttons, pinch or
 Ctrl/Cmd+scroll) and scrolls sideways. On macOS the menu bar is native (muda); everywhere
 else it is drawn in the window. See [decisions/UI-STACK.md](decisions/UI-STACK.md).

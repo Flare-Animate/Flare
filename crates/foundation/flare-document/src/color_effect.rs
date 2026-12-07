@@ -201,6 +201,21 @@ impl ColorEffect {
         out
     }
 
+    /// The effect `t` of the way (0 to 1) from this one to `other`, as a motion tween shows it:
+    /// the same effect when the two agree, a brightness or alpha between the two of that style,
+    /// and otherwise the advanced transform between what each does to the channels. Used to stop
+    /// a tween part of the way and keep what it showed then.
+    #[must_use]
+    pub fn between(self, other: Self, t: f32) -> Self {
+        let mix = |a: f32, b: f32| a + (b - a) * t;
+        match (self, other) {
+            (a, b) if a == b => a,
+            (Self::Brightness(a), Self::Brightness(b)) => Self::Brightness(mix(a, b)),
+            (Self::Alpha(a), Self::Alpha(b)) => Self::Alpha(mix(a, b)),
+            (a, b) => Self::Advanced(a.transform().lerp(b.transform(), t)),
+        }
+    }
+
     /// The effect of the style named `style` (one of [`COLOR_STYLES`]) that looks as this one
     /// does, or changes nothing when it cannot: switching style is never a jump on the stage
     /// until a value is moved. `None` for a name that is not a style.
