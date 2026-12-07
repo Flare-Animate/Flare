@@ -222,8 +222,8 @@ impl Workspace {
                         ui.selectable_value(&mut self.rigs.bone_parent, Some(i), i.to_string());
                     }
                 });
-            ui.add(egui::DragValue::new(&mut self.rigs.bone_length).range(0.0..=10_000.0));
-            ui.add(egui::DragValue::new(&mut self.rigs.bone_angle).speed(0.01));
+            ui.add(flare_ui::number_field(&mut self.rigs.bone_length).range(0.0..=10_000.0));
+            ui.add(flare_ui::number_field(&mut self.rigs.bone_angle).speed(0.01));
             if ui.button(tr!(self, "rigs-add-bone")).clicked() {
                 let bone = Bone {
                     name: std::mem::take(&mut self.rigs.bone_name),
@@ -252,12 +252,12 @@ impl Workspace {
             });
         }
         ui.horizontal(|ui| {
-            ui.add(egui::DragValue::new(&mut self.rigs.pose_frame));
+            ui.add(flare_ui::number_field(&mut self.rigs.pose_frame));
             ui.add(
-                egui::DragValue::new(&mut self.rigs.pose_bone)
+                flare_ui::number_field(&mut self.rigs.pose_bone)
                     .range(0..=rig.bones.len().saturating_sub(1)),
             );
-            ui.add(egui::DragValue::new(&mut self.rigs.pose_angle).speed(0.01));
+            ui.add(flare_ui::number_field(&mut self.rigs.pose_angle).speed(0.01));
             if ui.button(tr!(self, "rigs-set-pose")).clicked() {
                 let (frame, bone, angle) = (
                     self.rigs.pose_frame,
@@ -269,10 +269,10 @@ impl Workspace {
         });
         ui.horizontal(|ui| {
             let last = rig.bones.len().saturating_sub(1);
-            ui.add(egui::DragValue::new(&mut self.rigs.ik_tip).range(0..=last));
-            ui.add(egui::DragValue::new(&mut self.rigs.ik_chain).range(1..=last + 1));
-            ui.add(egui::DragValue::new(&mut self.rigs.ik_target[0]).speed(0.5));
-            ui.add(egui::DragValue::new(&mut self.rigs.ik_target[1]).speed(0.5));
+            ui.add(flare_ui::number_field(&mut self.rigs.ik_tip).range(0..=last));
+            ui.add(flare_ui::number_field(&mut self.rigs.ik_chain).range(1..=last + 1));
+            ui.add(flare_ui::number_field(&mut self.rigs.ik_target[0]).speed(0.5));
+            ui.add(flare_ui::number_field(&mut self.rigs.ik_target[1]).speed(0.5));
             if ui.button(tr!(self, "rigs-set-ik")).clicked() {
                 let goal = IkGoal {
                     tip: self.rigs.ik_tip,

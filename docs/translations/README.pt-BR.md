@@ -81,7 +81,7 @@ O [docs/SURFACES.md](../SURFACES.md) lista, recurso por recurso, o que cada um d
 
 ### Downloads
 
-Ainda não há uma versão estável. Todas as noites, uma compilação de `main` é publicada como pré-lançamento, a [nightly](https://github.com/Flare-Animate/Flare/releases/tag/nightly): instaladores e ZIPs portáteis para Windows, imagens de disco para macOS, pacotes Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak` e `.tar.gz`, os arquivos da linha de comando, os APKs do Android e a versão para navegador. A nightly só é recompilada quando `main` tem commits novos e mantém apenas a compilação mais recente. Os pacotes não são assinados para distribuição; veja [docs/RELEASE.md](../RELEASE.md). Para o resto, compile a partir do código-fonte (abaixo).
+Ainda não há uma versão estável. Todas as noites, uma compilação de `main` é publicada como pré-lançamento, a [nightly](https://github.com/Flare-Animate/Flare/releases/tag/nightly): instaladores e ZIPs portáteis para Windows, imagens de disco para macOS, pacotes Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak` e `.tar.gz` portáteis, os arquivos da linha de comando, os APKs do Android e a versão para navegador. A nightly só é recompilada quando `main` tem commits novos e mantém apenas a compilação mais recente. Os pacotes não são assinados para distribuição; veja [docs/RELEASE.md](../RELEASE.md). Para o resto, compile a partir do código-fonte (abaixo).
 
 ## Compilar e executar
 

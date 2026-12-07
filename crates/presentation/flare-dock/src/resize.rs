@@ -14,10 +14,11 @@ pub const MIN_STAGE_SIDE: f32 = 240.0;
 /// The tool strip is never narrower than one tool and its margins.
 pub const MIN_TOOL_STRIP: f32 = 36.0;
 
-/// The timeline is never shorter than its tabs, its toolbar on two rows (as it wraps beside a
-/// narrow stage), the ruler and three layers: about Animate's own height on a 720-point screen.
-/// A share of a short window alone left it no layer to see.
-pub const MIN_TIMELINE: f32 = 170.0;
+/// The timeline is never shorter than its tabs (22 points), its toolbar (24 and its margins),
+/// the ruler and one layer (20 each): a share of a short window alone left it no layer to see.
+/// It can be dragged down to that, as Animate's can, so a scene of one or two layers does not
+/// keep an empty band of timeline under them; more layers scroll.
+pub const MIN_TIMELINE: f32 = 110.0;
 
 /// Called just before `tree` is drawn in `area`, with `gap` between tiles (the dock's
 /// `gap_width`). Every split whose size changed since the last draw keeps the size, in points,

@@ -202,7 +202,7 @@ impl Workspace {
             };
             chrome::row(ui, &label, |ui| {
                 changed |= ui
-                    .add(egui::DragValue::new(value).speed(speed).suffix(suffix))
+                    .add(flare_ui::number_field(value).speed(speed).suffix(suffix))
                     .changed();
             });
         }
@@ -243,7 +243,7 @@ impl Workspace {
                 let ease_label = tr!(self, "tools-camera-ease");
                 chrome::row(ui, &ease_label, |ui| {
                     if ui
-                        .add(egui::DragValue::new(&mut ease).range(-100..=100))
+                        .add(flare_ui::number_field(&mut ease).range(-100..=100))
                         .changed()
                     {
                         let ease = i8::try_from(ease).unwrap_or(0);

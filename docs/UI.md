@@ -204,7 +204,7 @@ On macOS the bar is 28 px high with room at the left for the window's own button
 
 ### Small windows
 
-The desktop window is never smaller than 960 by 600 points (`MIN_WINDOW_SIZE`), the least the workspace is laid out for. When the window changes size the panels keep their width and the stage gives way, as in Animate: a split whose size changed keeps each side that does not hold the stage at its size in points, and the stage's side takes the rest, down to 240 points before the panels give way too (`flare_dock::keep_panel_sizes`, run before the dock is drawn). The tool strip is never narrower than one tool. The timeline starts at about a quarter of the height under the top bar, as Animate's does (`flare_dock::TIMELINE_SHARE`, 0.26), and is never shorter than 170 points (`MIN_TIMELINE`): its tabs, its toolbar on two rows, the ruler and three layers. The timeline's toolbar takes a second row when the timeline is too narrow for it, rather than losing its last buttons; its dividers are one row tall and its controls are not grouped, so a wrapped row cannot push the ruler and layers out of sight, and the status bar's message is cut short rather than run under the document's facts. `workspace/tests/narrow_window.rs` draws the workspace at the smallest size and at usual ones and checks that nothing is cut off at the window's edge or past the end of a bar.
+The desktop window is never smaller than 960 by 600 points (`MIN_WINDOW_SIZE`), the least the workspace is laid out for. When the window changes size the panels keep their width and the stage gives way, as in Animate: a split whose size changed keeps each side that does not hold the stage at its size in points, and the stage's side takes the rest, down to 240 points before the panels give way too (`flare_dock::keep_panel_sizes`, run before the dock is drawn). The tool strip is never narrower than one tool. The timeline starts at about a quarter of the height under the top bar, as Animate's does (`flare_dock::TIMELINE_SHARE`, 0.26), and can be dragged down to 110 points but no shorter (`MIN_TIMELINE`): its tabs, its toolbar, the ruler and one layer, so a scene of one or two layers keeps no empty band under them; more layers scroll. The timeline's toolbar takes a second row when the timeline is too narrow for it, rather than losing its last buttons; its dividers are one row tall and its controls are not grouped, so a wrapped row cannot push the ruler and layers out of sight, and the status bar's message is cut short rather than run under the document's facts. `workspace/tests/narrow_window.rs` draws the workspace at the smallest size and at usual ones and checks that nothing is cut off at the window's edge or past the end of a bar.
 
 ## Screen readers
 
@@ -223,6 +223,16 @@ tried with a real screen reader yet.
 ## Type
 
 Interface text is Source Sans 3 Regular (`assets/ui/fonts`, SIL Open Font License, licence text beside it), embedded in the program and placed ahead of egui's built-in fonts, which still cover the glyphs it lacks. On macOS the top bar is 28 px tall, the height of the title bar it replaces, so the window buttons the system draws sit centred in it.
+
+## Number fields
+
+Every number field (Properties, the Align panel, the dialogs, the timeline's frame rate) can be
+dragged, or clicked and typed into, and what is typed may be a sum, as in Inkscape: `1280/2` sets
+640, `(1920 - 100) / 2` sets 910. `+ - * /`, `^` for a power, brackets and signs work with the usual
+precedence, and `×`, `÷` and `−` are read as the operators they look like; a unit the field shows
+(`°`, `%`, `px`) may be typed after the sum. Text that is no number or sum, or comes to no finite
+number (`1/0`), leaves the value as it was. At most 256 characters and 32 levels of brackets
+(`flare_core::arithmetic`, `flare_ui::number_field`).
 
 ## Default layout
 
@@ -411,8 +421,20 @@ tool's.
 
 ## Tweens
 
-Insert > Create Motion Tween works on a selected instance, which moves, scales and turns toward the
-next keyframe's instance of the same symbol (a motion guide above it steers the path). Insert >
+Insert > Create Motion Tween works as Animate's, on the selection or, with nothing selected, on what
+the active layer shows at the playhead. A symbol instance tweens as it is. A drawing alone in its
+keyframe is made a Movie Clip first (Symbol 1, Symbol 2 and so on, its registration point in its
+middle so it scales and turns about its centre; the status bar says so), and a keyframe one frame
+long gets a second of frames to move over (the frame rate, at most 240), or up to the next keyframe
+if that is sooner. All of it is one undo step. Then the instance is moved, scaled or turned part of
+the way along: that starts a keyframe there holding the pose the tween showed, changed, and the tween
+runs on from the earlier keyframe to it and from it to the next, so a ball is dropped by going to the
+frame it lands on and dragging it down, and made to pop out by scaling it up a few frames in
+(`flare_tools::free_transform::own_held`). A layer under a motion guide is not split, since its tween
+follows the guide from end to end; a change there changes the keyframe. Several drawings in one
+keyframe are refused with the reason: a motion tween moves one thing, so they go on a layer of their
+own or into one symbol first. The instance moves, scales and turns toward the next keyframe's
+instance of the same symbol (a motion guide above it steers the path). Insert >
 Create Shape Tween works on a selected shape, which turns into the next keyframe's shape: the
 outlines are matched contour by contour (the shorter is split until the counts agree, a closed one is
 turned and flipped to the nearest start), and colors, gradients, stroke widths and fills are
@@ -423,6 +445,16 @@ again. The Properties panel has the same two switches and an **Ease** slider fro
 slowly) to 100 (ends slowly); the curve is a blend of a straight line and a quadratic, exact at the
 ends and at both extremes but not checked against Animate's. A tweened span is drawn blue (motion)
 or green (shape) with an arrow in the timeline.
+
+## Free Transform
+
+The selection's frame has eight square handles that scale it (Shift keeps the proportions at a
+corner; Alt on an edge skews), and off each corner a round rotate knob on a short stem, out along the
+corner's diagonal, three and a half handle radii away (about 28 points at any zoom): turning has a
+target of its own, clear of the square that scales, as Glaxnimate keeps the two apart
+(`flare_tools::free_transform::handles::rotate_knob`). As in Animate, a press just outside a corner
+turns too, and the pointer shows a turning mark wherever a press would turn. Shift snaps a turn to
+steps of 15 degrees. The knobs are hidden while a drag is held.
 
 ## Bones
 

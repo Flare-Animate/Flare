@@ -72,12 +72,12 @@ impl Workspace {
             format!("{} ", tr!(self, "doc-height")),
         );
         let wr = ui.add(
-            egui::DragValue::new(&mut width)
+            flare_ui::number_field(&mut width)
                 .range(1..=MAX_STAGE_SIDE)
                 .prefix(w_prefix),
         );
         let hr = ui.add(
-            egui::DragValue::new(&mut height)
+            flare_ui::number_field(&mut height)
                 .range(1..=MAX_STAGE_SIDE)
                 .prefix(h_prefix),
         );

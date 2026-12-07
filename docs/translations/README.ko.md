@@ -81,7 +81,7 @@ Flare로 만들었습니다: 손으로 그린 공이 튀어 오르며, 땅에 �
 
 ### 다운로드
 
-아직 안정 버전 릴리스는 없습니다. 매일 밤 `main`의 빌드가 프리릴리스로 게시됩니다([nightly 릴리스](https://github.com/Flare-Animate/Flare/releases/tag/nightly)). Windows 설치 프로그램과 휴대용 ZIP, macOS 디스크 이미지, Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak`, `.tar.gz` 패키지, 명령줄 아카이브, Android APK, 브라우저 버전이 포함됩니다. nightly는 `main`에 새 커밋이 있을 때만 다시 빌드되며 최신 빌드 하나만 보관합니다. 배포용으로 서명되지 않았으므로 [docs/RELEASE.md](../RELEASE.md)를 참고하세요. 그 밖의 경우에는 소스에서 직접 빌드하세요(아래 참고).
+아직 안정 버전 릴리스는 없습니다. 매일 밤 `main`의 빌드가 프리릴리스로 게시됩니다([nightly 릴리스](https://github.com/Flare-Animate/Flare/releases/tag/nightly)). Windows 설치 프로그램과 휴대용 ZIP, macOS 디스크 이미지, Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak`, 휴대용 `.tar.gz` 패키지, 명령줄 아카이브, Android APK, 브라우저 버전이 포함됩니다. nightly는 `main`에 새 커밋이 있을 때만 다시 빌드되며 최신 빌드 하나만 보관합니다. 배포용으로 서명되지 않았으므로 [docs/RELEASE.md](../RELEASE.md)를 참고하세요. 그 밖의 경우에는 소스에서 직접 빌드하세요(아래 참고).
 
 ## 빌드와 실행
 

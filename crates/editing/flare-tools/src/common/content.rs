@@ -90,8 +90,11 @@ pub(crate) fn fresh_content(content: &Content, matrix: DAffine2) -> Option<Conte
             let moved = matrix * instance.transform().as_affine();
             let transform = Transform2D::new(moved).ok()?;
             Content::Instance(
+                // A copy keeps its Color Effect, as it keeps its playback.
                 Instance::new(InstanceId::new(), instance.symbol(), transform)
-                    .with_playback(instance.playback()),
+                    .with_playback(instance.playback())
+                    .with_color_effect(instance.color_effect())
+                    .ok()?,
             )
         }
     })

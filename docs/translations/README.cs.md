@@ -81,7 +81,7 @@ Vytvořeno ve Flare: ručně kreslený skákající míček, který se při dopa
 
 ### Ke stažení
 
-Zatím neexistuje stabilní vydání. Každou noc se jako předběžné vydání publikuje sestavení `main`, [nightly](https://github.com/Flare-Animate/Flare/releases/tag/nightly): instalátory pro Windows a přenosné zip archivy, diskové obrazy pro macOS, balíčky pro Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak` a `.tar.gz`, archivy příkazového řádku, APK pro Android a webové sestavení. Noční sestavení se přestavuje, jen když má `main` nové commity, a uchovává pouze poslední sestavení. Jeho balíčky nejsou podepsány pro distribuci; viz [docs/RELEASE.md](../RELEASE.md). Pro vše ostatní sestavte ze zdrojových kódů (viz níže).
+Zatím neexistuje stabilní vydání. Každou noc se jako předběžné vydání publikuje sestavení `main`, [nightly](https://github.com/Flare-Animate/Flare/releases/tag/nightly): instalátory pro Windows a přenosné zip archivy, diskové obrazy pro macOS, balíčky pro Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak` a přenosné `.tar.gz`, archivy příkazového řádku, APK pro Android a webové sestavení. Noční sestavení se přestavuje, jen když má `main` nové commity, a uchovává pouze poslední sestavení. Jeho balíčky nejsou podepsány pro distribuci; viz [docs/RELEASE.md](../RELEASE.md). Pro vše ostatní sestavte ze zdrojových kódů (viz níže).
 
 ## Sestavení a spuštění
 

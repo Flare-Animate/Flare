@@ -81,7 +81,7 @@ Flare で制作: 手描きのボールが弾み、着地でつぶれ、落下中
 
 ### ダウンロード
 
-安定版のリリースはまだありません。毎晩 `main` のビルドがプレリリースとして公開されます（[nightly リリース](https://github.com/Flare-Animate/Flare/releases/tag/nightly）。Windows のインストーラーとポータブルZIP、macOS のディスクイメージ、Linux の `.deb`、`.rpm`、`.AppImage`、`.flatpak`、`.tar.gz` パッケージ、コマンドラインのアーカイブ、Android の APK、ブラウザ版が含まれます。nightly は `main` に新しいコミットがあるときだけ再ビルドされ、最新のビルドのみを保持します。配布用には署名されていません（[docs/RELEASE.md](../RELEASE.md) を参照）。それ以外はソースからビルドしてください（下記）。
+安定版のリリースはまだありません。毎晩 `main` のビルドがプレリリースとして公開されます（[nightly リリース](https://github.com/Flare-Animate/Flare/releases/tag/nightly）。Windows のインストーラーとポータブルZIP、macOS のディスクイメージ、Linux の `.deb`、`.rpm`、`.AppImage`、`.flatpak`、ポータブルの `.tar.gz` パッケージ、コマンドラインのアーカイブ、Android の APK、ブラウザ版が含まれます。nightly は `main` に新しいコミットがあるときだけ再ビルドされ、最新のビルドのみを保持します。配布用には署名されていません（[docs/RELEASE.md](../RELEASE.md) を参照）。それ以外はソースからビルドしてください（下記）。
 
 ## ビルドと実行
 

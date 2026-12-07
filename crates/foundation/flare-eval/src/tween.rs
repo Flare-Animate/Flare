@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use flare_document::{ColorTransform, Content, Instance, Layer, Shape, Tween};
+use flare_document::{ColorEffect, ColorTransform, Content, Instance, Layer, Shape, Tween};
 use glamx::DAffine2;
 
 use crate::{EvalError, affine, guide, morph};
@@ -92,6 +92,26 @@ pub(crate) fn tweened_color(layer: &Layer, frame: u32, instance: &Instance) -> C
         Some((target, t)) => from.lerp(target.color_effect().transform(), t as f32),
         None => from,
     }
+}
+
+/// What a motion tween shows of `instance`, the first element of `layer`'s span covering
+/// `frame`, with no motion guide steering it: its matrix and its color effect part of the way to
+/// the next keyframe's, as far as the tween has gone (eased). The keyframe's own when the span
+/// does not tween there. `None` when the matrices cannot be blended.
+pub fn tweened_instance(
+    layer: &Layer,
+    frame: u32,
+    instance: &Instance,
+) -> Option<(DAffine2, ColorEffect)> {
+    let from = instance.transform().as_affine();
+    let Some((target, t)) = motion_target(layer, frame, instance) else {
+        return Some((from, instance.color_effect()));
+    };
+    let matrix = affine::interpolate(from, target.transform().as_affine(), t, None)?;
+    let color = instance
+        .color_effect()
+        .between(target.color_effect(), t as f32);
+    Some((matrix, color))
 }
 
 /// A failed tween holds the keyframe's own matrix and records why.

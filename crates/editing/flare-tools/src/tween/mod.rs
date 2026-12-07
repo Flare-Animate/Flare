@@ -8,9 +8,13 @@ use crate::common::*;
 
 mod bitmap;
 mod inbetween;
+mod motion;
 pub mod spec;
 pub use bitmap::{BitmapFrames, BitmapInbetweenError, MAX_BITMAP_INBETWEENS, bitmap_inbetweens};
 pub use inbetween::{InbetweenError, MAX_INBETWEENS, create_inbetweens, set_interpolation};
+pub use motion::{
+    MAX_TWEEN_FRAMES, MotionTween, MotionTweenError, create_motion_tween, one_second,
+};
 
 /// Sets or clears the tween on a span: a motion tween on an instance or a camera keyframe, a shape
 /// tween on a shape. In a keyframe of several elements it is the first element's.
@@ -78,5 +82,7 @@ pub fn set_ease(
 #[cfg(test)]
 #[cfg(test)]
 mod bitmap_tests;
+#[cfg(test)]
+mod motion_tests;
 #[cfg(test)]
 mod tests;

@@ -2918,6 +2918,7 @@ version = "0.1.0"
 dependencies = [
  "egui",
  "egui_extras",
+ "flare-core",
  "flare-i18n",
  "flare-profile",
  "image",

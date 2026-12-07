@@ -33,6 +33,14 @@ pub enum FrameOperation {
     /// Marks every keyframe with a frame from `at` to `to` (default: the keyframe holding `at`)
     /// with the color `mark` in the timeline.
     MarkKeyframe,
+    /// Create Motion Tween on the keyframe holding `at`, as Animate's: an instance tweens as it
+    /// is, a drawing alone in its keyframe becomes a symbol first, and a one-frame keyframe gets
+    /// a second of frames to move over. The reply names the symbol made, if any.
+    MotionTween,
+    /// A shape tween on the keyframe holding `at`, toward the next keyframe's shape.
+    ShapeTween,
+    /// Takes the tween off the keyframe holding `at`.
+    RemoveTween,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]

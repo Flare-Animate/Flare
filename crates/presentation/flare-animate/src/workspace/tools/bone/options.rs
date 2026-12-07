@@ -39,7 +39,7 @@ impl Workspace {
         let mut turned = false;
         chrome::row(ui, &turn_label, |ui| {
             turned = ui
-                .add(egui::DragValue::new(&mut turn).speed(0.5).suffix("°"))
+                .add(flare_ui::number_field(&mut turn).speed(0.5).suffix("°"))
                 .changed();
         });
         if turned {
@@ -68,7 +68,7 @@ impl Workspace {
                 chrome::row(ui, &label, |ui| {
                     changed |= ui
                         .add(
-                            egui::DragValue::new(value)
+                            flare_ui::number_field(value)
                                 .speed(0.5)
                                 .range(-360.0..=360.0)
                                 .suffix("°"),

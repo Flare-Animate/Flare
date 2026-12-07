@@ -135,7 +135,7 @@ impl Workspace {
                 .on_hover_text(&tip);
             if form.photo {
                 ui.add(
-                    egui::DragValue::new(&mut form.quality)
+                    flare_ui::number_field(&mut form.quality)
                         .range(1..=100)
                         .suffix("%"),
                 )
