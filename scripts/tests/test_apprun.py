@@ -61,6 +61,38 @@ class AppRun(unittest.TestCase):
         self.assertEqual((self.data / f"icons/hicolor/256x256/apps/{ID}.png").read_bytes(), b"icon")
         self.assertEqual(oct(self.entry().stat().st_mode & 0o777), "0o644")
 
+    def test_the_entry_lasts_only_as_long_as_the_appimage(self):
+        self.launch(APPIMAGE=str(self.image))
+        lines = self.entry().read_text().splitlines()
+        self.assertIn(f"TryExec={self.image.resolve()}", lines)
+        self.assertEqual(sum(line.startswith("TryExec=") for line in lines), 1)
+        self.assertEqual(lines.index(f"TryExec={self.image.resolve()}"),
+                         lines.index(f'Exec="{self.image.resolve()}" %F') + 1)
+
+    def test_it_can_take_its_entry_and_icon_away_again_without_starting(self):
+        self.launch(APPIMAGE=str(self.image))
+        self.ran.unlink()
+        other = self.data / "applications" / "someone-else.desktop"
+        other.write_text("[Desktop Entry]\nName=Other\n")
+        result = self.launch("--remove-desktop-integration", APPIMAGE=str(self.image))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("removed", result.stdout)
+        self.assertFalse(self.entry().exists())
+        self.assertFalse((self.data / f"icons/hicolor/256x256/apps/{ID}.png").exists())
+        self.assertTrue(other.exists(), "only its own files go")
+        self.assertFalse(self.ran.exists(), "the program does not start")
+
+    def test_run_portably_it_writes_nothing(self):
+        for folder in (".home", ".config"):
+            beside = Path(str(self.image) + folder)
+            beside.mkdir()
+            result = self.launch(APPIMAGE=str(self.image))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(self.ran.exists(), "the program still starts")
+            self.ran.unlink()
+            self.assertFalse(self.data.exists(), folder)
+            beside.rmdir()
+
     def test_a_second_launch_leaves_the_entry_as_it_was_and_a_moved_appimage_updates_it(self):
         self.launch(APPIMAGE=str(self.image))
         before = self.entry().stat().st_ino, self.entry().stat().st_mtime_ns

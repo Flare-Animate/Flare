@@ -149,7 +149,8 @@ def package(version, target, binary, output):
     if "apple" in target:
         from package_macos import release_archives
         return release_archives(binary.resolve(), output, version, target, name)
-    extension = "-portable.zip" if "windows" in target else ".tar.gz"
+    # Both say they are portable, so the archive that runs without installing is found by name.
+    extension = "-portable.zip" if "windows" in target else "-portable.tar.gz"
     archive = output / (name + extension)
     with tempfile.TemporaryDirectory(prefix="flare-archive-") as temporary:
         payload = Path(temporary)
@@ -183,7 +184,8 @@ def expected_assets(version):
         elif "windows" in target:
             names.update(name + ext for ext in ("-portable.zip", ".msi"))
         elif "linux" in target:
-            names.update(name + ext for ext in (".tar.gz", ".deb", ".rpm", ".AppImage", ".flatpak"))
+            names.update(name + ext for ext in ("-portable.tar.gz", ".deb", ".rpm", ".AppImage",
+                                                ".flatpak"))
         else:
             names.add(name + ".tar.gz")
     return names

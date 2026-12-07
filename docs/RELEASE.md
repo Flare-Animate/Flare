@@ -60,7 +60,16 @@ For each of six targets (Windows, macOS and Linux, x64 and arm64):
 | -------- | ------- | ------------ |
 | macOS | `flare-<v>-macos-<arch>.dmg` and `-update.zip` (the same ad-hoc signed `Flare.app`) | `flare-cli-<v>-macos-<arch>.tar.gz` |
 | Windows | `.msi` (WiX 5; installs for the current user, with no administrator prompt, and registers `.flare` for that user) and `-portable.zip` (the program, its licences and the changelog) | `flare-cli-<v>-windows-<arch>.zip` |
-| Linux | `.deb`, `.rpm`, `.AppImage`, `.flatpak` (install with `flatpak install --user` from a terminal; a software centre cannot fetch the runtime of a bundle) and a `.tar.gz` | `flare-cli-<v>-linux-<arch>.tar.gz` |
+| Linux | `.deb`, `.rpm`, `.AppImage`, `.flatpak` (install with `flatpak install --user` from a terminal; a software centre cannot fetch the runtime of a bundle) and `-portable.tar.gz` (the program, its licences and the changelog; nothing is installed or written outside its folder but the settings) | `flare-cli-<v>-linux-<arch>.tar.gz` |
+
+The AppImage adds Flare to the desktop menu, with its icon, the first time it runs and whenever it is
+moved (`packaging/AppRun`): on Wayland, GNOME and KDE a program with no installed `.desktop` file
+shows a generic icon. The entry is not an installation. It names the AppImage as its `TryExec`, so a
+menu drops it once the AppImage is deleted; `Flare.AppImage --remove-desktop-integration` takes the
+entry and the icon away; and nothing is written with `FLARE_NO_DESKTOP_INTEGRATION=1` or when the
+AppImage runs portably, with a `Flare.AppImage.home` or `.config` folder beside it (the AppImage
+runtime's `--appimage-portable-home`). For Flare with nothing added to the system at all, the
+portable `.tar.gz` is the one to take.
 
 The command line archive holds `flare` (the command line) and `flare-mcp`. The desktop app's program is `flare-desktop` on Linux and Windows (inside `Flare.app` on macOS), so the two never share a name on `PATH`; `flare open` starts it. A `SHA256SUMS.txt` covers everything.
 The web build is experimental and not released.

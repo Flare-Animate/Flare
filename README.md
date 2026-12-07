@@ -84,7 +84,7 @@ Made in Flare: a hand-drawn bouncing ball, squashing as it lands and stretching 
 
 ### Downloads
 
-There is no stable release yet. Each night a build of `main` is published as a pre-release, the [nightly](https://github.com/Flare-Animate/Flare/releases/tag/nightly): Windows installers and portable zips, macOS disk images, Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak` and `.tar.gz` packages, the command line archives, the Android APKs and the browser build. The nightly is rebuilt only when `main` has new commits, and keeps only the latest build. Its packages are not signed for distribution; see [docs/RELEASE.md](docs/RELEASE.md). Build from source (below) for anything else.
+There is no stable release yet. Each night a build of `main` is published as a pre-release, the [nightly](https://github.com/Flare-Animate/Flare/releases/tag/nightly): Windows installers and portable zips, macOS disk images, Linux `.deb`, `.rpm`, `.AppImage`, `.flatpak` and portable `.tar.gz` packages, the command line archives, the Android APKs and the browser build. The nightly is rebuilt only when `main` has new commits, and keeps only the latest build. Its packages are not signed for distribution; see [docs/RELEASE.md](docs/RELEASE.md). Build from source (below) for anything else.
 
 ## Build and run
 

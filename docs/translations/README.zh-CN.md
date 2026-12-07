@@ -81,7 +81,7 @@ Flare 正在用 **Rust** 重写。它主要基于 *OpenToonz* 和 *Tahoma2D*，�
 
 ### 下载
 
-目前还没有稳定版本。每晚都会把 `main` 的构建发布为预发布版本，即 [nightly 版本](https://github.com/Flare-Animate/Flare/releases/tag/nightly)：包括 Windows 安装程序和便携 ZIP、macOS 磁盘映像、Linux 的 `.deb`、`.rpm`、`.AppImage`、`.flatpak` 和 `.tar.gz` 包、命令行压缩包、Android APK 以及浏览器版本。只有 `main` 有新提交时才会重新构建 nightly，并且只保留最新的一次构建。这些包没有为分发签名，请先阅读 [docs/RELEASE.md](../RELEASE.md)。其他情况请从源码构建（见下文）。
+目前还没有稳定版本。每晚都会把 `main` 的构建发布为预发布版本，即 [nightly 版本](https://github.com/Flare-Animate/Flare/releases/tag/nightly)：包括 Windows 安装程序和便携 ZIP、macOS 磁盘映像、Linux 的 `.deb`、`.rpm`、`.AppImage`、`.flatpak` 和便携 `.tar.gz` 包、命令行压缩包、Android APK 以及浏览器版本。只有 `main` 有新提交时才会重新构建 nightly，并且只保留最新的一次构建。这些包没有为分发签名，请先阅读 [docs/RELEASE.md](../RELEASE.md)。其他情况请从源码构建（见下文）。
 
 ## 构建与运行
 
