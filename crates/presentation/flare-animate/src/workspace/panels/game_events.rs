@@ -121,7 +121,10 @@ impl Workspace {
         );
         ui.horizontal_wrapped(|ui| {
             ui.label(tr!(self, "game-frames"));
-            ui.add(flare_ui::number_field(&mut self.game.frames).range(1..=super::game::MAX_RUN_FRAMES));
+            ui.add(
+                flare_ui::number_field(&mut self.game.frames)
+                    .range(1..=super::game::MAX_RUN_FRAMES),
+            );
             if ui.button(tr!(self, "game-run")).clicked() {
                 self.game_run();
             }
