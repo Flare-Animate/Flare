@@ -138,6 +138,7 @@ mod text_keys;
 mod text_objects;
 mod timeline_animating;
 mod timeline_clicks;
+mod timeline_endless;
 mod timeline_frame_buttons;
 mod timeline_frames;
 mod timeline_names_column;

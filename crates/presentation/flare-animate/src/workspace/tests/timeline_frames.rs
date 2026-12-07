@@ -23,7 +23,9 @@ fn zoom_widens_and_narrows_the_frames_and_fit_fills_the_panel_with_the_scene() {
     ws.zoom_timeline(0.1);
     assert!(ws.timeline_frame_width() < normal);
     // Fit widens the cells until the scene's frames fill the panel, or as far as the range
-    // allows, never past it: either way no more than a cell or two of empty space is left.
+    // allows, never past it: either way no more than a cell or two of empty space is left in
+    // view. Past the view the timeline goes on one panel more, to scroll into, so the cells drawn
+    // are the scene's and as many again.
     ws.timeline_fit = true;
     run(&mut ws, &ctx, 0.1);
     assert!(!ws.timeline_fit, "it is done once");
@@ -33,7 +35,7 @@ fn zoom_widens_and_narrows_the_frames_and_fit_fills_the_panel_with_the_scene() {
     let cells = ((layout.rect.width() - ws.display.timeline_names) / layout.per_frame).round();
     let frames = ws.scene_frames() as f32;
     assert!(
-        ws.timeline_zoom == timeline_view::MAX_ZOOM || cells <= frames + 2.0,
+        ws.timeline_zoom == timeline_view::MAX_ZOOM || cells <= 2.0 * (frames + 2.0),
         "{cells} cells drawn for {frames} frames"
     );
     assert!(!ws.is_dirty(), "the view is not the document");

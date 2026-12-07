@@ -1,8 +1,8 @@
 //! Timeline zoom: how wide a frame is drawn, and which layers get a row.
 //!
 //! A frame is a small fixed cell (`BASE_FRAME_WIDTH` points at zoom 1), widened or narrowed by the
-//! zoom; the track scrolls horizontally, and empty cells go on to the panel's edge. Fit sets the
-//! zoom at which the scene just fills the panel.
+//! zoom; the track scrolls horizontally, and empty cells go on a panel past what is in view, so it
+//! never ends. Fit sets the zoom at which the scene just fills the panel.
 
 mod clips;
 mod counting;
@@ -94,13 +94,22 @@ pub fn fit_zoom(available: f32, frames: u64) -> f32 {
     (available / frames.max(1) as f32 / BASE_FRAME_WIDTH).clamp(MIN_ZOOM, MAX_ZOOM)
 }
 
-/// How many frames to draw cells for: the scene's, and more until `available` points are filled
-/// (with one to spare), as Animate shows empty cells to the panel's edge.
-pub fn shown_frames(available: f32, per_frame: f32, frames: u64) -> u64 {
-    if !available.is_finite() || !per_frame.is_finite() || per_frame <= 0.0 {
+/// How many frames to draw cells for, `available` points of track in view at `per_frame` points
+/// a frame, scrolled `scrolled` points along. Empty cells go on a whole panel past whichever is
+/// further, the scene's last frame or the view's right edge, so there is always more to scroll
+/// into and the timeline has no end: scrolling right keeps adding frames, as long as an
+/// animation needs. Only the cells in view are drawn, so the count costs nothing to grow.
+pub fn shown_frames(available: f32, scrolled: f32, per_frame: f32, frames: u64) -> u64 {
+    if !available.is_finite() || !scrolled.is_finite() || !per_frame.is_finite() || per_frame <= 0.0
+    {
         return frames.max(1);
     }
-    let to_fill = (available.max(0.0) / per_frame).ceil() as u64 + 1;
+    let available = f64::from(available.max(0.0));
+    let per_frame = f64::from(per_frame);
+    let view_end = f64::from(scrolled.max(0.0)) + available;
+    let content_end = (frames as f64 * per_frame).max(view_end);
+    // One more than fills the panel past the end, so its last cell is never cut off.
+    let to_fill = ((content_end + available) / per_frame).ceil() as u64 + 1;
     frames.max(to_fill).max(1)
 }
 
@@ -152,13 +161,35 @@ mod tests {
     }
 
     #[test]
-    fn empty_cells_fill_the_panel_past_the_last_frame() {
-        // 24 frames of 10 points use 240 of 800: cells go on to the edge, and one more.
-        assert_eq!(shown_frames(800.0, 10.0, 24), 81);
-        // A long scene shows all of its frames.
-        assert_eq!(shown_frames(800.0, 10.0, 500), 500);
-        assert_eq!(shown_frames(f32::NAN, 10.0, 24), 24);
-        assert_eq!(shown_frames(800.0, 0.0, 0), 1);
+    fn empty_cells_go_a_panel_past_the_last_frame() {
+        // 24 frames of 10 points in an 800-point panel: the panel is filled (80 cells), and a
+        // panel more lies beyond it to scroll into.
+        assert_eq!(shown_frames(800.0, 0.0, 10.0, 24), 161);
+        // A long scene shows all of its frames and a panel of empty ones after them.
+        assert_eq!(shown_frames(800.0, 0.0, 10.0, 500), 581);
+        assert_eq!(shown_frames(f32::NAN, 0.0, 10.0, 24), 24);
+        assert_eq!(shown_frames(800.0, f32::NAN, 10.0, 24), 24);
+        assert_eq!(shown_frames(800.0, 0.0, 0.0, 0), 1);
+    }
+
+    #[test]
+    fn scrolling_right_never_reaches_the_end() {
+        // An hour at 24 fps is 86,400 frames. Scrolling along an empty scene, a panel at a time,
+        // always leaves a panel more of cells ahead, all the way there and past it.
+        let (panel, per_frame) = (800.0_f32, 10.0_f32);
+        let mut scrolled = 0.0_f32;
+        let mut shown = shown_frames(panel, scrolled, per_frame, 1);
+        while (scrolled / per_frame) < 86_400.0 + 1000.0 {
+            // As far as the scroll bar goes: the end of the cells drawn.
+            scrolled = shown as f32 * per_frame - panel;
+            let next = shown_frames(panel, scrolled, per_frame, 1);
+            assert!(
+                next > shown,
+                "at {scrolled} the cells stopped growing ({shown})"
+            );
+            assert!(next as f32 * per_frame >= scrolled + 2.0 * panel);
+            shown = next;
+        }
     }
 
     #[test]
