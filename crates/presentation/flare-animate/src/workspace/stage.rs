@@ -51,6 +51,7 @@ impl Workspace {
         }
         self.rotation_dial(ui, &response);
         self.transform_pointer(ui, &response);
+        self.update_reshape_mark(response.hover_pos().and(self.pointer_stage));
         self.tool_pointer(ui, &response);
         self.stage_media_drop(&response);
     }

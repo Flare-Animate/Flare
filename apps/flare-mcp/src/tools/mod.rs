@@ -18,6 +18,7 @@ mod magnet;
 mod mannequin;
 mod mannequin_models;
 mod media;
+mod move_corner;
 mod multi_frame;
 mod pixels;
 mod polygon;
@@ -76,6 +77,7 @@ impl FlareServer {
             + Self::tour_tools()
             + Self::pixel_tools()
             + Self::bend_edge_tools()
+            + Self::move_corner_tools()
             + Self::magnet_tools()
             + Self::vector_erase_tools()
             + Self::project_rig_tools()

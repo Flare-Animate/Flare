@@ -35,6 +35,7 @@ mod mannequin_models;
 mod media;
 mod merge_drawing;
 mod moho;
+mod move_corner;
 mod movies;
 mod multi_frame;
 mod open;

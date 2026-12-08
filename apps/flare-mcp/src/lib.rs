@@ -20,6 +20,7 @@ mod params_export;
 mod params_game;
 mod params_magnet;
 mod params_mannequin;
+mod params_move_corner;
 mod params_pixels;
 mod params_rigs;
 mod params_scripts;

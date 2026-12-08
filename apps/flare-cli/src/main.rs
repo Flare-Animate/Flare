@@ -15,6 +15,7 @@ mod magic_wand;
 mod magnet;
 mod mannequin;
 mod media;
+mod move_corner;
 mod project;
 mod rate;
 mod rig_project;
@@ -269,6 +270,7 @@ fn run() -> Result<()> {
         Command::Draw { op } => draw_shapes::run(op)?,
         Command::MagicWand(args) => magic_wand::run(args)?,
         Command::BendEdge(args) => bend_edge::run(args)?,
+        Command::MoveCorner(args) => move_corner::run(args)?,
         Command::Magnet(args) => magnet::run(args)?,
         Command::VectorErase(args) => vector_erase::run(args)?,
         Command::Brush(args) => project::brush_strokes(&args)?,

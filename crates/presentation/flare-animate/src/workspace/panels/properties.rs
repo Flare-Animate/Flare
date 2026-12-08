@@ -113,13 +113,7 @@ impl Workspace {
         if self.tool == Tool::Eraser {
             return;
         }
-        // Only the paint the tool uses: the Paint Bucket pours a fill and the Ink Bottle puts on
-        // a stroke, as Animate's Properties show them.
-        let (fill, stroke) = match self.tool {
-            Tool::Bucket => (true, false),
-            Tool::InkBottle => (false, true),
-            _ => (true, true),
-        };
+        let (fill, stroke) = tool_paint(self.tool);
         let title = match (fill, stroke) {
             (true, false) => tr!(self, "opt-fill"),
             (false, true) => tr!(self, "opt-stroke"),
@@ -350,5 +344,17 @@ impl Workspace {
             ui.label(self.document().sounds().len().to_string());
         });
         self.bitmaps_section(ui);
+    }
+}
+
+/// Whether `tool` uses a fill and a stroke, so the Tool tab shows only those, as Animate's
+/// Properties do: the Paint Bucket pours a fill, and the Ink Bottle, the Line and the Pencil lay
+/// down only a stroke. A tool that has only a stroke always draws one, so its width is never
+/// dimmed behind an Outline box (which showed off, and held the Line's width fixed).
+pub(in crate::workspace) fn tool_paint(tool: Tool) -> (bool, bool) {
+    match tool {
+        Tool::Bucket => (true, false),
+        Tool::InkBottle | Tool::Line | Tool::Pencil => (false, true),
+        _ => (true, true),
     }
 }

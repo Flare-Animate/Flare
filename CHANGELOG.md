@@ -9,6 +9,7 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Fixed
+- The Line and Pencil tools show only their stroke in Properties, as in Animate, so their Width can always be changed: an Outline box they do not use, unticked, had dimmed it.
 - Drawing on an empty frame past a keyframe starts a keyframe there and holds the keyframe before it across the empty frames between, as Animate does, instead of leaving them blank; Insert Keyframe and Insert Blank Keyframe in such a gap do the same, where before they did nothing. `flare draw-rect` and the MCP `draw_rect` follow it.
 - The Eraser changes only the frame it is on: on a frame a keyframe holds from before, that frame becomes a keyframe of its own, so the other frames keep their drawing. It also keeps to the layer chosen in the timeline (a chosen folder takes in its layers), so the other layers are safe; Faucet looks past shapes on other layers to the chosen one. With the Eraser in hand Properties shows its Size and Faucet on the Tool tab, and a click no longer moves the panel to the Doc tab.
 - Thin lines of a rough sketch can be picked: a click that lands on no line picks the nearest one within 8 screen pixels, at any zoom.
@@ -18,6 +19,7 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - Playing or rendering an imported `.fla` no longer fails with "cannot be tweened: its matrix has shear or reflection": motion tweens interpolate any 2D matrix (rotation, skew, signed scales, translation), and a tween that cannot be computed holds its keyframe and records a warning instead of blanking the frame.
 
 ### Added
+- The Selection tool drags the ends and corners of lines drawn with Object Drawing off, as Animate's does: a press near the end of a line or a corner moves that point, with every line that meets it there, so a stick figure drawn with the Line tool is posed by dragging its joints; a press along the line still bends it. The pointer shows a small corner or curve beside the arrow to say which a press will do. The Line tool starts and ends a line on the end of a line already drawn on the layer when it is within 16 points, and rings that point on the stage before it does, so the two are joined. `flare move-corner` and the MCP tool `move_corner` do the same as the drag.
 - Create Motion Tween works as Animate's: on a drawing it makes the drawing a symbol first, a one-frame keyframe gets a second to move over, and moving, scaling or turning the tweened thing part of the way along starts a keyframe there, so a ball is dropped by dragging it down at the frame it lands on. With nothing selected it takes what the active layer shows. The command line (`flare frame motion-tween`) and the MCP server (`frame_operation` `motion_tween`, `shape_tween`, `remove_tween`) do the same.
 - The Free Transform frame has a round rotate knob off each corner, apart from the square scale handles, so turning and scaling are no longer a few points from each other.
 - Number fields work out a sum typed into them: `1280/2` sets 640.

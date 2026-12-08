@@ -20,6 +20,7 @@ mod import_into;
 mod interchange;
 mod magic_wand;
 mod magnet;
+mod move_corner;
 mod multi_frame;
 mod polygon;
 mod rect;
@@ -52,6 +53,7 @@ pub use interchange::{
 };
 pub use magic_wand::{WandRequest, magic_wand};
 pub use magnet::{MagnetRequest, magnet};
+pub use move_corner::{MoveCornerRequest, move_corner};
 pub use multi_frame::{TransformFramesArgs, transform_frames};
 pub use polygon::{DrawPolygonArgs, draw_polygon};
 pub use rect::{DrawRectArgs, draw_rect};
