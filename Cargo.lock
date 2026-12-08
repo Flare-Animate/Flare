@@ -2649,6 +2649,7 @@ dependencies = [
  "png 0.18.1",
  "rfd",
  "rtrb",
+ "serde_json",
  "sys-locale",
  "tempfile",
  "thiserror 2.0.18",

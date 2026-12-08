@@ -19,4 +19,7 @@ mod dialogs_tests;
 pub mod dirs;
 pub mod jobs;
 pub mod locale;
+// Discord has no IPC in a browser tab, and the presence is a desktop feature.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod presence;
 pub mod recovery;
