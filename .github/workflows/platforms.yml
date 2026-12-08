@@ -71,6 +71,10 @@ jobs:
         shell: pwsh
         run: '"RUSTFLAGS=-C target-feature=+crt-static" >> $env:GITHUB_ENV'
       - name: Build release
+        # Discord Rich Presence needs the public application id at build time; an empty secret
+        # (a fork, or no secret set) builds the feature as not configured.
+        env:
+          FLARE_DISCORD_APP_ID: ${{ secrets.DISCORD_APP_ID }}
         run: cargo build --locked --release -p flare-desktop -p flare-cli -p flare-mcp --target ${{ matrix.target }}
       - name: Install macOS DMG layout tool
         if: runner.os == 'macOS'
