@@ -111,7 +111,8 @@ FreeBSD is not built: its workflow built a path that no longer exists and always
 Add it back as a non-blocking job when a maintainer wants it.
 
 Owner-only settings and secrets (no workflow can set these): Settings > Pages > Source "GitHub
-Actions"; a Play upload keystore, Apple signing identity and Windows code-signing certificate
+Actions"; a `DISCORD_APP_ID` repository secret, the public Discord application id that the desktop build
+reads as `FLARE_DISCORD_APP_ID` for Rich Presence (optional: without it the feature is off, see DISCORD.md); a Play upload keystore, Apple signing identity and Windows code-signing certificate
 as repository secrets when signed builds are wanted.
 
 ## Code map for tools and newcomers

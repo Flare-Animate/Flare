@@ -72,6 +72,7 @@ impl Workspace {
         let grid_ink = self.grid_ink();
         let tr = &self.translator;
         let system_label = self.system_choice_label();
+        let presence = self.presence_support();
         // A dialog in the middle of the window over a dimmed backdrop, as PaintCraft's are:
         // Escape or a click outside closes it.
         let response = flare_ui::dialog::modal(ctx, self.preferences_id).show(ctx, |ui| {
@@ -169,6 +170,19 @@ impl Workspace {
                             .suffix(" s"),
                     );
                 });
+                // Discord: works where the desktop app can be reached; elsewhere it is dimmed,
+                // and says why on hover, as the other unavailable controls do.
+                let discord = ui
+                    .add_enabled_ui(presence == PresenceSupport::Available, |ui| {
+                        ui.checkbox(
+                            &mut edited.discord_presence,
+                            tr.text("prefs-discord-presence"),
+                        )
+                    })
+                    .inner;
+                if let Some(key) = presence_hint_key(presence) {
+                    discord.on_disabled_hover_text(tr.text(key));
+                }
             });
             flare_ui::chrome::group(ui, "grid", &tr.text("prefs-stage"), |ui| {
                 ui.checkbox(&mut edited.show_rulers, tr.text("prefs-show-rulers"));
@@ -257,6 +271,16 @@ impl Workspace {
         });
         self.apply_preferences(&edited);
         self.windows.preferences = !response.should_close();
+    }
+}
+
+/// The hint under the Discord checkbox when it cannot be used here; none when it can.
+fn presence_hint_key(support: PresenceSupport) -> Option<&'static str> {
+    match support {
+        PresenceSupport::Available => None,
+        PresenceSupport::Browser => Some("prefs-discord-browser"),
+        PresenceSupport::Device => Some("prefs-discord-device"),
+        PresenceSupport::NotBuilt => Some("prefs-discord-not-built"),
     }
 }
 

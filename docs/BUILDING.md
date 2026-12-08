@@ -95,3 +95,9 @@ There is no iOS app. The iOS CI workflow builds `flare-shell` and `flare-desktop
 `aarch64-apple-ios`, then wraps the binary in an experimental unsigned `.ipa`. This checks the
 Rust target only; the archive has no UIKit lifecycle, signing, or usable file picker and is not an
 installable app.
+
+## Discord Rich Presence (optional)
+
+The desktop build shows Flare in the person's Discord status when it is given the public Discord
+application id at compile time: `FLARE_DISCORD_APP_ID=<digits> cargo build -p flare-desktop`. Without
+it the feature is off and the build is otherwise the same. See [DISCORD.md](DISCORD.md).

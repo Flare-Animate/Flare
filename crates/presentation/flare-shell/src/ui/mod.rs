@@ -14,6 +14,9 @@ mod menu;
 mod movie;
 #[cfg(feature = "ruffle")]
 mod movie_window;
+mod presence;
+#[cfg(test)]
+mod presence_tests;
 mod shell;
 #[cfg(all(unix, not(target_os = "ios")))]
 mod tablet;

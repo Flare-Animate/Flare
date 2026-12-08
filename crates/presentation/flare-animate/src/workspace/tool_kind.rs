@@ -71,4 +71,20 @@ impl Tool {
     pub fn only_views(self) -> bool {
         matches!(self, Self::Hand | Self::RotateView | Self::Zoom)
     }
+
+    /// The tools that draw new shapes or strokes, as Discord's status calls them "Drawing".
+    pub fn draws(self) -> bool {
+        matches!(
+            self,
+            Self::Rectangle
+                | Self::Ellipse
+                | Self::Line
+                | Self::Pen
+                | Self::Text
+                | Self::PolyStar
+                | Self::Polygon
+                | Self::Pencil
+                | Self::Brush
+        )
+    }
 }

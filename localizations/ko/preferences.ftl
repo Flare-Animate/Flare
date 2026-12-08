@@ -34,3 +34,7 @@ prefs-theme-synthwave = 신스웨이브
 prefs-theme-liquidglass = 리퀴드 글래스
 prefs-theme-sepia = 세피아
 prefs-theme-mint = 민트
+prefs-discord-presence = Discord 상태에 Flare 표시
+prefs-discord-browser = 브라우저에서는 사용할 수 없습니다. 브라우저 탭은 Discord 앱에 연결할 수 없습니다.
+prefs-discord-device = 이 기기에서는 사용할 수 없습니다. Discord 앱은 컴퓨터에서 실행됩니다.
+prefs-discord-not-built = 이 빌드에서는 사용할 수 없습니다. Discord 애플리케이션 ID 없이 만들어졌습니다.

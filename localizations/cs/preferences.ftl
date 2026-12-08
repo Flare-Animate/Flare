@@ -34,3 +34,7 @@ prefs-theme-synthwave = Synthwave
 prefs-theme-liquidglass = Tekuté sklo
 prefs-theme-sepia = Sépie
 prefs-theme-mint = Mátový
+prefs-discord-presence = Zobrazit Flare ve stavu na Discordu
+prefs-discord-browser = V prohlížeči nedostupné: karta prohlížeče se k aplikaci Discord nedostane.
+prefs-discord-device = Na tomto zařízení nedostupné: aplikace Discord běží na počítačích.
+prefs-discord-not-built = V tomto sestavení nedostupné, sestavení bylo vytvořeno bez ID aplikace Discord.

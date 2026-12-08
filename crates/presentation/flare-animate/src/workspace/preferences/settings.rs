@@ -87,6 +87,8 @@ pub struct Preferences {
     pub theme: String,
     /// How large the interface is drawn, as a factor of its design size (`flare_ui::scale`).
     pub interface_size: f32,
+    /// Show Flare in the person's Discord status (desktop only; see `flare_platform::presence`).
+    pub discord_presence: bool,
     /// Tools from the "…" list kept in the tool strip.
     pub pinned_tools: Vec<String>,
     /// The keyboard shortcuts as a `flare_menubar` shortcut file; empty is the Flare set.
@@ -162,6 +164,7 @@ impl Default for Preferences {
             language: "system".to_owned(),
             theme: "dark".to_owned(),
             interface_size: flare_ui::scale::DEFAULT,
+            discord_presence: true,
             pinned_tools: Vec::new(),
             shortcuts: String::new(),
             recent: Vec::new(),

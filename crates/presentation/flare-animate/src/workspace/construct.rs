@@ -144,6 +144,8 @@ impl Workspace {
             theme_mode: flare_ui::theme::Mode::Dark,
             styled_for: None,
             interface_size: flare_ui::scale::DEFAULT,
+            discord_presence: true,
+            presence_support: Default::default(),
             slot_choice: std::collections::HashMap::new(),
             slot_open: None,
             pinned_tools: Vec::new(),

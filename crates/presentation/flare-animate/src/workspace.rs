@@ -73,6 +73,7 @@ mod phone;
 mod place;
 mod playback;
 mod preferences;
+mod presence;
 mod props_types;
 mod publish_settings;
 mod publish_window;
@@ -132,6 +133,7 @@ pub use flare_tools::brush::BrushPreset;
 pub use furniture::MIN_WINDOW_SIZE;
 pub use panels::stop_motion::{Pictures, decode_stop_motion_pictures};
 pub use preferences::{MAX_PREFERENCES_BYTES, Preferences};
+pub use presence::PresenceSupport;
 pub use publish_settings::PublishSettings;
 pub use types::{
     DialogRequest, FrameOp, MAX_ONION_FRAMES, OnionSkin, Tool, WindowRequest, onion_ghosts,
@@ -366,6 +368,9 @@ pub struct Workspace {
     styled_for: Option<flare_ui::theme::Mode>,
     /// How large the interface is drawn (`flare_ui::scale`), as a factor of its design size.
     interface_size: f32,
+    /// Whether Flare is shown in the person's Discord status, and whether this surface can.
+    discord_presence: bool,
+    presence_support: presence::PresenceSupport,
     /// Which tool of each tool-strip slot was last picked from its list, by the slot's first name.
     slot_choice: std::collections::HashMap<&'static str, usize>,
     /// The slot whose list of tools is open, by its first name.
