@@ -200,7 +200,7 @@ objc2-foundation = { version = "0.3.2", default-features = false }
 objc2-core-graphics = { version = "0.3.2", default-features = false }
 objc2-core-foundation = { version = "0.3.2", default-features = false }
 # A pen's pressure from the X server (XInput2), which winit does not pass on; pure Rust, no libxcb.
-x11rb = { version = "0.13.2", default-features = false, features = ["xinput"] }
+x11rb = { version = "0.14.0", default-features = false, features = ["xinput"] }
 rfd = "0.18.0"
 directories = "6"
 # Downloading Google Fonts families (flare-webfonts) off the browser: blocking, rustls with ring
