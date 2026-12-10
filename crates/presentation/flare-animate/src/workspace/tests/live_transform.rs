@@ -155,7 +155,7 @@ fn with_workers_a_drag_that_never_rests_still_shows_the_art_moving() {
         );
         to += 0.5;
         ws.update_drag(Pos2::new(to, to));
-        run(&mut ws, &ctx, 1.0 + f64::from(to) * 0.001);
+        run(&mut ws, &ctx, ctx.input(|i| i.time) + 0.001);
     }
     ws.end_drag();
     wait_until(&mut ws, &ctx, |w| {

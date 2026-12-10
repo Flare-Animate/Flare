@@ -57,9 +57,9 @@ mod tests {
             &Default::default(),
         )
         .expect("the splash parses");
-        assert_eq!(rendered.size, [320, 340]);
+        assert_eq!(rendered.resolution(), [320, 340]);
         assert!(
-            rendered.pixels.iter().all(|p| p.a() == 255),
+            rendered.pixels().iter().all(|p| p.a() == 255),
             "opaque drawing"
         );
     }
