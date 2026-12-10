@@ -165,9 +165,10 @@ fn button_named(ws: &mut Workspace, ctx: &egui::Context, name: &str) -> Option<P
     ctx.enable_accesskit();
     let mut found = None;
     for step in 0..3 {
-        let mut out = ctx.run_ui(input(10.0 + f64::from(step) * 0.1, vec![]), |ui| {
-            ws.show(ui)
-        });
+        let mut out = ctx.run_ui(
+            input(now(ctx) + 0.1 + f64::from(step) * 0.1, vec![]),
+            |ui| ws.show(ui),
+        );
         out.textures_delta.clear();
         if let Some(update) = out.platform_output.accesskit_update {
             found = update
@@ -181,7 +182,13 @@ fn button_named(ws: &mut Workspace, ctx: &egui::Context, name: &str) -> Option<P
     found
 }
 
-fn click(ws: &mut Workspace, ctx: &egui::Context, at: Pos2, time: f64) {
+/// The time of the last pass: egui's hover animations assume time only moves forward.
+fn now(ctx: &egui::Context) -> f64 {
+    ctx.input(|i| i.time)
+}
+
+fn click(ws: &mut Workspace, ctx: &egui::Context, at: Pos2) {
+    let time = now(ctx) + 1.0;
     let press = |pressed| Event::PointerButton {
         pos: at,
         button: egui::PointerButton::Primary,
@@ -201,7 +208,7 @@ fn the_arrow_by_the_grid_button_opens_its_settings_and_reset_puts_them_back() {
     ws.set_grid_spacing(40.0, 60.0);
     ws.set_grid_color(Some(egui::Color32::RED));
     let arrow = button_named(&mut ws, &ctx, "Grid settings").expect("the arrow is in the bar");
-    click(&mut ws, &ctx, arrow, 1.0);
+    click(&mut ws, &ctx, arrow);
     let reset = button_named(&mut ws, &ctx, "Reset grid").expect("the popup is open");
     for name in ["Horizontal spacing", "Vertical spacing", "Automatic color"] {
         assert!(
@@ -209,13 +216,13 @@ fn the_arrow_by_the_grid_button_opens_its_settings_and_reset_puts_them_back() {
             "{name} is in the popup"
         );
     }
-    click(&mut ws, &ctx, reset, 20.0);
+    click(&mut ws, &ctx, reset);
     assert_eq!(ws.grid_spacing(), Vec2::splat(20.0));
     assert_eq!(ws.grid_color(), None);
 }
 
 fn drawn_text(ws: &mut Workspace, ctx: &egui::Context) -> Vec<String> {
-    let mut out = ctx.run_ui(input(15.0, vec![]), |ui| ws.show(ui));
+    let mut out = ctx.run_ui(input(now(ctx) + 0.1, vec![]), |ui| ws.show(ui));
     out.textures_delta.clear();
     out.shapes
         .iter()
