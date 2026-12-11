@@ -1,10 +1,9 @@
 //! Text objects: adding them, changing them and taking them apart.
 
 use anyhow::{Context, Result, bail};
-use flare_commands::Command;
 use flare_core::{DocumentPoint, ShapeId};
-use flare_document::{Content, FrameSpan, Shape, TextSource};
-use flare_tools::ops::{SpanRef, break_text_apart, replace_shape};
+use flare_document::{Content, Shape, TextSource};
+use flare_tools::ops::{SpanRef, Target, break_text_apart, draw_shapes, replace_shape};
 use serde_json::{Value, json};
 use std::num::NonZeroU32;
 use std::path::Path;
@@ -89,7 +88,10 @@ fn fonts_for(
     Ok(fonts)
 }
 
-/// Adds text to a layer of the first scene as an editable text object.
+/// Adds text to a layer of the first scene as an editable text object. As the desktop app's Text
+/// tool does, it joins the layer's keyframe at `start` as one more element, or starts a keyframe of
+/// `duration` frames there when the layer has none; a layer or keyframe that cannot take it is
+/// refused with the reason.
 pub fn add_text(path: &Path, options: TextOptions) -> Result<Value> {
     let mut session = open(path)?;
     let (scene, layer) = target_layer(&session, options.layer)?;
@@ -106,13 +108,24 @@ pub fn add_text(path: &Path, options: TextOptions) -> Result<Value> {
     let id = ShapeId::new();
     let fonts = fonts_for(source.family(), &options.font_files, options.google_fonts)?;
     let shape = flare_runtime::text_shape(&source, id, fill, &fonts).map_err(anyhow::Error::msg)?;
-    let span = FrameSpan::new(options.start, duration, Content::Shape(shape));
-    session.apply([Command::InsertSpan { scene, layer, span }])?;
+    let plan = draw_shapes(
+        session.document(),
+        scene,
+        Target::Layer(layer),
+        options.start,
+        Some(duration),
+        vec![shape],
+        "Layer 1",
+    )
+    .context("cannot add text")?;
+    let element = plan.placed.first().map_or(0, |at| at.element);
+    session.apply(plan.commands)?;
     commit(&session, path)?;
-    Ok(json!({ "shape": id.as_uuid() }))
+    Ok(json!({ "shape": id.as_uuid(), "layer": layer.as_uuid(), "element": element }))
 }
 
-/// Finds the text object `shape` in the first scene.
+/// Finds the text object `shape` in the first scene, among every element of a keyframe and not
+/// only its first, since text joins a keyframe that already holds drawings.
 fn find_text(
     session: &EditorSession,
     shape: Uuid,
@@ -124,18 +137,20 @@ fn find_text(
         .context("document has no scene")?;
     for layer in scene.timeline().layers() {
         for span in layer.spans() {
-            if let Content::Shape(found) = span.content()
-                && *found.id().as_uuid() == shape
-            {
-                if found.text().is_none() {
-                    bail!("shape {shape} is not text");
+            for (element, content) in span.elements().enumerate() {
+                if let Content::Shape(found) = content
+                    && *found.id().as_uuid() == shape
+                {
+                    if found.text().is_none() {
+                        bail!("shape {shape} is not text");
+                    }
+                    let at = SpanRef {
+                        layer: layer.id(),
+                        start: span.start(),
+                        element,
+                    };
+                    return Ok((scene.id(), at, found.clone()));
                 }
-                let at = SpanRef {
-                    layer: layer.id(),
-                    start: span.start(),
-                    element: 0,
-                };
-                return Ok((scene.id(), at, found.clone()));
             }
         }
     }

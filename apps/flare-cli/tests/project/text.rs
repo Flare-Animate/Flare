@@ -249,3 +249,78 @@ fn a_google_font_that_cannot_be_downloaded_is_an_error_naming_it() {
         "nothing was written"
     );
 }
+
+#[test]
+fn text_joins_a_keyframe_that_holds_a_drawing_and_stays_editable_there() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    let font = hack(dir.path());
+    json(&["new", &file, "--width", "200", "--height", "60"]);
+    let rect = json(&["draw-rect", &file, "--rect", "150", "0", "40", "40"]);
+
+    // The layer already has a keyframe at frame 0: the text is one more element of it, where it
+    // used to be refused because a second keyframe would overlap the first.
+    let added = json(&[
+        "add-text",
+        &file,
+        "Hello",
+        "--x",
+        "5",
+        "--y",
+        "5",
+        "--family",
+        "Hack",
+        "--size",
+        "30",
+        "--font-file",
+        &font,
+    ]);
+    assert_eq!(added["layer"], rect["layer"], "the drawing's layer");
+    assert_eq!(added["element"], 1, "above the rectangle");
+    let info = json(&["info", &file]);
+    let layer = &info["scenes"][0]["layers"][0];
+    assert_eq!(
+        (layer["spans"].as_u64(), layer["elements"].as_u64()),
+        (Some(1), Some(2))
+    );
+
+    // The text is found as the keyframe's second element, so it can still be changed and taken
+    // apart, and the rectangle beside it is left alone.
+    let shape = added["shape"].as_str().expect("id").to_owned();
+    json(&[
+        "set-text",
+        &file,
+        &shape,
+        "--text",
+        "Hi",
+        "--font-file",
+        &font,
+    ]);
+    let apart = json(&["break-text", &file, &shape]);
+    assert_eq!(apart["text"], false);
+    let info = json(&["info", &file]);
+    assert_eq!(info["scenes"][0]["layers"][0]["elements"], 2);
+}
+
+#[test]
+fn text_on_a_layer_that_takes_no_drawing_is_refused_without_writing() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    let font = hack(dir.path());
+    json(&["new", &file]);
+    json(&["layer", "lock", &file]);
+    let before = std::fs::read(&file).expect("read");
+    let refused = run(&[
+        "add-text",
+        &file,
+        "x",
+        "--family",
+        "Hack",
+        "--font-file",
+        &font,
+    ]);
+    assert!(!refused.status.success());
+    let message = String::from_utf8_lossy(&refused.stderr);
+    assert!(message.contains("locked"), "{message}");
+    assert_eq!(std::fs::read(&file).expect("read"), before);
+}
