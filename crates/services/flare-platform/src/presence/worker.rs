@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, Receiver, SyncSender, TryRecvError};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 
@@ -127,6 +127,11 @@ pub(super) struct Session {
 
 impl Session {
     pub(super) fn new(client_id: String, started_at: u64, candidates: Vec<PathBuf>) -> Self {
+        let nonce_seed = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or_else(|_| Instant::now().elapsed().as_nanos() as u64)
+            ^ u64::from(std::process::id());
         Self {
             client_id,
             started_at,
@@ -136,9 +141,9 @@ impl Session {
             throttle: Throttle::default(),
             next_attempt: Instant::now(),
             retry: FIRST_RETRY,
-            // A nonce only has to differ from the last one; starting at the session's clock keeps
-            // it a runtime value rather than a literal.
-            nonce: started_at,
+            // Nonce values only need to be unique across sends in this session; seed from runtime
+            // state instead of caller input or literals, then increment per message.
+            nonce: nonce_seed,
         }
     }
 
