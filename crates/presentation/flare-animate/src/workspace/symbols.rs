@@ -1,7 +1,7 @@
 //! In-place symbol editing and the library.
 
 use flare_commands::Command;
-use flare_core::SymbolId;
+use flare_core::{InstanceId, SymbolId};
 use flare_document::Content;
 use flare_history::EditorSession;
 use flare_tools::ops::{self};
@@ -95,8 +95,21 @@ impl Workspace {
         self.context_serial += 1;
     }
 
-    /// Starts editing a symbol's own timeline in place. Returns whether it started.
+    /// Starts editing a symbol's own timeline on its own, its origin at the stage's corner, as
+    /// the Library and Edit Symbols open it. Returns whether it started.
     pub fn enter_symbol(&mut self, symbol: SymbolId) -> bool {
+        self.open_symbol(symbol, None)
+    }
+
+    /// Starts editing the symbol of an instance in place: its artwork stays where the instance
+    /// shows it and the rest of the frame shows faded underneath, as a double-click in Animate
+    /// does. An instance that cannot be placed (scaled to nothing) opens on its own.
+    pub fn enter_instance_in_place(&mut self, instance: InstanceId, symbol: SymbolId) -> bool {
+        let place = self.place_instance(instance);
+        self.open_symbol(symbol, place)
+    }
+
+    fn open_symbol(&mut self, symbol: SymbolId, place: Option<super::in_place::InPlace>) -> bool {
         let Some((scratch, _)) = flare_editor::symbol_workspace(self.document(), symbol) else {
             self.report(tr!(self, "lib-gone"));
             return false;
@@ -109,6 +122,8 @@ impl Workspace {
             symbol,
             name,
             session: EditorSession::new(scratch),
+            place,
+            parent_frame: self.frame,
         });
         self.reset_view();
         self.status = None;
@@ -117,9 +132,14 @@ impl Workspace {
 
     /// The symbol behind the selected instance, if an instance is selected.
     pub(super) fn selected_instance_symbol(&self) -> Option<SymbolId> {
+        self.selected_instance().map(|(_, symbol)| symbol)
+    }
+
+    /// The selected instance and its symbol, if an instance is selected.
+    pub(super) fn selected_instance(&self) -> Option<(InstanceId, SymbolId)> {
         let (selected, scene) = (self.selected?, self.scene_id()?);
         match ops::find_element(self.document(), scene, selected)? {
-            Content::Instance(instance) => Some(instance.symbol()),
+            Content::Instance(instance) => Some((instance.id(), instance.symbol())),
             _ => None,
         }
     }
@@ -178,6 +198,8 @@ impl Workspace {
             }
         }
         self.reset_view();
+        // Back in the parent, the playhead is where it was when the symbol was opened.
+        self.frame = context.parent_frame;
         self.status = None;
         true
     }

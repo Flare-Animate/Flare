@@ -475,4 +475,9 @@ pub(super) struct Context {
     pub(super) symbol: SymbolId,
     pub(super) name: String,
     pub(super) session: EditorSession,
+    /// Where the symbol sits on the stage when it is edited in place (opened with a
+    /// double-click on an instance); `None` when it is edited on its own.
+    pub(super) place: Option<super::in_place::InPlace>,
+    /// The parent's frame when the symbol was opened, given back when it is left.
+    pub(super) parent_frame: u32,
 }

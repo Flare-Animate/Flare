@@ -196,6 +196,10 @@ impl Workspace {
             self.tour_register_tool(shown.name, response.rect);
         }
         let mut chosen = shown.tool.filter(|_| response.clicked() && !extra);
+        // A double-click on the Hand puts the stage back to its real size, 100%.
+        if !extra && shown.tool == Some(Tool::Hand) && response.double_clicked() {
+            self.view_actual_size();
+        }
         if self.is_pinned(shown.name) && slot.len() == 1 {
             // A tool put in the strip from the list goes back with a right click, built or not.
             let menu = ui.interact(

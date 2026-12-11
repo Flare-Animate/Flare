@@ -69,3 +69,12 @@ pub(super) fn screen_to_stage(view: &StageView, panel: Rect, extent: Vec2, p: Po
         at.y.clamp(board.min.y, board.max.y),
     )
 }
+
+/// Whether the stage panel has a size to zoom in: not before the first layout, and not while the
+/// window is minimized and the panel has shrunk to almost nothing.
+pub(super) fn stage_panel_usable(panel: egui::Rect) -> bool {
+    panel.is_finite() && panel.width() >= MIN_PANEL && panel.height() >= MIN_PANEL
+}
+
+/// The smallest stage panel, in points, that a zoom is worked out in.
+const MIN_PANEL: f32 = 16.0;

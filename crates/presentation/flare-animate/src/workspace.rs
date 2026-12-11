@@ -44,6 +44,7 @@ mod groups;
 mod guides;
 mod help;
 mod helpers;
+mod in_place;
 mod import_into;
 mod instance_color;
 mod keyframe_marks;
