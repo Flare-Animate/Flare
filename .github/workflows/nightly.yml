@@ -41,7 +41,12 @@ jobs:
           set -euo pipefail
           sha=$(git rev-parse HEAD)
           # The nightly tag names the commit the last nightly was built from. No tag yet means no previous build.
-          previous=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq '.object.sha' 2>/dev/null || true)
+          # A missing tag is a 404 whose body gh still prints, so ask whether it exists before reading it
+          # (a fork starts with no tags).
+          previous=
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" > /dev/null 2>&1; then
+            previous=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq '.object.sha')
+          fi
           if [ -n "$previous" ]; then
             kind=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/nightly" --jq '.object.type')
             if [ "$kind" != commit ]; then

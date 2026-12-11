@@ -74,9 +74,12 @@ cp /tmp/Cargo.toml.orig Cargo.toml && cp /tmp/Cargo.lock.orig Cargo.lock   # ant
 ## Gerar um instalador para ele testar
 
 O workflow `nightly.yml` monta os pacotes (Windows `.msi` e `-portable.zip`, CLI etc.) e os publica
-no release `nightly` deste fork. Em forks ele vem desligado e o horário automático não roda: ligue
-uma vez com `gh workflow enable nightly.yml -R tiagosaadanimator/Flare` e dispare com
-`gh workflow run nightly.yml -R tiagosaadanimator/Flare`. Os nomes seguem
+no release `nightly` deste fork. Já está ligado neste fork; ele roda sozinho de madrugada quando a
+`main` mudou. Para disparar na hora, use a API REST (o `gh workflow run` usa GraphQL, que é bloqueado
+nesta sessão):
+`gh api -X POST repos/tiagosaadanimator/Flare/actions/workflows/nightly.yml/dispatches -f ref=main`.
+Esta sessão não consegue enviar tags (`git push` de tag dá 403); quem cria e move a tag `nightly` é
+o próprio workflow. Os nomes seguem
 `flare-<versão>-nightly.<AAAAMMDD>.<commit>-windows-x64-portable.zip`. Baixe pelo endereço
 `https://github.com/tiagosaadanimator/Flare/releases/download/nightly/<nome>`, confira o
 checksum, extraia e entregue `flare-desktop.exe` em `Downloads\Flare\app\` (arquivos grandes:
