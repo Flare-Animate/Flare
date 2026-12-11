@@ -255,6 +255,10 @@ pub(super) const DECODED_AUDIO_SAMPLES: usize = 16_000_000;
 /// this is reached only on a very large window or display.
 pub(super) const MAX_TEXTURE_SIDE: u32 = 4096;
 
+/// How far, in screen points, a stage texture reaches past the panel on every side. A pan
+/// shorter than this keeps the picture already there instead of drawing another for every move.
+pub(super) const STAGE_TEXTURE_MARGIN: f32 = 96.0;
+
 /// What part of the stage a texture shows and how many pixels it has.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct TextureView {

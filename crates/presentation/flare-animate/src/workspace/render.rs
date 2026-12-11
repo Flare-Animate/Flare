@@ -26,30 +26,46 @@ impl Workspace {
         }
     }
 
-    /// The part of the stage, and of the pasteboard when it shows, to render and at what size:
-    /// what is on screen, at the resolution it is shown, as of the last layout. Before any layout
-    /// it is the whole stage.
-    pub(super) fn desired_texture_view(
-        &self,
-        pixels_per_point: f32,
-        max_side: u32,
-    ) -> Option<TextureView> {
+    /// The part of the stage, and of the pasteboard when it shows, that is on screen, with the
+    /// density it is shown at: what the texture must hold for the stage to look right.
+    fn visible_stage_view(&self, pixels_per_point: f32) -> Option<(Rect, f32)> {
         let extent = self.stage_extent();
         let visible = if self.pasteboard_shown() {
             self.stage_view.visible_pasteboard(self.stage_panel, extent)
         } else {
             self.stage_view.visible_region(self.stage_panel, extent)
         };
-        let (region, density) = match visible {
+        match visible {
             Some(region) => {
                 let scale = self.stage_view.scale(self.stage_panel, extent);
-                (region, (scale * pixels_per_point).max(f32::EPSILON))
+                Some((region, (scale * pixels_per_point).max(f32::EPSILON)))
             }
             None if self.stage_panel == Rect::NOTHING => {
-                (Rect::from_min_size(Pos2::ZERO, extent), 1.0)
+                Some((Rect::from_min_size(Pos2::ZERO, extent), 1.0))
             }
-            None => return None,
+            None => None,
+        }
+    }
+
+    /// The part of the stage, and of the pasteboard when it shows, to render and at what size:
+    /// what is on screen plus a margin, at the resolution it is shown, as of the last layout.
+    /// Before any layout it is the whole stage.
+    pub(super) fn desired_texture_view(
+        &self,
+        pixels_per_point: f32,
+        max_side: u32,
+    ) -> Option<TextureView> {
+        let (visible, density) = self.visible_stage_view(pixels_per_point)?;
+        let extent = self.stage_extent();
+        // The margin is a few screen points of picture beyond the panel, so a short pan still
+        // has artwork under it rather than asking for a frame it could show again.
+        let margin = STAGE_TEXTURE_MARGIN / density;
+        let bounds = if self.pasteboard_shown() {
+            flare_ui::view::pasteboard(extent)
+        } else {
+            Rect::from_min_size(Pos2::ZERO, extent)
         };
+        let region = visible.expand(margin).intersect(bounds);
         let side = |length: f32| ((length * density).ceil() as u32).clamp(1, max_side.max(1));
         Some(TextureView {
             region,
@@ -73,16 +89,33 @@ impl Workspace {
         let onion = self.effective_onion();
         let ghost_layer = self.ghost_layer(onion);
         let text_epoch = self.text_epoch();
-        let Some(view) = self.desired_texture_view(ctx.pixels_per_point(), texture_side_limit(ctx))
-        else {
+        let Some((wanted, density)) = self.visible_stage_view(ctx.pixels_per_point()) else {
             // Nothing of the stage is on screen: keep the last texture, there is nothing to draw.
             return;
+        };
+        // A picture that already holds what is on screen is kept, even if it reaches further.
+        // Panning a little then costs nothing, and a slow pan asks for one picture per margin.
+        // It must also lie within what may show: hiding the pasteboard must not keep a picture
+        // with off-stage artwork in it. The same view is kept whatever its density, since at the
+        // largest texture there is none sharper to draw.
+        let extent = self.stage_extent();
+        let allowed = if self.pasteboard_shown() {
+            flare_ui::view::pasteboard(extent)
+        } else {
+            Rect::from_min_size(Pos2::ZERO, extent)
+        };
+        let Some(view) = self.desired_texture_view(ctx.pixels_per_point(), texture_side_limit(ctx))
+        else {
+            return;
+        };
+        let usable = |held: &TextureView| {
+            (held == &view || (allowed.contains_rect(held.region) && covers(held, wanted, density)))
         };
         if self.texture.as_ref().is_some_and(|t| {
             t.key == key
                 && t.onion == onion
                 && t.ghost_layer == ghost_layer
-                && t.view == view
+                && usable(&t.view)
                 && t.text_epoch == text_epoch
                 && t.preview == preview_stamp
         }) {
@@ -92,7 +125,7 @@ impl Workspace {
             p.key == key
                 && p.onion == onion
                 && p.ghost_layer == ghost_layer
-                && p.view == view
+                && usable(&p.view)
                 && p.text_epoch == text_epoch
                 && p.preview == preview_stamp
         }) {
@@ -175,21 +208,23 @@ impl Workspace {
             }
             hasher.finish()
         };
-        let hit = self.frame_cache.iter().position(|c| {
+        let hit = self.frame_cache.iter().rposition(|c| {
             c.context == context
                 && std::sync::Arc::ptr_eq(&c.document, &snapshot)
                 && c.signature == signature
-                && c.view == view
+                && (c.view == view
+                    || (allowed.contains_rect(c.view.region) && covers(&c.view, wanted, density)))
         });
         if let Some(index) = hit {
             // Most recently used goes last.
             let entry = self.frame_cache.remove(index);
             let handle = entry.handle.clone();
+            let cached_view = entry.view;
             self.frame_cache.push(entry);
             self.pending_render = None;
             self.texture = Some(StageTexture {
                 handle,
-                view,
+                view: cached_view,
                 key,
                 onion,
                 ghost_layer,
@@ -297,4 +332,17 @@ impl Workspace {
             self.frame_cache.remove(0);
         }
     }
+}
+
+/// Whether `view` holds all of `region`, at least as sharply as `density` pixels a stage unit.
+/// The half-pixel slack is for the rounding a texture's size goes through.
+fn covers(view: &TextureView, region: Rect, density: f32) -> bool {
+    let half = 0.5 / density.max(f32::EPSILON);
+    let held = view.region;
+    let held_density = view.size[0] as f32 / held.width().max(f32::EPSILON);
+    held.min.x <= region.min.x + half
+        && held.min.y <= region.min.y + half
+        && held.max.x >= region.max.x - half
+        && held.max.y >= region.max.y - half
+        && held_density + 0.001 >= density
 }

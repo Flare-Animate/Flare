@@ -442,6 +442,38 @@ fn panning_changes_the_texture_view_but_not_the_document() {
 }
 
 #[test]
+fn a_small_pan_keeps_the_picture_and_a_long_one_still_covers_the_panel() {
+    let (ctx, mut ws) = (egui::Context::default(), workspace());
+    ws.set_stage_size(2000, 1000);
+    run(&mut ws, &ctx, 0.0);
+    for _ in 0..4 {
+        ws.perform(MenuAction::ZoomIn);
+    }
+    run(&mut ws, &ctx, 0.1);
+    run(&mut ws, &ctx, 0.15);
+    let drawn = ws.frames_rendered;
+    let before = ws.texture.as_ref().expect("texture").view;
+    // The picture reaches past the panel, so a short pan shows it instead of drawing another.
+    ws.stage_view.pan_by(Vec2::new(-24.0, 12.0));
+    run(&mut ws, &ctx, 0.2);
+    assert_eq!(ws.frames_rendered, drawn, "a short pan draws nothing");
+    assert_eq!(ws.texture.as_ref().expect("texture").view, before);
+    // A pan past the margin asks for a new picture, and it holds the whole panel.
+    ws.stage_view.pan_by(Vec2::new(-400.0, 0.0));
+    run(&mut ws, &ctx, 0.25);
+    run(&mut ws, &ctx, 0.3);
+    let after = ws.texture.as_ref().expect("texture").view;
+    let visible = ws
+        .stage_view
+        .visible_pasteboard(ws.stage_panel, ws.stage_extent())
+        .expect("the stage is on screen");
+    assert!(
+        after.region.contains_rect(visible),
+        "{after:?} does not hold {visible:?}"
+    );
+}
+
+#[test]
 fn only_the_free_transform_tool_grabs_handles_and_both_select_by_clicking() {
     let mut ws = two_rectangles();
     ws.select_at(Pos2::new(30.0, 30.0), false);
