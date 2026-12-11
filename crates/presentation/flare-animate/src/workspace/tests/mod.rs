@@ -67,6 +67,7 @@ mod layer_names;
 mod layer_ops;
 mod layer_transparency;
 mod layers_and_symbols;
+mod learn;
 mod line_shift;
 mod lip_sync;
 mod live_transform;
