@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 pub enum ShortcutsCommand {
     /// List the shortcuts of a set, or of a shortcut file's result.
     List {
-        /// A set: flare, opentoonz, animate or tahoma.
+        /// A set: flare, opentoonz, animate, tahoma, adobe, flash, harmony, retas or flipaclip.
         #[arg(long, default_value = "flare", conflicts_with = "file")]
         set: String,
         /// A shortcut file made by `export`.

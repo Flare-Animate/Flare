@@ -9,9 +9,32 @@ fn every_set_loads_without_conflict_and_differs_from_flare() {
         let map = ShortcutMap::from_set(id).unwrap_or_else(|e| panic!("{id}: {e}"));
         assert!(map.conflicts().is_empty(), "{id}");
         assert_eq!(map.set(), id);
-        if id == "opentoonz" || id == "tahoma" {
+        if id != DEFAULT_SET {
             assert_ne!(map, flare, "{id}");
         }
+    }
+}
+
+#[test]
+fn each_borrowed_set_keeps_the_key_that_marks_it() {
+    let cases = [
+        ("adobe", A::ToolSelect, "Alt+V"),
+        ("adobe", A::GoToEnd, "End"),
+        ("flash", A::StepBackward, "CmdOrCtrl+,"),
+        ("flash", A::PlayPause, "Enter"),
+        ("harmony", A::ToolBucket, "Alt+I"),
+        ("harmony", A::SendToBack, "CmdOrCtrl+PageDown"),
+        ("retas", A::ToolEyedropper, "Alt+I"),
+        ("flipaclip", A::ToolBucket, "F"),
+        ("flipaclip", A::StepForward, "Right"),
+    ];
+    for (set, action, want) in cases {
+        let map = ShortcutMap::from_set(set).expect(set);
+        assert_eq!(
+            map.get(action).map(|a| a.to_string()).as_deref(),
+            Some(want),
+            "{set} {action:?}"
+        );
     }
 }
 

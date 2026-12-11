@@ -210,7 +210,7 @@ found), **Not planned** (ROADMAP or PARITY says so).
 | XDTS timing sheet import and export | AnimationCraft (`xdts.rs`) | Gap | no match |
 | Sprite sheets (JSON hash, array, Starling XML) | AnimationCraft | Gap | no match; ROADMAP lower priority (sprite export) |
 | Animated SVG (SMIL) and Lottie JSON | AnimationCraft | Gap | no match |
-| Editable keyboard shortcuts and shortcut sets | AnimationCraft (keyboard section), OpenToonz `shortcuts/*.ini` | Partial | `ShortcutMap` (`flare-menubar/src/shortcuts/`) holds four sets, conflict checks and a validated file; the Keyboard Shortcuts window edits it, tool letters follow it; Ctrl/Alt chords are still fixed key handling in `furniture.rs` and the macOS native menu |
+| Editable keyboard shortcuts and shortcut sets | AnimationCraft (keyboard section), OpenToonz `shortcuts/*.ini` | Partial | `ShortcutMap` (`flare-menubar/src/shortcuts/`) holds nine sets, conflict checks and a validated file; the Keyboard Shortcuts window edits it, tool letters follow it; Ctrl/Alt chords are still fixed key handling in `furniture.rs` and the macOS native menu |
 | Scripting: sandboxed frame scripts, Script Console, JSFL | AnimationCraft (`ac-script`), minnamate frame-script subset | Gap | not built; ROADMAP lists ActionScript 3 as lower priority |
 | Lip sync (mouth-shape workflow) | AnimationCraft, `original/` (`ac_audio` heuristic, Rhubarb adapter) | Partial | `flare_audio::lipsync`, `flare_tools::lipsync`, `flare_runtime::lip_sync`: ten shapes, Rhubarb or the built-in analysis, every surface; the mapping is not saved in the project (SURFACES) |
 | Shape hints | AnimationCraft | Partial | `flare-eval/src/morph.rs` mentions shape hints; ROADMAP says not done |
@@ -237,13 +237,13 @@ approach" names the library tests (with failure paths) and the wiring tests the 
 
 ### WP-1 Editable keyboard shortcuts (S, high)
 
-- **Goal:** the shortcut table can be edited and saved, with named sets (`flare`, `animate`,
-  `opentoonz`, which profiles name).
+- **Goal:** the shortcut table can be edited and saved, with named sets (`flare`, `opentoonz`,
+  `animate`, `tahoma`, `adobe`, `flash`, `harmony`, `retas`, `flipaclip`, which profiles name).
 - **Read in reference:** AnimationCraft README "Keyboard" section; OpenToonz `stuff/config/shortcuts/`
   (the `.ini` set format, BSD).
 - **Target:** `flare-input` (foundation: key parsing and maps) and `flare-menubar` (presentation:
   the table), with settings stored in `flare-recent`'s neighbour config, whichever fits.
-- **Surfaces:** desktop yes, browser yes (same workspace); CLI and MCP n/a (no keys).
+- **Surfaces:** desktop yes, browser yes (same workspace); CLI and MCP list, export and edit them.
 - **Test approach:** map round trip, conflict detection, a rejected duplicate leaves the map
   unchanged, a corrupt file falls back to the default set with a message.
 - **Licence:** OpenToonz format and AnimationCraft behaviour are portable; write the parser fresh.

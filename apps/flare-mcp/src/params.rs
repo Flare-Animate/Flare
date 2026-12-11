@@ -474,7 +474,8 @@ pub struct AnimateShortcutsParams {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct ShortcutsParams {
-    /// A set: "flare" (the default), "opentoonz", "animate" or "tahoma".
+    /// A set: "flare" (the default), "opentoonz", "animate", "tahoma", "adobe", "flash",
+    /// "harmony", "retas" or "flipaclip".
     pub set: Option<String>,
     /// The text of a shortcut file (as `export` returns it); used instead of `set`.
     pub file: Option<String>,

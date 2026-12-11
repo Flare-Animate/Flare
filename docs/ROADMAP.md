@@ -42,7 +42,7 @@ that this documentation change resolves them.
 - Motion Editor, remaining: per-property graphs (the segment editor with draggable handles, family, easing, handle kind, copy, paste and reset is in)
 - Importing artwork from SVG and Photoshop files
 - Bones and inverse kinematics (the Bone and Bind tools)
-- Editable keyboard shortcuts: done (registry, four sets, editor, CLI and MCP, up to four shortcuts to a command or tool; every chord — a command on Ctrl, Cmd, Alt or a function key — is dispatched from the map in the window, see SURFACES)
+- Editable keyboard shortcuts: done (registry, nine sets, editor, CLI and MCP, up to four shortcuts to a command or tool; every chord - a command on Ctrl, Cmd, Alt or a function key - is dispatched from the map in the window, see SURFACES)
 - The Magnet, for bending line art by pulling it: done (library, desktop and browser tool, CLI and MCP; after OpenToonz's)
 - Vector erasers in the Eraser's list (Segment, which erases a line out to where other lines cross it; Whole Line; Rectangle; Freehand): done (library, desktop and browser, CLI and MCP; after OpenToonz's; Polyline open)
 
@@ -245,7 +245,7 @@ appear, docs/UI.md); the profiles place them, but the interface does not read pr
 | Xsheet | Xsheet | Planned panel; the timeline does the job today | P1 |
 | Tool strip and options | ToolBar, ToolOptions | Built; More tools lists the unbuilt ones dimmed | Built |
 | Workspace profiles | rooms, `layouts.txt` | Data model, loader and four built-in profiles in `flare-profile`; the interface does not read them yet | P1 |
-| Shortcut sets | `shortcuts/*.ini` | Four sets as data (`flare`, `opentoonz`, `animate`, `tahoma`) in `flare-menubar`'s `ShortcutMap`; edited, saved in Preferences, listed by `flare shortcuts` | P1 |
+| Shortcut sets | `shortcuts/*.ini` | Nine sets as data (`flare`, `opentoonz`, `animate`, `tahoma`, `adobe`, `flash`, `harmony`, `retas`, `flipaclip`) in `flare-menubar`'s `ShortcutMap`; edited, saved in Preferences, listed by `flare shortcuts` | P1 |
 | Themes | `config/qss` (Clay, Synthwave, LiquidGlass, ...) | Sixteen palettes in `flare-ui` `theme_palettes.rs`, all in Preferences: Animate's grey steps from Darkest to Lightest, High contrast, and tinted dark and light ones; text at least 7:1 on every surface (tested) | Built |
 | Preferences | Preferences | Built in part (General, Stage, Timeline, Recent) | Built |
 | FX schematic and FX settings | Schematic, FxBrowser, FxSettings | Built for one scene layer at a time as the Effects panel (graph view and the chosen node's settings); a browser of saved effect presets is not built | Built |
