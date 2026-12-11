@@ -26,7 +26,7 @@ pub enum MotionTweenError {
         "the keyframe holds several things and a motion tween moves one: put it on a layer of its own, or convert it to one symbol first"
     )]
     SeveralThings,
-    #[error("the keyframe has a motion tween already")]
+    #[error("the keyframe has a tween already: remove it before making a motion tween")]
     AlreadyTweened,
     #[error("the drawing could not be made a symbol: {0}")]
     Symbol(SymbolError),
@@ -69,7 +69,9 @@ pub fn create_motion_tween(
     name: &str,
 ) -> Result<MotionTween, MotionTweenError> {
     let span = find_span(document, scene, at).ok_or(MotionTweenError::NoKeyframe)?;
-    if span.tween() == Tween::Linear {
+    // A keyframe carries one tween: a shape tween would be lost, and its drawing should not become
+    // a symbol behind the tween that was asked for.
+    if span.tween() != Tween::None {
         return Err(MotionTweenError::AlreadyTweened);
     }
     let mut commands = Vec::new();

@@ -278,6 +278,21 @@ fn what_cannot_be_tweened_says_why() {
         create_motion_tween(g.session.document(), g.scene, at(&g, 0), "S"),
         Err(MotionTweenError::AlreadyTweened)
     );
+    // A shape tween is a tween too: making a motion tween would drop it and turn its drawing
+    // into a symbol.
+    let mut s = fixture();
+    add(&mut s, rect_span(0, 4, 0.0, 0.0, 10.0, 10.0));
+    let shape = crate::ops::set_tween(s.session.document(), s.scene, at(&s, 0), Tween::Shape)
+        .expect("shape tween");
+    s.session.apply(shape).expect("apply");
+    assert_eq!(
+        create_motion_tween(s.session.document(), s.scene, at(&s, 0), "S"),
+        Err(MotionTweenError::AlreadyTweened)
+    );
+    assert!(
+        s.session.document().symbols().is_empty(),
+        "nothing was made a symbol"
+    );
 }
 
 #[test]
