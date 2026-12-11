@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::num::NonZeroU32;
 
 use super::content::{build_content, wire_content};
+use super::fills::{BitmapFillWire, GradientWire};
 use super::*;
 
 #[derive(Serialize, Deserialize, Default)]
@@ -72,14 +73,6 @@ pub(super) struct StrokeWire {
     pub(super) style: Option<String>,
 }
 
-#[derive(Serialize, Deserialize)]
-pub(super) struct GradientWire {
-    pub(super) from: [f64; 2],
-    pub(super) to: [f64; 2],
-    pub(super) start: [u8; 4],
-    pub(super) end: [u8; 4],
-}
-
 /// The words of a text object and the font they are set in.
 #[derive(Serialize, Deserialize)]
 pub(super) struct TextWire {
@@ -132,7 +125,7 @@ pub(super) enum ContentWire {
         stroke: Option<StrokeWire>,
         /// Absent in files written before gradients existed.
         #[serde(default)]
-        gradient: Option<GradientWire>,
+        gradient: Option<Box<GradientWire>>,
         /// Absent in files written before text could be edited again, and on shapes that are not
         /// text.
         #[serde(default)]
@@ -141,6 +134,9 @@ pub(super) enum ContentWire {
         /// before Merge Drawing existed, where every shape was one.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         merged: bool,
+        /// Painted with a library picture instead of the gradient or solid fill; absent otherwise.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        bitmap_fill: Option<Box<BitmapFillWire>>,
     },
     Instance {
         id: String,

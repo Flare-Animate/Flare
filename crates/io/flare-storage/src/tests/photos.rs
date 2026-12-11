@@ -105,9 +105,7 @@ fn a_file_with_a_photo_needs_the_photo_schema_and_others_do_not() {
     let plain = plain.with_bitmaps(lossless).expect("bitmaps");
     save(&plain, &path).expect("save");
     assert_eq!(version(&path), crate::records::BITMAP_SCHEMA_VERSION);
-    assert!(
-        crate::records::check_schema_version(crate::records::MODEL_SCHEMA_VERSION + 1).is_err()
-    );
+    assert!(crate::records::check_schema_version(crate::records::FILL_SCHEMA_VERSION + 1).is_err());
 }
 
 #[test]

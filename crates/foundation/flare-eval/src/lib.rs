@@ -253,6 +253,9 @@ fn walk_layer<'a>(
                     phase = color::phase_with(phase, &color);
                     shape = Cow::Owned(color::recolored(&shape, &color));
                 }
+                let fill_bitmap = shape
+                    .bitmap_fill()
+                    .and_then(|fill| document.bitmap(fill.bitmap()));
                 out.shapes.push(DrawnShape {
                     path: path.clone(),
                     shape,
@@ -260,6 +263,7 @@ fn walk_layer<'a>(
                     transform: parent,
                     clips: clips.to_vec(),
                     outline: outline.unwrap_or(flare_document::OUTLINE_PALETTE[0]),
+                    fill_bitmap,
                     view_alpha: 1.0,
                     sheet: 0,
                 });

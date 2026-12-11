@@ -8,12 +8,14 @@
 mod armature;
 mod attachment;
 mod bitmap;
+mod bitmap_fill;
 mod bitmap_photo;
 mod blend;
 mod camera;
 mod clip_sound;
 mod color_effect;
 mod game;
+mod gradient;
 mod interp;
 mod layer_queries;
 mod mark;
@@ -49,6 +51,7 @@ pub use camera::{Camera, CameraError, MAX_ZOOM, MIN_ZOOM};
 pub use clip_sound::ClipSound;
 // Everything public there: the effect, its transform, its styles and its ranges.
 pub use color_effect::*;
+pub use gradient::{MAX_GRADIENT_STOPS, MIN_GRADIENT_STOPS};
 pub use interp::{SpanInterp, SpanInterpError};
 pub use mark::{KEYFRAME_MARKS, keyframe_mark_name, parse_keyframe_mark};
 pub use model::{
@@ -61,8 +64,8 @@ pub use origin::{
 pub use rig::{MAX_RIG_ASSETS, MAX_RIG_PAYLOAD_BYTES, RigAsset, RigAssetError};
 pub use shader::{MAX_SHADER_ASSETS, MAX_SHADER_NAME_CHARS, ShaderAsset, ShaderAssetError};
 pub use shape::{
-    Cap, Gradient, GradientError, Join, MAX_SEGMENTS, MAX_STROKE_WIDTH, PathSegment, Shape,
-    ShapeError, Stroke,
+    BitmapFill, BitmapFillError, Cap, Gradient, GradientError, GradientKind, GradientStop, Join,
+    MAX_SEGMENTS, MAX_STROKE_WIDTH, PathSegment, Shape, ShapeError, Spread, Stroke,
 };
 pub use sound::{
     MAX_CUES_PER_LAYER, MAX_SOUND_BYTES, MAX_SOUNDS, MAX_TOTAL_SOUND_BYTES, Sound, SoundCue,

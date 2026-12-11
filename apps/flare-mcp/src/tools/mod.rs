@@ -8,6 +8,7 @@ mod color_effect;
 mod draw;
 mod effects;
 mod export;
+mod fill;
 mod frames;
 mod game;
 mod history;
@@ -73,6 +74,7 @@ impl FlareServer {
             + Self::shader_tools()
             + Self::symbol_tools()
             + Self::color_effect_tools()
+            + Self::fill_tools()
             + Self::game_tools()
             + Self::tour_tools()
             + Self::pixel_tools()

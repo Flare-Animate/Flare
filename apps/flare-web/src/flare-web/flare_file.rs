@@ -145,6 +145,7 @@ fn parts_from_js(rows: &JsValue) -> Result<Parts, StorageError> {
         project_id: text(rows, "projectId")?,
         settings: text(rows, "settings")?,
         records: out,
+        newer_fills: false,
     })
 }
 

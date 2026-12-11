@@ -109,7 +109,7 @@ impl Workspace {
             return;
         };
         let usable = |held: &TextureView| {
-            (held == &view || (allowed.contains_rect(held.region) && covers(held, wanted, density)))
+            held == &view || (allowed.contains_rect(held.region) && covers(held, wanted, density))
         };
         if self.texture.as_ref().is_some_and(|t| {
             t.key == key

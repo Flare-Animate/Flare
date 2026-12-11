@@ -114,6 +114,7 @@ pub fn load(path: &Path) -> Result<Document, StorageError> {
             project_id,
             settings,
             records,
+            newer_fills: false,
         },
         &mut NativeZstd::new()?,
     )

@@ -12,6 +12,7 @@ mod bitmap;
 mod color;
 mod content;
 mod effects;
+mod fills;
 pub(crate) mod game;
 pub(crate) mod model;
 mod origin;

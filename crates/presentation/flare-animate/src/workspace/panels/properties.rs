@@ -130,18 +130,76 @@ impl Workspace {
 
     /// The fill color, and the gradient it can run into.
     fn fill_controls(&mut self, ui: &mut Ui) {
-        let (gradient, vertical) = (tr!(self, "opt-gradient-check"), tr!(self, "opt-vertical"));
+        let gradient = tr!(self, "opt-gradient-check");
         let texts = self.color_texts();
         chrome::row(ui, &tr!(self, "opt-fill"), |ui| {
             flare_ui::color_picker::color_button(ui, &mut self.paint.fill, &texts);
             ui.checkbox(&mut self.paint.gradient_enabled, &gradient);
         });
         if self.paint.gradient_enabled {
-            chrome::row(ui, &tr!(self, "opt-to"), |ui| {
-                flare_ui::color_picker::color_button(ui, &mut self.paint.gradient_end, &texts);
-                ui.checkbox(&mut self.paint.gradient_vertical, &vertical);
-            });
+            self.gradient_controls(ui);
         }
+    }
+
+    /// The gradient the paint controls describe: its kind, the To color and direction, its spread,
+    /// its colour stops and a strip of the whole ramp. The same controls for new shapes and for the
+    /// selected one, which Apply gradient gives it.
+    pub(in crate::workspace) fn gradient_controls(&mut self, ui: &mut Ui) {
+        let texts = self.color_texts();
+        let (linear, radial) = (tr!(self, "opt-linear"), tr!(self, "opt-radial"));
+        chrome::row(ui, &tr!(self, "opt-gradient-kind"), |ui| {
+            ui.selectable_value(&mut self.paint.gradient_radial, false, &linear);
+            ui.selectable_value(&mut self.paint.gradient_radial, true, &radial);
+        });
+        let vertical = tr!(self, "opt-vertical");
+        chrome::row(ui, &tr!(self, "opt-to"), |ui| {
+            flare_ui::color_picker::color_button(ui, &mut self.paint.gradient_end, &texts);
+            ui.add_enabled(
+                !self.paint.gradient_radial,
+                egui::Checkbox::new(&mut self.paint.gradient_vertical, &vertical),
+            );
+        });
+        let spread_label = tr!(self, "opt-spread");
+        let spread_words = [
+            (flare_document::Spread::Pad, tr!(self, "opt-spread-pad")),
+            (
+                flare_document::Spread::Reflect,
+                tr!(self, "opt-spread-reflect"),
+            ),
+            (
+                flare_document::Spread::Repeat,
+                tr!(self, "opt-spread-repeat"),
+            ),
+        ];
+        chrome::row(ui, &spread_label, |ui| {
+            let selected = spread_words
+                .iter()
+                .find(|(spread, _)| *spread == self.paint.gradient_spread)
+                .map_or_else(String::new, |(_, word)| word.clone());
+            egui::ComboBox::from_id_salt("gradient_spread")
+                .width(90.0)
+                .selected_text(selected)
+                .show_ui(ui, |ui| {
+                    for (spread, word) in &spread_words {
+                        ui.selectable_value(&mut self.paint.gradient_spread, *spread, word);
+                    }
+                });
+        });
+        ui.weak(tr!(self, "opt-stops"));
+        let labels = super::super::fill_stops::StopLabels {
+            position: tr!(self, "opt-stop-position"),
+            add: tr!(self, "opt-stop-add"),
+            remove: tr!(self, "opt-stop-remove"),
+            preview: tr!(self, "opt-stop-preview"),
+        };
+        super::super::fill_stops::editor(ui, &mut self.paint.gradient_inner, &texts, &labels);
+        super::super::fill_stops::preview(
+            ui,
+            self.paint.fill,
+            &self.paint.gradient_inner,
+            self.paint.gradient_end,
+            &labels.preview,
+        );
     }
 
     /// The stroke: its color, width, caps, joins and style. With `optional`, a tool that also

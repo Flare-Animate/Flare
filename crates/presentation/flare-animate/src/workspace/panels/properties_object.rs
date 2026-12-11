@@ -225,6 +225,7 @@ impl Workspace {
                 ui.weak(&gradient_word);
             }
         });
+        self.shape_fill_extras(ui, at);
         chrome::row(ui, &tr!(self, "opt-stroke"), |ui| {
             if flare_ui::color_picker::color_button(ui, &mut e.color, &texts).changed() {
                 e.stroke_changed = true;
@@ -358,6 +359,111 @@ impl Workspace {
         if let Some(commands) = ops::restyle(self.document(), scene, edit.at, fill, stroke) {
             let label = tr!(self, "opt-change-paint");
             self.run_batch(commands, &label);
+        }
+    }
+}
+
+impl Workspace {
+    /// The gradient and picture fills of the selected shape. The gradient is the one the paint
+    /// controls describe, and Apply gradient gives it to the shape; a picture from the library
+    /// is placed at the shape's top-left corner, tiled or once, and applied the same way.
+    pub(in crate::workspace) fn shape_fill_extras(&mut self, ui: &mut Ui, at: SpanRef) {
+        let gradient = tr!(self, "opt-gradient-check");
+        let mut enabled = self.paint.gradient_enabled;
+        if ui.checkbox(&mut enabled, &gradient).changed() {
+            self.paint.gradient_enabled = enabled;
+        }
+        if self.paint.gradient_enabled {
+            self.gradient_controls(ui);
+            let apply = tr!(self, "opt-apply-gradient");
+            if ui.button(apply).clicked() {
+                self.apply_gradient_to_shape(at);
+            }
+        }
+        let pictures: Vec<(flare_core::BitmapId, String)> = self
+            .document()
+            .bitmaps()
+            .iter()
+            .map(|bitmap| (bitmap.id(), bitmap.name().to_owned()))
+            .collect();
+        let (picture, choose, none) = (
+            tr!(self, "opt-picture"),
+            tr!(self, "opt-picture-choose"),
+            tr!(self, "opt-picture-none"),
+        );
+        let (tiled, smooth, apply) = (
+            tr!(self, "opt-tiled"),
+            tr!(self, "opt-smooth"),
+            tr!(self, "opt-apply-picture"),
+        );
+        chrome::row(ui, &picture, |ui| {
+            let selected = self
+                .paint
+                .picture
+                .and_then(|id| pictures.iter().find(|(known, _)| *known == id))
+                .map_or_else(|| choose.clone(), |(_, name)| name.clone());
+            egui::ComboBox::from_id_salt("shape_picture")
+                .width(120.0)
+                .selected_text(selected)
+                .show_ui(ui, |ui| {
+                    if pictures.is_empty() {
+                        ui.weak(&none);
+                    }
+                    for (id, name) in &pictures {
+                        ui.selectable_value(&mut self.paint.picture, Some(*id), name);
+                    }
+                });
+        });
+        ui.horizontal(|ui| {
+            ui.checkbox(&mut self.paint.picture_tiled, &tiled);
+            ui.checkbox(&mut self.paint.picture_smooth, &smooth);
+        });
+        ui.add_enabled_ui(self.paint.picture.is_some(), |ui| {
+            if ui.button(apply).clicked() {
+                self.apply_picture_to_shape(at);
+            }
+        });
+    }
+
+    /// Gives the shape the gradient the paint controls describe, across its outline: one undo step.
+    pub(in crate::workspace) fn apply_gradient_to_shape(&mut self, at: SpanRef) {
+        let Some(scene) = self.scene_id() else { return };
+        let fill = self.bucket_fill();
+        if let Some(commands) = flare_tools::paint::fill(self.document(), scene, at, fill) {
+            let label = tr!(self, "opt-apply-gradient");
+            self.run_batch(commands, &label);
+        }
+    }
+
+    /// Gives the shape the chosen library picture as its fill: one undo step.
+    pub(in crate::workspace) fn apply_picture_to_shape(&mut self, at: SpanRef) {
+        let Some(scene) = self.scene_id() else { return };
+        let Some(bitmap) = self.paint.picture else {
+            let message = tr!(self, "tools-picture-needed");
+            return self.report(message);
+        };
+        let origin = flare_tools::ops::span_bounds(self.document(), scene, at)
+            .map_or((0.0, 0.0), |bounds| {
+                (f64::from(bounds.min.x), f64::from(bounds.min.y))
+            });
+        let placed = glamx::DAffine2::from_translation(glamx::DVec2::new(origin.0, origin.1));
+        let transform = match flare_core::Transform2D::new(placed) {
+            Ok(transform) => transform,
+            Err(error) => return self.report(error.to_string()),
+        };
+        let spec = flare_tools::paint::FillSpec::Bitmap {
+            bitmap,
+            transform,
+            tiled: self.paint.picture_tiled,
+            smooth: self.paint.picture_smooth,
+        };
+        match flare_tools::paint::set_fill(self.document(), scene, at, &spec) {
+            Ok(Some(commands)) => {
+                let label = tr!(self, "opt-apply-picture");
+                self.run_batch(commands, &label);
+            }
+            Ok(None) => {}
+            Err(error) => self.report(error.to_string()),
         }
     }
 }

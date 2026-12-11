@@ -10,7 +10,7 @@ use crate::limits::{MAX_DIMENSION, MAX_PIXELS};
 #[allow(unused_imports)]
 use crate::RenderError;
 #[allow(unused_imports)]
-use crate::paint::{bez_path, clip_path, color, linear_gradient, stroke_style};
+use crate::paint::{bez_path, clip_path, color, gradient_paint, stroke_style};
 
 /// Premultiplied-alpha RGBA8 pixels, row-major from the top-left: what the rasterizer produces
 /// and what a GPU or egui texture wants, so showing a frame needs no conversion.

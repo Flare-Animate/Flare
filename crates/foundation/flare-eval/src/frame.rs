@@ -156,6 +156,9 @@ pub struct DrawnShape<'a> {
     pub clips: Vec<usize>,
     /// The color of the layer the shape is on, which outline mode draws it in.
     pub outline: Rgba8,
+    /// The library picture the shape's bitmap fill paints with, looked up in the document. `None`
+    /// when the shape has no bitmap fill, or the picture is not in the document.
+    pub fill_bitmap: Option<&'a flare_document::Bitmap>,
     /// How opaque the stage draws the shape while it is edited, from 0 to 1: the view opacity of
     /// the layers it is on, multiplied down through symbols. Exports ignore it.
     pub view_alpha: f32,

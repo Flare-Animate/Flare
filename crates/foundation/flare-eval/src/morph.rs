@@ -9,7 +9,7 @@
 //! choose which points match, are not supported.
 
 use flare_core::{DocumentPoint, Rgba8};
-use flare_document::{Gradient, MAX_EASE, PathSegment, Shape, Stroke};
+use flare_document::{Gradient, GradientStop, MAX_EASE, PathSegment, Shape, Stroke};
 use glamx::DVec2;
 
 /// The most contours and the most segments in a contour a morph will take, so a huge shape cannot
@@ -211,6 +211,30 @@ fn align(a: &Contour, b: &Contour) -> Contour {
     }
 }
 
+/// A gradient part way to `y`. Two of one kind, spread and stop count blend stop by stop; any
+/// other pair takes the nearer one's kind, spread and stops, with the geometry still blending.
+fn tween_gradient(x: &Gradient, y: &Gradient, t: f64) -> Option<Gradient> {
+    let from = point(lerp(x.from().as_vec(), y.from().as_vec(), t))?;
+    let to = point(lerp(x.to().as_vec(), y.to().as_vec(), t))?;
+    if x.kind() == y.kind() && x.spread() == y.spread() && x.stops().len() == y.stops().len() {
+        let stops = x
+            .stops()
+            .iter()
+            .zip(y.stops())
+            .map(|(p, q)| {
+                GradientStop::new(
+                    p.offset() + (q.offset() - p.offset()) * t,
+                    mix(p.color(), q.color(), t),
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .ok()?;
+        return Gradient::new(x.kind(), from, to, x.spread(), &stops).ok();
+    }
+    let nearer = if t < 0.5 { x } else { y };
+    Gradient::new(nearer.kind(), from, to, nearer.spread(), nearer.stops()).ok()
+}
+
 fn mix(a: Rgba8, b: Rgba8, t: f64) -> Rgba8 {
     let channel = |x: u8, y: u8| (f64::from(x) + (f64::from(y) - f64::from(x)) * t).round() as u8;
     Rgba8::new(
@@ -286,15 +310,21 @@ pub fn morph(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
     }
     let flat = |s: &Shape| s.flat_fill();
     let mut made = Shape::new(a.id(), path, mix(flat(a), flat(b), t)).ok()?;
-    if let (Some(x), Some(y)) = (a.gradient(), b.gradient()) {
-        let g = Gradient::linear(
-            point(lerp(x.from().as_vec(), y.from().as_vec(), t))?,
-            point(lerp(x.to().as_vec(), y.to().as_vec(), t))?,
-            mix(x.start(), y.start(), t),
-            mix(x.end(), y.end(), t),
-        )
-        .ok()?;
-        made = made.with_gradient(g);
+    let nearer = if t < 0.5 { a } else { b };
+    match (a.bitmap_fill(), b.bitmap_fill()) {
+        // Two gradients blend; a picture cannot, so the nearer shape's paint takes its place.
+        (None, None) => {
+            if let (Some(x), Some(y)) = (a.gradient(), b.gradient()) {
+                made = made.with_gradient(tween_gradient(&x, &y, t)?);
+            }
+        }
+        _ => {
+            if let Some(fill) = nearer.bitmap_fill() {
+                made = made.with_bitmap_fill(fill);
+            } else if let Some(gradient) = nearer.gradient() {
+                made = made.with_gradient(gradient);
+            }
+        }
     }
     let stroke = match (a.stroke(), b.stroke()) {
         (Some(x), Some(y)) => {

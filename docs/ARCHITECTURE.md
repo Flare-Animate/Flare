@@ -79,8 +79,11 @@ content, which is not the same as having no span. A held exposure is one span, n
 cloned keyframes.
 
 A `Shape` is a validated path (move/line/cubic/close, segment count capped), a fill, an
-optional two-color linear `Gradient` (painted instead of the solid fill, in the shape's own
-coordinates, so it follows transforms) and an optional `Stroke` (width, color, and how its ends and corners look; round by default). An `Instance` references a symbol and carries a full
+optional `Gradient` (painted instead of the solid fill, in the shape's own coordinates, so it follows
+transforms: linear or radial, 2 to 15 stops in order of offset, a spread of pad, reflect or repeat;
+`flare-document` `gradient.rs`), or instead of that a `BitmapFill` (`bitmap_fill.rs`: a library
+bitmap, the transform that places its pixels in the shape's coordinates, tiled or shown once in its
+rectangle, and smooth or pixelated), and an optional `Stroke` (width, color, and how its ends and corners look; round by default). An `Instance` references a symbol and carries a full
 finite 2D affine matrix (shear and reflection are preserved, not decomposed away).
 A symbol has a kind: Graphic, Movie Clip or Button. The kind is kept, edited in the Library, saved in the project and exchanged through XFL, and played as follows: a Graphic and a Movie Clip are parent-clocked, looping over their own length from the frame their instance starts on (a movie clip has no clock beyond that, and no scripts); a Button shows its first frame, the Up state, and its Over, Down and Hit states are not used. A Graphic instance also carries Animate's frame setting: Loop, Play Once (then holds the last frame), Single Frame, Loop Reverse (counts down and wraps) or Play Once Reverse (counts down, then holds the symbol's first frame), and the first frame it starts on; they are saved in the project and exchanged through XFL (`loop`, `firstFrame`).
 Every instance also carries Animate's Color Effect (`ColorEffect`: None, Brightness, Tint, Alpha or Advanced), validated to Animate's ranges when it is set; each style comes down to a `ColorTransform`, a multiply and an add per channel on straight colors, which is also the SWF color transform. It is saved in the project (left out when none, so older files load unchanged) and exchanged through XFL (`color/Color`).
@@ -653,9 +656,7 @@ else it is drawn in the window. See [decisions/UI-STACK.md](decisions/UI-STACK.m
 
 ## Known gaps
 
-- No radial or multi-stop gradients or bitmap fills. Text is converted to shapes when it is placed, so it cannot be edited as text afterwards, and there is no rich text, text on a path or per-character styling. The desktop app creates
-  horizontal or vertical gradients on new shapes only; they cannot yet be edited afterwards.
-  XFL export and SWF publishing paint the solid fill, ignoring gradients.
+- Gradients and bitmap fills are basic: no gradient angle (a straight gradient runs horizontally or vertically), no focal point, no linear-RGB interpolation, no Gradient Transform tool, and the drawing tools paint new shapes with a gradient but not with a picture (a picture fill is set on the selected shape). The eyedropper takes a picture fill's flat colour. XFL export writes a gradient or a picture fill as its flat colour; XFL import keeps two-color linear gradients and averages radial ones and ones with more stops; SWF publishing writes linear and radial gradients with their stops and spread, and a picture fill as its flat colour; HTML5 pages paint a gradient's reflect or repeat spread as pad (a canvas gradient has only pad). Text is converted to shapes when it is placed, so it cannot be edited as text afterwards, and there is no rich text, text on a path or per-character styling.
 - XFL import covers a defined subset (see Import) and keeps the rest as source data (see Source preservation); XFL export and SWF publishing are verified only against our own importer and Ruffle's parser, never against Animate or a player.
 - No detachable panels.
 - Undo history is not persisted, and recovery covers one document at a time.

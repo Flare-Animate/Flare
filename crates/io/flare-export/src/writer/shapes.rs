@@ -100,6 +100,13 @@ pub(super) fn write_shape(
             message: "a gradient was written as a flat color".into(),
         });
     }
+    if shape.bitmap_fill().is_some() {
+        notes.push(Diagnostic {
+            severity: Severity::Warning,
+            location: place.to_owned(),
+            message: "a bitmap fill was written as a flat color".into(),
+        });
+    }
     let stroke = shape.stroke();
     if !has_fill && stroke.is_none() {
         notes.push(Diagnostic {

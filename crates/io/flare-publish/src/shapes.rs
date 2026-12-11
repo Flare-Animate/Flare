@@ -197,38 +197,63 @@ fn color_with_opacity(c: flare_core::Rgba8, opacity: f64) -> Color {
     }
 }
 
-/// A SWF gradient fills a square whose x axis runs from -16384 to 16384 twips; the matrix
-/// carries that axis onto the line from the gradient's start to its end, so the first color is at
-/// the start and the last at the end, and the colors beyond are held (`Pad`).
-fn linear_gradient(gradient: &flare_document::Gradient) -> FillStyle {
+/// The SWF fill of a gradient. A linear one maps a square whose x axis runs from -16384 to 16384
+/// twips onto the line from the gradient's start to its end; a radial one maps the circle of radius
+/// 16384 twips onto the centre and the distance to its edge. SWF holds the spread and the stops, so
+/// both are written as they are.
+fn gradient_style(gradient: &flare_document::Gradient) -> FillStyle {
+    use flare_document::{GradientKind, Spread};
     const HALF_SPAN: f64 = 16384.0;
+    let kind = gradient.kind();
     let (from, to) = (px(&gradient.from()), px(&gradient.to()));
     let (dx, dy) = (to.0 - from.0, to.1 - from.1);
-    let scale = 20.0 * dx.hypot(dy) / (2.0 * HALF_SPAN);
-    let angle = dy.atan2(dx);
-    let (a, b) = (scale * angle.cos(), scale * angle.sin());
-    FillStyle::LinearGradient(swf::Gradient {
-        matrix: Matrix {
-            a: Fixed16::from_f64(a),
-            b: Fixed16::from_f64(b),
-            c: Fixed16::from_f64(-b),
-            d: Fixed16::from_f64(a),
-            tx: Twips::new(twips((from.0 + to.0) / 2.0)),
-            ty: Twips::new(twips((from.1 + to.1) / 2.0)),
+    let matrix = match kind {
+        GradientKind::Linear => {
+            let scale = 20.0 * dx.hypot(dy) / (2.0 * HALF_SPAN);
+            let angle = dy.atan2(dx);
+            let (a, b) = (scale * angle.cos(), scale * angle.sin());
+            Matrix {
+                a: Fixed16::from_f64(a),
+                b: Fixed16::from_f64(b),
+                c: Fixed16::from_f64(-b),
+                d: Fixed16::from_f64(a),
+                tx: Twips::new(twips((from.0 + to.0) / 2.0)),
+                ty: Twips::new(twips((from.1 + to.1) / 2.0)),
+            }
+        }
+        GradientKind::Radial => {
+            let scale = 20.0 * dx.hypot(dy) / HALF_SPAN;
+            Matrix {
+                a: Fixed16::from_f64(scale),
+                b: Fixed16::from_f64(0.0),
+                c: Fixed16::from_f64(0.0),
+                d: Fixed16::from_f64(scale),
+                tx: Twips::new(twips(from.0)),
+                ty: Twips::new(twips(from.1)),
+            }
+        }
+    };
+    let stops = swf::Gradient {
+        matrix,
+        spread: match gradient.spread() {
+            Spread::Pad => swf::GradientSpread::Pad,
+            Spread::Reflect => swf::GradientSpread::Reflect,
+            Spread::Repeat => swf::GradientSpread::Repeat,
         },
-        spread: swf::GradientSpread::Pad,
         interpolation: swf::GradientInterpolation::Rgb,
-        records: vec![
-            swf::GradientRecord {
-                ratio: 0,
-                color: color(gradient.start()),
-            },
-            swf::GradientRecord {
-                ratio: 255,
-                color: color(gradient.end()),
-            },
-        ],
-    })
+        records: gradient
+            .stops()
+            .iter()
+            .map(|stop| swf::GradientRecord {
+                ratio: (stop.offset() * 255.0).round() as u8,
+                color: color(stop.color()),
+            })
+            .collect(),
+    };
+    match kind {
+        GradientKind::Linear => FillStyle::LinearGradient(stops),
+        GradientKind::Radial => FillStyle::RadialGradient(stops),
+    }
 }
 
 /// The shape as a `DefineShape4`, or `None` when nothing would be drawn.
@@ -251,7 +276,7 @@ pub fn define_shape(id: CharacterId, shape: &Shape, approximated: &mut bool) -> 
     };
     if has_fill {
         styles.fill_styles.push(match shape.gradient() {
-            Some(gradient) => linear_gradient(&gradient),
+            Some(gradient) => gradient_style(&gradient),
             None => FillStyle::Color(color(fill)),
         });
     }

@@ -81,6 +81,16 @@ pub(super) struct Paint {
     pub(super) gradient_enabled: bool,
     pub(super) gradient_end: Color32,
     pub(super) gradient_vertical: bool,
+    /// A radial gradient instead of a linear one, centred on the shape it paints.
+    pub(super) gradient_radial: bool,
+    /// What lies beyond a gradient's ends: pad, reflect or repeat.
+    pub(super) gradient_spread: flare_document::Spread,
+    /// The colour stops between the two ends, as (offset from 0 to 1, colour).
+    pub(super) gradient_inner: Vec<(f32, Color32)>,
+    /// The library picture the shape's Picture fill uses, and how it is placed.
+    pub(super) picture: Option<flare_core::BitmapId>,
+    pub(super) picture_tiled: bool,
+    pub(super) picture_smooth: bool,
     pub(super) stroke_enabled: bool,
     pub(super) stroke_color: Color32,
     pub(super) stroke_width: f32,
@@ -119,6 +129,12 @@ impl Default for Paint {
             gradient_enabled: false,
             gradient_end: Color32::from_rgb(60, 90, 220),
             gradient_vertical: false,
+            gradient_radial: false,
+            gradient_spread: flare_document::Spread::Pad,
+            gradient_inner: Vec::new(),
+            picture: None,
+            picture_tiled: false,
+            picture_smooth: false,
             stroke_enabled: false,
             stroke_color: Color32::BLACK,
             stroke_width: 4.0,

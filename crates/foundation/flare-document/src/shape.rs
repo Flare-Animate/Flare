@@ -34,63 +34,10 @@ pub enum ShapeError {
 /// Upper bound on stroke width in document units.
 pub const MAX_STROKE_WIDTH: f64 = 10_000.0;
 
+pub use crate::bitmap_fill::{BitmapFill, BitmapFillError};
+use crate::gradient::MIN_GRADIENT_STOPS;
+pub use crate::gradient::{Gradient, GradientError, GradientKind, GradientStop, Spread};
 pub use crate::stroke::{Cap, Join, Stroke};
-
-/// A two-color linear gradient between two points in the shape's own coordinates. Colors
-/// are straight-alpha and interpolated in sRGB; outside the two points the end colors hold.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Gradient {
-    from: DocumentPoint,
-    to: DocumentPoint,
-    start: Rgba8,
-    end: Rgba8,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-pub enum GradientError {
-    #[error("a gradient needs two different points")]
-    SamePoint,
-}
-
-impl Gradient {
-    pub fn linear(
-        from: DocumentPoint,
-        to: DocumentPoint,
-        start: Rgba8,
-        end: Rgba8,
-    ) -> Result<Self, GradientError> {
-        if from == to {
-            return Err(GradientError::SamePoint);
-        }
-        Ok(Self {
-            from,
-            to,
-            start,
-            end,
-        })
-    }
-
-    pub fn from(&self) -> DocumentPoint {
-        self.from
-    }
-
-    pub fn to(&self) -> DocumentPoint {
-        self.to
-    }
-
-    pub fn start(&self) -> Rgba8 {
-        self.start
-    }
-
-    pub fn end(&self) -> Rgba8 {
-        self.end
-    }
-
-    /// Whether both colors are fully transparent, so nothing would be drawn.
-    pub fn is_invisible(&self) -> bool {
-        self.start.a == 0 && self.end.a == 0
-    }
-}
 
 /// A filled vector shape. Points are already validated finite by `DocumentPoint`.
 #[derive(Debug, Clone, PartialEq)]
@@ -100,7 +47,9 @@ pub struct Shape {
     path: Arc<[PathSegment]>,
     fill: Rgba8,
     /// When present it is painted instead of the solid `fill`.
-    gradient: Option<Gradient>,
+    gradient: Option<Box<Gradient>>,
+    /// Painted instead of the gradient and the solid `fill` when present.
+    bitmap: Option<Box<BitmapFill>>,
     stroke: Option<Stroke>,
     /// For text: the words and font the path was made from. The path is a copy of them.
     text: Option<Arc<TextSource>>,
@@ -138,6 +87,7 @@ impl Shape {
             path: path.into(),
             fill,
             gradient: None,
+            bitmap: None,
             stroke: None,
             text: None,
             merged: false,
@@ -169,6 +119,15 @@ impl Shape {
     pub fn with_fill(mut self, fill: Rgba8) -> Self {
         self.fill = fill;
         self.gradient = None;
+        self.bitmap = None;
+        self
+    }
+
+    /// This shape with a different solid colour kept under its paint: a gradient or a picture is
+    /// still painted, and the colour is only what a format without them shows.
+    #[must_use]
+    pub fn with_fallback_fill(mut self, fill: Rgba8) -> Self {
+        self.fill = fill;
         self
     }
 
@@ -184,7 +143,8 @@ impl Shape {
     #[must_use]
     pub fn painted_like(mut self, other: &Shape) -> Self {
         self.stroke = other.stroke;
-        self.gradient = other.gradient;
+        self.gradient = other.gradient.clone();
+        self.bitmap = other.bitmap.clone();
         self.merged = other.merged;
         self
     }
@@ -215,10 +175,21 @@ impl Shape {
         self.text.as_deref()
     }
 
-    /// Paints the fill with `gradient`; the solid fill color is kept as the fallback.
+    /// Paints the fill with `gradient`; the solid fill color is kept as the fallback. A bitmap
+    /// fill is replaced.
     #[must_use]
     pub fn with_gradient(mut self, gradient: Gradient) -> Self {
-        self.gradient = Some(gradient);
+        self.gradient = Some(Box::new(gradient));
+        self.bitmap = None;
+        self
+    }
+
+    /// Paints the fill with a library bitmap; a gradient is replaced, and the solid fill color
+    /// stays as the fallback.
+    #[must_use]
+    pub fn with_bitmap_fill(mut self, bitmap: BitmapFill) -> Self {
+        self.bitmap = Some(Box::new(bitmap));
+        self.gradient = None;
         self
     }
 
@@ -352,17 +323,33 @@ impl Shape {
         self.stroke
     }
 
+    /// The gradient, a cheap copy (its stops are shared).
     pub fn gradient(&self) -> Option<Gradient> {
-        self.gradient
+        self.gradient.as_deref().cloned()
     }
 
-    /// The fill as one color, for formats without gradients: the solid fill, or the average of
-    /// a gradient's two colors.
+    pub fn bitmap_fill(&self) -> Option<BitmapFill> {
+        self.bitmap.as_deref().copied()
+    }
+
+    /// Whether this fill is more than an older project file can hold: a radial gradient, more
+    /// than two stops, a spread other than pad, or a bitmap fill.
+    pub fn needs_newer_fill(&self) -> bool {
+        self.bitmap.is_some()
+            || self.gradient.as_ref().is_some_and(|g| {
+                g.kind() == GradientKind::Radial
+                    || g.spread() != Spread::Pad
+                    || g.stops().len() > MIN_GRADIENT_STOPS
+            })
+    }
+
+    /// The fill as one color, for formats without gradients or pictures: the solid fill, or the
+    /// average of a gradient's first and last colors.
     pub fn flat_fill(&self) -> Rgba8 {
-        match self.gradient {
+        match &self.gradient {
             Some(g) => {
                 let mean = |a: u8, b: u8| (u16::from(a) + u16::from(b)).div_ceil(2) as u8;
-                let (s, e) = (g.start, g.end);
+                let (s, e) = (g.start(), g.end());
                 Rgba8::new(
                     mean(s.r, e.r),
                     mean(s.g, e.g),
@@ -374,9 +361,13 @@ impl Shape {
         }
     }
 
-    /// Whether the fill paints nothing (a transparent solid fill and no visible gradient).
+    /// Whether the fill paints nothing (a transparent solid fill and no visible gradient). A
+    /// bitmap fill always paints something, as far as this checks.
     pub fn fill_is_invisible(&self) -> bool {
-        match self.gradient {
+        if self.bitmap.is_some() {
+            return false;
+        }
+        match &self.gradient {
             Some(gradient) => gradient.is_invisible(),
             None => self.fill.a == 0,
         }

@@ -25,9 +25,9 @@ pub use codec::NativeZstd;
 pub use codec::{Codec, Packer, Stored, Zstd, unpack};
 pub use fingerprint::{Fingerprint, baseline, fingerprint};
 pub use records::{
-    MAX_ENTITIES, MAX_PAYLOAD_BYTES, MAX_SHADER_PAYLOAD_BYTES, MAX_SOUND_PAYLOAD_BYTES,
-    MODEL_SCHEMA_VERSION, PHOTO_SCHEMA_VERSION, Parts, Record, SCHEMA_VERSION,
-    SHADER_SCHEMA_VERSION, TABLES, check_schema_version, from_parts, to_parts,
+    FILL_SCHEMA_VERSION, MAX_ENTITIES, MAX_PAYLOAD_BYTES, MAX_SHADER_PAYLOAD_BYTES,
+    MAX_SOUND_PAYLOAD_BYTES, MODEL_SCHEMA_VERSION, PHOTO_SCHEMA_VERSION, Parts, Record,
+    SCHEMA_VERSION, SHADER_SCHEMA_VERSION, TABLES, check_schema_version, from_parts, to_parts,
 };
 pub use recovery::{
     RecoveryEntry, discard_recovery, list_recoveries, recovery_path, save_recovery,

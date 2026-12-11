@@ -185,6 +185,8 @@ struct Characters {
     known: HashMap<(ShapeId, u64), Option<swf::CharacterId>>,
     next: swf::CharacterId,
     approximated: bool,
+    /// A shape filled with a picture, which SWF publishing writes as its flat colour.
+    pictures_flattened: bool,
 }
 
 impl Characters {
@@ -215,6 +217,7 @@ impl Characters {
             return Err(PublishError::TooManyShapes);
         }
         let defined = self.next;
+        self.pictures_flattened |= shape.bitmap_fill().is_some();
         let made = shapes::define_shape(defined, shape, &mut self.approximated);
         let assigned = made.is_some().then_some(defined);
         if let Some(shape) = made {
@@ -355,6 +358,7 @@ pub fn publish_swf(
         known: HashMap::new(),
         next: next_character,
         approximated: false,
+        pictures_flattened: false,
     };
     let mut builder = builder::Builder::new(document, characters);
     let mut display = builder::Display::default();
@@ -400,6 +404,12 @@ pub fn publish_swf(
         diagnostics.push(Diagnostic {
             severity: Severity::Info,
             message: "SWF shapes hold only lines and quadratic curves, so cubic curves were approximated within 0.05 px".into(),
+        });
+    }
+    if characters.pictures_flattened {
+        diagnostics.push(Diagnostic {
+            severity: Severity::Warning,
+            message: "SWF publishing does not write bitmap fills; a shape with one is written in its flat color".into(),
         });
     }
 

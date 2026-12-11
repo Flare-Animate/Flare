@@ -8,7 +8,7 @@ use flare_core::{DocumentPoint, SceneId, ShapeId};
 use flare_document::{Content, Document, PathSegment, Shape, Tween};
 
 use super::area::Outline;
-use super::{Fill, gradient_across};
+use super::{Fill, gradient_across, gradient_over};
 use crate::common::*;
 use crate::drawing::{DrawPlan, DrawRefusal, Target, draw_shapes};
 
@@ -31,18 +31,28 @@ pub fn area_shape(
         }
         path.push(PathSegment::Close);
     }
-    let start = match fill {
-        Fill::Solid(color) => color,
-        Fill::Linear { start, .. } => start,
+    let start = match &fill {
+        Fill::Solid(color) => *color,
+        Fill::Linear { start, .. } => *start,
+        Fill::Stops { stops, .. } => stops.first()?.color(),
     };
     let shape = Shape::new(ShapeId::new(), path, start).ok()?;
-    Some(match fill {
+    Some(match &fill {
         Fill::Solid(_) => shape,
         Fill::Linear {
             start,
             end,
             vertical,
-        } => match gradient_across(&shape, start, end, vertical) {
+        } => match gradient_across(&shape, *start, *end, *vertical) {
+            Some(gradient) => shape.with_gradient(gradient),
+            None => shape,
+        },
+        Fill::Stops {
+            kind,
+            spread,
+            stops,
+            vertical,
+        } => match gradient_over(&shape, *kind, *spread, stops, *vertical) {
             Some(gradient) => shape.with_gradient(gradient),
             None => shape,
         },

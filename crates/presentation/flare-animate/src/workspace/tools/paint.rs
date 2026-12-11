@@ -34,7 +34,7 @@ pub(super) enum Pour {
     Shape(SpanRef),
     /// A new shape filling the area around the click: just above the element it was clicked on,
     /// or with none, under the drawings of the layer being drawn on.
-    Area(Shape, Option<SpanRef>),
+    Area(Box<Shape>, Option<SpanRef>),
     /// The click is on a shape inside a group or symbol instance, which is painted by editing it.
     InsideSymbol,
     Nothing,
@@ -83,14 +83,14 @@ impl Workspace {
                 }
             }
             Pour::Area(shape, Some(above)) => {
-                match paint::pour_above(self.document(), scene, above, shape.clone()) {
+                match paint::pour_above(self.document(), scene, above, (*shape).clone()) {
                     Some(commands) => self.run_batch(commands, "fill"),
                     // A keyframe that cannot take another element: the layer's drawings rules
                     // decide, and say why if they refuse.
-                    None => self.draw_shape_under(shape),
+                    None => self.draw_shape_under(*shape),
                 }
             }
-            Pour::Area(shape, None) => self.draw_shape_under(shape),
+            Pour::Area(shape, None) => self.draw_shape_under(*shape),
             Pour::InsideSymbol => self.report(tr!(self, "msg-paint-inside-symbol")),
             Pour::Nothing => {
                 // Text is painted anywhere in its box, as it is selected.
@@ -140,7 +140,7 @@ impl Workspace {
             return match self.tool {
                 Tool::Bucket => self
                     .area_at(&frame, 0, at, gap, budget)
-                    .map_or(Pour::Nothing, |shape| Pour::Area(shape, None)),
+                    .map_or(Pour::Nothing, |shape| Pour::Area(Box::new(shape), None)),
                 _ => Pour::Nothing,
             };
         };
@@ -158,7 +158,7 @@ impl Workspace {
         }
         // On a fill: an area the lines over it close off, or else the fill itself.
         match self.area_at(&frame, hit.index + 1, at, gap, budget) {
-            Some(shape) => Pour::Area(shape, Some(span)),
+            Some(shape) => Pour::Area(Box::new(shape), Some(span)),
             None => own,
         }
     }
@@ -246,7 +246,7 @@ impl Workspace {
         };
         match sample {
             Some(Sample::Fill(fill, gradient)) => {
-                self.paint.fill = color(gradient.map_or(fill, |g| g.start()));
+                self.paint.fill = color(gradient.as_ref().map_or(fill, |g| g.start()));
                 self.paint.gradient_enabled = gradient.is_some();
                 if let Some(gradient) = gradient {
                     self.paint.gradient_end = color(gradient.end());
@@ -296,17 +296,28 @@ impl Workspace {
         self.paint.gap.on_stage(f64::from(self.stage_scale()))
     }
 
-    /// What the Paint Bucket pours: the fill color, or the gradient when one is on.
-    pub(super) fn bucket_fill(&self) -> Fill {
+    /// What the Paint Bucket pours: the fill color, or the gradient when one is on. A two-color
+    /// straight gradient keeps its own form; a radial one, or one with stops, is poured as stops.
+    pub(in crate::workspace) fn bucket_fill(&self) -> Fill {
         let start = rgba(self.paint.fill);
-        if self.paint.gradient_enabled {
-            Fill::Linear {
-                start,
-                end: rgba(self.paint.gradient_end),
+        if !self.paint.gradient_enabled {
+            return Fill::Solid(start);
+        }
+        if self.paint.gradient_radial
+            || !self.paint.gradient_inner.is_empty()
+            || self.paint.gradient_spread != flare_document::Spread::Pad
+        {
+            return Fill::Stops {
+                kind: self.paint_gradient_kind(),
+                spread: self.paint.gradient_spread,
+                stops: self.paint_stops(),
                 vertical: self.paint.gradient_vertical,
-            }
-        } else {
-            Fill::Solid(start)
+            };
+        }
+        Fill::Linear {
+            start,
+            end: rgba(self.paint.gradient_end),
+            vertical: self.paint.gradient_vertical,
         }
     }
 

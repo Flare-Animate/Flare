@@ -3,14 +3,21 @@
 
 use flare_commands::Command;
 use flare_core::{DocumentPoint, Rgba8, SceneId};
-use flare_document::{Content, Document, Gradient, Shape, Stroke};
+use flare_document::{
+    Content, Document, Gradient, GradientKind, GradientStop, Shape, Spread, Stroke,
+};
 
 use crate::common::*;
 
 pub mod area;
+mod fill_spec;
 mod gap;
 mod place;
 
+pub use fill_spec::{
+    FillError, FillSpec, MAX_FILL_BITMAP_PIXELS, parse_kind, parse_matrix, parse_point,
+    parse_spread, parse_stop, set_fill,
+};
 pub use gap::{GapSize, MAX_GAP};
 pub use place::{area_shape, pour_above, pour_under};
 
@@ -42,7 +49,7 @@ pub fn restyle(
 }
 
 /// The fill the Paint Bucket pours.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Fill {
     Solid(Rgba8),
     /// A linear gradient across the whole shape, left to right or top to bottom, as the drawing
@@ -50,6 +57,14 @@ pub enum Fill {
     Linear {
         start: Rgba8,
         end: Rgba8,
+        vertical: bool,
+    },
+    /// A gradient of any kind with its stops, across the whole shape: a radial one is centred on
+    /// the shape and reaches its side (`vertical` is ignored).
+    Stops {
+        kind: GradientKind,
+        spread: Spread,
+        stops: Vec<GradientStop>,
         vertical: bool,
     },
 }
@@ -65,6 +80,12 @@ pub fn fill(document: &Document, scene: SceneId, at: SpanRef, fill: Fill) -> Opt
             end,
             vertical,
         } => (start, end, vertical),
+        Fill::Stops {
+            kind,
+            spread,
+            stops,
+            vertical,
+        } => return fill_with_stops(document, scene, at, kind, spread, &stops, vertical),
     };
     let Some(Content::Shape(shape)) = find_element(document, scene, at) else {
         return None;
@@ -77,6 +98,58 @@ pub fn fill(document: &Document, scene: SceneId, at: SpanRef, fill: Fill) -> Opt
         return None;
     }
     replace_element(document, scene, at, Content::Shape(painted))
+}
+
+fn fill_with_stops(
+    document: &Document,
+    scene: SceneId,
+    at: SpanRef,
+    kind: GradientKind,
+    spread: Spread,
+    stops: &[GradientStop],
+    vertical: bool,
+) -> Option<Vec<Command>> {
+    let Some(Content::Shape(shape)) = find_element(document, scene, at) else {
+        return None;
+    };
+    let Some(gradient) = gradient_over(shape, kind, spread, stops, vertical) else {
+        let first = stops.first()?.color();
+        return restyle(document, scene, at, Some(first), None);
+    };
+    let painted = shape
+        .clone()
+        .with_fill(stops[0].color())
+        .with_gradient(gradient);
+    if painted == *shape {
+        return None;
+    }
+    replace_element(document, scene, at, Content::Shape(painted))
+}
+
+/// A gradient of `kind` over `shape`'s outline: linear from its left (or top) edge to the other,
+/// or radial from its middle out to its sides. `None` when the shape has no width to run across.
+pub(crate) fn gradient_over(
+    shape: &Shape,
+    kind: GradientKind,
+    spread: Spread,
+    stops: &[GradientStop],
+    vertical: bool,
+) -> Option<Gradient> {
+    let half = shape.stroke().map_or(0.0, |s| s.width() as f32 / 2.0);
+    let bounds = shape_bounds(shape)?.shrink(half);
+    let (x0, y0) = (f64::from(bounds.min.x), f64::from(bounds.min.y));
+    let (x1, y1) = (f64::from(bounds.max.x), f64::from(bounds.max.y));
+    let (from, to) = match kind {
+        GradientKind::Linear if vertical => ((x0, y0), (x0, y1)),
+        GradientKind::Linear => ((x0, y0), (x1, y0)),
+        GradientKind::Radial => {
+            let (cx, cy) = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+            ((cx, cy), (x1, cy))
+        }
+    };
+    let from = DocumentPoint::new(from.0, from.1).ok()?;
+    let to = DocumentPoint::new(to.0, to.1).ok()?;
+    Gradient::new(kind, from, to, spread, stops).ok()
 }
 
 /// A gradient from one side of `shape`'s outline to the other, in its own coordinates.
@@ -101,7 +174,7 @@ pub(crate) fn gradient_across(
 }
 
 /// What the Eyedropper takes from a shape.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Sample {
     /// The fill: its solid color, or the gradient it is painted with.
     Fill(Rgba8, Option<Gradient>),

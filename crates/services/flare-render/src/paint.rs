@@ -15,10 +15,26 @@ pub(crate) fn color(c: Rgba8) -> AlphaColor<Srgb> {
     AlphaColor::from_rgba8(c.r, c.g, c.b, c.a)
 }
 
-pub(crate) fn linear_gradient(gradient: &flare_document::Gradient) -> Gradient {
+/// The paint of a gradient fill: its kind, its spread, and its stops, in the shape's coordinates.
+pub(crate) fn gradient_paint(gradient: &flare_document::Gradient) -> Gradient {
+    use flare_document::{GradientKind, Spread};
+    use vello_cpu::peniko::Extend;
     let (from, to) = (gradient.from().as_vec(), gradient.to().as_vec());
-    Gradient::new_linear((from.x, from.y), (to.x, to.y))
-        .with_stops([color(gradient.start()), color(gradient.end())])
+    let built = match gradient.kind() {
+        GradientKind::Linear => Gradient::new_linear((from.x, from.y), (to.x, to.y)),
+        GradientKind::Radial => Gradient::new_radial((from.x, from.y), (to - from).length() as f32),
+    };
+    let extend = match gradient.spread() {
+        Spread::Pad => Extend::Pad,
+        Spread::Reflect => Extend::Reflect,
+        Spread::Repeat => Extend::Repeat,
+    };
+    let stops: Vec<(f32, AlphaColor<Srgb>)> = gradient
+        .stops()
+        .iter()
+        .map(|stop| (stop.offset() as f32, color(stop.color())))
+        .collect();
+    built.with_extend(extend).with_stops(stops.as_slice())
 }
 
 /// The region of mask `clip`, in scene coordinates: the union of its shapes (a shape drawn

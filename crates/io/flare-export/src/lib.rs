@@ -11,6 +11,7 @@ pub mod curves;
 pub mod lossless;
 pub mod psd;
 pub mod svg;
+mod svg_fill;
 mod writer;
 
 pub use writer::{

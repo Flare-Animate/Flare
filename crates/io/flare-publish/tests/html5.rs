@@ -157,7 +157,11 @@ fn fills_gradients_strokes_and_invisible_shapes_are_written_as_what_they_are() {
     assert_eq!(shapes[2]["fill"], serde_json::json!([255, 0, 0, 128]));
     assert_eq!(
         shapes[1]["grad"],
-        serde_json::json!([0, 0, 10, 0, [1, 2, 3, 255], [4, 5, 6, 255]])
+        serde_json::json!({
+            "radial": false,
+            "geometry": [0, 0, 10, 0],
+            "stops": [[0, [1, 2, 3, 255]], [1, [4, 5, 6, 255]]]
+        })
     );
     assert!(
         shapes[1].get("fill").is_none(),

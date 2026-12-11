@@ -25,6 +25,7 @@ mod color_effects;
 mod compression;
 mod effects;
 mod failures;
+mod fills;
 mod game;
 mod keyframe_marks;
 mod layer_blend;

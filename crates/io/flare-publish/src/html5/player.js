@@ -18,9 +18,12 @@
   function paintFor(shape) {
     if (shape.grad) {
       var g = shape.grad;
-      var gradient = ctx.createLinearGradient(g[0], g[1], g[2], g[3]);
-      gradient.addColorStop(0, css(g[4]));
-      gradient.addColorStop(1, css(g[5]));
+      var gradient = g.radial
+        ? ctx.createRadialGradient(g.geometry[0], g.geometry[1], 0, g.geometry[0], g.geometry[1], g.geometry[2])
+        : ctx.createLinearGradient(g.geometry[0], g.geometry[1], g.geometry[2], g.geometry[3]);
+      g.stops.forEach(function (stop) {
+        gradient.addColorStop(stop[0], css(stop[1]));
+      });
       return gradient;
     }
     return shape.fill ? css(shape.fill) : null;

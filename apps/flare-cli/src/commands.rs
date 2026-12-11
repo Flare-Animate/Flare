@@ -404,6 +404,8 @@ pub(crate) enum Command {
     },
     /// Export a project as an XFL folder, or a zipped .fla when OUT ends in .fla.
     ExportXfl { path: PathBuf, out: PathBuf },
+    #[command(subcommand)]
+    Fill(crate::fill::FillCommand),
     /// A symbol's kind and how an instance plays it.
     Symbol {
         #[command(subcommand)]

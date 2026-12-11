@@ -112,6 +112,25 @@ impl Workspace {
         Rgba8::new(c[0], c[1], c[2], c[3])
     }
 
+    /// The kind of gradient the paint controls choose.
+    pub(super) fn paint_gradient_kind(&self) -> flare_document::GradientKind {
+        if self.paint.gradient_radial {
+            flare_document::GradientKind::Radial
+        } else {
+            flare_document::GradientKind::Linear
+        }
+    }
+
+    /// The stops of the gradient the paint controls describe: the fill color at the start, the
+    /// inner stops, and the To color at the end.
+    pub(super) fn paint_stops(&self) -> Vec<flare_document::GradientStop> {
+        super::fill_stops::model(
+            self.paint.fill,
+            &self.paint.gradient_inner,
+            self.paint.gradient_end,
+        )
+    }
+
     /// The stroke in hand: its color, width, caps, joins and pattern.
     pub(super) fn paint_stroke(&self) -> Result<ShapeStroke, flare_document::ShapeError> {
         let c = self.paint.stroke_color.to_array();
@@ -135,20 +154,22 @@ impl Workspace {
         (x0, y0, w, h): (f64, f64, f64, f64),
     ) -> Option<Shape> {
         if self.paint.gradient_enabled {
-            let end = {
-                let c = self.paint.gradient_end.to_array();
-                Rgba8::new(c[0], c[1], c[2], c[3])
-            };
-            let (from, to) = if self.paint.gradient_vertical {
+            let (from, to) = if self.paint.gradient_radial {
+                // Radial: from the middle out to the right-hand side of the box.
+                let (cx, cy) = (x0 + w / 2.0, y0 + h / 2.0);
+                ((cx, cy), (x0 + w, cy))
+            } else if self.paint.gradient_vertical {
                 ((x0, y0), (x0, y0 + h))
             } else {
                 ((x0, y0), (x0 + w, y0))
             };
             let point = |(x, y): (f64, f64)| flare_core::DocumentPoint::new(x, y).ok();
-            let fill = self.paint_fill();
-            let gradient = point(from)
-                .zip(point(to))
-                .and_then(|(from, to)| flare_document::Gradient::linear(from, to, fill, end).ok());
+            let kind = self.paint_gradient_kind();
+            let stops = self.paint_stops();
+            let gradient = point(from).zip(point(to)).and_then(|(from, to)| {
+                flare_document::Gradient::new(kind, from, to, self.paint.gradient_spread, &stops)
+                    .ok()
+            });
             match gradient {
                 Some(gradient) => shape = shape.with_gradient(gradient),
                 None => {

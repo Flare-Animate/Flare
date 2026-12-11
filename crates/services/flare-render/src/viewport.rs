@@ -5,7 +5,7 @@ use crate::RenderError;
 #[allow(unused_imports)]
 use crate::image::unpremultiply_in_place;
 #[allow(unused_imports)]
-use crate::paint::{bez_path, clip_path, color, linear_gradient, stroke_style};
+use crate::paint::{bez_path, clip_path, color, gradient_paint, stroke_style};
 
 /// A rectangle of the stage, in stage units, to draw into an image of any size.
 ///

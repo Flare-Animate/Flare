@@ -237,15 +237,16 @@ pub fn cut(shape: &Shape, eraser: &[Vec<DVec2>]) -> Cut {
     }
 }
 
-/// The fill of `shape` over `rest`, its colour or gradient kept, with no line. What is left of
+/// The fill of `shape` over `rest`, its colour, gradient or bitmap kept, with no line. What is left of
 /// merged drawing is merged drawing still.
 pub(crate) fn fill_piece(shape: &Shape, rest: &[Contour]) -> Option<Shape> {
     let path = path_of(rest, true)?;
     let piece = Shape::new(ShapeId::new(), path, shape.fill())
         .ok()?
         .merged(shape.is_merged());
-    Some(match shape.gradient() {
-        Some(gradient) => piece.with_gradient(gradient),
-        None => piece,
+    Some(match (shape.bitmap_fill(), shape.gradient()) {
+        (Some(bitmap), _) => piece.with_bitmap_fill(bitmap),
+        (None, Some(gradient)) => piece.with_gradient(gradient),
+        (None, None) => piece,
     })
 }

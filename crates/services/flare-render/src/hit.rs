@@ -6,7 +6,7 @@ use vello_cpu::kurbo::{BezPath, ParamCurveNearest, PathEl, Point, Shape as _};
 #[allow(unused_imports)]
 use crate::image::unpremultiply_in_place;
 #[allow(unused_imports)]
-use crate::paint::{bez_path, clip_path, color, linear_gradient, stroke_style};
+use crate::paint::{bez_path, clip_path, color, gradient_paint, stroke_style};
 #[allow(unused_imports)]
 use crate::{Image, PremultipliedImage, RenderError, Viewport};
 

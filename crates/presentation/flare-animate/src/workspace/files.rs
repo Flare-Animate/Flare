@@ -18,6 +18,9 @@ impl Workspace {
         self.paint.gradient_enabled = from.paint.gradient_enabled;
         self.paint.gradient_end = from.paint.gradient_end;
         self.paint.gradient_vertical = from.paint.gradient_vertical;
+        self.paint.gradient_radial = from.paint.gradient_radial;
+        self.paint.gradient_spread = from.paint.gradient_spread;
+        self.paint.gradient_inner = from.paint.gradient_inner.clone();
         self.text.family = std::mem::take(&mut from.text.family);
         self.text.size = from.text.size;
         self.text.bold = from.text.bold;

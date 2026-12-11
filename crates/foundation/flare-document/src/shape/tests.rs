@@ -143,12 +143,12 @@ fn gradients_need_two_different_points_and_report_visibility() {
         .expect("gradient");
     let shape = Shape::rect(ShapeId::new(), 0.0, 0.0, 4.0, 4.0, Rgba8::TRANSPARENT).expect("rect");
     assert!(shape.fill_is_invisible());
-    let shape = shape.with_gradient(faded);
+    let shape = shape.with_gradient(faded.clone());
     assert!(
         !shape.fill_is_invisible(),
         "a visible gradient paints even over a clear fill"
     );
-    assert_eq!(shape.gradient(), Some(faded));
+    assert_eq!(shape.gradient(), Some(faded.clone()));
     assert!(shape.with_gradient(clear).fill_is_invisible());
 }
 

@@ -81,6 +81,8 @@ fn as_lines<'a>(frame: &Frame<'a>, shapes: &'a [Shape], clips: bool) -> Frame<'a
                     Vec::new()
                 },
                 outline: drawn.outline,
+                // Outline view paints no fills, so no picture either.
+                fill_bitmap: None,
                 view_alpha: drawn.view_alpha,
                 sheet: drawn.sheet,
             })

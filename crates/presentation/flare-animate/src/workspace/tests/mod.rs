@@ -43,6 +43,7 @@ mod drawing_into_layers;
 mod edge_bend;
 mod effects;
 mod eraser;
+mod fill_apply;
 mod frame_focus;
 mod frame_menu;
 mod frame_picker;

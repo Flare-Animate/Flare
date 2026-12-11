@@ -316,7 +316,7 @@ fn a_new_keyframe_copies_the_stroke_and_gradient_of_the_artwork() {
     let shape = Shape::rect(ShapeId::new(), 0.0, 0.0, 5.0, 5.0, Rgba8::WHITE)
         .expect("rect")
         .with_stroke(stroke)
-        .with_gradient(gradient);
+        .with_gradient(gradient.clone());
     let span = FrameSpan::new(
         0,
         NonZeroU32::new(6).expect("nonzero"),
@@ -330,7 +330,7 @@ fn a_new_keyframe_copies_the_stroke_and_gradient_of_the_artwork() {
     let Content::Shape(copy) = spans[1].content() else {
         panic!("a shape expected")
     };
-    assert_eq!(copy.gradient(), Some(gradient));
+    assert_eq!(copy.gradient(), Some(gradient.clone()));
     assert_eq!(copy.stroke(), Some(stroke));
 }
 

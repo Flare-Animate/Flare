@@ -307,6 +307,7 @@ fn show_text_preview(frame: &mut flare_eval::Frame<'_>, preview: &crate::jobs::T
             transform: glamx::DAffine2::IDENTITY,
             clips: Vec::new(),
             outline: flare_core::Rgba8::TRANSPARENT,
+            fill_bitmap: None,
             view_alpha: 1.0,
             sheet: 0,
         }),

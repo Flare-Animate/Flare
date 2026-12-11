@@ -826,6 +826,26 @@ playback and export draw the same width; the pressure itself is not kept, so it 
 after the stroke is made. Pencil draws a line of one width and ignores pressure. Light touch is
 not kept in Preferences, so each session starts at 0.15.
 
+## Gradients and picture fills
+
+The Tool tab's Fill controls (for the drawing tools) have a Gradient checkbox. When it is on, the
+gradient is set out in one column: the fill color is the start, the To color the end, and between
+them Colour stops (a row for each stop with its position from 0 to 1, its color and a remove
+button, and Add stop, which stops at 15 stops in all). Type is Linear or Radial (a radial gradient
+runs from the middle of what is drawn out to its side; Vertical is for a linear one), Spread is Pad,
+Reflect or Repeat, and a strip shows the whole ramp. A shape drawn with the gradient on gets it.
+
+The selected shape's Fill section has the same gradient controls under a Gradient checkbox, with
+Apply gradient, which gives the shape the gradient across its own outline (one undo step). Picture
+chooses a picture in the Library, Tiled repeats it across the shape and Smooth samples it smoothly
+when it is scaled; Apply picture puts it on the shape at the shape's top-left corner. A picture
+that is not in the Library cannot be chosen, and Apply picture is dimmed until one is.
+
+The controls wrap on a narrow screen like the other rows. Gaps: a gradient runs horizontally or
+vertically only (no angle), the drawing tools do not paint with a picture, and the eyedropper takes
+a picture's flat color. The command line and MCP server do the same things (`flare fill`,
+`set_fill_gradient`, `set_fill_bitmap`); see [SURFACES.md](SURFACES.md).
+
 ## Swatches
 
 The Swatches panel (Window > Swatches, in the icon strip by default) is Animate's: a row of

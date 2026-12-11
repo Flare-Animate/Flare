@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 mod backdrop;
+mod bitmap_fill;
 mod blend;
 mod effects;
 mod hit;

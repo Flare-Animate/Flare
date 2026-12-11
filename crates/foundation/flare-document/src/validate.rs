@@ -101,6 +101,8 @@ pub enum Diagnostic {
     BitmapsTooLarge,
     #[error("layer {layer:?} shows bitmap {bitmap:?}, which is not in the document")]
     DanglingBitmap { layer: LayerId, bitmap: BitmapId },
+    #[error("layer {layer:?} fills a shape with bitmap {bitmap:?}, which is not in the document")]
+    DanglingFillBitmap { layer: LayerId, bitmap: BitmapId },
 }
 
 pub(crate) fn validate_stop_motion(document: &Document) -> Vec<Diagnostic> {
@@ -211,6 +213,15 @@ pub(crate) fn validate_bitmaps(document: &Document) -> Vec<Diagnostic> {
                         out.push(Diagnostic::DanglingBitmap {
                             layer: layer.id(),
                             bitmap: instance.bitmap(),
+                        });
+                    }
+                    if let Content::Shape(shape) = content
+                        && let Some(fill) = shape.bitmap_fill()
+                        && !ids.contains(&fill.bitmap())
+                    {
+                        out.push(Diagnostic::DanglingFillBitmap {
+                            layer: layer.id(),
+                            bitmap: fill.bitmap(),
                         });
                     }
                 }
@@ -404,4 +415,20 @@ fn find_cycles(document: &Document) -> Vec<Diagnostic> {
         }
     }
     on_cycle.into_iter().map(Diagnostic::SymbolCycle).collect()
+}
+
+impl Document {
+    /// Whether a shape here has a fill an older build would misread or drop: a radial gradient,
+    /// more than two stops, a spread other than pad, or a bitmap fill. The project file is written
+    /// at a newer version when it does, so an older build refuses it by name.
+    pub fn uses_newer_fills(&self) -> bool {
+        timelines(self).any(|timeline| {
+            timeline.layers().iter().any(|layer| {
+                layer.spans().iter().any(|span| {
+                    span.elements()
+                        .any(|content| matches!(content, Content::Shape(shape) if shape.needs_newer_fill()))
+                })
+            })
+        })
+    }
 }

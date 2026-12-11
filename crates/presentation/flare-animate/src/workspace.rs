@@ -34,6 +34,7 @@ mod drag_preview;
 mod draw;
 mod effects;
 mod files;
+mod fill_stops;
 mod frame_focus;
 mod frame_ranges;
 mod furniture;

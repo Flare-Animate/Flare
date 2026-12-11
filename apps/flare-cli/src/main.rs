@@ -7,6 +7,7 @@ mod brush;
 mod color_effect;
 mod commands;
 mod draw_shapes;
+mod fill;
 mod frames;
 mod fx;
 mod game;
@@ -151,6 +152,7 @@ fn run() -> Result<()> {
         Command::Media { op } => media::run(op)?,
         Command::Shader { op } => shader::run(op)?,
         Command::Symbol { op } => symbol::run_symbol(op)?,
+        Command::Fill(op) => fill::run(op)?,
         Command::Rig { op } => symbol::run_rig(op)?,
         Command::AddLayer {
             path,
