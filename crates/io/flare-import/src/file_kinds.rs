@@ -109,7 +109,7 @@ pub fn classify(path: &Path, is_dir: bool) -> Option<PathKind> {
 
 /// Formats people meet beside Flash and Toonz files, which Flare does not import, with the reason
 /// the refusal names. Anything else gets the generic message.
-const UNSUPPORTED: [(&str, &str); 25] = [
+const UNSUPPORTED: [(&str, &str); 28] = [
     (
         "as",
         "an ActionScript source file (.as) holds code, not an animation; open the .fla or .swf it belongs to",
@@ -145,6 +145,18 @@ const UNSUPPORTED: [(&str, &str); 25] = [
     (
         "jsfl",
         "a JSFL script (.jsfl) runs inside Animate and is not an animation",
+    ),
+    (
+        "zxp",
+        "a Flash extension package (.zxp) is a signed ZIP of an Animate panel or plugin, not an animation; install or unpack it beside Animate",
+    ),
+    (
+        "mxp",
+        "an Adobe extension package (.mxp) installs a panel or plugin into Animate, not an animation",
+    ),
+    (
+        "ane",
+        "a native extension (.ane) is compiled code a Flash runtime loads, not an animation; open the .swf or .fla it is used in",
     ),
     (
         "sol",
@@ -238,6 +250,9 @@ mod tests {
             "a.swd",
             "a.amf",
             "a.jsfl",
+            "a.zxp",
+            "a.mxp",
+            "a.ane",
             "a.sol",
             "a.f4a",
             "a.f4b",
