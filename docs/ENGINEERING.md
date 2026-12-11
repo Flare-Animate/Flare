@@ -108,6 +108,15 @@ job says otherwise.
 | `nightly.yml` | a daily build of `main` when it has new commits, and by hand: the platform packages, Android APKs and browser build, published to the rolling `nightly` pre-release (never a `v*` tag, so `release.yml` does not run) | Windows, macOS, Linux, Android, Web |
 
 FreeBSD is not built: its workflow built a path that no longer exists and always reported success.
+
+## Code scanning
+
+CodeQL runs through GitHub's default setup rather than a workflow of ours: Rust,
+JavaScript/TypeScript and Actions, on every push to the default branch and weekly. Copilot Autofix
+is enabled for the repository, so an open code-scanning alert carries a suggested patch; a fix is
+read, made in the code with a test, and committed like any other change. An alert that is wrong, or
+that only fires in a test's fixed inputs, is dismissed with the reason GitHub offers for it, not
+left open.
 Add it back as a non-blocking job when a maintainer wants it.
 
 Owner-only settings and secrets (no workflow can set these): Settings > Pages > Source "GitHub

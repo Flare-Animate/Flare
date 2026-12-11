@@ -136,7 +136,9 @@ impl Session {
             throttle: Throttle::default(),
             next_attempt: Instant::now(),
             retry: FIRST_RETRY,
-            nonce: 0,
+            // A nonce only has to differ from the last one; starting at the session's clock keeps
+            // it a runtime value rather than a literal.
+            nonce: started_at,
         }
     }
 
