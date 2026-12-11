@@ -36,3 +36,4 @@ bar-frame-picker = フレームへ移動
 bar-frame-number = フレーム
 bar-frame-previous-keyframe = 前のキーフレーム
 bar-frame-next-keyframe = 次のキーフレーム
+bar-grid-over-artwork = グリッドを作品の上に表示

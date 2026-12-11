@@ -36,3 +36,4 @@ bar-frame-picker = Zu einem Bild springen
 bar-frame-number = Bild
 bar-frame-previous-keyframe = Vorheriges Schlüsselbild
 bar-frame-next-keyframe = Nächstes Schlüsselbild
+bar-grid-over-artwork = Raster über der Zeichnung anzeigen

@@ -69,15 +69,21 @@ impl Workspace {
         let response = response.clone();
         let scale = self.stage_view.scale(response.rect, extent);
         let image_rect = self.stage_view.image_rect(response.rect, extent);
+        let bg = self.document().stage().background().to_array();
+        painter.rect_filled(
+            image_rect,
+            0.0,
+            Color32::from_rgba_unmultiplied(bg[0], bg[1], bg[2], bg[3]),
+        );
+        let reach = self.stage_view.upright_reach(response.rect);
+        // Under the artwork, the grid shows over the stage's background but below every drawing,
+        // as tracing paper does; over it, it is a measuring overlay.
+        if self.display.show_grid && !self.display.grid_over_artwork {
+            self.stage_grid(painter, reach, image_rect, extent, scale);
+        }
         if let Some(texture) = &self.texture {
             // Until the texture catches up with a zoom or pan it is drawn where it belongs, never
             // stretched over the stage; the stage color shows through the rest.
-            let bg = self.document().stage().background().to_array();
-            painter.rect_filled(
-                image_rect,
-                0.0,
-                Color32::from_rgba_unmultiplied(bg[0], bg[1], bg[2], bg[3]),
-            );
             let region = texture.view.region;
             let shown = Rect::from_min_max(
                 image_rect.min + region.min.to_vec2() * scale,
@@ -110,8 +116,7 @@ impl Workspace {
             StrokeKind::Outside,
         );
 
-        if self.display.show_grid {
-            let reach = self.stage_view.upright_reach(response.rect);
+        if self.display.show_grid && self.display.grid_over_artwork {
             self.stage_grid(painter, reach, image_rect, extent, scale);
         }
         self.stage_guides(ui, response.rect, image_rect, scale);

@@ -332,9 +332,10 @@ server use too.
 ## Grid
 
 View > Show Grid, or the grid button in the stage's bar, draws lines over the stage. The arrow just
-after the grid button opens the grid's settings, as Animate's Edit Grid has them: Show grid, Snap to
-grid, Horizontal spacing and Vertical spacing (each 1 to 500 units, 20 to start, as slider rows with
-their numbers), the color and Reset grid. The color is automatic to start: grey as Animate's is,
+after the grid button opens the grid's settings, as Animate's Edit Grid has them: Show grid, Show
+grid over artwork, Snap to grid, Horizontal spacing and Vertical spacing (each 1 to 500 units, 20
+to start, as slider rows with their numbers), the color and Reset grid. The color is automatic to
+start: grey as Animate's is,
 dark on a light stage and light on a dark one, so the grid shows on any background; untick
 Automatic color and the swatch beside it picks any color, with its opacity. Preferences has the
 same spacing and color, and they are kept with the preferences (a file from before the two

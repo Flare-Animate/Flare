@@ -36,3 +36,4 @@ bar-frame-picker = Go to a frame
 bar-frame-number = Frame
 bar-frame-previous-keyframe = Previous keyframe
 bar-frame-next-keyframe = Next keyframe
+bar-grid-over-artwork = Show grid over artwork

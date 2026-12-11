@@ -29,7 +29,9 @@ impl Workspace {
             tr!(self, "prefs-show-grid"),
             tr!(self, "prefs-snap-to-grid"),
         );
+        let over_artwork = tr!(self, "bar-grid-over-artwork");
         ui.checkbox(&mut self.display.show_grid, show);
+        ui.checkbox(&mut self.display.grid_over_artwork, over_artwork);
         ui.checkbox(&mut self.display.snap_to_grid, snap);
         let mut spacing = self.grid_spacing();
         let (across, down) = (tr!(self, "bar-grid-across"), tr!(self, "bar-grid-down"));

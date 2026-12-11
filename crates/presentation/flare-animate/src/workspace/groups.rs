@@ -143,6 +143,8 @@ impl Default for Paint {
 pub(super) struct Display {
     pub(super) show_rulers: bool,
     pub(super) show_grid: bool,
+    /// The grid is drawn over the artwork; off, it is under it, as tracing paper is.
+    pub(super) grid_over_artwork: bool,
     /// Points drawn and moves are rounded to the grid.
     pub(super) snap_to_grid: bool,
     /// Grid spacing in stage units, across and down.
@@ -172,6 +174,7 @@ impl Default for Display {
         Self {
             show_rulers: true,
             show_grid: false,
+            grid_over_artwork: true,
             snap_to_grid: false,
             grid_size: Vec2::splat(super::stage_furniture::DEFAULT_GRID),
             grid_color: None,

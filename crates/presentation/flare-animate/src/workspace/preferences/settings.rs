@@ -17,6 +17,8 @@ pub struct Preferences {
     pub autosave_seconds: f64,
     pub show_rulers: bool,
     pub show_grid: bool,
+    /// The grid is drawn over the artwork rather than under it.
+    pub grid_over_artwork: bool,
     pub snap_to_grid: bool,
     /// Grid spacing in stage units: across, and down when it differs (files from before the two
     /// were apart have one spacing for both).
@@ -119,6 +121,7 @@ impl Default for Preferences {
             autosave_seconds: 30.0,
             show_rulers: true,
             show_grid: false,
+            grid_over_artwork: true,
             snap_to_grid: false,
             grid_size: 20.0,
             grid_size_down: None,

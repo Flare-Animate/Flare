@@ -36,3 +36,4 @@ bar-frame-picker = 跳转到帧
 bar-frame-number = 帧
 bar-frame-previous-keyframe = 上一个关键帧
 bar-frame-next-keyframe = 下一个关键帧
+bar-grid-over-artwork = 在作品上方显示网格

@@ -36,3 +36,4 @@ bar-frame-picker = 프레임으로 이동
 bar-frame-number = 프레임
 bar-frame-previous-keyframe = 이전 키프레임
 bar-frame-next-keyframe = 다음 키프레임
+bar-grid-over-artwork = 격자를 그림 위에 표시

@@ -147,17 +147,66 @@ fn the_grid_settings_are_kept_with_the_preferences_and_old_files_still_read() {
     let tint = egui::Color32::from_rgba_unmultiplied(10, 20, 30, 128);
     ws.set_grid_spacing(12.0, 30.0);
     ws.set_grid_color(Some(tint));
+    ws.display.grid_over_artwork = false;
     let json = ws.preferences_json().expect("json");
     let mut other = workspace();
     other.restore_preferences(&json).expect("restore");
     assert_eq!(other.grid_spacing(), Vec2::new(12.0, 30.0));
     assert_eq!(other.grid_color(), Some(tint));
+    assert!(
+        !other.display.grid_over_artwork,
+        "under the artwork was kept"
+    );
     // A file from before the grid had two spacings and a color: one spacing for both, automatic.
     other
         .restore_preferences(r#"{"grid_size": 15.0}"#)
         .expect("old file");
     assert_eq!(other.grid_spacing(), Vec2::splat(15.0));
     assert_eq!(other.grid_color(), None);
+}
+
+/// Where the first grid line and the stage's artwork are painted, in the order of one pass's
+/// shapes: the smaller index is painted first, so under everything painted later.
+fn grid_and_artwork_order(ws: &mut Workspace, ink: egui::Color32) -> (usize, usize) {
+    let ctx = egui::Context::default();
+    let mut order = (0, 0);
+    for step in 0..3 {
+        let mut out = ctx.run_ui(input(f64::from(step) * 0.1, vec![]), |ui| ws.show(ui));
+        out.textures_delta.clear();
+        let texture = ws.texture.as_ref().map(|t| t.handle.id());
+        let grid = out.shapes.iter().position(|s| {
+            matches!(
+                &s.shape,
+                egui::epaint::Shape::LineSegment { stroke, .. } if stroke.color == ink
+            )
+        });
+        let art = out.shapes.iter().position(|s| {
+            matches!(
+                &s.shape,
+                egui::epaint::Shape::Mesh(m) if Some(m.texture_id) == texture
+            )
+        });
+        if let (Some(grid), Some(art)) = (grid, art) {
+            order = (grid, art);
+        }
+    }
+    order
+}
+
+#[test]
+fn the_grid_shows_over_the_artwork_or_under_it_as_asked() {
+    let red = egui::Color32::from_rgb(200, 0, 0);
+    let mut ws = workspace();
+    ws.perform(MenuAction::ToggleGrid);
+    ws.set_grid_color(Some(red));
+    let (grid, art) = grid_and_artwork_order(&mut ws, red);
+    assert!(
+        grid > art,
+        "by default the grid is an overlay over the drawing"
+    );
+    ws.display.grid_over_artwork = false;
+    let (grid, art) = grid_and_artwork_order(&mut ws, red);
+    assert!(grid < art, "under the drawing it is painted before it");
 }
 
 /// Where a button named `name` is, by what a screen reader is told.

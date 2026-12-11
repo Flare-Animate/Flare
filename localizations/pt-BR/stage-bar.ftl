@@ -36,3 +36,4 @@ bar-frame-picker = Ir para um quadro
 bar-frame-number = Quadro
 bar-frame-previous-keyframe = Quadro-chave anterior
 bar-frame-next-keyframe = Próximo quadro-chave
+bar-grid-over-artwork = Mostrar grade sobre o desenho

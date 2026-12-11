@@ -36,3 +36,4 @@ bar-frame-picker = Ir a un fotograma
 bar-frame-number = Fotograma
 bar-frame-previous-keyframe = Fotograma clave anterior
 bar-frame-next-keyframe = Fotograma clave siguiente
+bar-grid-over-artwork = Mostrar cuadrícula sobre el dibujo

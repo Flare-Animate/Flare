@@ -36,3 +36,4 @@ bar-frame-picker = Перейти к кадру
 bar-frame-number = Кадр
 bar-frame-previous-keyframe = Предыдущий ключевой кадр
 bar-frame-next-keyframe = Следующий ключевой кадр
+bar-grid-over-artwork = Показывать сетку поверх рисунка
