@@ -1,5 +1,5 @@
 use super::*;
-use crate::workspace::panels::tool_slots::{SLOT_GROUPS, Slot, front};
+use crate::workspace::panels::tool_slots::{SLOT_GROUPS, Slot, front, is_extra};
 
 #[test]
 fn every_tool_is_in_exactly_one_slot_and_the_strip_has_categories() {
@@ -229,7 +229,7 @@ fn the_strip_is_in_animates_order() {
 fn the_strip_draws_one_picture_for_each_slot_and_nothing_else_but_the_color_section() {
     let (ctx, mut ws) = (egui::Context::default(), workspace());
     flare_ui::icons::install(&ctx);
-    let slots: usize = SLOT_GROUPS.iter().map(|group| group.len()).sum();
+    let slots = shown_slots();
     let mut pictures = 0;
     for pass in 0..3 {
         let raw = RawInput {
@@ -298,7 +298,7 @@ fn the_default_strip_is_one_tool_wide_and_a_wide_one_has_two_columns() {
     for width in [38.0, 58.0] {
         let pictures = tool_pictures(&mut ws, &ctx, width);
         assert!(
-            pictures.len() >= 16,
+            pictures.len() >= shown_slots(),
             "every tool is drawn: {}",
             pictures.len()
         );
@@ -355,4 +355,26 @@ fn the_strip_is_a_bar_of_its_own_with_a_thin_dark_line_down_its_right_edge() {
         luma(stroke.color) < luma(flare_ui::theme::panel_raised()),
         "the line is darker than the bar"
     );
+}
+
+/// The cells the strip shows: every one with a tool that works, and the "…" list. A cell whose
+/// tools are all still to come is left out.
+fn shown_slots() -> usize {
+    SLOT_GROUPS
+        .iter()
+        .flat_map(|group| group.iter())
+        .filter(|s| is_extra(s) || s.iter().any(|v| v.tool.is_some()))
+        .count()
+}
+
+#[test]
+fn a_cell_with_no_working_tool_is_not_in_the_strip() {
+    let to_come = SLOT_GROUPS
+        .iter()
+        .flat_map(|group| group.iter())
+        .filter(|s| !is_extra(s) && s.iter().all(|v| v.tool.is_none()))
+        .count();
+    assert!(to_come > 0, "Asset Warp is still to come");
+    let all: usize = SLOT_GROUPS.iter().map(|group| group.len()).sum();
+    assert_eq!(shown_slots(), all - to_come);
 }

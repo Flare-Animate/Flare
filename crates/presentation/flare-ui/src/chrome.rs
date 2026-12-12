@@ -91,19 +91,19 @@ pub fn mock_icon_button(ui: &mut Ui, icon: &str, size: f32, hint: &str) -> Respo
 
 /// A small heading that opens a group of controls in a panel.
 pub fn section(ui: &mut Ui, icon: &str, title: &str) {
-    ui.add_space(6.0);
+    ui.add_space(5.0);
     ui.horizontal(|ui| {
-        ui.add(icons::image(icon, 14.0, theme::text_dim()));
+        ui.add(icons::image(icon, 13.0, theme::text_dim()));
         ui.label(egui::RichText::new(title).strong().color(theme::text()));
     });
-    ui.add_space(2.0);
+    ui.add_space(1.0);
     let rect = ui.available_rect_before_wrap();
     ui.painter().hline(
         rect.x_range(),
         rect.top(),
         egui::Stroke::new(1.0, theme::border()),
     );
-    ui.add_space(4.0);
+    ui.add_space(3.0);
 }
 
 /// A category in a dialog: a heading with its picture, and under it the controls in a box that

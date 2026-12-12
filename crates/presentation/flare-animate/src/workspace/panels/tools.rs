@@ -48,7 +48,13 @@ impl Workspace {
                             ui.add_space(0.0);
                         }
                         // Tools put in the strip from the "…" list sit just above the dots.
-                        let mut slots: Vec<Slot> = group.to_vec();
+                        // A cell whose tools are all still to come is left out of the strip,
+                        // where it only showed as a dim button that does nothing.
+                        let mut slots: Vec<Slot> = group
+                            .iter()
+                            .copied()
+                            .filter(|s| is_extra(s) || s.iter().any(|v| v.tool.is_some()))
+                            .collect();
                         if let Some(dots) = slots.iter().position(|s| is_extra(s)) {
                             let pinned = self.pinned_slots();
                             slots.splice(dots..dots, pinned);

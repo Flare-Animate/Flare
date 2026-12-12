@@ -9,17 +9,17 @@ use super::*;
 
 /// The rail's width with a pointer, and with fingers.
 pub(super) fn rail_width(touch: bool) -> f32 {
-    if touch { 52.0 } else { 34.0 }
+    if touch { 52.0 } else { 30.0 }
 }
 
 /// One rail button's square side.
 pub(super) fn rail_button(touch: bool) -> f32 {
-    if touch { 44.0 } else { 28.0 }
+    if touch { 44.0 } else { 24.0 }
 }
 
 /// The icon inside a rail button.
 pub(super) fn rail_icon(touch: bool) -> f32 {
-    if touch { 24.0 } else { 18.0 }
+    if touch { 24.0 } else { 15.0 }
 }
 
 /// The dock's tab bar height: a tab is a finger's target when the panel has to be switched.

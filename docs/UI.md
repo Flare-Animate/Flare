@@ -702,8 +702,15 @@ should stay put (Properties, Library, Layers, History, Output, Swatches and othe
 scroll area; the rest are given one where panels are hosted (`Workspace::pane_contents`). The
 Motion Editor does not scroll: its graph takes whatever height is left.
 
-All of these are the design size. The interface is drawn larger than that by default, at 115%,
-since at its design size it read as small beside Animate's. Preferences > General > Interface size
+All of these are the design size, which is compact, as Animate's panels are: 12 pt text (10.5 pt
+small, 13 pt headings), rows 19 points high, 4 by 3 points between controls, 7 by 5 inside a
+panel's edge, 2-point gutters, 3-point corners, 16-point tool icons, 14-point bar icons, a 20-point
+tab bar, a 32-point top bar and a 30-point panel rail (`flare_ui::theme`, the workspace's
+`panels.rs`, `dock.rs`, `types.rs` and `touch.rs`). The interface is drawn at the design size by
+default. It was drawn at 115% before the interface was made compact, so a preferences file from
+before (no `interface_defaults`) that still holds 115% was never set by hand and is read as 100%;
+a size chosen by hand is kept. A tool cell whose tools are all still to come (Asset Warp) is left
+out of the tool strip, where it only showed as a dim button. Preferences > General > Interface size
 offers 90%, 100%, 115%, 125%, 150%, 175% and 200%, kept with the preferences (`interface_size`, a
 factor brought into 0.75 to 2 when read). It is applied as egui's zoom (`flare_ui::scale`), so every
 panel, row, icon and text grows together and nothing is sized twice. A size above 100% is lowered

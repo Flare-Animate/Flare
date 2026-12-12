@@ -8,6 +8,9 @@ All notable changes are listed here. The format follows
 
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
+### Changed
+- A more compact interface in every panel: smaller text (12 pt), tighter rows and spacing, thinner corners, smaller tool, bar and rail icons and a lower top bar and tab bar, so panels show more and look lighter. It is drawn at 100% by default; a preferences file still on the old default of 115% is read as 100%, while a size chosen by hand is kept. The tool strip no longer shows a dim button for Asset Warp, which does not exist yet.
+
 ### Fixed
 - The timeline's frame field counts from 1, as its ruler and the status bar do: a new document starts at Frame 1, not Frame 0.
 - Minimizing the window and coming back no longer leaves the stage zoomed in to the limit: the zoom field in the stage bar pulled the tiny zoom of a minimized window up to its 5% and zoomed to make it so. It now changes the zoom only when it is used.

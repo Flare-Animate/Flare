@@ -4,9 +4,13 @@
 /// The sizes Preferences offers, as factors of the interface's own design size.
 pub const SIZES: [f32; 7] = [0.9, 1.0, 1.15, 1.25, 1.5, 1.75, 2.0];
 
-/// The size a person starts with: a step above the design size, which read as small beside
-/// Animate's.
-pub const DEFAULT: f32 = 1.15;
+/// The size a person starts with: the design size, which is about Animate's.
+pub const DEFAULT: f32 = 1.0;
+
+/// The size people started with before the interface was made compact, a step above the design
+/// size: a preferences file that still has it was never set by hand, so it is read as
+/// [`DEFAULT`] (see the workspace's preferences).
+pub const OLD_DEFAULT: f32 = 1.15;
 
 /// The smallest and largest factor kept; a file asking for more or less is brought into range.
 pub const MIN: f32 = 0.75;

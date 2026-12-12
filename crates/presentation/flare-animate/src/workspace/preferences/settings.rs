@@ -89,6 +89,11 @@ pub struct Preferences {
     pub theme: String,
     /// How large the interface is drawn, as a factor of its design size (`flare_ui::scale`).
     pub interface_size: f32,
+    /// Which default `interface_size` was saved under: 1 since the compact interface, whose
+    /// default is the design size. A file without it is from before, so it reads as 0, and its
+    /// size, if it is the old default, was never chosen and is read as the new one.
+    #[serde(default)]
+    pub interface_defaults: u32,
     /// Show Flare in the person's Discord status (desktop only; see `flare_platform::presence`).
     pub discord_presence: bool,
     /// Tools from the "…" list kept in the tool strip.
@@ -167,6 +172,7 @@ impl Default for Preferences {
             language: "system".to_owned(),
             theme: "dark".to_owned(),
             interface_size: flare_ui::scale::DEFAULT,
+            interface_defaults: INTERFACE_DEFAULTS,
             discord_presence: true,
             pinned_tools: Vec::new(),
             shortcuts: String::new(),
@@ -175,5 +181,19 @@ impl Default for Preferences {
             mannequin: String::new(),
             learn_welcome_seen: false,
         }
+    }
+}
+
+/// The interface defaults a preferences file is saved under (see `interface_defaults`).
+pub(crate) const INTERFACE_DEFAULTS: u32 = 1;
+
+/// The interface size kept in a file saved under `saved_under`: the old default of a file from
+/// before the compact interface is read as the new default, since nobody chose it.
+pub(crate) fn kept_interface_size(size: f32, saved_under: u32) -> f32 {
+    let old = (size - flare_ui::scale::OLD_DEFAULT).abs() < 0.001;
+    if saved_under < INTERFACE_DEFAULTS && old {
+        flare_ui::scale::DEFAULT
+    } else {
+        flare_ui::scale::clamp(size)
     }
 }

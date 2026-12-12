@@ -7,8 +7,8 @@ use super::rail::PanelChange;
 use super::*;
 
 /// Height of a stack's row of tabs, and the size of the names in it.
-pub(super) const TAB_BAR_HEIGHT: f32 = 22.0;
-const TAB_TEXT_SIZE: f32 = 12.0;
+pub(super) const TAB_BAR_HEIGHT: f32 = 20.0;
+const TAB_TEXT_SIZE: f32 = 11.5;
 
 /// Draws each dock panel by calling back into the workspace.
 pub(super) struct Dock<'a> {
