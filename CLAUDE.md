@@ -102,5 +102,12 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
 
 ## Histórico
 
-- 2026-12-11: fork criado a partir de `cd02b21`. Primeira correção: `add-text`/`add_text`
-  entram no keyframe que já existe na camada (branch `fix/text-joins-keyframe`).
+- 2026-12-11: fork criado a partir de `cd02b21`. Na `main`: `add-text`/`add_text` entram no
+  keyframe que já existe na camada; o teste de presença não quebra mais os lints do Windows; o
+  `nightly.yml` funciona sem a tag `nightly`. Primeiro release `nightly` do fork: `18d993c`,
+  entregue em `Downloads\Flare` (o editor como `app\flare-desktop-novo.exe`, porque o antigo
+  estava aberto).
+- No GitHub, as máquinas Mac Apple Silicon às vezes não aparecem e o job falha sem rodar; o
+  release só publica com todos os jobs verdes. Rode de novo só o que falhou:
+  `gh api -X POST repos/tiagosaadanimator/Flare/actions/runs/<id>/rerun-failed-jobs`. Os
+  artefatos do Actions não podem ser baixados nesta sessão (servidor bloqueado); os do release sim.
