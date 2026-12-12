@@ -182,7 +182,7 @@ rten = { version = "0.28.0", default-features = false, features = ["onnx_format"
 rten-tensor = "0.28.0"
 
 # ---- GPU and desktop presentation: documented version family ----------------
-wgpu = { version = "30.0", default-features = false }
+wgpu = { version = "31.0", default-features = false }
 egui = { version = "0.38.0", default-features = false }
 eframe = { version = "0.38.0", default-features = false }
 egui_tiles = { version = "0.19.0", default-features = false }
