@@ -175,6 +175,7 @@ mod tweens;
 mod undo_pictures;
 mod vector_eraser;
 mod video_import;
+mod warp;
 mod window_controls;
 mod window_menu;
 mod workspaces;

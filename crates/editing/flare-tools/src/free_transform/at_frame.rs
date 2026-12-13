@@ -139,7 +139,9 @@ fn tween_copy(layer: &Layer, span: &FrameSpan, frame: u32) -> Option<FrameSpan> 
     )
     .with_playback(first.playback())
     .with_color_effect(color)
-    .ok()?;
+    .ok()?
+    // The pose the tween shows there, so the new keyframe looks as that frame did.
+    .with_deformer(flare_eval::tweened_deformer(layer, frame, first));
     let mut elements = vec![Content::Instance(posed)];
     for element in span.elements().skip(1) {
         if !matches!(element, Content::Empty) {
@@ -150,6 +152,7 @@ fn tween_copy(layer: &Layer, span: &FrameSpan, frame: u32) -> Option<FrameSpan> 
     FrameSpan::new(frame, length, Content::Empty)
         .with_motion_of(span)
         .with_mark(None)
+        .with_deformer(flare_eval::tweened_span_deformer(layer, span, frame))
         .with_elements(elements)
         .ok()
         .flatten()

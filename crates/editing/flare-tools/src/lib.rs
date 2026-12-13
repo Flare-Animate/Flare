@@ -19,6 +19,7 @@ pub mod clipboard;
 pub mod color_effect;
 mod common;
 pub mod convert_anchor;
+pub mod deformer;
 pub mod delete_anchor;
 pub mod drawing;
 pub mod effects;

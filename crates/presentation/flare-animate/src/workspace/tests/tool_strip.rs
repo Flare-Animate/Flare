@@ -1,5 +1,5 @@
 use super::*;
-use crate::workspace::panels::tool_slots::{SLOT_GROUPS, Slot, front, is_extra};
+use crate::workspace::panels::tool_slots::{SLOT_GROUPS, Slot, front, shows_in_strip};
 
 #[test]
 fn every_tool_is_in_exactly_one_slot_and_the_strip_has_categories() {
@@ -36,6 +36,8 @@ fn every_tool_is_in_exactly_one_slot_and_the_strip_has_categories() {
         Tool::Mirror,
         Tool::Blur,
         Tool::Smudge,
+        Tool::Warp,
+        Tool::BendLine,
     ];
     let listed: Vec<Tool> = SLOT_GROUPS
         .iter()
@@ -81,10 +83,11 @@ fn a_slot_shows_the_tool_in_hand_then_the_one_picked_then_the_first_built() {
     assert_eq!(front(slot, Tool::PolyStar, Some(1)).name, "PolyStar");
     // A choice of a tool that is not built is ignored.
     assert_eq!(front(slot, Tool::Pen, Some(2)).name, "Rectangle");
-    // A slot with nothing built shows its first and cannot be picked.
+    // Asset Warp's cell holds Bend Line too, and shows the one last picked.
     let warp = SLOT_GROUPS[2][4];
     assert_eq!(warp[0].name, "Asset Warp");
-    assert!(front(warp, Tool::Pen, None).tool.is_none());
+    assert_eq!(front(warp, Tool::Pen, None).tool, Some(Tool::Warp));
+    assert_eq!(front(warp, Tool::BendLine, None).name, "Bend Line");
 }
 
 #[test]
@@ -181,6 +184,7 @@ fn subselection_is_in_the_selection_slot_and_the_strip_has_animates_other_tools(
         .collect();
     for name in [
         "Asset Warp",
+        "Bend Line",
         "Rotation",
         "Time scrub",
         "Paint Brush",
@@ -200,7 +204,7 @@ fn subselection_is_in_the_selection_slot_and_the_strip_has_animates_other_tools(
     // Those not built are marked so, never selectable.
     for slot in &slots {
         for v in slot.iter() {
-            if ["Asset Warp", "Time scrub", "Paint Brush", "Width"].contains(&v.name) {
+            if ["Time scrub", "Paint Brush", "Width"].contains(&v.name) {
                 assert!(v.tool.is_none(), "{} is not built", v.name);
             }
         }
@@ -363,18 +367,21 @@ fn shown_slots() -> usize {
     SLOT_GROUPS
         .iter()
         .flat_map(|group| group.iter())
-        .filter(|s| is_extra(s) || s.iter().any(|v| v.tool.is_some()))
+        .filter(|s| shows_in_strip(s))
         .count()
 }
 
 #[test]
 fn a_cell_with_no_working_tool_is_not_in_the_strip() {
-    let to_come = SLOT_GROUPS
-        .iter()
-        .flat_map(|group| group.iter())
-        .filter(|s| !is_extra(s) && s.iter().all(|v| v.tool.is_none()))
-        .count();
-    assert!(to_come > 0, "Asset Warp is still to come");
+    use crate::workspace::panels::tool_slots::Variant;
+    const TO_COME: &[Variant] = &[Variant {
+        icon: "tool-time-scrub",
+        name: "Time scrub",
+        key: "",
+        tool: None,
+    }];
+    assert!(!shows_in_strip(TO_COME), "all still to come: left out");
+    // Every cell of the strip has a tool that works now, Asset Warp's included.
     let all: usize = SLOT_GROUPS.iter().map(|group| group.len()).sum();
-    assert_eq!(shown_slots(), all - to_come);
+    assert_eq!(shown_slots(), all);
 }

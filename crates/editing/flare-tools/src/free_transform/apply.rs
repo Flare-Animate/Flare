@@ -142,7 +142,8 @@ fn moved_content(
             let transform = Transform2D::new(moved).ok()?;
             Content::Instance(
                 Instance::new(instance.id(), instance.symbol(), transform)
-                    .with_playback(instance.playback()),
+                    .with_playback(instance.playback())
+                    .with_deformer(instance.deformer().cloned()),
             )
         }
     })

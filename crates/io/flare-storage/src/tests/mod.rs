@@ -23,6 +23,7 @@ mod armature;
 mod bitmaps;
 mod color_effects;
 mod compression;
+mod deformers;
 mod effects;
 mod failures;
 mod fills;

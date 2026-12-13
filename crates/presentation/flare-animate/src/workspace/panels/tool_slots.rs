@@ -111,7 +111,10 @@ pub(crate) static SLOT_GROUPS: &[&[Slot]] = &[
             real("tool-ink-bottle", "Ink Bottle", "S", Tool::InkBottle),
         ],
         &[real("tool-eyedropper", "Eyedropper", "I", Tool::Eyedropper)],
-        &[mock("tool-asset-warp", "Asset Warp")],
+        &[
+            real("tool-warp-grid", "Asset Warp", "", Tool::Warp),
+            real("tool-bend-line", "Bend Line", "", Tool::BendLine),
+        ],
     ],
     &[
         &[
@@ -142,6 +145,12 @@ pub(crate) static EXTRA: Slot = &[
 ];
 
 /// Whether `slot` is the "…" cell, which shows its dots whatever tool is in hand.
+/// Whether a cell is drawn in the strip: the "…" list, and every cell with a tool that works.
+/// One whose tools are all still to come would only be a dim button that does nothing.
+pub(crate) fn shows_in_strip(slot: Slot) -> bool {
+    is_extra(slot) || slot.iter().any(|v| v.tool.is_some())
+}
+
 pub(crate) fn is_extra(slot: Slot) -> bool {
     slot.len() == EXTRA.len() && std::ptr::eq(slot.as_ptr(), EXTRA.as_ptr())
 }

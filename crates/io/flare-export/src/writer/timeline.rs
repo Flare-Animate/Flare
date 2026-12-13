@@ -211,6 +211,20 @@ pub(super) fn write_layer(
                 .into(),
         });
     }
+    let bent = |c: &Content| matches!(c, Content::Instance(i) if i.deformer().is_some());
+    if layer
+        .spans()
+        .iter()
+        .any(|s| s.deformer().is_some() || s.elements().any(bent))
+    {
+        ctx.notes.push(Diagnostic {
+            severity: Severity::Warning,
+            location: format!("{place} / layer \"{}\"", layer.name()),
+            message: "Animate cannot read Flare's deformers, so the artwork they bend was \
+                      written as it is without them"
+                .into(),
+        });
+    }
     if layer.is_folder() {
         attrs.push(a("layerType", "folder"));
         if let Some(parent) = folder_parent {

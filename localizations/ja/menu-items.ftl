@@ -169,4 +169,6 @@ menu-item-workspace-small-screen = 小さい画面
 menu-item-command-palette = コマンドを検索…
 menu-item-show-swatches = スウォッチ
 menu-item-tool-magnet = マグネット
+menu-item-tool-warp = アセットワープ
+menu-item-tool-bend-line = ベンドライン
 menu-item-export-sprite-sheet = スプライトシートを書き出し...

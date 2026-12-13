@@ -169,4 +169,6 @@ menu-item-workspace-small-screen = Tela pequena
 menu-item-command-palette = Encontrar um comando…
 menu-item-show-swatches = Amostras
 menu-item-tool-magnet = Ímã
+menu-item-tool-warp = Distorção de ativo
+menu-item-tool-bend-line = Curva de dobra
 menu-item-export-sprite-sheet = Exportar folha de sprites...

@@ -4,7 +4,7 @@ use std::sync::Arc;
 use flare_core::{InstanceId, LayerId, Rgba8, SymbolId, Transform2D};
 
 use crate::{
-    Armature, BitmapInstance, Camera, ColorEffect, ColorEffectError, MAX_CUES_PER_LAYER,
+    Armature, BitmapInstance, Camera, ColorEffect, ColorEffectError, Deformer, MAX_CUES_PER_LAYER,
     MAX_ELEMENTS, Shape, SoundCue, SoundError, SpanInterp,
 };
 use thiserror::Error;
@@ -84,6 +84,9 @@ pub struct Instance {
     playback: Playback,
     /// Brightness, tint, alpha or an advanced color change; always valid.
     color: ColorEffect,
+    /// What bends the symbol's artwork, in the symbol's own space, so it follows the instance
+    /// wherever it moves.
+    deformer: Option<Box<Deformer>>,
 }
 
 impl Instance {
@@ -94,7 +97,20 @@ impl Instance {
             transform,
             playback: Playback::default(),
             color: ColorEffect::None,
+            deformer: None,
         }
+    }
+
+    /// The same instance bent by `deformer` (`None` takes it off).
+    #[must_use]
+    pub fn with_deformer(mut self, deformer: Option<Deformer>) -> Self {
+        self.deformer = deformer.map(Box::new);
+        self
+    }
+
+    /// What bends the instance's artwork, in its symbol's space.
+    pub fn deformer(&self) -> Option<&Deformer> {
+        self.deformer.as_deref()
     }
 
     /// The same instance with another color effect.
@@ -182,6 +198,8 @@ pub struct FrameSpan {
     /// A color the keyframe is marked with in the timeline, to tell keys, breakdowns or passes
     /// apart at a glance; always opaque. It changes nothing in the picture.
     pub(crate) mark: Option<Rgba8>,
+    /// What bends everything the keyframe holds, in the layer's space.
+    pub(crate) deformer: Option<Box<Deformer>>,
 }
 
 impl FrameSpan {
@@ -195,7 +213,20 @@ impl FrameSpan {
             ease: 0,
             interp: None,
             mark: None,
+            deformer: None,
         }
+    }
+
+    /// The same span with everything it holds bent by `deformer` (`None` takes it off).
+    #[must_use]
+    pub fn with_deformer(mut self, deformer: Option<Deformer>) -> Self {
+        self.deformer = deformer.map(Box::new);
+        self
+    }
+
+    /// What bends everything the keyframe holds, in the layer's space.
+    pub fn deformer(&self) -> Option<&Deformer> {
+        self.deformer.as_deref()
     }
 
     /// The same span tweening: its first element, the others of a keyframe of several are held.
@@ -211,14 +242,15 @@ impl FrameSpan {
         self
     }
 
-    /// The same span taking the tween, easing and mark of `other`, for a span rebuilt around new
-    /// content or a new time range.
+    /// The same span taking the tween, easing, mark and deformer of `other`, for a span rebuilt
+    /// around new content or a new time range.
     #[must_use]
     pub fn with_motion_of(self, other: &FrameSpan) -> Self {
         self.with_tween(other.tween)
             .with_ease(other.ease)
             .with_interp(other.interp)
             .with_mark(other.mark)
+            .with_deformer(other.deformer().cloned())
     }
 
     /// The same span marked with `mark` in the timeline (`None` takes the mark off). The mark is

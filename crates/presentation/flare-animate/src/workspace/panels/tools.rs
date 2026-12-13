@@ -6,7 +6,7 @@ use flare_menubar::MenuAction;
 use flare_ui::{chrome, theme};
 
 use super::tool_options_labels::symmetry_key;
-use super::tool_slots::{SLOT_GROUPS, Slot, is_extra, name_key};
+use super::tool_slots::{SLOT_GROUPS, Slot, is_extra, name_key, shows_in_strip};
 use super::*;
 
 /// The strip is one tool wide unless it is made at least this wide: the default width, a few
@@ -48,12 +48,10 @@ impl Workspace {
                             ui.add_space(0.0);
                         }
                         // Tools put in the strip from the "…" list sit just above the dots.
-                        // A cell whose tools are all still to come is left out of the strip,
-                        // where it only showed as a dim button that does nothing.
                         let mut slots: Vec<Slot> = group
                             .iter()
                             .copied()
-                            .filter(|s| is_extra(s) || s.iter().any(|v| v.tool.is_some()))
+                            .filter(|s| shows_in_strip(s))
                             .collect();
                         if let Some(dots) = slots.iter().position(|s| is_extra(s)) {
                             let pinned = self.pinned_slots();
@@ -118,6 +116,8 @@ impl Workspace {
             Tool::Mirror => "tool-mirror",
             Tool::Blur => "tool-blur",
             Tool::Smudge => "tool-smudge",
+            Tool::Warp => "tool-warp-grid",
+            Tool::BendLine => "tool-bend-line",
         };
         let title = tr!(self, "tools-title", &[("name", &self.tr(&name_key(icon)))]);
         chrome::section(ui, icon, &title);
@@ -158,6 +158,7 @@ impl Workspace {
                 ui.weak(tr!(self, "tools-help-hand"));
             }
             Tool::Magnet => self.magnet_options(ui),
+            Tool::Warp | Tool::BendLine => self.warp_options(ui),
             Tool::RotateView => self.rotate_view_options(ui),
             Tool::Zoom => {
                 ui.weak(tr!(self, "tools-help-zoom"));
@@ -288,6 +289,8 @@ impl Workspace {
             Tool::Mirror => "tools-status-mirror",
             Tool::Blur => "tools-status-blur",
             Tool::Smudge => "tools-status-smudge",
+            Tool::Warp => "tools-status-warp",
+            Tool::BendLine => "tools-status-bend-line",
         };
         self.tr(key)
     }

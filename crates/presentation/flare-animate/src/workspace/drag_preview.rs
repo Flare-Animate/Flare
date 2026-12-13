@@ -46,6 +46,14 @@ pub(super) enum PreviewKey {
         from: Pos2,
         to: Pos2,
     },
+    Warp {
+        context: u64,
+        revision: u64,
+        frame: u32,
+        index: usize,
+        from: Pos2,
+        to: Pos2,
+    },
     /// A layer effect setting held in the Effects panel; `serial` numbers each held value.
     Effects {
         context: u64,
@@ -147,6 +155,9 @@ impl Workspace {
         }
         if self.magnet_held() {
             return self.magnet_preview();
+        }
+        if self.warp_held() {
+            return self.warp_preview();
         }
         let edit = self
             .drag

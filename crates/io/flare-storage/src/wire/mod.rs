@@ -11,6 +11,7 @@ mod attachment;
 mod bitmap;
 mod color;
 mod content;
+mod deform;
 mod effects;
 mod fills;
 pub(crate) mod game;

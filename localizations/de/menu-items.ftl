@@ -169,4 +169,6 @@ menu-item-workspace-small-screen = Kleiner Bildschirm
 menu-item-command-palette = Befehl suchen…
 menu-item-show-swatches = Farbfelder
 menu-item-tool-magnet = Magnet
+menu-item-tool-warp = Asset-Verzerrung
+menu-item-tool-bend-line = Biegelinie
 menu-item-export-sprite-sheet = Sprite-Sheet exportieren...

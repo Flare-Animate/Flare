@@ -341,7 +341,8 @@ impl Workspace {
         let held = self.drag.is_some()
             || self.anchor_drag.is_some()
             || self.magnet_held()
-            || self.edge_bend_held();
+            || self.edge_bend_held()
+            || self.warp_held();
         if (response.dragged_by(primary) || (held && primary_down))
             && let Some(p) = response.interact_pointer_pos().or(pointer)
         {
@@ -351,6 +352,7 @@ impl Workspace {
             if self.drag.is_some_and(|d| d.mode != DragMode::Draw)
                 || self.magnet_held()
                 || self.edge_bend_held()
+                || self.warp_held()
             {
                 ui.ctx().request_repaint();
             }

@@ -406,6 +406,9 @@ pub(crate) enum Command {
     ExportXfl { path: PathBuf, out: PathBuf },
     #[command(subcommand)]
     Fill(crate::fill::FillCommand),
+    /// Bend vector artwork with a grid or a bend line, on an instance or a keyframe.
+    #[command(subcommand)]
+    Deform(crate::deform::DeformCommand),
     /// A symbol's kind and how an instance plays it.
     Symbol {
         #[command(subcommand)]
@@ -457,13 +460,7 @@ pub(crate) enum Command {
     /// next-keyframe or previous-keyframe, from frame `--from`.
     Goto(crate::frames::GotoArgs),
     /// Evaluate one frame and print the placed instances.
-    Eval {
-        path: PathBuf,
-        #[arg(long, default_value_t = 0)]
-        frame: u32,
-        #[arg(long)]
-        scene: Option<uuid::Uuid>,
-    },
+    Eval(crate::frames::EvalArgs),
     /// Render a frame range to numbered PNGs (default: the whole first scene).
     ExportFrames {
         path: PathBuf,

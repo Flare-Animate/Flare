@@ -29,7 +29,9 @@ fn duplicate(content: &Content) -> Option<Content> {
                 .with_opacity(b.opacity()),
         ),
         Content::Instance(i) => Content::Instance(
-            Instance::new(InstanceId::new(), i.symbol(), i.transform()).with_playback(i.playback()),
+            Instance::new(InstanceId::new(), i.symbol(), i.transform())
+                .with_playback(i.playback())
+                .with_deformer(i.deformer().cloned()),
         ),
         Content::Shape(s) => {
             let copy = Shape::new(ShapeId::new(), s.path().to_vec(), s.fill()).ok()?;

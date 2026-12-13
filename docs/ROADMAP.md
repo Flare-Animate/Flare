@@ -51,7 +51,7 @@ that this documentation change resolves them.
 Where Animate already has a feature (mask layers, the Width tool, Asset Warp rigging, lip sync, a camera layer) its version comes first and the improvements below build on it.
 
 Drawing and tools
-- The rest of Animate's tools: 3D Rotation and Translation, Deco, Width, Asset Warp and Gradient Transform
+- The rest of Animate's tools: 3D Rotation and Translation, Deco, Width and Gradient Transform
 - Art and pattern brushes for the Paint Brush, and tablet tilt
 - Layer depth (2.5D with the camera), and, for the camera, layers attached to it, following frames added to the movie and XFL import and export
 - Rich text (mixed styles in one field) and text menu commands

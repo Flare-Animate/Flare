@@ -226,15 +226,36 @@ fn walk_layer<'a>(
     steer: Steer<'_>,
     out: &mut Frame<'a>,
 ) -> Result<(), EvalError> {
+    let Some(span) = layer.span_at(frame) else {
+        return Ok(());
+    };
+    let started = (out.shapes.len(), out.bitmaps.len());
+    walk_elements(document, layer, span, frame, parent, path, steer, out)?;
+    // A keyframe's deformer bends all it drew, in the layer's space.
+    if let Some(deformer) = deform::of_span(layer, span, frame) {
+        deform::bend(out, started, parent, &deformer);
+    }
+    Ok(())
+}
+
+/// The elements of `layer`'s keyframe `span` at `frame`, added to `out`.
+#[allow(clippy::too_many_arguments)]
+fn walk_elements<'a>(
+    document: &'a Document,
+    layer: &'a Layer,
+    span: &'a flare_document::FrameSpan,
+    frame: u32,
+    parent: DAffine2,
+    path: &mut Vec<InstanceId>,
+    steer: Steer<'_>,
+    out: &mut Frame<'a>,
+) -> Result<(), EvalError> {
     let Steer {
         clips,
         guide,
         outline,
         color,
     } = steer;
-    let Some(span) = layer.span_at(frame) else {
-        return Ok(());
-    };
     // Every element of the span is drawn, the first at the bottom. A tween is the first element's:
     // the in-between shape and transform apply to it alone, and the others stay as they are.
     for (index, element) in span.elements().enumerate() {
@@ -285,6 +306,7 @@ fn walk_layer<'a>(
                 } else {
                     instance.transform().as_affine()
                 };
+                let started = (out.shapes.len(), out.bitmaps.len());
                 walk_instance(
                     document,
                     instance,
@@ -295,6 +317,10 @@ fn walk_layer<'a>(
                     clips,
                     out,
                 )?;
+                // An instance's deformer bends its symbol's artwork, in the symbol's space.
+                if let Some(deformer) = deform::of_instance(layer, frame, instance, index) {
+                    deform::bend(out, started, parent * local, &deformer);
+                }
             }
             Content::Bitmap(placed) => {
                 if let Some(bitmap) = document.bitmap(placed.bitmap()) {
@@ -423,10 +449,12 @@ fn child_frame(
 mod affine;
 mod armature;
 mod color;
+mod deform;
 mod tween;
 
 use tween::{hold_on_error, shape_at, tweened, tweened_color};
 
+pub use deform::{tweened_deformer, tweened_span_deformer};
 pub use tween::{can_tween, tweened_instance};
 mod camera;
 mod guide;

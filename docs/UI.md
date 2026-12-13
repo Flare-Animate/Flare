@@ -479,6 +479,28 @@ target of its own, clear of the square that scales, as Glaxnimate keeps the two 
 turns too, and the pointer shows a turning mark wherever a press would turn. Shift snaps a turn to
 steps of 15 degrees. The knobs are hidden while a drag is held.
 
+## Asset Warp and Bend Line
+
+Asset Warp and Bend Line share the cell after the Eyedropper (`workspace/tools/warp.rs`, drawn by
+`warp_view.rs`). A click on artwork puts a deformer on it: Asset Warp a grid of the columns and rows
+set in Properties (4 by 4 to start), Bend Line a straight line of the points set there (4 to start)
+through the middle of the artwork along its longer side. It goes on the symbol instance clicked, in
+the symbol's space, so it follows the instance wherever a tween takes it; a drawing that is not a
+symbol is made a Graphic symbol first, as Convert to Symbol would, so its parts bend as one. With
+"Whole keyframe" on, it goes on the keyframe instead, in the layer's space, and bends everything the
+keyframe holds together, a character of several symbols included. A click on a frame the artwork is
+only held on, or part of the way through a motion tween, starts a keyframe there first, holding what
+the frame showed, so each pose is a keyframe of its own. Making the keyframe, the symbol and the
+deformer is one undo step.
+
+The grid or the line is drawn over the stage bent as the artwork is: a grid's rows and columns, a
+bend line's curve, in the selection blue with a dark edge, and its points as white handles (squares
+for a grid, circles for a line). Dragging a point moves it as far as the pointer goes; the stage
+shows the bend while the button is held, made with the very batch the release commits, and the
+release is one undo step. Straighten in Properties puts the points back at rest and Remove takes the
+deformer off. A motion tween goes from one keyframe's pose to the next, so squash and stretch is a
+grid on two keyframes and a tween between them.
+
 ## Bones
 
 The Bone tool (in the "…" list) links symbol instances as Animate's does: drag from one instance to
@@ -581,13 +603,13 @@ Paint Bucket, Eyedropper, Asset Warp; Hand, Zoom and the "…" button. As in Ani
 that holds related tools and shows the one in use, with a small triangle in its corner: Selection
 holds Subselection and the Magnet (see The Magnet below), Free Transform holds Gradient Transform, Lasso holds Polygon (click the corners of a loop; a double click, Enter or a click on the first corner closes it and selects what it encloses) and Magic Wand (see Magic Wand above),
 Rectangle holds Oval, Rectangle Primitive, Oval Primitive, PolyStar and Polygon (click each corner of an outline; a double click, Enter or a click on the first corner closes it into one shape in the fill and stroke in hand, and Escape drops it), Pen holds Add, Delete and
-Convert Anchor Point, Pencil holds Paint Brush, Paint Bucket holds Ink Bottle, and Hand holds Rotation and Time scrub. Press and hold a
+Convert Anchor Point, Pencil holds Paint Brush, Paint Bucket holds Ink Bottle, Asset Warp holds Bend Line (see Asset Warp and Bend Line below), and Hand holds Rotation and Time scrub. Press and hold a
 slot, or right-click it, to open its list; picking a tool from the list makes it the one the cell
 shows, and keys that pick a tool (A for Subselection, O for Oval) change what its cell shows too.
 The "…" button (More tools) opens a list of the tools that are not in the strip:
 Flare's own Mirror and Ruler, Smudge and Blur (see Blur and Smudge above), the Camera and the Bone tool, and 3D Rotation, 3D Translation, Deco, Bind and
-Width, which are not built. Tools that are not built are dimmed with a note, like the menu's planned commands,
-and so is Asset Warp, a whole cell. Escape, a pick or a click elsewhere closes a list. The strip scrolls
+Width, which are not built. Tools that are not built are dimmed with a note, like the menu's planned commands.
+Escape, a pick or a click elsewhere closes a list. The strip scrolls
 when it is taller than its panel.
 Any tool in the dots list can be dragged out of it onto the strip, where it becomes a cell of its own just above the dots (the tools not built too, dimmed); a right click on it offers Remove from toolbar, and it is in the list again. The tools put there are kept with the preferences, and Restore defaults empties them. Escape, or letting go away from the strip, drops the tool being dragged.
 Below them the fill and stroke colors are two overlapping squares, the stroke in front as a frame
@@ -709,8 +731,8 @@ tab bar, a 32-point top bar and a 30-point panel rail (`flare_ui::theme`, the wo
 `panels.rs`, `dock.rs`, `types.rs` and `touch.rs`). The interface is drawn at the design size by
 default. It was drawn at 115% before the interface was made compact, so a preferences file from
 before (no `interface_defaults`) that still holds 115% was never set by hand and is read as 100%;
-a size chosen by hand is kept. A tool cell whose tools are all still to come (Asset Warp) is left
-out of the tool strip, where it only showed as a dim button. Preferences > General > Interface size
+a size chosen by hand is kept. A tool cell whose tools are all still to come would be left out of
+the tool strip, where it would only show as a dim button. Preferences > General > Interface size
 offers 90%, 100%, 115%, 125%, 150%, 175% and 200%, kept with the preferences (`interface_size`, a
 factor brought into 0.75 to 2 when read). It is applied as egui's zoom (`flare_ui::scale`), so every
 panel, row, icon and text grows together and nothing is sized twice. A size above 100% is lowered

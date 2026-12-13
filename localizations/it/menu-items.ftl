@@ -169,4 +169,6 @@ menu-item-workspace-small-screen = Schermo piccolo
 menu-item-command-palette = Trova un comando…
 menu-item-show-swatches = Campioni
 menu-item-tool-magnet = Magnete
+menu-item-tool-warp = Deformazione risorsa
+menu-item-tool-bend-line = Linea di curvatura
 menu-item-export-sprite-sheet = Esporta sprite sheet...

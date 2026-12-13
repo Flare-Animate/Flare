@@ -150,6 +150,8 @@ impl Workspace {
             | MenuAction::ToolRuler
             | MenuAction::ToolMirror
             | MenuAction::ToolMagnet
+            | MenuAction::ToolWarp
+            | MenuAction::ToolBendLine
             | MenuAction::PlayPause
             | MenuAction::ZoomIn
             | MenuAction::ZoomOut => true,
@@ -333,9 +335,7 @@ impl Workspace {
             MenuAction::Preferences => self.windows.preferences = true,
             MenuAction::ToolFreeTransform => self.set_tool(Tool::FreeTransform),
             MenuAction::EditSymbol => self.edit_selected_symbol(),
-            MenuAction::ExitSymbol => {
-                self.exit_symbol();
-            }
+            MenuAction::ExitSymbol => _ = self.exit_symbol(),
             MenuAction::ToolSelect => self.set_tool(Tool::Select),
             MenuAction::ToolRectangle => self.set_tool(Tool::Rectangle),
             MenuAction::ToolEllipse => self.set_tool(Tool::Ellipse),
@@ -357,6 +357,7 @@ impl Workspace {
             MenuAction::ToolRuler => self.set_tool(Tool::Ruler),
             MenuAction::ToolMirror => self.set_tool(Tool::Mirror),
             MenuAction::ToolMagnet => self.set_tool(Tool::Magnet),
+            MenuAction::ToolWarp | MenuAction::ToolBendLine => self.set_tool(Tool::warp(action)),
             MenuAction::MirrorCopyHorizontal => self.mirror_copy_selection(true),
             MenuAction::MirrorCopyVertical => self.mirror_copy_selection(false),
             MenuAction::InsertFrame => self.frame_edit(FrameOp::InsertFrame),

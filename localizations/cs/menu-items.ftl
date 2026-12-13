@@ -169,4 +169,6 @@ menu-item-workspace-small-screen = Malá obrazovka
 menu-item-command-palette = Najít příkaz…
 menu-item-show-swatches = Vzorník
 menu-item-tool-magnet = Magnet
+menu-item-tool-warp = Deformace prostředku
+menu-item-tool-bend-line = Ohybová čára
 menu-item-export-sprite-sheet = Exportovat sprite sheet...
