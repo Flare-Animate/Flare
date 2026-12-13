@@ -15,6 +15,7 @@ mod deform;
 mod effects;
 mod fills;
 pub(crate) mod game;
+mod interp;
 pub(crate) mod model;
 mod origin;
 pub(crate) mod photo;

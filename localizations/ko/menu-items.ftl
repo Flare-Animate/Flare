@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = 모션 트윈 제거
-menu-item-toggle-motion-tween-off = 모션 트윈 만들기
+menu-item-toggle-motion-tween-on = 클래식 트윈 제거
+menu-item-toggle-motion-tween-off = 클래식 트윈 만들기
 menu-item-toggle-shape-tween-on = 셰이프 트윈 제거
 menu-item-toggle-shape-tween-off = 셰이프 트윈 만들기
 menu-item-play-pause-on = 일시 정지

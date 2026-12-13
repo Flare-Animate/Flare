@@ -40,6 +40,7 @@ mod command_palette;
 mod discord_presence;
 mod drawing_alone;
 mod drawing_into_layers;
+mod ease_window;
 mod edge_bend;
 mod effects;
 mod eraser;

@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = Remove Motion Tween
-menu-item-toggle-motion-tween-off = Create Motion Tween
+menu-item-toggle-motion-tween-on = Remove Classic Tween
+menu-item-toggle-motion-tween-off = Create Classic Tween
 menu-item-toggle-shape-tween-on = Remove Shape Tween
 menu-item-toggle-shape-tween-off = Create Shape Tween
 menu-item-play-pause-on = Pause

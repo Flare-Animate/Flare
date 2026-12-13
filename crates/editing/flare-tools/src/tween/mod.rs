@@ -11,7 +11,10 @@ mod inbetween;
 mod motion;
 pub mod spec;
 pub use bitmap::{BitmapFrames, BitmapInbetweenError, MAX_BITMAP_INBETWEENS, bitmap_inbetweens};
-pub use inbetween::{InbetweenError, MAX_INBETWEENS, create_inbetweens, set_interpolation};
+pub use inbetween::{
+    InbetweenError, MAX_INBETWEENS, create_inbetweens, set_interpolation, set_property_ease,
+    set_property_eases,
+};
 pub use motion::{
     MAX_TWEEN_FRAMES, MotionTween, MotionTweenError, create_motion_tween, one_second,
 };

@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = Quitar interpolación de movimiento
-menu-item-toggle-motion-tween-off = Crear interpolación de movimiento
+menu-item-toggle-motion-tween-on = Quitar interpolación clásica
+menu-item-toggle-motion-tween-off = Crear interpolación clásica
 menu-item-toggle-shape-tween-on = Quitar interpolación de forma
 menu-item-toggle-shape-tween-off = Crear interpolación de forma
 menu-item-play-pause-on = Pausar

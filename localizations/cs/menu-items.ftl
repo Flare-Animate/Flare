@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = Odebrat animaci pohybu
-menu-item-toggle-motion-tween-off = Vytvořit animaci pohybu
+menu-item-toggle-motion-tween-on = Odebrat klasické doplnění
+menu-item-toggle-motion-tween-off = Vytvořit klasické doplnění
 menu-item-toggle-shape-tween-on = Odebrat animaci tvaru
 menu-item-toggle-shape-tween-off = Vytvořit animaci tvaru
 menu-item-play-pause-on = Pozastavit

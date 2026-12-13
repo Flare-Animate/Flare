@@ -66,12 +66,12 @@ fn tween_and_symbol_actions_follow_the_selection() {
     );
     assert_eq!(
         ws.label(MenuAction::ToggleMotionTween),
-        "Create Motion Tween"
+        "Create Classic Tween"
     );
     ws.perform(MenuAction::ToggleMotionTween);
     assert_eq!(
         ws.label(MenuAction::ToggleMotionTween),
-        "Remove Motion Tween"
+        "Remove Classic Tween"
     );
     ws.perform(MenuAction::EditSymbol);
     assert!(ws.in_symbol());

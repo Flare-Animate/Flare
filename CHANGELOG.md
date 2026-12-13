@@ -9,6 +9,7 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Changed
+- Motion tweens are called classic tweens, as Animate calls tweens that interpolate between two keyframes (Insert > Create Classic Tween); the Ease row of Properties names the ease and opens Edit Ease, in place of the Curve and Easing pickers.
 - A more compact interface in every panel: smaller text (12 pt), tighter rows and spacing, thinner corners, smaller tool, bar and rail icons and a lower top bar and tab bar, so panels show more and look lighter. It is drawn at 100% by default; a preferences file still on the old default of 115% is read as 100%, while a size chosen by hand is kept. The tool strip no longer shows a dim button for Asset Warp, which does not exist yet.
 
 ### Fixed
@@ -24,6 +25,7 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - Playing or rendering an imported `.fla` no longer fails with "cannot be tweened: its matrix has shear or reflection": motion tweens interpolate any 2D matrix (rotation, skew, signed scales, translation), and a tween that cannot be computed holds its keyframe and records a warning instead of blanking the frame.
 
 ### Added
+- Edit Ease for classic tweens, as Animate's Custom Ease: a gallery of presets drawn as curves (Classic, Linear, Hold, and Sine to Elastic, each In, Out and In-Out), a large curve with two handles to drag for a custom ease, Back's overshoot and Elastic's spring and period, and a ball that runs as the tween will. With "One curve for all properties" off, the position, rotation, scale and color each follow a curve of their own; projects keep them, and `flare tween set-interpolation --property` and the MCP tool `set_interpolation` set them.
 - Deformers that keep artwork vector: Asset Warp puts an animatable grid on artwork for squash and stretch, and Bend Line puts a line through it that it follows like a rubber hose arm, keeping its thickness. Either goes on a symbol instance (it follows the instance; a drawing is made a symbol first) or on a keyframe (everything the keyframe holds bends together, a character of many parts included). Each keyframe keeps its own pose and a tween goes from one to the next point by point. Also `flare deform` and the MCP tools `deform` and `get_deformer`; projects keep deformers, and an XFL export writes the artwork unbent with a warning.
 - A double-click on a symbol instance edits it in place, as in Animate: the artwork stays where it is on the stage, at its size, and the rest of the frame shows faded underneath to draw against, instead of the symbol jumping to the stage's corner on its own. Leaving goes back to the frame the playhead was on.
 - A double-click on the Hand tool's button shows the stage at its real size, 100%, centered.

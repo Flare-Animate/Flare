@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = 删除动作补间
-menu-item-toggle-motion-tween-off = 创建动作补间
+menu-item-toggle-motion-tween-on = 删除传统补间
+menu-item-toggle-motion-tween-off = 创建传统补间
 menu-item-toggle-shape-tween-on = 删除形状补间
 menu-item-toggle-shape-tween-off = 创建形状补间
 menu-item-play-pause-on = 暂停

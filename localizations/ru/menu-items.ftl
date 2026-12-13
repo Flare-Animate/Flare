@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = Удалить анимацию движения
-menu-item-toggle-motion-tween-off = Создать анимацию движения
+menu-item-toggle-motion-tween-on = Удалить классическую анимацию
+menu-item-toggle-motion-tween-off = Создать классическую анимацию
 menu-item-toggle-shape-tween-on = Удалить анимацию формы
 menu-item-toggle-shape-tween-off = Создать анимацию формы
 menu-item-play-pause-on = Пауза

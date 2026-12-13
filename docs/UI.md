@@ -444,7 +444,8 @@ tool's.
 
 ## Tweens
 
-Insert > Create Motion Tween works as Animate's, on the selection or, with nothing selected, on what
+Insert > Create Classic Tween (internally the motion tween, `Tween::Linear`) works as Animate's
+classic tween, on the selection or, with nothing selected, on what
 the active layer shows at the playhead. A symbol instance tweens as it is. A drawing alone in its
 keyframe is made a Movie Clip first (Symbol 1, Symbol 2 and so on, its registration point in its
 middle so it scales and turns about its centre; the status bar says so), and a keyframe one frame
@@ -464,10 +465,27 @@ turned and flipped to the nearest start), and colors, gradients, stroke widths a
 blended; a contour with no partner shrinks to its middle or grows from it; a stroke that only one
 shape has fades. A tween that cannot be built (a closed outline against an open one, or more than
 256 contours or 4096 segments) holds the first shape. Each command removes its tween when chosen
-again. The Properties panel has the same two switches and an **Ease** slider from -100 (starts
-slowly) to 100 (ends slowly); the curve is a blend of a straight line and a quadratic, exact at the
-ends and at both extremes but not checked against Animate's. A tweened span is drawn blue (motion)
-or green (shape) with an arrow in the timeline.
+again. The Properties panel has the same two switches and an **Ease** button that names the tween's
+ease (Classic, Linear, Hold, a preset such as Back Out, Custom, or Separate) and opens **Edit
+Ease**; while the ease is Classic a slider from -100 (starts slowly) to 100 (ends slowly) sits under
+it, the curve a blend of a straight line and a quadratic, exact at the ends and at both extremes but
+not checked against Animate's. A tweened span is drawn blue (motion) or green (shape) with an arrow
+in the timeline.
+
+Edit Ease (`workspace/panels/ease_editor.rs`, drawn by `ease_curves.rs`) is Animate's Custom Ease
+in one window. On the left the presets are drawn as their curves: Classic, Linear and Hold, then
+Sine, Quad, Cubic, Quart, Quint, Expo, Circ, Back, Bounce and Elastic, each In, Out and In-Out; a
+click puts one on the tween. On the right the tween's curve is drawn large, time across and change
+up, with room below 0 and above 1 for Back and Elastic. Its two handles are those of a cubic Bézier
+(as CSS's `cubic-bezier`); dragging one makes a custom ease, starting from handles that draw the
+current ease or come close (a classic ease's draw it exactly), and the release puts it on the
+tween. Back has its overshoot, and Elastic its spring and period, as sliders under the curve, and a
+ball runs along a track as the tween will. With **One curve for all properties** off, the position,
+the rotation (with the slant), the scale and the color each ease by a curve of their own, chosen by
+their tabs, as Animate's separate custom eases (`PropertyEases` on the keyframe, `flare-eval`'s
+`tween::Progress`); parting them starts each on the curve they shared. Every pick, finished drag or
+switch is one undo step. `flare tween set-interpolation --property` and the MCP tool
+`set_interpolation` with `property` set the same.
 
 ## Free Transform
 

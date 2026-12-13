@@ -35,6 +35,7 @@ mod merged;
 mod models;
 mod origin;
 mod photos;
+mod property_eases;
 mod records;
 mod rigs;
 mod roundtrip;

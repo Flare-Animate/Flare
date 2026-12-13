@@ -195,6 +195,8 @@ pub struct FrameSpan {
     pub(crate) ease: i8,
     /// An interpolation family and handles chosen with flare-tween; when set it replaces `ease`.
     pub(crate) interp: Option<SpanInterp>,
+    /// Separate eases for the position, rotation, scale and color of a classic tween.
+    pub(crate) eases: Option<Box<crate::PropertyEases>>,
     /// A color the keyframe is marked with in the timeline, to tell keys, breakdowns or passes
     /// apart at a glance; always opaque. It changes nothing in the picture.
     pub(crate) mark: Option<Rgba8>,
@@ -212,6 +214,7 @@ impl FrameSpan {
             tween: Tween::None,
             ease: 0,
             interp: None,
+            eases: None,
             mark: None,
             deformer: None,
         }
@@ -249,6 +252,7 @@ impl FrameSpan {
         self.with_tween(other.tween)
             .with_ease(other.ease)
             .with_interp(other.interp)
+            .with_property_eases(other.property_eases())
             .with_mark(other.mark)
             .with_deformer(other.deformer().cloned())
     }
@@ -275,6 +279,18 @@ impl FrameSpan {
 
     pub fn interp(&self) -> Option<SpanInterp> {
         self.interp
+    }
+
+    /// The same span with an ease per part of its classic tween (`None`: one for all).
+    #[must_use]
+    pub fn with_property_eases(mut self, eases: Option<crate::PropertyEases>) -> Self {
+        self.eases = eases.map(Box::new);
+        self
+    }
+
+    /// The eases of the parts of its classic tween, when they ease separately.
+    pub fn property_eases(&self) -> Option<crate::PropertyEases> {
+        self.eases.as_deref().copied()
     }
 
     pub fn ease(&self) -> i8 {

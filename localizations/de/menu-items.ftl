@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = Bewegungs-Tween entfernen
-menu-item-toggle-motion-tween-off = Bewegungs-Tween erstellen
+menu-item-toggle-motion-tween-on = Klassisches Tween entfernen
+menu-item-toggle-motion-tween-off = Klassisches Tween erstellen
 menu-item-toggle-shape-tween-on = Form-Tween entfernen
 menu-item-toggle-shape-tween-off = Form-Tween erstellen
 menu-item-play-pause-on = Pause

@@ -32,7 +32,8 @@ pub enum TweenCommand {
         t: f64,
     },
     /// Set the interpolation of the tween that starts at the keyframe at `--at`; `--clear` goes
-    /// back to its plain ease.
+    /// back to its plain ease. With `--property` (position, rotation, scale or color) only that
+    /// part of a classic tween takes it, and `--clear` makes it follow the keyframe's again.
     SetInterpolation {
         path: PathBuf,
         #[arg(long)]
@@ -49,6 +50,8 @@ pub enum TweenCommand {
         handles: Option<Vec<f64>>,
         #[arg(long, conflicts_with = "family")]
         clear: bool,
+        #[arg(long)]
+        property: Option<String>,
     },
     /// Bake `--count` in-between keyframes inside the keyframe at `--at`, blended toward the next.
     Inbetween {
@@ -171,6 +174,7 @@ pub fn run(op: TweenCommand) -> Result<Value> {
             handle,
             handles,
             clear,
+            property,
         } => {
             let interp = match (&family, clear) {
                 (Some(family), false) => Some(
@@ -186,13 +190,32 @@ pub fn run(op: TweenCommand) -> Result<Value> {
                 start: at,
                 element: 0,
             };
-            let commands = ops::set_interpolation(session.document(), scene, span, interp)
-                .with_context(|| {
-                    format!("no keyframe at frame {at} or it already has that interpolation")
-                })?;
+            let commands = match property.as_deref() {
+                None => ops::set_interpolation(session.document(), scene, span, interp),
+                Some(name) => {
+                    let part = flare_document::TweenProperty::parse(name).with_context(|| {
+                        format!("--property is position, rotation, scale or color, not {name:?}")
+                    })?;
+                    ops::set_property_ease(session.document(), scene, span, part, interp)
+                }
+            }
+            .with_context(|| {
+                format!("no keyframe at frame {at} or it already has that interpolation")
+            })?;
             session.apply(commands)?;
             crate::project::commit_session(&session, &path)?;
-            Ok(json!({ "frame": at, "revision": session.revision() }))
+            // Which parts ease on their own now.
+            let eases: Vec<&str> = ops::find_span(session.document(), scene, span)
+                .and_then(|s| s.property_eases())
+                .map(|e| {
+                    flare_document::TweenProperty::ALL
+                        .into_iter()
+                        .filter(|p| e.get(*p).is_some())
+                        .map(|p| p.name())
+                        .collect()
+                })
+                .unwrap_or_default();
+            Ok(json!({ "frame": at, "revision": session.revision(), "property_eases": eases }))
         }
         TweenCommand::Inbetween {
             path,

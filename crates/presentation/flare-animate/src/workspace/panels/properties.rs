@@ -348,24 +348,52 @@ impl Workspace {
         {
             self.perform(action);
         }
-        let mut ease = self.selection_ease().unwrap_or(0);
-        let before = ease;
-        let ease_label = tr!(self, "prop-ease");
-        let ease_hint = tr!(self, "tween-ease-hint");
-        chrome::row(ui, &ease_label, |ui| {
-            ui.add_enabled(
-                tweened,
-                egui::Slider::new(
-                    &mut ease,
-                    -flare_document::MAX_EASE..=flare_document::MAX_EASE,
-                ),
+        // What the tween eases by, with the button that opens Edit Ease.
+        let interp = self.selection_interp();
+        let summary = if self.selection_property_eases().is_some() {
+            tr!(self, "ease-separate")
+        } else {
+            super::ease_editor::ease_summary(
+                interp,
+                &tr!(self, "ease-classic"),
+                &tr!(self, "ease-custom"),
+                &tr!(self, "ease-hold"),
             )
-            .on_hover_text(ease_hint);
+        };
+        let ease_label = tr!(self, "prop-ease");
+        let edit_hint = tr!(self, "ease-edit-hint");
+        chrome::row(ui, &ease_label, |ui| {
+            let button = egui::Button::image_and_text(
+                icons::image("panel-motion-editor", 13.0, theme::text()),
+                summary,
+            );
+            if ui
+                .add_enabled(tweened, button)
+                .on_hover_text(edit_hint)
+                .clicked()
+            {
+                self.ease_editor.open = true;
+            }
         });
-        if ease != before {
-            self.set_selection_ease(ease);
+        // The classic ease, -100 to 100, while no preset or custom curve is chosen.
+        if interp.is_none() {
+            let mut ease = self.selection_ease().unwrap_or(0);
+            let before = ease;
+            let ease_hint = tr!(self, "tween-ease-hint");
+            chrome::row(ui, "", |ui| {
+                ui.add_enabled(
+                    tweened,
+                    egui::Slider::new(
+                        &mut ease,
+                        -flare_document::MAX_EASE..=flare_document::MAX_EASE,
+                    ),
+                )
+                .on_hover_text(ease_hint);
+            });
+            if ease != before {
+                self.set_selection_ease(ease);
+            }
         }
-        self.interpolation_picker(ui, tweened);
     }
 
     pub(crate) fn doc_tab(&mut self, ui: &mut Ui) {

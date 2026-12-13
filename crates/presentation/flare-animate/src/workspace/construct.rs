@@ -40,6 +40,7 @@ impl Workspace {
             drag: None,
             drag_preview: drag_preview::DragPreviews::default(),
             motion: panels::MotionEditor::default(),
+            ease_editor: panels::EaseEditor::default(),
             anchor_drag: None,
             bone_drag: None,
             bone_joint: None,

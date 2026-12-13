@@ -22,6 +22,7 @@ mod layer_queries;
 mod mark;
 mod model;
 mod origin;
+mod property_eases;
 mod rig;
 mod shader;
 mod shape;
@@ -63,6 +64,7 @@ pub use origin::{
     Baseline, MAX_ORIGIN_BYTES, MAX_ORIGIN_FILES, MAX_ORIGIN_NAME_BYTES, Origin, OriginData,
     OriginError, OriginFile, OriginKind, SharedOrigin, SymbolBaseline, is_safe_entry_name,
 };
+pub use property_eases::{PropertyEases, TweenProperty};
 pub use rig::{MAX_RIG_ASSETS, MAX_RIG_PAYLOAD_BYTES, RigAsset, RigAssetError};
 pub use shader::{MAX_SHADER_ASSETS, MAX_SHADER_NAME_CHARS, ShaderAsset, ShaderAssetError};
 pub use shape::{

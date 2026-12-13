@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = モーショントゥイーンを削除
-menu-item-toggle-motion-tween-off = モーショントゥイーンを作成
+menu-item-toggle-motion-tween-on = クラシックトゥイーンを削除
+menu-item-toggle-motion-tween-off = クラシックトゥイーンを作成
 menu-item-toggle-shape-tween-on = シェイプトゥイーンを削除
 menu-item-toggle-shape-tween-off = シェイプトゥイーンを作成
 menu-item-play-pause-on = 一時停止
