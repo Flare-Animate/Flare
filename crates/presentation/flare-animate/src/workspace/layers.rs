@@ -166,7 +166,7 @@ impl Workspace {
                     "msg-cannot-at-frame",
                     &[
                         ("op", &self.frame_op_name(op)),
-                        ("frame", &self.frame.to_string()),
+                        ("frame", &(self.frame + 1).to_string()),
                     ],
                 );
                 self.report(text);

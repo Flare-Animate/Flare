@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = Odebrat animaci pohybu
-menu-item-toggle-motion-tween-off = Vytvořit animaci pohybu
+menu-item-toggle-motion-tween-on = Odebrat klasické doplnění
+menu-item-toggle-motion-tween-off = Vytvořit klasické doplnění
 menu-item-toggle-shape-tween-on = Odebrat animaci tvaru
 menu-item-toggle-shape-tween-off = Vytvořit animaci tvaru
 menu-item-play-pause-on = Pozastavit
@@ -169,4 +169,6 @@ menu-item-workspace-small-screen = Malá obrazovka
 menu-item-command-palette = Najít příkaz…
 menu-item-show-swatches = Vzorník
 menu-item-tool-magnet = Magnet
+menu-item-tool-warp = Deformace prostředku
+menu-item-tool-bend-line = Ohybová čára
 menu-item-export-sprite-sheet = Exportovat sprite sheet...

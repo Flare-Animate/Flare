@@ -113,7 +113,11 @@ pub fn reverse_frames(
         let start = u32::try_from(u64::from(from) + stop - s.end())
             .map_err(|_| ReverseRefusal::NothingThere)?;
         // Every element stays; only the motion is rebuilt below.
-        let mut mirrored = s.held().retimed(start, s.duration()).with_interp(None);
+        let mut mirrored = s
+            .held()
+            .retimed(start, s.duration())
+            .with_interp(None)
+            .with_property_eases(None);
         // The tween that led from the span before this one into it now leads out of it.
         if let Some(before) = i.checked_sub(1).map(|b| touched[b])
             && before.end() == u64::from(s.start())
@@ -121,7 +125,8 @@ pub fn reverse_frames(
             mirrored = mirrored
                 .with_tween(before.tween())
                 .with_ease(before.ease().saturating_neg())
-                .with_interp(before.interp().map(|i| i.mirrored()));
+                .with_interp(before.interp().map(|i| i.mirrored()))
+                .with_property_eases(before.property_eases().map(|e| e.mirrored()));
         }
         out.push(mirrored);
     }

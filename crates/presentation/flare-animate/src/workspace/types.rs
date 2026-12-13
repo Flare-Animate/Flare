@@ -241,9 +241,9 @@ pub(super) fn into_color_image(rendered: Rendered) -> egui::ColorImage {
 /// Height of the top bar, and of the integrated one: macOS centers its window buttons 14 px
 /// from the top and the shell cannot move them, so the bar they float over is as tall as the
 /// system title bar it replaces.
-pub(super) const TOP_BAR_HEIGHT: f32 = 38.0;
+pub(super) const TOP_BAR_HEIGHT: f32 = 32.0;
 
-pub(super) const INTEGRATED_TOP_BAR_HEIGHT: f32 = 28.0;
+pub(super) const INTEGRATED_TOP_BAR_HEIGHT: f32 = 26.0;
 /// The least the integrated bar is in points at a larger interface size: its buttons and a point
 /// above and below.
 pub(super) const MIN_INTEGRATED_TOP_BAR: f32 = 24.0;
@@ -475,4 +475,9 @@ pub(super) struct Context {
     pub(super) symbol: SymbolId,
     pub(super) name: String,
     pub(super) session: EditorSession,
+    /// Where the symbol sits on the stage when it is edited in place (opened with a
+    /// double-click on an instance); `None` when it is edited on its own.
+    pub(super) place: Option<super::in_place::InPlace>,
+    /// The parent's frame when the symbol was opened, given back when it is left.
+    pub(super) parent_frame: u32,
 }

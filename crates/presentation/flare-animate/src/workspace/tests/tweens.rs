@@ -114,7 +114,7 @@ fn the_menus_offer_a_motion_tween_and_a_shape_tween_and_no_dimmed_stand_in() {
         })
         .collect();
     assert!(
-        labels.iter().any(|l| l == "Create Motion Tween"),
+        labels.iter().any(|l| l == "Create Classic Tween"),
         "{labels:?}"
     );
     assert!(

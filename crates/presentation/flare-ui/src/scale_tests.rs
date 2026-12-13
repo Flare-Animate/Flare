@@ -1,8 +1,9 @@
 use super::*;
 
 #[test]
-fn the_default_is_larger_than_the_design_size_and_offered() {
-    const { assert!(DEFAULT > 1.0) };
+fn the_default_is_the_design_size_and_offered() {
+    assert_eq!(DEFAULT, 1.0);
+    assert!(SIZES.contains(&OLD_DEFAULT));
     assert!(SIZES.contains(&DEFAULT));
     assert!(SIZES.contains(&1.0));
     assert!(SIZES.iter().all(|s| (MIN..=MAX).contains(s)));
@@ -71,5 +72,5 @@ fn apply_sets_the_zoom_from_the_window_and_settles() {
 fn sizes_are_named_as_percentages() {
     assert_eq!(label(1.15), "115%");
     assert_eq!(label(1.0), "100%");
-    assert_eq!(label(f32::NAN), "115%");
+    assert_eq!(label(f32::NAN), "100%");
 }

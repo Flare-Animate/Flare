@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = モーショントゥイーンを削除
-menu-item-toggle-motion-tween-off = モーショントゥイーンを作成
+menu-item-toggle-motion-tween-on = クラシックトゥイーンを削除
+menu-item-toggle-motion-tween-off = クラシックトゥイーンを作成
 menu-item-toggle-shape-tween-on = シェイプトゥイーンを削除
 menu-item-toggle-shape-tween-off = シェイプトゥイーンを作成
 menu-item-play-pause-on = 一時停止
@@ -169,4 +169,6 @@ menu-item-workspace-small-screen = 小さい画面
 menu-item-command-palette = コマンドを検索…
 menu-item-show-swatches = スウォッチ
 menu-item-tool-magnet = マグネット
+menu-item-tool-warp = アセットワープ
+menu-item-tool-bend-line = ベンドライン
 menu-item-export-sprite-sheet = スプライトシートを書き出し...

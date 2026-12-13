@@ -1,6 +1,7 @@
 //! The Hand tool: a drag on the stage pans the view. It stays in hand when the drag is let go,
 //! unlike the Rotation tool's quick turn: getting round a large stage takes pan after pan, and a
-//! tool that gave itself back after each one would have to be picked again every time.
+//! tool that gave itself back after each one would have to be picked again every time. A
+//! double-click on its button shows the stage at its real size again.
 
 use egui::{PointerButton, Response};
 
@@ -15,6 +16,13 @@ impl Workspace {
             self.also_selected.clear();
             self.selected_anchor = None;
         }
+    }
+
+    /// The stage at its real size (100%), centered in the view, keeping any turn: what a
+    /// double-click on the Hand tool's button does.
+    pub fn view_actual_size(&mut self) {
+        self.stage_view.reset();
+        self.set_stage_percent(100.0);
     }
 
     /// The Hand's drag on the stage: the view follows the pointer.

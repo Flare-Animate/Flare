@@ -360,10 +360,12 @@ fn masked_scene(layers: Vec<Layer>) -> (Document, SceneId) {
     document(Timeline::new(layers), vec![])
 }
 
+mod deform;
 mod effects;
 mod elements;
 mod more;
 mod only_layer;
+mod property_eases;
 mod tweened_instance;
 
 #[test]

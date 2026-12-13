@@ -102,7 +102,7 @@ fn commands_sit_where_animate_keeps_them() {
         ]
     );
     let top = shown(&ws, insert);
-    for wanted in ["Create Motion Tween", "Create Shape Tween", "Timeline >"] {
+    for wanted in ["Create Classic Tween", "Create Shape Tween", "Timeline >"] {
         assert!(
             top.iter().any(|l| l == wanted),
             "{wanted} in Insert: {top:?}"

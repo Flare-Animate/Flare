@@ -26,9 +26,27 @@ impl Workspace {
         }
     }
 
-    /// The part of the stage, and of the pasteboard when it shows, that is on screen, with the
-    /// density it is shown at: what the texture must hold for the stage to look right.
+    /// The part of the stage, and of the pasteboard when it shows, that may be drawn, in the
+    /// units of what is being edited (a symbol edited in place has its own).
+    fn drawable_bounds(&self) -> Rect {
+        let extent = self.stage_extent();
+        self.content_region(if self.pasteboard_shown() {
+            flare_ui::view::pasteboard(extent)
+        } else {
+            Rect::from_min_size(Pos2::ZERO, extent)
+        })
+    }
+
+    /// What is on screen, in the units of what is being edited, with the density it is shown
+    /// at: what the texture must hold for the stage to look right.
     fn visible_stage_view(&self, pixels_per_point: f32) -> Option<(Rect, f32)> {
+        let (region, density) = self.visible_stage_region(pixels_per_point)?;
+        Some((self.content_region(region), self.content_scale(density)))
+    }
+
+    /// The part of the stage, and of the pasteboard when it shows, that is on screen, with the
+    /// density it is shown at, in stage units.
+    fn visible_stage_region(&self, pixels_per_point: f32) -> Option<(Rect, f32)> {
         let extent = self.stage_extent();
         let visible = if self.pasteboard_shown() {
             self.stage_view.visible_pasteboard(self.stage_panel, extent)
@@ -56,15 +74,10 @@ impl Workspace {
         max_side: u32,
     ) -> Option<TextureView> {
         let (visible, density) = self.visible_stage_view(pixels_per_point)?;
-        let extent = self.stage_extent();
         // The margin is a few screen points of picture beyond the panel, so a short pan still
         // has artwork under it rather than asking for a frame it could show again.
         let margin = STAGE_TEXTURE_MARGIN / density;
-        let bounds = if self.pasteboard_shown() {
-            flare_ui::view::pasteboard(extent)
-        } else {
-            Rect::from_min_size(Pos2::ZERO, extent)
-        };
+        let bounds = self.drawable_bounds();
         let region = visible.expand(margin).intersect(bounds);
         let side = |length: f32| ((length * density).ceil() as u32).clamp(1, max_side.max(1));
         Some(TextureView {
@@ -98,12 +111,7 @@ impl Workspace {
         // It must also lie within what may show: hiding the pasteboard must not keep a picture
         // with off-stage artwork in it. The same view is kept whatever its density, since at the
         // largest texture there is none sharper to draw.
-        let extent = self.stage_extent();
-        let allowed = if self.pasteboard_shown() {
-            flare_ui::view::pasteboard(extent)
-        } else {
-            Rect::from_min_size(Pos2::ZERO, extent)
-        };
+        let allowed = self.drawable_bounds();
         let Some(view) = self.desired_texture_view(ctx.pixels_per_point(), texture_side_limit(ctx))
         else {
             return;
@@ -161,6 +169,7 @@ impl Workspace {
         };
         let context = key.0;
         let snapshot = preview.map_or_else(|| self.active().snapshot(), |(_, document)| document);
+        let snapshot = self.stage_document(snapshot);
         // What the frame draws, to see whether the same picture is already around. Evaluating a
         // frame is cheap next to drawing it.
         let signature = {

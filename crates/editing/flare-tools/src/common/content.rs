@@ -94,7 +94,8 @@ pub(crate) fn fresh_content(content: &Content, matrix: DAffine2) -> Option<Conte
                 Instance::new(InstanceId::new(), instance.symbol(), transform)
                     .with_playback(instance.playback())
                     .with_color_effect(instance.color_effect())
-                    .ok()?,
+                    .ok()?
+                    .with_deformer(instance.deformer().cloned()),
             )
         }
     })

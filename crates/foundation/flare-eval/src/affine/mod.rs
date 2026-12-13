@@ -79,23 +79,57 @@ pub(crate) fn interpolate(
     t: f64,
     position: Option<DVec2>,
 ) -> Option<DAffine2> {
+    interpolate_parts(from, to, Fractions::all(t), position)
+}
+
+/// How far along each part of a matrix is, when the parts ease separately: the position, the
+/// rotation with the slant, and the scale.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Fractions {
+    pub position: f64,
+    pub rotation: f64,
+    pub scale: f64,
+}
+
+impl Fractions {
+    pub(crate) fn all(t: f64) -> Self {
+        Self {
+            position: t,
+            rotation: t,
+            scale: t,
+        }
+    }
+}
+
+/// The matrix with each part as far from `from` to `to` as `t` says, the registration point at
+/// `position` when given. The ends are returned exactly, as are equal matrices.
+pub(crate) fn interpolate_parts(
+    from: DAffine2,
+    to: DAffine2,
+    t: Fractions,
+    position: Option<DVec2>,
+) -> Option<DAffine2> {
     let (a, b) = (decompose(from)?, decompose(to)?);
-    if !t.is_finite() {
+    if ![t.position, t.rotation, t.scale]
+        .iter()
+        .all(|f| f.is_finite())
+    {
         return None;
     }
-    if position.is_none() && (from == to || t == 0.0) {
+    let same = |v: f64| t.position == v && t.rotation == v && t.scale == v;
+    if position.is_none() && (from == to || same(0.0)) {
         return Some(from);
     }
-    if position.is_none() && t == 1.0 {
+    if position.is_none() && same(1.0) {
         return Some(to);
     }
-    let mix = |p: f64, q: f64| p + (q - p) * t;
+    let mix = |p: f64, q: f64, t: f64| p + (q - p) * t;
     let parts = Parts {
-        translation: position.unwrap_or_else(|| a.translation.lerp(b.translation, t)),
-        angle: a.angle + shortest_turn(a.angle, b.angle) * t,
-        scale_x: mix(a.scale_x, b.scale_x),
-        scale_y: mix(a.scale_y, b.scale_y),
-        skew: mix(a.skew, b.skew),
+        translation: position.unwrap_or_else(|| a.translation.lerp(b.translation, t.position)),
+        angle: a.angle + shortest_turn(a.angle, b.angle) * t.rotation,
+        scale_x: mix(a.scale_x, b.scale_x, t.scale),
+        scale_y: mix(a.scale_y, b.scale_y, t.scale),
+        skew: mix(a.skew, b.skew, t.rotation),
     };
     Some(parts.matrix())
 }

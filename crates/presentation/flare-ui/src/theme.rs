@@ -279,10 +279,10 @@ pub fn set_cjk_priority(ctx: &egui::Context, code: &str) {
 }
 
 /// The gutter between docked panels and around the dock.
-pub const GUTTER: f32 = 3.0;
+pub const GUTTER: f32 = 2.0;
 
 /// Space between a docked panel's edge and its content (horizontal, vertical).
-pub const PANEL_PADDING: (i8, i8) = (10, 8);
+pub const PANEL_PADDING: (i8, i8) = (7, 5);
 
 /// Applies the palette, spacing and type sizes to `ctx`.
 pub fn apply(ctx: &egui::Context) {
@@ -307,9 +307,9 @@ pub fn apply_palette(ctx: &egui::Context) {
     visuals.hyperlink_color = accent();
     visuals.selection.bg_fill = accent().gamma_multiply(0.45);
     visuals.selection.stroke = Stroke::new(1.0, accent());
-    let round = CornerRadius::same(5);
-    visuals.window_corner_radius = CornerRadius::same(8);
-    visuals.menu_corner_radius = CornerRadius::same(6);
+    let round = CornerRadius::same(3);
+    visuals.window_corner_radius = CornerRadius::same(6);
+    visuals.menu_corner_radius = CornerRadius::same(4);
     for widget in [
         &mut visuals.widgets.noninteractive,
         &mut visuals.widgets.inactive,
@@ -333,24 +333,26 @@ pub fn apply_palette(ctx: &egui::Context) {
     ctx.set_visuals(visuals);
 
     ctx.global_style_mut(|style| {
-        style.spacing.item_spacing = egui::vec2(6.0, 4.0);
-        style.spacing.button_padding = egui::vec2(8.0, 3.0);
-        style.spacing.interact_size.y = 22.0;
-        style.spacing.window_margin = egui::Margin::same(10);
-        style.spacing.menu_margin = egui::Margin::symmetric(8, 6);
-        style.spacing.indent = 14.0;
+        // Compact, as Animate's panels are: small type, rows just taller than it, and little
+        // air between controls, so a panel shows more without scrolling.
+        style.spacing.item_spacing = egui::vec2(4.0, 3.0);
+        style.spacing.button_padding = egui::vec2(6.0, 1.0);
+        style.spacing.interact_size.y = 19.0;
+        style.spacing.window_margin = egui::Margin::same(8);
+        style.spacing.menu_margin = egui::Margin::symmetric(5, 4);
+        style.spacing.indent = 12.0;
         style
             .text_styles
-            .insert(TextStyle::Body, FontId::proportional(13.0));
+            .insert(TextStyle::Body, FontId::proportional(12.0));
         style
             .text_styles
-            .insert(TextStyle::Button, FontId::proportional(13.0));
+            .insert(TextStyle::Button, FontId::proportional(12.0));
         style
             .text_styles
-            .insert(TextStyle::Small, FontId::proportional(11.0));
+            .insert(TextStyle::Small, FontId::proportional(10.5));
         style
             .text_styles
-            .insert(TextStyle::Heading, FontId::proportional(14.0));
+            .insert(TextStyle::Heading, FontId::proportional(13.0));
     });
 }
 

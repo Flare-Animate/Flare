@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = 删除动作补间
-menu-item-toggle-motion-tween-off = 创建动作补间
+menu-item-toggle-motion-tween-on = 删除传统补间
+menu-item-toggle-motion-tween-off = 创建传统补间
 menu-item-toggle-shape-tween-on = 删除形状补间
 menu-item-toggle-shape-tween-off = 创建形状补间
 menu-item-play-pause-on = 暂停
@@ -169,4 +169,6 @@ menu-item-workspace-small-screen = 小屏幕
 menu-item-command-palette = 查找命令…
 menu-item-show-swatches = 色板
 menu-item-tool-magnet = 磁铁
+menu-item-tool-warp = 资源变形
+menu-item-tool-bend-line = 弯曲线
 menu-item-export-sprite-sheet = 导出精灵图...

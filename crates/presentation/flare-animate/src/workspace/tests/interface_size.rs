@@ -1,5 +1,5 @@
-//! The interface size: larger than the design size to start with, chosen in Preferences, kept
-//! with them, and applied to the whole window as egui's zoom.
+//! The interface size: the design size to start with, chosen in Preferences, kept with them, and
+//! applied to the whole window as egui's zoom.
 
 use super::*;
 
@@ -16,7 +16,7 @@ fn texts(ws: &mut Workspace, ctx: &egui::Context, time: f64) -> Vec<String> {
 }
 
 #[test]
-fn the_interface_starts_larger_than_its_design_size() {
+fn the_interface_starts_at_its_design_size() {
     let mut ws = Workspace::new(document(), None);
     assert_eq!(ws.preferences().interface_size, flare_ui::scale::DEFAULT);
     let ctx = egui::Context::default();
@@ -24,7 +24,34 @@ fn the_interface_starts_larger_than_its_design_size() {
     run(&mut ws, &ctx, 0.0);
     run(&mut ws, &ctx, 0.1);
     assert!((ctx.zoom_factor() - flare_ui::scale::DEFAULT).abs() < 1e-4);
-    assert!(ctx.zoom_factor() > 1.0);
+    assert!((ctx.zoom_factor() - 1.0).abs() < 1e-4);
+}
+
+#[test]
+fn the_old_default_size_kept_by_an_older_file_is_read_as_the_new_one() {
+    let mut ws = workspace();
+    let mut prefs = ws.preferences();
+    // A file from before the compact interface: no `interface_defaults`, the old default size.
+    prefs.interface_size = flare_ui::scale::OLD_DEFAULT;
+    prefs.interface_defaults = 0;
+    ws.apply_preferences(&prefs);
+    assert_eq!(ws.preferences().interface_size, flare_ui::scale::DEFAULT);
+    // A size chosen by hand is kept, and so is the old default saved since.
+    for (size, saved_under) in [(1.25, 0), (flare_ui::scale::OLD_DEFAULT, 1)] {
+        prefs.interface_size = size;
+        prefs.interface_defaults = saved_under;
+        ws.apply_preferences(&prefs);
+        assert_eq!(ws.preferences().interface_size, size);
+    }
+    // A file without the field at all reads as from before.
+    let json = serde_json::to_value(ws.preferences()).expect("json");
+    let mut json = json.as_object().expect("object").clone();
+    json.remove("interface_defaults");
+    json.insert("interface_size".into(), serde_json::json!(1.15));
+    let old: crate::workspace::Preferences =
+        serde_json::from_value(serde_json::Value::Object(json)).expect("reads");
+    ws.apply_preferences(&old);
+    assert_eq!(ws.preferences().interface_size, flare_ui::scale::DEFAULT);
 }
 
 #[test]

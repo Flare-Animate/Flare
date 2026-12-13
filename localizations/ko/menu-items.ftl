@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = 모션 트윈 제거
-menu-item-toggle-motion-tween-off = 모션 트윈 만들기
+menu-item-toggle-motion-tween-on = 클래식 트윈 제거
+menu-item-toggle-motion-tween-off = 클래식 트윈 만들기
 menu-item-toggle-shape-tween-on = 셰이프 트윈 제거
 menu-item-toggle-shape-tween-off = 셰이프 트윈 만들기
 menu-item-play-pause-on = 일시 정지
@@ -169,4 +169,6 @@ menu-item-workspace-small-screen = 작은 화면
 menu-item-command-palette = 명령 찾기…
 menu-item-show-swatches = 견본
 menu-item-tool-magnet = 자석
+menu-item-tool-warp = 에셋 뒤틀기
+menu-item-tool-bend-line = 굽힘 선
 menu-item-export-sprite-sheet = 스프라이트 시트 내보내기...

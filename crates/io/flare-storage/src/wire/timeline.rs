@@ -150,6 +150,8 @@ pub(super) enum ContentWire {
         first_frame: u32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         color: Option<super::color::ColorWire>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        deformer: Option<super::deform::DeformerWire>,
     },
     /// Absent in files written before bitmaps existed.
     Bitmap {
@@ -171,51 +173,13 @@ pub(super) enum ContentWire {
     },
 }
 
-/// A keyframe's flare-tween interpolation. Absent in files written before it existed, which load
-/// with their plain `ease`.
-#[derive(Serialize, Deserialize)]
-pub(super) struct InterpWire {
-    pub(super) interpolation: String,
-    pub(super) easing: String,
-    pub(super) handle_kind: String,
-    pub(super) handles: [f64; 4],
-    pub(super) params: [f64; 3],
-}
-
-impl InterpWire {
-    fn from_interp(i: &flare_document::SpanInterp) -> Self {
-        let p = i.params();
-        Self {
-            interpolation: i.interpolation().name().into(),
-            easing: i.easing().name().into(),
-            handle_kind: i.handle_kind().name().into(),
-            handles: i.handles(),
-            params: [p.back_overshoot, p.elastic_amplitude, p.elastic_period],
-        }
-    }
-
-    fn build(&self) -> Result<flare_document::SpanInterp, StorageError> {
-        let bad = |what: &str| StorageError::Corrupt(format!("unknown {what} in a tween"));
-        let params = flare_tween::Params {
-            back_overshoot: self.params[0],
-            elastic_amplitude: self.params[1],
-            elastic_period: self.params[2],
-        };
-        flare_document::SpanInterp::new(
-            flare_tween::Interpolation::parse(&self.interpolation).ok_or_else(|| bad("family"))?,
-            flare_tween::Easing::parse(&self.easing).ok_or_else(|| bad("easing"))?,
-            flare_tween::HandleKind::parse(&self.handle_kind).ok_or_else(|| bad("handle kind"))?,
-            self.handles,
-            params,
-        )
-        .map_err(|e| StorageError::Corrupt(e.to_string()))
-    }
-}
-
 #[derive(Serialize, Deserialize)]
 pub(super) struct SpanWire {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) interp: Option<InterpWire>,
+    pub(super) interp: Option<super::interp::InterpWire>,
+    /// An ease per part of a classic tween; absent when one serves all, and in older files.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) eases: Option<super::interp::EasesWire>,
     #[serde(default)]
     pub(super) tween: TweenWire,
     /// Easing of the tween; spans saved before it have none.
@@ -230,6 +194,9 @@ pub(super) struct SpanWire {
     /// The keyframe's timeline mark, RGB; absent when unmarked and in files from before marks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) mark: Option<[u8; 3]>,
+    /// What bends the keyframe's elements; absent when nothing does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) deformer: Option<super::deform::DeformerWire>,
 }
 
 pub(super) fn default_visible() -> bool {
@@ -333,12 +300,19 @@ impl TimelineWire {
                             Tween::Shape => TweenWire::Shape,
                         },
                         ease: span.ease(),
-                        interp: span.interp().as_ref().map(InterpWire::from_interp),
+                        interp: span
+                            .interp()
+                            .as_ref()
+                            .map(super::interp::InterpWire::from_interp),
+                        eases: span
+                            .property_eases()
+                            .map(|e| super::interp::EasesWire::of(&e)),
                         start: span.start(),
                         duration: span.duration().get(),
                         content: wire_content(span.content()),
                         extras: span.extras().iter().map(wire_content).collect(),
                         mark: span.mark().map(|c| [c.r, c.g, c.b]),
+                        deformer: super::deform::DeformerWire::of(span.deformer()),
                     })
                     .collect(),
             })
@@ -369,8 +343,20 @@ impl TimelineWire {
                         .with_extras(extras)?
                         .with_tween(tween)
                         .with_ease(span.ease)
-                        .with_interp(span.interp.as_ref().map(InterpWire::build).transpose()?)
-                        .with_mark(span.mark.map(|[r, g, b]| Rgba8::opaque(r, g, b))),
+                        .with_interp(
+                            span.interp
+                                .as_ref()
+                                .map(super::interp::InterpWire::build)
+                                .transpose()?,
+                        )
+                        .with_property_eases(
+                            span.eases
+                                .as_ref()
+                                .map(super::interp::EasesWire::build)
+                                .transpose()?,
+                        )
+                        .with_mark(span.mark.map(|[r, g, b]| Rgba8::opaque(r, g, b)))
+                        .with_deformer(span.deformer.map(|d| d.build()).transpose()?),
                 );
             }
             let cues = layer
@@ -476,7 +462,7 @@ mod tests {
 
     #[test]
     fn an_unknown_family_is_corrupt_not_a_panic() {
-        let wire = InterpWire {
+        let wire = super::super::interp::InterpWire {
             interpolation: "wobble".into(),
             easing: "in".into(),
             handle_kind: "auto".into(),

@@ -70,6 +70,10 @@ impl Workspace {
                 self.begin_magnet(point);
                 None
             }
+            Tool::Warp | Tool::BendLine => {
+                self.begin_warp(point);
+                None
+            }
             // These two act on a click; see `anchor_click`.
             Tool::AddAnchor | Tool::DeleteAnchor => None,
             Tool::Select | Tool::FreeTransform => {
@@ -317,6 +321,7 @@ impl Workspace {
         self.update_anchor_drag(point);
         self.update_magnet(point);
         self.update_edge_bend(point);
+        self.update_warp(point);
         if let Some(drag) = &mut self.drag {
             drag.current = point;
         }
@@ -327,6 +332,7 @@ impl Workspace {
         self.end_anchor_drag(cancelled);
         self.end_magnet(cancelled);
         self.end_edge_bend(cancelled);
+        self.end_warp(cancelled);
         if let Some(drag) = self.drag.take()
             && !cancelled
         {
@@ -393,7 +399,11 @@ impl Workspace {
         self.stabilizer = None;
         self.cancel_erase();
         self.cancel_blend();
-        if self.anchor_drag.take().is_some() || self.cancel_magnet() || self.cancel_edge_bend() {
+        if self.anchor_drag.take().is_some()
+            || self.cancel_magnet()
+            || self.cancel_edge_bend()
+            || self.cancel_warp()
+        {
             self.drag_cancelled = true;
         }
         if self.drag.take().is_some() {

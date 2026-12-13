@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = Remove Motion Tween
-menu-item-toggle-motion-tween-off = Create Motion Tween
+menu-item-toggle-motion-tween-on = Remove Classic Tween
+menu-item-toggle-motion-tween-off = Create Classic Tween
 menu-item-toggle-shape-tween-on = Remove Shape Tween
 menu-item-toggle-shape-tween-off = Create Shape Tween
 menu-item-play-pause-on = Pause
@@ -169,4 +169,6 @@ menu-item-workspace-small-screen = Small Screen
 menu-item-command-palette = Find a Command…
 menu-item-show-swatches = Swatches
 menu-item-tool-magnet = Magnet
+menu-item-tool-warp = Asset Warp
+menu-item-tool-bend-line = Bend Line
 menu-item-export-sprite-sheet = Export Sprite Sheet...

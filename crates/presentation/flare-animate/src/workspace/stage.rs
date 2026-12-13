@@ -67,11 +67,18 @@ impl Workspace {
         extent: Vec2,
     ) {
         let response = response.clone();
-        let scale = self.stage_view.scale(response.rect, extent);
-        let image_rect = self.stage_view.image_rect(response.rect, extent);
+        // The stage, and what is being edited on it: the same, except for a symbol edited in
+        // place, whose own units are placed where its instance is. The stage's color, border,
+        // grid and guides belong to the stage; the picture, the tools and what they draw to
+        // what is edited.
+        let stage_scale = self.stage_view.scale(response.rect, extent);
+        let stage_rect = self.stage_view.image_rect(response.rect, extent);
+        let scale = self.content_scale(stage_scale);
+        let image_rect =
+            Rect::from_min_size(self.content_origin(stage_rect, stage_scale), extent * scale);
         let bg = self.document().stage().background().to_array();
         painter.rect_filled(
-            image_rect,
+            stage_rect,
             0.0,
             Color32::from_rgba_unmultiplied(bg[0], bg[1], bg[2], bg[3]),
         );
@@ -79,7 +86,7 @@ impl Workspace {
         // Under the artwork, the grid shows over the stage's background but below every drawing,
         // as tracing paper does; over it, it is a measuring overlay.
         if self.display.show_grid && !self.display.grid_over_artwork {
-            self.stage_grid(painter, reach, image_rect, extent, scale);
+            self.stage_grid(painter, reach, stage_rect, extent, stage_scale);
         }
         if let Some(texture) = &self.texture {
             // Until the texture catches up with a zoom or pan it is drawn where it belongs, never
@@ -102,7 +109,7 @@ impl Workspace {
             }
         } else {
             painter.text(
-                image_rect.center(),
+                stage_rect.center(),
                 Align2::CENTER_CENTER,
                 "Nothing to show",
                 FontId::proportional(16.0),
@@ -110,16 +117,16 @@ impl Workspace {
             );
         }
         painter.rect_stroke(
-            image_rect,
+            stage_rect,
             0.0,
             Stroke::new(1.0, Color32::DARK_GRAY),
             StrokeKind::Outside,
         );
 
         if self.display.show_grid && self.display.grid_over_artwork {
-            self.stage_grid(painter, reach, image_rect, extent, scale);
+            self.stage_grid(painter, reach, stage_rect, extent, stage_scale);
         }
-        self.stage_guides(ui, response.rect, image_rect, scale);
+        self.stage_guides(ui, response.rect, stage_rect, stage_scale);
         let reach = self.stage_view.upright_reach(response.rect);
         self.assist_overlay(painter, reach, image_rect, scale);
         self.rig_overlay(painter, image_rect, scale);
@@ -142,9 +149,14 @@ impl Workspace {
         };
         // Guides pull points to them whether or not the grid does.
         let (view, panel) = (self.stage_view, response.rect);
+        // The grid and the guides are the stage's, so a point snaps on the stage and is then
+        // taken into what is edited.
+        let place = self.in_place().map(|p| (p.offset, p.scale));
         let to_doc = |p: Pos2| {
             let at = screen_to_stage(&view, panel, extent, p);
-            guides::snap_for_drawing(at, snap, &guides, 6.0 / scale.max(f32::EPSILON))
+            let at =
+                guides::snap_for_drawing(at, snap, &guides, 6.0 / stage_scale.max(f32::EPSILON));
+            place.map_or(at, |(offset, k)| (at - offset) / k)
         };
         self.pointer_stage = response.hover_pos().map(to_doc);
         let to_screen = |p: Pos2| image_rect.min + p.to_vec2() * scale;
@@ -329,7 +341,8 @@ impl Workspace {
         let held = self.drag.is_some()
             || self.anchor_drag.is_some()
             || self.magnet_held()
-            || self.edge_bend_held();
+            || self.edge_bend_held()
+            || self.warp_held();
         if (response.dragged_by(primary) || (held && primary_down))
             && let Some(p) = response.interact_pointer_pos().or(pointer)
         {
@@ -339,6 +352,7 @@ impl Workspace {
             if self.drag.is_some_and(|d| d.mode != DragMode::Draw)
                 || self.magnet_held()
                 || self.edge_bend_held()
+                || self.warp_held()
             {
                 ui.ctx().request_repaint();
             }
@@ -374,8 +388,8 @@ impl Workspace {
             if self.edit_selected_text() {
                 // Text opens in its editor.
             } else if self.selected.is_some() {
-                if let Some(symbol) = self.selected_instance_symbol() {
-                    self.enter_symbol(symbol);
+                if let Some((instance, symbol)) = self.selected_instance() {
+                    self.enter_instance_in_place(instance, symbol);
                 }
             } else {
                 self.exit_symbol();

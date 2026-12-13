@@ -1,5 +1,5 @@
-menu-item-toggle-motion-tween-on = Supprimer l’interpolation de mouvement
-menu-item-toggle-motion-tween-off = Créer une interpolation de mouvement
+menu-item-toggle-motion-tween-on = Supprimer l’interpolation classique
+menu-item-toggle-motion-tween-off = Créer une interpolation classique
 menu-item-toggle-shape-tween-on = Supprimer l’interpolation de forme
 menu-item-toggle-shape-tween-off = Créer une interpolation de forme
 menu-item-play-pause-on = Pause
@@ -169,4 +169,6 @@ menu-item-workspace-small-screen = Petit écran
 menu-item-command-palette = Rechercher une commande…
 menu-item-show-swatches = Nuancier
 menu-item-tool-magnet = Aimant
+menu-item-tool-warp = Déformation d’élément
+menu-item-tool-bend-line = Ligne de courbure
 menu-item-export-sprite-sheet = Exporter la planche de sprites...

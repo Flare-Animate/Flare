@@ -6,6 +6,7 @@ mod bitmaps;
 mod brush;
 mod color_effect;
 mod commands;
+mod deform;
 mod draw_shapes;
 mod fill;
 mod frames;
@@ -120,7 +121,9 @@ fn run() -> Result<()> {
                 .transpose()?;
             project::set_stage(&path, width, height, background, fps)?
         }
-        Command::Eval { path, frame, scene } => project::eval(&path, frame, scene)?,
+        Command::Eval(crate::frames::EvalArgs { path, frame, scene }) => {
+            project::eval(&path, frame, scene)?
+        }
         Command::Camera(project::CameraArgs {
             path,
             frame,
@@ -153,6 +156,7 @@ fn run() -> Result<()> {
         Command::Shader { op } => shader::run(op)?,
         Command::Symbol { op } => symbol::run_symbol(op)?,
         Command::Fill(op) => fill::run(op)?,
+        Command::Deform(op) => deform::run(op)?,
         Command::Rig { op } => symbol::run_rig(op)?,
         Command::AddLayer {
             path,

@@ -46,7 +46,7 @@ fn create_motion_tween_makes_the_drawing_a_symbol_in_place() {
     assert_eq!(ws.selection_tween(), Some(Tween::Linear));
     assert_eq!(
         ws.label(MenuAction::ToggleMotionTween),
-        "Remove Motion Tween"
+        "Remove Classic Tween"
     );
     let length = before[0].1;
     assert_eq!(spans(&ws), vec![(0, length, Tween::Linear)]);

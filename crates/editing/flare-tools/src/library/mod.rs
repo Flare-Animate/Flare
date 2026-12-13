@@ -177,7 +177,8 @@ pub fn increment_instances(
             };
             return Ok(Some(Content::Instance(
                 Instance::new(instance.id(), instance.symbol(), instance.transform())
-                    .with_playback(playback),
+                    .with_playback(playback)
+                    .with_deformer(instance.deformer().cloned()),
             )));
         }
         Ok(None)
@@ -257,7 +258,8 @@ fn bake_content(content: &Content, matrix: DAffine2) -> Result<Option<Content>, 
                 .map_err(|_| LibraryError::Singular)?;
             Ok(Some(Content::Instance(
                 Instance::new(instance.id(), instance.symbol(), transform)
-                    .with_playback(instance.playback()),
+                    .with_playback(instance.playback())
+                    .with_deformer(instance.deformer().cloned()),
             )))
         }
     }
@@ -307,7 +309,8 @@ pub fn bake_transform(
                 .map_err(|_| LibraryError::Singular)?;
             Ok(Some(Content::Instance(
                 Instance::new(instance.id(), instance.symbol(), transform)
-                    .with_playback(instance.playback()),
+                    .with_playback(instance.playback())
+                    .with_deformer(instance.deformer().cloned()),
             )))
         }
         _ => Ok(None),

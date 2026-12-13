@@ -107,6 +107,8 @@ pub enum MenuAction {
     ToolRuler,
     ToolMirror,
     ToolMagnet,
+    ToolWarp,
+    ToolBendLine,
     MirrorCopyHorizontal,
     MirrorCopyVertical,
     Cut,
@@ -232,7 +234,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 167] = [
+    pub const ALL: [MenuAction; 169] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -300,6 +302,8 @@ impl MenuAction {
         Self::ToolRuler,
         Self::ToolMirror,
         Self::ToolMagnet,
+        Self::ToolWarp,
+        Self::ToolBendLine,
         Self::MirrorCopyHorizontal,
         Self::MirrorCopyVertical,
         Self::Cut,

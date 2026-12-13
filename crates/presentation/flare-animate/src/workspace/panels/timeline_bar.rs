@@ -119,15 +119,17 @@ impl Workspace {
         bar_separator(ui);
         // The playhead may rest on an empty cell past the scene's end (a click there, to give
         // the layer frames up to it), so the field's range reaches it: a range that stopped at the
-        // scene clamped the playhead back to it on the next repaint.
-        let mut frame = self.frame;
+        // scene clamped the playhead back to it on the next repaint. It counts from 1, as the
+        // ruler, the status bar and Animate do; the playhead itself counts from 0.
+        let mut number = self.frame.saturating_add(1);
         let changed = ui
             .add(
-                flare_ui::number_field(&mut frame)
-                    .range(0..=last.max(self.frame))
+                flare_ui::number_field(&mut number)
+                    .range(1..=last.max(self.frame).saturating_add(1))
                     .prefix(format!("{} ", tr!(self, "timeline-frame"))),
             )
             .changed();
+        let frame = number.saturating_sub(1);
         if changed && frame != self.frame {
             self.set_frame(frame);
         }

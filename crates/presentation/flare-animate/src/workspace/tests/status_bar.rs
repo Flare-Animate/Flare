@@ -18,7 +18,8 @@ fn the_stage_draws_no_zoom_percentage_of_its_own_the_stage_bar_has_it() {
     // one in its corner.
     let loose = out.shapes.iter().any(|s| {
         matches!(&s.shape, egui::epaint::Shape::Text(t)
-            if t.galley.text().ends_with('%') && t.galley.job.sections[0].format.font_id.size == 12.0)
+            if t.galley.text().ends_with('%') && t.galley.text() != "%"
+                && t.galley.job.sections[0].format.font_id.size == 12.0)
     });
     assert!(!loose, "no second zoom label in the stage's corner");
     // The stage bar's box draws the number and its suffix as two texts; nothing else, the status

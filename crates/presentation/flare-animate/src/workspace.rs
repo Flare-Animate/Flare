@@ -45,6 +45,7 @@ mod guides;
 mod help;
 mod helpers;
 mod import_into;
+mod in_place;
 mod instance_color;
 mod keyframe_marks;
 mod rig_overlay;
@@ -194,6 +195,8 @@ pub struct Workspace {
     drag_preview: drag_preview::DragPreviews,
     /// The Motion Editor panel's state.
     motion: panels::MotionEditor,
+    /// The Edit Ease window of a classic tween.
+    ease_editor: panels::EaseEditor,
     anchor_drag: Option<anchors::AnchorDrag>,
     /// A bone being drawn, or an armature being posed.
     bone_drag: Option<tools::bone::BoneDrag>,
