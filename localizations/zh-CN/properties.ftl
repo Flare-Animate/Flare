@@ -41,3 +41,6 @@ ease-position = 位置
 ease-rotation = 旋转
 ease-scale = 缩放
 ease-color = 颜色
+prop-layer-parent = 父图层
+prop-layer-parent-none = 无
+prop-layer-parent-hint = 图层跟随父图层上的元件：随它一起移动、旋转、缩放和翻转（包括补间），并仍可按自己的关键帧移动。

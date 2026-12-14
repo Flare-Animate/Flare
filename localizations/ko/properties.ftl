@@ -41,3 +41,6 @@ ease-position = 위치
 ease-rotation = 회전
 ease-scale = 비율
 ease-color = 색상
+prop-layer-parent = 부모 레이어
+prop-layer-parent-none = 없음
+prop-layer-parent-hint = 레이어가 부모 레이어의 심볼을 따라갑니다. 트윈을 포함해 함께 이동, 회전, 크기 조절, 반전되며 자신의 키프레임으로도 움직입니다.

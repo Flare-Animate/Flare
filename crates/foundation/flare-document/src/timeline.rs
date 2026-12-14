@@ -10,6 +10,9 @@ use crate::{
 use thiserror::Error;
 
 mod layer;
+mod link;
+
+pub use link::{LayerLink, MAX_LINK_DEPTH};
 
 /// How a Graphic instance plays the frames of its symbol, as in Animate's Properties: round and
 /// round, once and then holding the last frame, or one frame held; and the two reverse modes,
@@ -367,6 +370,8 @@ pub struct Layer {
     view_opacity: u8,
     /// The folder this layer sits in. It must be a folder layer above this one.
     parent: Option<LayerId>,
+    /// The layer whose instance this one follows (layer parenting; see `timeline::link`).
+    link: Option<link::LayerLink>,
     /// Sounds that start at frames of this layer, in order of frame. Shared like the spans.
     cues: Arc<[SoundCue]>,
     /// The layer's effects: a node graph its picture runs through before it is drawn. Shared,

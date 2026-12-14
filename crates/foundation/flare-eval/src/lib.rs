@@ -139,7 +139,7 @@ fn walk<'a>(
                 document,
                 mask,
                 frame,
-                parent,
+                parent * link::of(layers, index - 1, frame),
                 path,
                 Steer::default(),
                 &mut scratch,
@@ -161,21 +161,13 @@ fn walk<'a>(
             );
         }
         // A visible motion guide directly above steers this layer's motion tweens.
-        let guide = index
-            .checked_sub(1)
-            .map(|above| &layers[above])
-            .filter(|above| above.is_guide() && above.is_visible())
-            .and_then(|above| above.span_at(frame))
-            .and_then(|span| match span.content() {
-                Content::Shape(shape) => Some(shape),
-                _ => None,
-            });
+        let guide = link::guide_over(layers, index, frame);
         let (shapes, bitmaps) = (out.shapes.len(), out.bitmaps.len());
         walk_layer(
             document,
             layer,
             frame,
-            parent,
+            parent * link::of(layers, index, frame),
             path,
             Steer {
                 clips: &clips,
@@ -460,11 +452,13 @@ mod camera;
 mod guide;
 mod inbetween;
 mod level;
+mod link;
 mod morph;
 
 pub use armature::armature_at;
 pub use camera::{camera_at, camera_view};
 pub use level::{Level, LevelContent, LevelItem, evaluate_level, symbol_frame};
+pub use link::{followed_instance, link_matrix};
 pub use morph::{eased, morph, span_fraction};
 
 pub use guide::{flatten, point_along};

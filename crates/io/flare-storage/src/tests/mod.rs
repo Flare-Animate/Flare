@@ -30,6 +30,7 @@ mod fills;
 mod game;
 mod keyframe_marks;
 mod layer_blend;
+mod layer_link;
 mod many_elements;
 mod merged;
 mod models;

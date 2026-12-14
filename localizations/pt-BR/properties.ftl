@@ -41,3 +41,6 @@ ease-position = Posição
 ease-rotation = Rotação
 ease-scale = Escala
 ease-color = Cor
+prop-layer-parent = Camada pai
+prop-layer-parent-none = Nenhuma
+prop-layer-parent-hint = A camada segue o símbolo da camada pai: move, gira, escala e espelha junto com ele, tween incluído, e ainda se move pelos próprios keyframes.

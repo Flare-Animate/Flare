@@ -41,3 +41,6 @@ ease-position = Posición
 ease-rotation = Rotación
 ease-scale = Escala
 ease-color = Color
+prop-layer-parent = Capa principal
+prop-layer-parent-none = Ninguna
+prop-layer-parent-hint = La capa sigue al símbolo de su capa principal: se mueve, gira, escala y refleja con él, interpolación incluida, y aún se mueve con sus propios fotogramas clave.

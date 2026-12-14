@@ -41,3 +41,6 @@ ease-position = Posizione
 ease-rotation = Rotazione
 ease-scale = Scala
 ease-color = Colore
+prop-layer-parent = Livello padre
+prop-layer-parent-none = Nessuno
+prop-layer-parent-hint = Il livello segue il simbolo del suo livello padre: si sposta, ruota, scala e si riflette con esso, interpolazione inclusa, e si muove ancora con i propri fotogrammi chiave.

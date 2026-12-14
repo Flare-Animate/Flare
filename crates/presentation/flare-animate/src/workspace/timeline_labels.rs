@@ -79,6 +79,14 @@ impl Workspace {
                 );
                 text_x += 18.0;
             }
+            // A layer that follows another is marked by a link; the layer menu names which.
+            if layer.link().is_some() {
+                flare_ui::icons::image("layer-link", 14.0, ink).paint_at(
+                    ui,
+                    Rect::from_min_size(Pos2::new(text_x, y + 3.0), Vec2::splat(14.0)),
+                );
+                text_x += 18.0;
+            }
             let name = if layer.is_mask() {
                 format!("Mask: {}", layer.name())
             } else if layer.is_guide() {

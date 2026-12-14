@@ -132,9 +132,13 @@ impl<'d> Builder<'d> {
                 to_depth(base + 1 + u32::try_from(item.element).unwrap_or(u32::MAX - base - 1));
             let last = to_depth(base + slots);
             let (character, matrix, token, color) = match &item.content {
-                LevelContent::Shape { shape, phase } => (
+                LevelContent::Shape {
+                    shape,
+                    phase,
+                    transform,
+                } => (
                     self.characters.define(&mut self.defs, shape, *phase)?,
-                    matrix(level.view),
+                    matrix(level.view * *transform),
                     0,
                     swf::ColorTransform::IDENTITY,
                 ),

@@ -35,6 +35,7 @@ impl FlareServer {
                                     "merged": flare_tools::drawing::merged_count(l),
                                     "armature": flare_tools::bones::is_armature_layer(l),
                                     "effects": l.effects().is_some(),
+                                    "follows": l.link().map(|k| k.layer().as_uuid().to_string()),
                                     "marks": marks(l) })
                         })
                         .collect();

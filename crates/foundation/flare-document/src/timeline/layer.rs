@@ -31,6 +31,7 @@ impl Layer {
             outline: None,
             view_opacity: 100,
             parent: None,
+            link: None,
             cues: Arc::from([]),
             effects: None,
             blend: crate::LayerBlend::Normal,
@@ -52,6 +53,7 @@ impl Layer {
         layer.outline = self.outline;
         layer.view_opacity = self.view_opacity;
         layer.parent = self.parent;
+        layer.link = self.link;
         layer.cues = Arc::clone(&self.cues);
         layer.effects = self.effects.clone();
         layer.blend = self.blend;

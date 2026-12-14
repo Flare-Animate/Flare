@@ -137,6 +137,7 @@ pub fn info(path: &Path) -> Result<Value> {
                             "spans": layer.spans().len(), "elements": elements,
                             "merged": flare_tools::drawing::merged_count(layer),
                             "armature": armature, "effects": layer.effects().is_some(),
+                            "follows": layer.link().map(|l| l.layer().as_uuid().to_string()),
                             "marks": layer_marks(layer) })
                 })
                 .collect();

@@ -158,6 +158,23 @@ folder), evaluated by `flare_eval::evaluate_frame_of_layer`, so the frames aroun
 being worked on are not lost among every other layer's; Edit Multiple Frames still shows every
 layer, and frames selected in the timeline, edited together, show their own layer only. It is a display aid only: it is off while playing and never affects exports.
 
+## Layer parenting
+
+A layer may carry a `LayerLink` (`flare_document::timeline::link`): the id of the layer it follows
+and the followed instance's matrix when the link was made (its bind). `flare-eval`'s `link`
+module draws the follower through `now * bind⁻¹`, where `now` is where the first instance on the
+followed layer sits at the frame (its classic tween and motion guide included, and its own link,
+so chains compose), so making the link moves nothing and every later change of the followed
+instance — translation, rotation, scale, skew, reflection — is passed on. A link to a missing
+layer, a followed layer that shows no instance, or a chain deeper than `MAX_LINK_DEPTH` (32) is
+drawn as no link. `evaluate_frame` multiplies it into the layer's parent transform (masks
+included); `evaluate_level` multiplies it into each item's transform, a shape item carrying its
+own `transform` for the SWF publisher. `flare_tools::layer_link::follow` makes or breaks a link
+as one `LayerChange::Link` command and refuses loops and layers that are not art;
+`spans_bounds_at` and `transform_many_at` carry the stage-space box and edit into the layer's own
+space through `flare_eval::link_matrix`. The project keeps the link (left out when none); XFL does
+not, and its export says so.
+
 ## Layer kinds and blend modes
 
 A layer is a vector layer or a raster layer (`Layer::is_raster`); the kind decides only what the

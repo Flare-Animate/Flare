@@ -153,6 +153,7 @@ impl Workspace {
         if !draws {
             ui.weak(tr!(self, "prop-layer-draws-nothing"));
         }
+        self.parent_row(ui, layer, draws);
 
         self.transparency_menu(ui, layer);
         ui.weak(tr!(self, "prop-layer-opacity-hint"));

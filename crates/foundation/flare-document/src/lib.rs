@@ -88,8 +88,8 @@ pub use text::{
     MAX_FAMILY_CHARS, MAX_TEXT_CHARS, MAX_TEXT_SIZE, MIN_TEXT_SIZE, TextSource, TextSourceError,
 };
 pub use timeline::{
-    Content, FrameSpan, Instance, Layer, MAX_EASE, OUTLINE_PALETTE, PlayMode, Playback, Timeline,
-    TimelineError, Tween,
+    Content, FrameSpan, Instance, Layer, LayerLink, MAX_EASE, MAX_LINK_DEPTH, OUTLINE_PALETTE,
+    PlayMode, Playback, Timeline, TimelineError, Tween,
 };
 pub use validate::Diagnostic;
 pub use video_source::{MAX_VIDEO_FILE_CHARS, VideoSource, VideoSourceError};

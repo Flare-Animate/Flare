@@ -30,6 +30,7 @@ pub mod free_transform;
 pub mod game;
 pub mod grouping;
 pub mod lasso;
+pub mod layer_link;
 pub mod library;
 pub mod line;
 pub mod lipsync;

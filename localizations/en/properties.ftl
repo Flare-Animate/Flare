@@ -41,3 +41,6 @@ ease-position = Position
 ease-rotation = Rotation
 ease-scale = Scale
 ease-color = Color
+prop-layer-parent = Parent layer
+prop-layer-parent-none = None
+prop-layer-parent-hint = The layer follows the symbol on its parent layer: it moves, turns, scales and mirrors with it, tween included, and still moves on its own keyframes.

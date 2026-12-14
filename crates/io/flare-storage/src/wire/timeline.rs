@@ -220,6 +220,9 @@ pub(super) struct LayerWire {
     pub(super) folder: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) parent: Option<String>,
+    /// The layer it follows; absent when none, and in files from before layer parenting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) link: Option<super::link::LinkWire>,
     /// Absent in files written before motion guides existed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) guide: bool,
@@ -279,6 +282,7 @@ impl TimelineWire {
                 outline: layer.outline().map(|c| [c.r, c.g, c.b]),
                 view_opacity: (layer.view_opacity() < 100).then_some(layer.view_opacity()),
                 parent: layer.parent().map(|p| p.as_uuid().to_string()),
+                link: super::link::LinkWire::of(layer.link()),
                 effects: layer.effects().map(super::effects::EffectsWire::of),
                 blend: (!layer.blend().is_normal()).then(|| layer.blend().name().to_owned()),
                 raster: layer.is_raster(),
@@ -402,6 +406,7 @@ impl TimelineWire {
                             .transpose()?
                             .map(LayerId::from_uuid),
                     )
+                    .with_link(layer.link.map(super::link::LinkWire::build).transpose()?)
                     .with_cues(cues)
                     .map_err(|error| StorageError::Corrupt(error.to_string()))?,
             );

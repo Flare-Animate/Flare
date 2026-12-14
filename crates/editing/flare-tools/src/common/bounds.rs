@@ -148,6 +148,7 @@ pub fn spans_bounds_at(
     spans
         .iter()
         .filter_map(|at| {
+            let link = flare_eval::link_matrix(timeline, at.layer, frame);
             let span = timeline
                 .layers()
                 .iter()
@@ -172,7 +173,13 @@ pub fn spans_bounds_at(
                 let local = symbol_bounds(document, instance.symbol())?;
                 return Some(transformed(local, placed.transform));
             }
-            content_bounds(document, element)
+            // On a layer that follows another, the box goes where the layer is drawn.
+            let own = content_bounds(document, element)?;
+            Some(if link == DAffine2::IDENTITY {
+                own
+            } else {
+                transformed(own, link)
+            })
         })
         .collect()
 }

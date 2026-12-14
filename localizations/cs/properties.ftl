@@ -41,3 +41,6 @@ ease-position = Poloha
 ease-rotation = Otočení
 ease-scale = Měřítko
 ease-color = Barva
+prop-layer-parent = Nadřazená vrstva
+prop-layer-parent-none = Žádná
+prop-layer-parent-hint = Vrstva sleduje symbol své nadřazené vrstvy: pohybuje se, otáčí, mění velikost a zrcadlí s ním včetně doplnění a stále se hýbe i podle vlastních klíčových snímků.

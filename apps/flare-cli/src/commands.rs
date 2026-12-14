@@ -409,6 +409,8 @@ pub(crate) enum Command {
     /// Bend vector artwork with a grid or a bend line, on an instance or a keyframe.
     #[command(subcommand)]
     Deform(crate::deform::DeformCommand),
+    /// Layer parenting: make a layer follow the symbol instance on another layer.
+    Parent(crate::parent::ParentArgs),
     /// A symbol's kind and how an instance plays it.
     Symbol {
         #[command(subcommand)]

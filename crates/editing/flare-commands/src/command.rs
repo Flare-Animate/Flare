@@ -32,6 +32,8 @@ pub enum LayerChange {
     Blend(flare_document::LayerBlend),
     /// Makes the layer a raster layer, painted in pixels, or a vector layer again.
     Raster(bool),
+    /// Makes the layer follow another layer's instance, or follow none with `None`.
+    Link(Option<flare_document::LayerLink>),
 }
 
 #[derive(Debug, Clone, PartialEq)]

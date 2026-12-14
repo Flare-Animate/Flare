@@ -41,3 +41,6 @@ ease-position = 位置
 ease-rotation = 回転
 ease-scale = 比率
 ease-color = カラー
+prop-layer-parent = 親レイヤー
+prop-layer-parent-none = なし
+prop-layer-parent-hint = レイヤーは親レイヤーのシンボルに追従します。トゥイーンも含めて一緒に移動・回転・拡大縮小・反転し、自分のキーフレームでも動けます。

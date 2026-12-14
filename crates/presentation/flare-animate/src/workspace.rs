@@ -58,6 +58,7 @@ mod home_widgets;
 mod language;
 mod layer_kind;
 mod layer_names;
+mod layer_parent;
 mod layers;
 mod learn;
 mod lip_sync;

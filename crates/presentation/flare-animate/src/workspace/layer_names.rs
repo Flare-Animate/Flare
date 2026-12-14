@@ -137,6 +137,7 @@ impl Workspace {
             self.convert_layer_to_symbol(layer);
             ui.close();
         }
+        self.parent_menu(ui, layer);
         for (label, action) in [
             ("msg-layer-mask", MenuAction::ToggleLayerMask),
             ("msg-layer-guide", MenuAction::ToggleLayerGuide),

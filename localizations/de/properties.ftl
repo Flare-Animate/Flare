@@ -41,3 +41,6 @@ ease-position = Position
 ease-rotation = Drehung
 ease-scale = Skalierung
 ease-color = Farbe
+prop-layer-parent = Übergeordnete Ebene
+prop-layer-parent-none = Keine
+prop-layer-parent-hint = Die Ebene folgt dem Symbol ihrer übergeordneten Ebene: Sie bewegt, dreht, skaliert und spiegelt sich mit ihm, Tween eingeschlossen, und bewegt sich weiter mit eigenen Schlüsselbildern.

@@ -68,6 +68,7 @@ mod language;
 mod layer_drag;
 mod layer_names;
 mod layer_ops;
+mod layer_parent;
 mod layer_transparency;
 mod layers_and_symbols;
 mod learn;

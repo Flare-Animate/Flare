@@ -18,6 +18,7 @@ mod magnet;
 mod mannequin;
 mod media;
 mod move_corner;
+mod parent;
 mod project;
 mod rate;
 mod rig_project;
@@ -157,6 +158,7 @@ fn run() -> Result<()> {
         Command::Symbol { op } => symbol::run_symbol(op)?,
         Command::Fill(op) => fill::run(op)?,
         Command::Deform(op) => deform::run(op)?,
+        Command::Parent(args) => parent::run(&args)?,
         Command::Rig { op } => symbol::run_rig(op)?,
         Command::AddLayer {
             path,

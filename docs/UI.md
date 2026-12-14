@@ -152,6 +152,20 @@ mirrored by Symmetry or straightened by Shift. Each stroke keeps the picture it 
 undo step, so the undo history holds at most 2 GiB of such pictures and forgets its oldest steps
 past that (`flare_history::MAX_UNDO_PIXEL_BYTES`); the newest step is always kept.
 
+## Layer parenting
+
+The Layer tab's **Parent layer** menu (also **Parent Layer** in a layer's right-click menu in the
+timeline) makes the active layer follow another layer, as Animate's layer parenting does: the
+child moves, turns, scales, slants and mirrors with the symbol instance on its parent layer, at
+every frame, classic tween and motion guide included, and its own keyframes still move it on top.
+A child of a child follows both. The link is made at the current frame and nothing moves there:
+the parent's pose at that frame is the pose the child was drawn against, and only later changes
+are passed on. The parent layer needs a symbol instance at that frame (a drawing is converted
+with F8 first); a layer cannot follow itself or a layer that follows it, and folders, masks,
+guides and cameras neither follow nor are followed. A child layer shows a link before its name in
+the timeline. Selection boxes on a child sit where it is drawn, and dragging or transforming its
+instances follows the pointer. Each change is one undo step (`flare_tools::layer_link`).
+
 ## Blend modes
 
 The Layer tab's **Blend** menu sets how the active layer's picture is mixed with the layers under

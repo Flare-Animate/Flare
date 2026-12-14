@@ -41,3 +41,6 @@ ease-position = Position
 ease-rotation = Rotation
 ease-scale = Échelle
 ease-color = Couleur
+prop-layer-parent = Calque parent
+prop-layer-parent-none = Aucun
+prop-layer-parent-hint = Le calque suit le symbole de son calque parent : il se déplace, tourne, se met à l'échelle et se reflète avec lui, interpolation comprise, et bouge encore avec ses propres images clés.
