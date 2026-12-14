@@ -469,9 +469,10 @@ the way along: that starts a keyframe there holding the pose the tween showed, c
 runs on from the earlier keyframe to it and from it to the next, so a ball is dropped by going to the
 frame it lands on and dragging it down, and made to pop out by scaling it up a few frames in
 (`flare_tools::free_transform::own_held`). A layer under a motion guide is not split, since its tween
-follows the guide from end to end; a change there changes the keyframe. Several drawings in one
-keyframe are refused with the reason: a motion tween moves one thing, so they go on a layer of their
-own or into one symbol first. The instance moves, scales and turns toward the next keyframe's
+follows the guide from end to end; a change there changes the keyframe. Several things in one
+keyframe (a drawing of many strokes, or drawings and symbols) are made one Movie Clip first, as
+Animate's Classic Tween does, and that tweens; the tween goes on the layer picked in the timeline,
+even when something on another layer is still selected. The instance moves, scales and turns toward the next keyframe's
 instance of the same symbol (a motion guide above it steers the path). Insert >
 Create Shape Tween works on a selected shape, which turns into the next keyframe's shape: the
 outlines are matched contour by contour (the shorter is split until the counts agree, a closed one is

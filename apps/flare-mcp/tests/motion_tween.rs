@@ -44,7 +44,7 @@ async fn a_drawing_is_made_a_symbol_and_tweened_over_a_second() {
 }
 
 #[tokio::test]
-async fn two_drawings_in_one_keyframe_are_refused_with_the_reason() {
+async fn two_drawings_in_one_keyframe_become_one_symbol_that_tweens() {
     let f = fixture(true, false).await;
     for x in [0, 20] {
         f.ok(
@@ -54,15 +54,12 @@ async fn two_drawings_in_one_keyframe_are_refused_with_the_reason() {
         .await;
     }
     let before = f.revision().await;
-    let (is_error, message) = f
-        .tool(
-            "frame_operation",
-            json!({ "operation": "motion_tween", "at": 0 }),
-        )
-        .await;
-    assert!(
-        is_error && message.to_string().contains("moves one"),
-        "{message}"
-    );
-    assert_eq!(f.revision().await, before, "nothing changed");
+    f.ok(
+        "frame_operation",
+        json!({ "operation": "motion_tween", "at": 0 }),
+    )
+    .await;
+    assert_eq!(f.revision().await, before + 1, "one step");
+    let info = f.ok("get_info", json!({})).await;
+    assert_eq!(info["scenes"][0]["layers"][0]["elements"], 1, "one symbol");
 }
