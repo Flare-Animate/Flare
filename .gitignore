@@ -5,3 +5,6 @@ dist/
 .codesight
 node_modules/
 __pycache__/
+/build_local
+/flare/sources/target/debug/.fingerprint
+/flare/sources/target/debug
