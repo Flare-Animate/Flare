@@ -263,13 +263,17 @@ fn what_cannot_be_tweened_says_why() {
         .expect("two");
     let doc = f.session.document();
     assert_eq!(
-        create_motion_tween(doc, f.scene, at(&f, 0), "S"),
-        Err(MotionTweenError::SeveralThings)
-    );
-    assert_eq!(
         create_motion_tween(doc, f.scene, at(&f, 9), "S"),
         Err(MotionTweenError::NoKeyframe)
     );
+    // Two drawings in one keyframe become one symbol, which tweens.
+    let made = create_motion_tween(doc, f.scene, at(&f, 0), "S").expect("one symbol of both");
+    assert!(made.symbol.is_some());
+    f.session.apply(made.commands).expect("apply");
+    let span = &f.session.document().scenes()[0].timeline().layers()[0].spans()[0];
+    assert_eq!(span.element_count(), 1);
+    assert!(matches!(span.content(), Content::Instance(_)));
+    assert_eq!(span.tween(), Tween::Linear);
     let mut g = fixture();
     let art = with_symbol(&mut g);
     instance_span(&mut g, art, 0, 4, 0.0);

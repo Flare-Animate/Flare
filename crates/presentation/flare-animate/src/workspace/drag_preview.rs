@@ -98,7 +98,7 @@ impl Workspace {
     /// shape, and for a scale, rotation or skew that would change nothing.
     pub(super) fn drag_edit(&self, drag: &Drag) -> Option<DragEdit> {
         match drag.mode {
-            DragMode::Draw => None,
+            DragMode::Draw | DragMode::Marquee { .. } => None,
             DragMode::Move => {
                 let mut delta = drag.current - drag.start;
                 if self.display.snap_to_grid {

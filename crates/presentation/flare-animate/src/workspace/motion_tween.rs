@@ -10,15 +10,21 @@ use flare_tools::ops::{self, MotionTweenError, SpanRef};
 use super::*;
 
 impl Workspace {
-    /// What Create Motion Tween works on: the selected element, or else the one thing the active
-    /// layer's keyframe at the playhead holds.
+    /// What Create Motion Tween works on: the selected element when it is on the active layer,
+    /// or else the keyframe the active layer shows at the playhead (a selection left on another
+    /// layer, such as a parent layer, does not take the tween from the layer picked in the
+    /// timeline).
     fn motion_tween_target(&self) -> Option<SpanRef> {
-        if self.selected.is_some() {
-            return self.selected;
+        if let Some(selected) = self.selected
+            && self
+                .current_layer
+                .is_none_or(|layer| layer == selected.layer)
+        {
+            return Some(selected);
         }
         let layer = self.layer(self.current_layer?)?;
         let span = layer.span_covering(self.frame)?;
-        (span.element_count() == 1 && !layer.is_locked()).then_some(SpanRef {
+        (!layer.is_locked()).then_some(SpanRef {
             layer: layer.id(),
             start: span.start(),
             element: 0,
@@ -35,7 +41,7 @@ impl Workspace {
         ops::find_span(self.document(), scene, at).is_some_and(|span| {
             span.tween() == Tween::Linear
                 || matches!(span.content(), Content::Instance(_) | Content::Camera(_))
-                || (matches!(span.content(), Content::Shape(_)) && span.element_count() == 1)
+                || matches!(span.content(), Content::Shape(_) | Content::Bitmap(_))
         })
     }
 

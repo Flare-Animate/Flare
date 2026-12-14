@@ -202,7 +202,10 @@ fn select_tool_selects_the_shape_under_the_pointer_and_clears_on_empty_space() {
     assert!(ws.has_selection());
     ws.begin_drag(Pos2::new(700.0, 400.0));
     assert!(!ws.has_selection());
-    assert!(ws.drag.is_none(), "nothing to move");
+    assert!(
+        matches!(ws.drag.map(|d| d.mode), Some(DragMode::Marquee { .. })),
+        "nothing to move: a selection box starts"
+    );
 }
 
 #[test]

@@ -41,6 +41,46 @@ impl Layout {
         }
     }
 
+    /// Brings a panel to view for Window > Library and the like: a docked one is shown and put
+    /// in front, its stack shown too; one that is nowhere (closed, or left out of a saved
+    /// workspace) is docked beside the side panels. Returns false when it is in the strip, where
+    /// it opens beside the strip instead.
+    pub fn reveal(&mut self, pane: Pane) -> bool {
+        if self.in_strip(pane) {
+            return false;
+        }
+        let tile = match arrange::find(&self.tree, pane) {
+            // A panel left in the tiles but cut off from the root shows nowhere: dock it again.
+            Some(tile) if self.reachable(tile) => tile,
+            found => {
+                if let Some(orphan) = found {
+                    self.tree.tiles.remove(orphan);
+                }
+                arrange::dock_beside_side_stack(&mut self.tree, pane);
+                let Some(tile) = arrange::find(&self.tree, pane) else {
+                    return false;
+                };
+                tile
+            }
+        };
+        let mut at = Some(tile);
+        while let Some(id) = at {
+            self.tree.tiles.set_visible(id, true);
+            at = self.tree.tiles.parent_of(id);
+        }
+        self.tree.make_active(|id, _| id == tile);
+        true
+    }
+
+    /// Whether `tile` hangs from the tree's root.
+    fn reachable(&self, tile: egui_tiles::TileId) -> bool {
+        let mut at = tile;
+        while let Some(parent) = self.tree.tiles.parent_of(at) {
+            at = parent;
+        }
+        self.tree.root() == Some(at)
+    }
+
     /// Whether `pane` is in the strip rather than docked.
     pub fn in_strip(&self, pane: Pane) -> bool {
         self.strip.contains(&pane)

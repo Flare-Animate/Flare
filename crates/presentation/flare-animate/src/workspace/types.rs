@@ -427,6 +427,11 @@ pub(super) enum DragMode {
     Rotate,
     /// Shearing the selection by an edge handle (dragging it with Alt held).
     Skew(Handle),
+    /// A selection box dragged out from empty stage: what it takes in is selected when it is let
+    /// go, added to the selection with Shift.
+    Marquee {
+        additive: bool,
+    },
 }
 
 /// Gesture in progress on the stage, in document coordinates. It is tool state only:

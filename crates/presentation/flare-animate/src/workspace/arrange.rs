@@ -251,6 +251,9 @@ impl Workspace {
 
     pub fn can_convert_selection(&self) -> bool {
         match (self.selected, self.scene_id()) {
+            (Some(_), Some(scene)) if self.selection_all().len() > 1 => {
+                self.convert_many(scene, &self.selection_all()).is_ok()
+            }
             (Some(selected), Some(scene)) => {
                 ops::convert_to_symbol_as(self.document(), scene, selected, self.library.new_kind)
                     .is_some()
@@ -259,20 +262,52 @@ impl Workspace {
         }
     }
 
+    /// Everything in `spans` made into one new symbol under a free name.
+    fn convert_many(
+        &self,
+        scene: SceneId,
+        spans: &[SpanRef],
+    ) -> Result<
+        (Vec<flare_commands::Command>, flare_core::SymbolId),
+        flare_tools::library::SymbolError,
+    > {
+        let name = flare_tools::library::free_symbol_name(self.document(), |n| {
+            tr!(self, "lib-symbol-name", &[("n", &n.to_string())])
+        });
+        flare_tools::library::convert_many_to_symbol(
+            self.document(),
+            scene,
+            spans,
+            &name,
+            self.library.new_kind,
+            self.library.registration,
+        )
+    }
+
     /// Convert to Symbol: the selected shape becomes a library symbol with one instance.
     pub fn convert_selection_to_symbol(&mut self) {
         let (Some(selected), Some(scene)) = (self.selected, self.scene_id()) else {
             return;
         };
-        let Some((commands, symbol)) =
+        // Several selected things all go into the one new symbol, as in Animate.
+        let all = self.selection_all();
+        let made = if all.len() > 1 {
+            self.convert_many(scene, &all).ok()
+        } else {
             ops::convert_to_symbol_as(self.document(), scene, selected, self.library.new_kind)
-        else {
+        };
+        let Some((commands, symbol)) = made else {
             self.report(tr!(self, "msg-select-shape-for-symbol"));
             return;
         };
         self.run_batch(commands, "convert to symbol");
         if self.status.is_none() {
             self.library.selected = Some(symbol);
+            if all.len() > 1 {
+                // The new instance is what is selected now.
+                self.also_selected.clear();
+                self.selected = self.find_instance_of(scene, symbol).or(self.selected);
+            }
         }
     }
 
@@ -316,7 +351,11 @@ impl Workspace {
     }
 
     /// The element at the current frame that is an instance of `symbol`, topmost layer first.
-    fn find_instance_of(&self, scene: SceneId, symbol: flare_core::SymbolId) -> Option<SpanRef> {
+    pub(super) fn find_instance_of(
+        &self,
+        scene: SceneId,
+        symbol: flare_core::SymbolId,
+    ) -> Option<SpanRef> {
         let timeline = self
             .document()
             .scenes()

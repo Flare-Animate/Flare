@@ -7,6 +7,8 @@ use flare_core::{InstanceId, LayerId, SceneId, SymbolId, Transform2D};
 use flare_document::{Content, Document, FrameSpan, Instance, Layer, Symbol, Timeline, Tween};
 
 use crate::common::*;
+use crate::library::{Registration, SymbolError, check_symbol_name};
+use glamx::{DAffine2, DVec2};
 
 /// Groups shapes into one symbol instance: two or more shape elements become the layers of a new
 /// Graphic symbol, and one instance of it takes the place of the first element of `spans` in its
@@ -53,7 +55,102 @@ pub fn group(
     let name = format!("Group {}", document.symbols().len() + 1);
     let symbol = Symbol::new(symbol_id, name, Timeline::new(layers));
     let top = shapes[0].0;
-    let instance = Instance::new(InstanceId::new(), symbol_id, Transform2D::IDENTITY);
+    let commands = into_instance(document, scene, spans, top, symbol, Transform2D::IDENTITY)?;
+    Some((commands, symbol_id))
+}
+
+/// Convert to Symbol for several selected elements, as Animate does it: everything selected,
+/// shapes, instances and pictures, goes into one new symbol of `kind`, on its one layer in the
+/// stacking order the stage showed, and an instance of it takes the topmost one's place where
+/// the rest stays put. The symbol's origin is the `registration` point of the box around all of
+/// it. Refused as `NotAShape` when fewer than two elements are selected or one of them cannot go
+/// into a symbol (a camera or a bone rig).
+pub fn convert_many_to_symbol(
+    document: &Document,
+    scene: SceneId,
+    spans: &[SpanRef],
+    name: &str,
+    kind: flare_document::SymbolKind,
+    registration: Registration,
+) -> Result<(Vec<Command>, SymbolId), SymbolError> {
+    let name = check_symbol_name(document, name)?;
+    let made = gather_into_symbol(document, scene, spans, name, kind, registration);
+    made.ok_or(SymbolError::NotAShape)
+}
+
+fn gather_into_symbol(
+    document: &Document,
+    scene: SceneId,
+    spans: &[SpanRef],
+    name: String,
+    kind: flare_document::SymbolKind,
+    registration: Registration,
+) -> Option<(Vec<Command>, SymbolId)> {
+    let mut found = Vec::new();
+    for at in spans {
+        match find_span(document, scene, *at)?.element(at.element)? {
+            content @ (Content::Shape(_) | Content::Instance(_) | Content::Bitmap(_)) => {
+                found.push((*at, content));
+            }
+            _ => return None,
+        }
+    }
+    if found.len() < 2 {
+        return None;
+    }
+    let origin = found
+        .iter()
+        .filter_map(|(_, content)| content_bounds(document, content))
+        .reduce(|a, b| a.union(b))
+        .map_or(DVec2::ZERO, |b| {
+            registration.point(
+                DVec2::new(f64::from(b.min.x), f64::from(b.min.y)),
+                DVec2::new(f64::from(b.max.x), f64::from(b.max.y)),
+            )
+        });
+    let order: Vec<_> = scene_timeline(document, scene)?
+        .layers()
+        .iter()
+        .map(|l| l.id())
+        .collect();
+    // Topmost first, as the stage stacks them.
+    found.sort_by_key(|(at, _)| {
+        (
+            order.iter().position(|id| *id == at.layer),
+            at.start,
+            std::cmp::Reverse(at.element),
+        )
+    });
+    let top = found[0].0;
+    // The symbol's keyframe holds them bottom first.
+    let elements: Vec<Content> = found
+        .iter()
+        .rev()
+        .map(|(_, content)| fresh_content(content, DAffine2::from_translation(-origin)))
+        .collect::<Option<_>>()?;
+    let inner = FrameSpan::new(0, NonZeroU32::MIN, Content::Empty)
+        .with_elements(elements)
+        .ok()
+        .flatten()?;
+    let layer = Layer::new(LayerId::new(), "Layer 1", vec![inner]).ok()?;
+    let symbol_id = SymbolId::new();
+    let symbol = Symbol::new(symbol_id, name, Timeline::new(vec![layer])).with_kind(kind);
+    let place = Transform2D::new(DAffine2::from_translation(origin)).ok()?;
+    let commands = into_instance(document, scene, spans, top, symbol, place)?;
+    Some((commands, symbol_id))
+}
+
+/// The commands that take `spans` off the stage and put an instance of `symbol` in place of
+/// `top`, the rest of each keyframe kept, the symbol added before the instance needs it.
+fn into_instance(
+    document: &Document,
+    scene: SceneId,
+    spans: &[SpanRef],
+    top: SpanRef,
+    symbol: Symbol,
+    place: Transform2D,
+) -> Option<Vec<Command>> {
+    let instance = Instance::new(InstanceId::new(), symbol.id(), place);
     let mut commands = Vec::new();
     let mut instance = Some(Content::Instance(instance));
     for group in by_span(spans) {
@@ -100,7 +197,7 @@ pub fn group(
         .position(|c| matches!(c, Command::InsertSpan { .. }))
         .unwrap_or(commands.len());
     commands.insert(at, Command::AddSymbol(symbol));
-    Some((commands, symbol_id))
+    Some(commands)
 }
 
 /// Replaces an instance with what its symbol shows on its first frame: every element of every

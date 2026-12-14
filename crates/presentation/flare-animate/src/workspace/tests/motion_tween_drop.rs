@@ -123,18 +123,14 @@ fn with_nothing_selected_it_tweens_what_the_active_layer_shows() {
 }
 
 #[test]
-fn two_drawings_in_one_keyframe_say_why_they_cannot_tween() {
+fn two_drawings_in_one_keyframe_become_one_symbol_that_tweens() {
     let mut ws = workspace();
     rect(&mut ws);
     ws.commit_rectangle(Pos2::new(200.0, 10.0), Pos2::new(240.0, 60.0));
     ws.set_tool(Tool::Select);
     ws.select_at(Pos2::new(60.0, 35.0), false);
-    assert!(!ws.is_enabled(MenuAction::ToggleMotionTween));
+    assert!(ws.is_enabled(MenuAction::ToggleMotionTween));
     ws.toggle_motion_tween();
-    assert!(
-        ws.status().is_some_and(|s| s.contains("moves one thing")),
-        "{:?}",
-        ws.status()
-    );
-    assert_eq!(spans(&ws)[0].2, Tween::None);
+    assert_eq!(spans(&ws)[0].2, Tween::Linear);
+    assert_eq!(drawings(&ws).len(), 1, "both in one symbol");
 }

@@ -117,6 +117,20 @@ impl Workspace {
                     return;
                 }
                 if !on_selection {
+                    // A press on empty stage starts a selection box; a click on it still lets
+                    // go of the selection.
+                    if self.pick(point).is_none() && !inside_frame {
+                        if !additive {
+                            self.clear_selection();
+                        }
+                        self.drag = Some(Drag {
+                            bounds: Rect::NOTHING,
+                            mode: DragMode::Marquee { additive },
+                            start: point,
+                            current: point,
+                        });
+                        return;
+                    }
                     self.select_at(point, additive);
                 }
                 // Shift only edits the selection; it never starts a move.
@@ -296,6 +310,23 @@ impl Workspace {
         .map_err(|e| e.to_string())
     }
 
+    /// Selects what the selection box from `start` to `end` takes in, as the lasso does: every
+    /// element with its middle or a point of its outline inside. A box too small to see is a
+    /// click, which selected nothing.
+    fn finish_marquee(&mut self, start: Pos2, end: Pos2, additive: bool) {
+        let rect = Rect::from_two_pos(start, end);
+        if rect.width() < 1.0 && rect.height() < 1.0 {
+            return;
+        }
+        self.lasso = vec![
+            rect.left_top(),
+            rect.right_top(),
+            rect.right_bottom(),
+            rect.left_bottom(),
+        ];
+        self.finish_lasso(additive);
+    }
+
     /// Selects what the finished lasso loop encloses; with `additive` it adds to the selection.
     pub(super) fn finish_lasso(&mut self, additive: bool) {
         let polygon = std::mem::take(&mut self.lasso);
@@ -338,6 +369,8 @@ impl Workspace {
         {
             if drag.mode == DragMode::Draw {
                 self.commit_shape(self.tool, drag.start, self.draw_end(&drag));
+            } else if let DragMode::Marquee { additive } = drag.mode {
+                self.finish_marquee(drag.start, drag.current, additive);
             } else if let Some(edit) = self.drag_edit(&drag) {
                 // The same edit the stage was drawn with while the drag was held.
                 self.commit_drag_edit(edit);
@@ -428,7 +461,7 @@ impl Workspace {
                 let k = handles::skew_for(drag.bounds, handle, drag.current)?;
                 (k != 0.0).then(|| handles::skew_matrix(drag.bounds, handle, k))
             }
-            DragMode::Draw | DragMode::Move | DragMode::Scale(_) => None,
+            DragMode::Draw | DragMode::Move | DragMode::Scale(_) | DragMode::Marquee { .. } => None,
         }
     }
 

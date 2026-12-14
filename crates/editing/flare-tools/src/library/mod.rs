@@ -20,6 +20,7 @@ pub use compression::{
     Compressed, Compression, CompressionError, bitmap_summary, set_bitmap_compression, stored_bytes,
 };
 mod symbols;
+pub use crate::grouping::convert_many_to_symbol;
 pub use symbols::{
     MAX_SYMBOL_NAME_CHARS, Registration, SymbolError, check_symbol_name, convert_to_symbol,
     create_symbol, create_symbol_with, free_symbol_name,

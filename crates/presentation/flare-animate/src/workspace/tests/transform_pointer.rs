@@ -123,10 +123,15 @@ fn pressing_inside_the_frame_off_the_ink_moves_the_selection() {
     assert_eq!(rect_x(&ws, 1), 20.0);
     assert_eq!(rect_x(&ws, 2), 110.0, "the whole selection moved");
 
-    // The Selection tool still needs the ink: the same press there picks nothing.
+    // The Selection tool still needs the ink: the same press there picks nothing and starts a
+    // selection box.
     ws.set_tool(Tool::Select);
     ws.begin_drag(Pos2::new(85.0, 40.0));
-    assert!(ws.drag.is_none() && !ws.has_selection());
+    assert!(!ws.has_selection());
+    assert!(matches!(
+        ws.drag.map(|d| d.mode),
+        Some(DragMode::Marquee { .. })
+    ));
 }
 
 #[test]

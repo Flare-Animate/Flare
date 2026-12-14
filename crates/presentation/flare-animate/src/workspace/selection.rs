@@ -30,6 +30,9 @@ impl Workspace {
                 self.ensure_camera();
             }
             self.view_tool_picked(tool);
+            if matches!(tool, Tool::Warp | Tool::BendLine) {
+                self.warp_selected();
+            }
         }
     }
 

@@ -155,68 +155,82 @@ impl Workspace {
                 self.zoom_timeline(zoom);
             }
         }
-        egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
-            let frames = self.scene_frames();
-            // The rows shown, with how deep each is in folders; a collapsed folder hides its layers.
-            let rows: Vec<(usize, usize)> = self
-                .document()
-                .scenes()
-                .first()
-                .map(|s| {
-                    timeline_view::visible_layers(s.timeline().layers(), &self.collapsed_folders)
-                })
-                .unwrap_or_default();
-            // The ruler, a row a layer, and an empty row under them to drop a clip on.
-            let height = ROW * (rows.len() as f32 + 2.0);
-            let label_w = self.display.timeline_names;
-            let track_width = (available - label_w).max(0.0);
-            if std::mem::take(&mut self.timeline_fit) {
-                self.timeline_zoom = timeline_view::fit_zoom(track_width, u64::from(frames));
-            }
-            let per_frame = timeline_view::frame_width(self.timeline_zoom);
-            // How far the frames are scrolled: the view's left edge past the content's.
-            let scrolled = (ui.clip_rect().min.x - ui.max_rect().min.x).max(0.0);
-            let shown = self.timeline_shown(track_width, scrolled, per_frame);
-            let (rect, response) = ui.allocate_exact_size(
-                Vec2::new(label_w + per_frame * shown as f32, height),
-                Sense::click_and_drag(),
-            );
-            let painter = ui.painter_at(rect);
-            let layout = Layout::new(rect, painter.clip_rect(), per_frame, label_w);
-            self.timeline_layout = Some(layout);
-            self.names_edge(ui, &layout);
-            self.timeline_input(ui, &response, &layout, &rows, shown);
-            // The frames first; the names and the ruler go over what has scrolled under them.
-            self.timeline_rows(&painter, &layout, &rows, shown);
-            self.timeline_labels(ui, &painter, &layout, &rows);
-            self.layer_drop_line(&painter, &layout, &rows);
-            self.timeline_media_drop(&response, &painter, &layout, &rows);
-            self.paint_free_drag(&painter, &layout, &rows);
-            self.free_drag_cursor(&response, &layout, &rows);
-            self.clip_edge_cursor(&response, &layout, &rows);
-            self.timeline_ruler(&painter, &layout, shown);
-            self.layer_name_editor(
-                ui,
-                &rows,
-                layout.row_top(0),
-                ROW,
-                layout.labels_left + 4.0,
-                layout.label_edge - 56.0,
-            );
-            let head = layout.frame_x(self.frame as f32 + 0.5);
-            if head >= layout.label_edge {
-                let red = Color32::from_rgb(232, 69, 60);
-                let top = layout.ruler_top + 8.0;
-                painter.line_segment(
-                    [Pos2::new(head, top), Pos2::new(head, rect.max.y)],
-                    Stroke::new(1.5, red),
+        // Scrolled by the wheel and the scroll bars only: a drag in the frames edits them, never
+        // slides the timeline.
+        egui::ScrollArea::both()
+            .auto_shrink(false)
+            .scroll_source(
+                egui::scroll_area::ScrollSource::SCROLL_BAR
+                    | egui::scroll_area::ScrollSource::MOUSE_WHEEL,
+            )
+            .show(ui, |ui| {
+                let frames = self.scene_frames();
+                // The rows shown, with how deep each is in folders; a collapsed folder hides its layers.
+                let rows: Vec<(usize, usize)> = self
+                    .document()
+                    .scenes()
+                    .first()
+                    .map(|s| {
+                        timeline_view::visible_layers(
+                            s.timeline().layers(),
+                            &self.collapsed_folders,
+                        )
+                    })
+                    .unwrap_or_default();
+                // The ruler, a row a layer, and an empty row under them to drop a clip on.
+                let height = ROW * (rows.len() as f32 + 2.0);
+                let label_w = self.display.timeline_names;
+                let track_width = (available - label_w).max(0.0);
+                if std::mem::take(&mut self.timeline_fit) {
+                    self.timeline_zoom = timeline_view::fit_zoom(track_width, u64::from(frames));
+                }
+                let per_frame = timeline_view::frame_width(self.timeline_zoom);
+                // How far the frames are scrolled: the view's left edge past the content's.
+                let scrolled = (ui.clip_rect().min.x - ui.max_rect().min.x).max(0.0);
+                let shown = self.timeline_shown(track_width, scrolled, per_frame);
+                let (rect, response) = ui.allocate_exact_size(
+                    Vec2::new(label_w + per_frame * shown as f32, height),
+                    Sense::click_and_drag(),
                 );
-                flare_ui::icons::image("playhead", 16.0, red).paint_at(
+                let painter = ui.painter_at(rect);
+                let layout = Layout::new(rect, painter.clip_rect(), per_frame, label_w);
+                self.timeline_layout = Some(layout);
+                self.names_edge(ui, &layout);
+                if response.is_pointer_button_down_on() && self.layer_renaming.is_none() {
+                    super::helpers::release_keyboard(ui.ctx());
+                }
+                self.timeline_input(ui, &response, &layout, &rows, shown);
+                // The frames first; the names and the ruler go over what has scrolled under them.
+                self.timeline_rows(&painter, &layout, &rows, shown);
+                self.timeline_labels(ui, &painter, &layout, &rows);
+                self.layer_drop_line(&painter, &layout, &rows);
+                self.timeline_media_drop(&response, &painter, &layout, &rows);
+                self.paint_free_drag(&painter, &layout, &rows);
+                self.free_drag_cursor(&response, &layout, &rows);
+                self.clip_edge_cursor(&response, &layout, &rows);
+                self.timeline_ruler(&painter, &layout, shown);
+                self.layer_name_editor(
                     ui,
-                    Rect::from_center_size(Pos2::new(head, top), Vec2::splat(16.0)),
+                    &rows,
+                    layout.row_top(0),
+                    ROW,
+                    layout.labels_left + 4.0,
+                    layout.label_edge - 56.0,
                 );
-            }
-        });
+                let head = layout.frame_x(self.frame as f32 + 0.5);
+                if head >= layout.label_edge {
+                    let red = Color32::from_rgb(232, 69, 60);
+                    let top = layout.ruler_top + 8.0;
+                    painter.line_segment(
+                        [Pos2::new(head, top), Pos2::new(head, rect.max.y)],
+                        Stroke::new(1.5, red),
+                    );
+                    flare_ui::icons::image("playhead", 16.0, red).paint_at(
+                        ui,
+                        Rect::from_center_size(Pos2::new(head, top), Vec2::splat(16.0)),
+                    );
+                }
+            });
     }
 
     /// How many frames the timeline has cells for, `track_width` points of it in view at

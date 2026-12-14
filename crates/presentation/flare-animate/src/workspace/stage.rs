@@ -14,6 +14,12 @@ impl Workspace {
         painter.rect_filled(response.rect, 0.0, flare_ui::theme::stage_surround());
         let extent = self.stage_extent();
         self.stage_panel = response.rect;
+        // A press on the stage takes the keyboard back from a field left focused in a panel, so
+        // tool keys and shortcuts work again at once (a drag alone would not make egui let go).
+        // The Text tool keeps it: its own field is being typed in.
+        if response.is_pointer_button_down_on() && self.tool != Tool::Text {
+            release_keyboard(ui.ctx());
+        }
         if response.hovered() {
             // Pinch or Ctrl/Cmd+scroll zooms about the cursor; plain scroll and middle-drag pan.
             let (zoom, scroll, cursor) =
@@ -264,6 +270,21 @@ impl Workspace {
                 ));
             }
         }
+        // The selection box being dragged out.
+        if let Some(drag) = self
+            .drag
+            .filter(|d| matches!(d.mode, DragMode::Marquee { .. }))
+        {
+            let rect = Rect::from_two_pos(to_screen(drag.start), to_screen(drag.current));
+            let accent = flare_ui::theme::accent();
+            painter.rect_filled(rect, 0.0, accent.gamma_multiply(0.12));
+            painter.rect_stroke(
+                rect,
+                0.0,
+                Stroke::new(1.0, accent),
+                egui::StrokeKind::Middle,
+            );
+        }
         self.corner_tools(ui, &response, scale, to_doc, to_screen, painter);
         if self.tool == Tool::MagicWand {
             if response.clicked()
@@ -377,6 +398,14 @@ impl Workspace {
                 self.selected_anchor = None;
                 self.select_at(to_doc(p), additive);
             }
+        }
+
+        // A plain click puts a deformer on the artwork too, not only a press that drags.
+        if response.clicked()
+            && matches!(self.tool, Tool::Warp | Tool::BendLine)
+            && let Some(p) = response.interact_pointer_pos()
+        {
+            self.warp_click(to_doc(p));
         }
 
         // Double-click an instance to edit its symbol; double-click empty stage to go back.

@@ -110,6 +110,26 @@ impl Workspace {
             .map(|(i, _)| i)
     }
 
+    /// Picking Asset Warp or Bend Line with one thing selected puts the deformer on it (or shows
+    /// the one it has) at once, so there is no need to click it again.
+    pub(in crate::workspace) fn warp_selected(&mut self) {
+        let Some(selected) = self.selected.filter(|_| self.also_selected.is_empty()) else {
+            return;
+        };
+        match self.warp_target(selected) {
+            Ok(Some(target)) => self.springs.warp.target = Some(target),
+            Ok(None) => {}
+            Err(message) => self.report(message),
+        }
+    }
+
+    /// A click with Asset Warp or Bend Line: the artwork clicked gets the deformer, as a press
+    /// that starts a drag does.
+    pub(in crate::workspace) fn warp_click(&mut self, point: Pos2) {
+        self.begin_warp(point);
+        self.end_warp(false);
+    }
+
     /// A press with Asset Warp or Bend Line: a point of the deformer in hand, or the artwork
     /// under the pointer given one (or its own, shown to edit).
     pub(in crate::workspace) fn begin_warp(&mut self, point: Pos2) {

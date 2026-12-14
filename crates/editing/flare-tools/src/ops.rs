@@ -24,7 +24,7 @@ pub use crate::free_transform::{
     PlacementError, own_held, placement, transform, transform_many, transform_many_at, translate,
     translate_many, translate_many_at,
 };
-pub use crate::grouping::{break_apart, break_apart_many, group};
+pub use crate::grouping::{break_apart, break_apart_many, convert_many_to_symbol, group};
 pub use crate::lasso::{polygon_contains, spans_in_polygon};
 pub use crate::paint::restyle;
 pub use crate::playback::set_playback;

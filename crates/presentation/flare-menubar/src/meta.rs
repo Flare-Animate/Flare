@@ -24,6 +24,9 @@ impl MenuAction {
             Self::CopyFrames => "CmdOrCtrl+Alt+C",
             Self::PasteFrames => "CmdOrCtrl+Alt+V",
             Self::CutFrames => "CmdOrCtrl+Alt+X",
+            // Animate's keys for Edit > Select All and Deselect All.
+            Self::SelectAll => "CmdOrCtrl+A",
+            Self::DeselectAll => "CmdOrCtrl+Shift+A",
             Self::SelectAllFrames => "CmdOrCtrl+Alt+A",
             Self::InsertFrame => "F5",
             Self::RemoveFrame => "Shift+F5",

@@ -26,7 +26,7 @@ impl Workspace {
                 DragMode::Skew(handle) => Some(Grab::Skew(handle)),
                 DragMode::Rotate => Some(Grab::Rotate),
                 DragMode::Move => Some(Grab::Move),
-                DragMode::Draw => None,
+                DragMode::Draw | DragMode::Marquee { .. } => None,
             };
         }
         self.transform_grab(self.pointer_stage?)

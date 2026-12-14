@@ -13,6 +13,15 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - A more compact interface in every panel: smaller text (12 pt), tighter rows and spacing, thinner corners, smaller tool, bar and rail icons and a lower top bar and tab bar, so panels show more and look lighter. It is drawn at 100% by default; a preferences file still on the old default of 115% is read as 100%, while a size chosen by hand is kept. The tool strip no longer shows a dim button for Asset Warp, which does not exist yet.
 
 ### Fixed
+- The Selection tool drags a selection box from empty stage: what it takes in is selected when it is let go (Shift adds to the selection), and a click on empty stage still lets go of everything.
+- Ctrl+A selects everything on the unlocked layers at the playhead and Ctrl+Shift+A deselects, as in Animate.
+- Convert to Symbol (F8) with several things selected puts all of them in the one new symbol, on one layer in the order they were stacked, with the registration point on the box around all of them; before, only one went in.
+- Create Classic Tween on a keyframe holding several things (a drawing of many strokes) makes them one symbol and tweens it, and it works on the layer picked in the timeline even when something on another layer (a parent layer) is still selected.
+- Picking Asset Warp or Bend Line with one thing selected puts the grid or the bend line on it at once, and a plain click on artwork with either tool puts one on too (before, only a press that dragged did).
+- A tool group's list opened by pressing and holding stays open when the button comes up, until a tool is picked; letting go over a tool in the list picks it.
+- Window > Properties, Library and the other panels open in any workspace: a panel that had been closed is docked again beside the side panels, and a hidden one is shown.
+- Clicking or dragging on the stage or the timeline gives the keyboard back from a field left focused in a panel, so tool keys and shortcuts work again at once.
+- The timeline no longer slides when dragged: it scrolls with the wheel and the scroll bars.
 - `flare add-text` and the MCP `add_text` put text on a layer that already has a keyframe at that frame, as the Text tool on the stage does: the text joins the keyframe as one more element, where before it was refused with "frame spans in a layer overlap". A locked, hidden, folder, mask, guide or camera layer is refused with the reason, and `set-text`, `break-text`, `set_text` and `break_text` find text that is not a keyframe's first element.
 - The timeline's frame field counts from 1, as its ruler and the status bar do: a new document starts at Frame 1, not Frame 0.
 - Minimizing the window and coming back no longer leaves the stage zoomed in to the limit: the zoom field in the stage bar pulled the tiny zoom of a minimized window up to its 5% and zoomed to make it so. It now changes the zoom only when it is used.

@@ -52,6 +52,15 @@ pub(super) fn key_press(ctx: &egui::Context, key: Key) -> Option<Modifiers> {
     })
 }
 
+/// Lets go of the keyboard focus a panel's field kept, so shortcuts reach the workspace.
+pub(super) fn release_keyboard(ctx: &egui::Context) {
+    ctx.memory_mut(|memory| {
+        if let Some(id) = memory.focused() {
+            memory.surrender_focus(id);
+        }
+    });
+}
+
 /// How far a duplicate is moved from its original, in stage units.
 pub(super) const DUPLICATE_OFFSET: f64 = 12.0;
 
