@@ -143,6 +143,15 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   só Tool, Object e Frame e segue o que foi feito por último (Layer pelo menu da camada, Doc num
   clique no palco vazio); presets de deformador (`GridPreset`, `BendPreset`) e pontos da linha de
   dobra com tipo e alças (`BendVertex`, `tools/warp_handles.rs`).
+- **Pendente ao fechar a conversa de 2026-12-14:** o instalador da segunda lista (`65af4e3`) ainda
+  não foi entregue. O nightly `49329072829` montou Windows e Linux, mas esperava máquinas Mac do
+  GitHub. Veja com `gh run view 49329072829 -R tiagosaadanimator/Flare`; se os Macs estiverem
+  "cancelled", rode `.../runs/49329072829/rerun-failed-jobs`. Quando publicar, confira se o release
+  `nightly` aponta para `65af4e3` (ou mais novo), baixe o
+  `flare-0.1.0-nightly.<data>.<commit>-windows-x64-portable.zip`, confira o checksum e entregue o
+  `flare-desktop.exe` em `Downloads\Flare\app\`. Peça antes a pasta com
+  `device_request_folder_access` se ela não aparecer em `get_device_info`. Depois diga ao Tiago o
+  que testar: os 11 pontos da segunda lista.
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:
