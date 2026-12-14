@@ -25,6 +25,7 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       sha: ${{ steps.plan.outputs.sha }}
       previous: ${{ steps.plan.outputs.previous }}
+      targets: ${{ steps.plan.outputs.targets }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,7 +55,11 @@ jobs:
               exit 1
             fi
           fi
+          # The studio's nightly builds only Windows x64 (the editor the studio uses) and Linux x64 (the
+          # command line Claude edits projects with). macOS and the ARM targets are left to v* releases,
+          # which still build every target, so a missing Mac runner no longer holds the nightly back.
           {
+            echo "targets=x86_64-pc-windows-msvc,x86_64-unknown-linux-gnu"
             echo "sha=$sha"
             echo "previous=$previous"
           } >> "$GITHUB_OUTPUT"
@@ -75,6 +80,7 @@ jobs:
     uses: ./.github/workflows/platforms.yml
     with:
       version: ${{ needs.plan.outputs.version }}
+      targets: ${{ needs.plan.outputs.targets }}
 
   # Called without secrets, so its signed-release job skips and only the debug-signed APKs are built.
   android:
@@ -145,6 +151,7 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       SHA: ${{ needs.plan.outputs.sha }}
       PREVIOUS: ${{ needs.plan.outputs.previous }}
+      TARGETS: ${{ needs.plan.outputs.targets }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -165,11 +172,11 @@ jobs:
         with:
           name: flare-web
           path: extras/web
-      - name: Require every platform and checksum the packages
+      - name: Require every built platform and checksum the packages
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/packaging/package_release.py finalize --version "$VERSION" --output dist
+          python scripts/packaging/package_release.py finalize --version "$VERSION" --targets "$TARGETS" --output dist
           mv extras/android/*.apk extras/web/*.tar.gz dist/
           (cd dist && sha256sum flare-android-*.apk "flare-${VERSION}-web.tar.gz" >> SHA256SUMS.txt)
           (cd dist && sha256sum --check SHA256SUMS.txt)
@@ -181,7 +188,7 @@ jobs:
           {
             echo "Nightly build of \`main\` at [\`${SHA:0:7}\`]($repo/commit/$SHA), made $(date -u '+%Y-%m-%d %H:%M UTC')."
             echo
-            echo "This is a daily build, not a release: it is rebuilt from \`main\` when there are new commits, and only the latest one is kept. It is not signed for distribution. On macOS, open the app with right-click, Open the first time. Stable releases are the \`v*\` tags."
+            echo "This is a daily build, not a release: it is rebuilt from \`main\` when there are new commits, and only the latest one is kept. It is not signed for distribution, and it holds only the Windows x64 and Linux x64 packages. Stable releases are the \`v*\` tags."
             echo
             if [ -n "$PREVIOUS" ]; then
               echo "Commits since the previous nightly ([\`${PREVIOUS:0:7}\`...\`${SHA:0:7}\`]($repo/compare/$PREVIOUS...$SHA)):"

@@ -9,6 +9,7 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Changed
+- The nightly build makes only the Windows x64 and Linux x64 packages (with the Android and browser builds); macOS and the ARM targets are built for `v*` releases only, so a nightly is no longer held back by a missing Mac runner.
 - The timeline draws a short tick at the foot of each frame instead of a line through every row, and no longer shades every fifth frame. Its bar shows just the frame number, a size up, without the word Frame, the frame rate or the length (the rate stays in the document's settings).
 - Motion tweens are called classic tweens, as Animate calls tweens that interpolate between two keyframes (Insert > Create Classic Tween); the Ease row of Properties names the ease and opens Edit Ease, in place of the Curve and Easing pickers.
 - A more compact interface in every panel: smaller text (12 pt), tighter rows and spacing, thinner corners, smaller tool, bar and rail icons and a lower top bar and tab bar, so panels show more and look lighter. It is drawn at 100% by default; a preferences file still on the old default of 115% is read as 100%, while a size chosen by hand is kept. The tool strip no longer shows a dim button for Asset Warp, which does not exist yet.

@@ -73,8 +73,10 @@ cp /tmp/Cargo.toml.orig Cargo.toml && cp /tmp/Cargo.lock.orig Cargo.lock   # ant
 
 ## Gerar um instalador para ele testar
 
-O workflow `nightly.yml` monta os pacotes (Windows `.msi` e `-portable.zip`, CLI etc.) e os publica
-no release `nightly` deste fork. Já está ligado neste fork; ele roda sozinho de madrugada quando a
+O workflow `nightly.yml` monta os pacotes e os publica no release `nightly` deste fork. A pedido do
+Tiago (2026-12-14), ele monta só Windows x64 (o editor dele) e Linux x64 (o `flare` que o Claude usa
+nesta sessão), além de Android e web; Mac e ARM ficam só para releases `v*`. A lista está no passo
+`plan` do `nightly.yml` (`targets=`). Já está ligado neste fork; ele roda sozinho de madrugada quando a
 `main` mudou. Para disparar na hora, use a API REST (o `gh workflow run` usa GraphQL, que é bloqueado
 nesta sessão):
 `gh api -X POST repos/tiagosaadanimator/Flare/actions/workflows/nightly.yml/dispatches -f ref=main`.
