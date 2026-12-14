@@ -54,9 +54,12 @@ pub struct Preferences {
     /// The strands and grain of the brush in hand.
     pub brush_bristles: u8,
     pub brush_grain: f32,
-    /// Object Drawing on the drawing tools; off is Merge Drawing. Files from before it read as
-    /// on, which is how everything was drawn then.
+    /// Object Drawing on the drawing tools; off is Merge Drawing, Animate's way and the default.
     pub object_drawing: bool,
+    /// Whether `object_drawing` was kept by this version or a later one. Files from before
+    /// Merge Drawing became the default kept Object Drawing on only because it was the default
+    /// then, so they start in Merge Drawing once, as Animate does.
+    pub drawing_mode_kept: bool,
     /// The Pencil's mode by name (`straighten`, `smooth` or `ink`); anything else reads as smooth.
     pub pencil_mode: String,
     /// Whether the Pencil follows a pen's pressure, and its lightest touch.
@@ -151,7 +154,8 @@ impl Default for Preferences {
             brush_taper_end: 0.0,
             brush_bristles: 0,
             brush_grain: 0.0,
-            object_drawing: true,
+            object_drawing: false,
+            drawing_mode_kept: false,
             pencil_mode: "smooth".to_owned(),
             pencil_pressure: true,
             pencil_light: flare_tools::pencil::DEFAULT_PENCIL_LIGHT,

@@ -127,14 +127,22 @@ impl Workspace {
             };
             icon_at(l.label_edge - 34.0, lock, lock_tint);
             let chip = layer.outline_or_default(layer_index);
-            painter.rect_filled(
-                Rect::from_min_size(
-                    Pos2::new(l.label_edge - 14.0, y + ROW / 2.0 - 5.0),
-                    Vec2::splat(10.0),
-                ),
-                2.0,
-                Color32::from_rgb(chip.r, chip.g, chip.b),
+            let chip = Color32::from_rgb(chip.r, chip.g, chip.b);
+            let square = Rect::from_min_size(
+                Pos2::new(l.label_edge - 14.0, y + ROW / 2.0 - 5.0),
+                Vec2::splat(10.0),
             );
+            // Hollow while the layer shows as outlines, as Animate draws it.
+            if self.is_layer_outlined(layer.id()) {
+                painter.rect_stroke(
+                    square.shrink(1.0),
+                    2.0,
+                    egui::Stroke::new(2.0, chip),
+                    egui::StrokeKind::Inside,
+                );
+            } else {
+                painter.rect_filled(square, 2.0, chip);
+            }
         }
     }
 

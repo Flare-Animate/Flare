@@ -1,5 +1,6 @@
-//! A bend line's points made corners, smooth points or cusps, with handles drawn on the stage
-//! to drag, and the ready-made poses of both deformers (`flare_tools::deformer::presets`).
+//! A bend line's points made corners, smooth points or cusps, and a grid's points given handles
+//! of their own, with handles drawn on the stage to drag, and the ready-made poses of both
+//! deformers (`flare_tools::deformer::presets`).
 
 use egui::{Color32, Painter, Pos2, Stroke, Ui};
 use flare_commands::Command;
@@ -15,29 +16,48 @@ fn stage(p: Pos2) -> DVec2 {
 }
 
 impl Workspace {
-    /// The handles of the bend line point being edited, where they end, in the deformer's space:
-    /// none for a point without handles.
+    /// The handles of the point being edited, where they end, in the deformer's space: a bend
+    /// line point's when it has handles, a grid point's toward each neighbour it has.
     fn bend_handles(&self) -> Vec<(usize, HandleSide, DVec2)> {
-        let (Some(index), Some((Deformer::Bend(bend), _))) =
-            (self.springs.warp.vertex, self.warp_shown())
+        let (Some(index), Some((deformer, _))) = (self.springs.warp.vertex, self.warp_shown())
         else {
             return Vec::new();
         };
-        let (Some(point), Some(vertex)) = (
-            bend.points().get(index),
-            bend.vertices().get(index).copied(),
-        ) else {
+        let Some(point) = deformer.points().get(index).copied() else {
             return Vec::new();
         };
-        if !vertex.kind.has_handles() {
-            return Vec::new();
-        }
         let mut handles = Vec::new();
-        if index > 0 {
-            handles.push((index, HandleSide::In, *point + vertex.handle_in));
-        }
-        if index + 1 < bend.points().len() {
-            handles.push((index, HandleSide::Out, *point + vertex.handle_out));
+        match &deformer {
+            Deformer::Bend(bend) => {
+                let Some(vertex) = bend.vertices().get(index).copied() else {
+                    return Vec::new();
+                };
+                if !vertex.kind.has_handles() {
+                    return Vec::new();
+                }
+                if index > 0 {
+                    handles.push((index, HandleSide::In, point + vertex.handle_in));
+                }
+                if index + 1 < bend.points().len() {
+                    handles.push((index, HandleSide::Out, point + vertex.handle_out));
+                }
+            }
+            Deformer::Grid(grid) => {
+                let Some(shown) = grid.shown_handles().get(index).copied() else {
+                    return Vec::new();
+                };
+                let (column, row) = (index % grid.columns(), index / grid.columns());
+                for (side, handle, has_neighbour) in [
+                    (HandleSide::Left, shown.left, column > 0),
+                    (HandleSide::Right, shown.right, column + 1 < grid.columns()),
+                    (HandleSide::Up, shown.up, row > 0),
+                    (HandleSide::Down, shown.down, row + 1 < grid.rows()),
+                ] {
+                    if has_neighbour {
+                        handles.push((index, side, point + handle));
+                    }
+                }
+            }
         }
         handles
     }
@@ -74,7 +94,7 @@ impl Workspace {
         space: DAffine2,
         to_screen: &impl Fn(Pos2) -> Pos2,
     ) {
-        let Some((Deformer::Bend(bend), _)) = self.warp_shown() else {
+        let Some((deformer, _)) = self.warp_shown() else {
             return;
         };
         let screen = |p: DVec2| {
@@ -87,7 +107,9 @@ impl Workspace {
                 Some((i, s, pointer)) if i == index && s == side => to_screen(pointer),
                 _ => screen(at),
             };
-            let from = screen(bend.points()[index]);
+            let Some(from) = deformer.points().get(index).map(|p| screen(*p)) else {
+                continue;
+            };
             painter.line_segment([from, end], Stroke::new(1.0, ink));
             let diamond = vec![
                 end + egui::vec2(0.0, -4.0),
@@ -115,7 +137,8 @@ impl Workspace {
         }
     }
 
-    /// Makes the bend line point being edited pass as `kind`, as one undo step.
+    /// Makes the point being edited pass as `kind`, as one undo step: a grid point given back to
+    /// its neighbours by auto.
     pub(in crate::workspace) fn warp_vertex_kind(&mut self, kind: VertexKind) {
         let (Some(scene), Some(target), Some(index)) = (
             self.scene_id(),
@@ -177,6 +200,15 @@ impl Workspace {
             self.warp_preset(preset);
         }
         let Deformer::Bend(bend) = deformer else {
+            // A grid point: its handles are dragged on the stage; this gives them back to its
+            // neighbours.
+            if let Some(index) = self.springs.warp.vertex
+                && let Deformer::Grid(grid) = &deformer
+                && grid.handles().get(index).copied().flatten().is_some()
+                && ui.button(tr!(self, "opt-grid-auto-handles")).clicked()
+            {
+                self.warp_vertex_kind(VertexKind::Auto);
+            }
             return;
         };
         let Some(vertex) = self

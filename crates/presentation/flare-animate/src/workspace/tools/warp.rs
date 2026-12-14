@@ -33,9 +33,9 @@ pub(in crate::workspace) struct WarpState {
     pub(in crate::workspace) target: Option<Target>,
     /// A point in hand: which, where the press was and where the pointer is, on the stage.
     held: Option<(usize, Pos2, Pos2)>,
-    /// The bend line point whose kind and handles are being edited: the last one pressed.
+    /// The point whose kind and handles are being edited: the last one pressed.
     pub(in crate::workspace) vertex: Option<usize>,
-    /// A bend line point's handle in hand: which point, which handle, and where the pointer is.
+    /// A point's handle in hand: which point, which handle, and where the pointer is.
     pub(in crate::workspace) handle: Option<(usize, deformer::HandleSide, Pos2)>,
     preview: Option<HeldPreview>,
 }
@@ -53,6 +53,19 @@ impl Default for WarpState {
             handle: None,
             preview: None,
         }
+    }
+}
+
+/// A handle's place among a point's six possible ones, to key a preview by.
+fn side_number(side: deformer::HandleSide) -> usize {
+    use deformer::HandleSide as S;
+    match side {
+        S::In => 0,
+        S::Out => 1,
+        S::Left => 2,
+        S::Right => 3,
+        S::Up => 4,
+        S::Down => 5,
     }
 }
 
@@ -294,11 +307,7 @@ impl Workspace {
         // A handle in hand is keyed as a point past every real one, with the press and the
         // pointer where it is.
         let (index, from, to) = match self.springs.warp.handle {
-            Some((i, side, at)) => (
-                usize::MAX / 2 + 2 * i + usize::from(side == deformer::HandleSide::Out),
-                Pos2::ZERO,
-                at,
-            ),
+            Some((i, side, at)) => (usize::MAX / 2 + 6 * i + side_number(side), Pos2::ZERO, at),
             None => self.springs.warp.held.filter(|(_, a, b)| a != b)?,
         };
         let key = PreviewKey::Warp {

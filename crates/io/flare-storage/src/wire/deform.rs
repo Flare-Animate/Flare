@@ -1,6 +1,6 @@
 //! Deformers to and from their stored form.
 
-use flare_document::{Bend, BendVertex, Deformer, Grid, VertexKind};
+use flare_document::{Bend, BendVertex, Deformer, Grid, GridHandles, VertexKind};
 use glamx::DVec2;
 use serde::{Deserialize, Serialize};
 
@@ -17,6 +17,10 @@ pub(super) enum DeformerWire {
         columns: usize,
         rows: usize,
         points: Vec<[f64; 2]>,
+        /// Each point's own handles, row by row, `null` where it has none; absent when no point
+        /// has any, and in files from before grid points had handles.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        handles: Option<Vec<Option<GridHandlesWire>>>,
     },
     Bend {
         rest: Vec<[f64; 2]>,
@@ -36,6 +40,35 @@ pub(super) struct VertexWire {
     handle_in: [f64; 2],
     #[serde(default, skip_serializing_if = "is_zero")]
     handle_out: [f64; 2],
+}
+
+/// A grid point's handles as stored: toward each of its four neighbours.
+#[derive(Serialize, Deserialize)]
+pub(super) struct GridHandlesWire {
+    left: [f64; 2],
+    right: [f64; 2],
+    up: [f64; 2],
+    down: [f64; 2],
+}
+
+impl GridHandlesWire {
+    fn of(h: GridHandles) -> Self {
+        Self {
+            left: [h.left.x, h.left.y],
+            right: [h.right.x, h.right.y],
+            up: [h.up.x, h.up.y],
+            down: [h.down.x, h.down.y],
+        }
+    }
+
+    fn build(self) -> GridHandles {
+        GridHandles {
+            left: DVec2::from(self.left),
+            right: DVec2::from(self.right),
+            up: DVec2::from(self.up),
+            down: DVec2::from(self.down),
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
@@ -99,6 +132,15 @@ impl DeformerWire {
                     columns: grid.columns(),
                     rows: grid.rows(),
                     points: pairs(grid.points()),
+                    handles: {
+                        let handles = grid.handles();
+                        handles.iter().any(Option::is_some).then(|| {
+                            handles
+                                .into_iter()
+                                .map(|h| h.map(GridHandlesWire::of))
+                                .collect()
+                        })
+                    },
                 }
             }
             Deformer::Bend(bend) => {
@@ -127,9 +169,19 @@ impl DeformerWire {
                 columns,
                 rows,
                 points,
+                handles,
             } => Deformer::Grid(
                 Grid::new(DVec2::from(min), DVec2::from(size), columns, rows)
                     .and_then(|grid| grid.with_points(vectors(points)))
+                    .and_then(|grid| match handles {
+                        Some(handles) => grid.with_handles(
+                            handles
+                                .into_iter()
+                                .map(|h| h.map(GridHandlesWire::build))
+                                .collect(),
+                        ),
+                        None => Ok(grid),
+                    })
                     .map_err(corrupt)?,
             ),
             Self::Bend {

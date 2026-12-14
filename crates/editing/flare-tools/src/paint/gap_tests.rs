@@ -9,7 +9,11 @@ fn each_size_closes_a_wider_gap_than_the_one_before_and_none_closes_nothing() {
     for pair in GapSize::ALL.windows(2) {
         assert!(pair[0].points() < pair[1].points(), "{pair:?}");
     }
-    assert_eq!(GapSize::default(), GapSize::Small, "Animate's default");
+    assert_eq!(
+        GapSize::default(),
+        GapSize::DontClose,
+        "the studio's default"
+    );
 }
 
 #[test]

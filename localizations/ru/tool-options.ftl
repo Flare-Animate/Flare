@@ -221,6 +221,7 @@ opt-bend-reversed-c = Обратная C
 opt-bend-pick-point = Щёлкните точку линии, чтобы изменить её изгиб.
 opt-bend-point = Точка
 opt-vertex-auto = Авто
+opt-grid-auto-handles = Сгладить по соседям
 opt-vertex-corner = Угол
 opt-vertex-smooth = Гладкая
 opt-vertex-cusp = Излом

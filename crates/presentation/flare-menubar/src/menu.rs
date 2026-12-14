@@ -173,6 +173,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
             Action(A::ConvertToBitmap),
             Action(A::BreakApart),
             Separator,
+            Submenu("Shape", &[Action(A::SmoothShape)]),
             Submenu(
                 "Timeline",
                 &[
@@ -200,6 +201,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
                     Action(A::RotateCounterclockwise),
                     Action(A::ScaleUp),
                     Action(A::ScaleDown),
+                    Action(A::RemoveTransform),
                     Separator,
                     Action(A::MirrorCopyHorizontal),
                     Action(A::MirrorCopyVertical),

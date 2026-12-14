@@ -148,10 +148,12 @@ impl Workspace {
         self.selected_instance_symbol().is_some()
     }
 
+    /// Edit Symbol on a selected instance: the symbol is edited in place, where the instance has
+    /// it on the stage, with the rest of the frame faded around it, as a double-click does.
     pub fn edit_selected_symbol(&mut self) {
-        match self.selected_instance_symbol() {
-            Some(symbol) => {
-                self.enter_symbol(symbol);
+        match self.selected_instance() {
+            Some((instance, symbol)) => {
+                self.enter_instance_in_place(instance, symbol);
             }
             None => self.report(tr!(self, "lib-select-instance")),
         }

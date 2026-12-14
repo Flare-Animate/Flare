@@ -23,7 +23,9 @@ pub(super) fn two_rectangles_on_two_layers() -> Workspace {
         .enumerate()
     {
         if index == 1 {
+            // A new layer goes above the active one: put it under, so the first is on top.
             ws.add_layer();
+            ws.move_active_layer(1);
         }
         ws.set_tool(Tool::Rectangle);
         ws.begin_drag(Pos2::new(a.0, a.1));

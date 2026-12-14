@@ -10,6 +10,7 @@ menu-title-window = Okno
 menu-title-help = Nápověda
 menu-submenu-import = Zavést
 menu-submenu-export = Vyvést
+menu-submenu-shape = Tvar
 menu-submenu-timeline = Časová osa
 menu-submenu-transform = Transformace
 menu-mock-scene = Scéna

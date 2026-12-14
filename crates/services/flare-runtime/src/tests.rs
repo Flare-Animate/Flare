@@ -32,6 +32,7 @@ fn render_job(runtime: &mut Runtime, document: &Arc<Document>) -> RenderJob {
         outlines: false,
         tints: None,
         outline_mode: false,
+        outline_layers: Vec::new(),
         through_camera: false,
         viewport: flare_render::Viewport::full(16, 8),
         size: [16, 8],

@@ -75,8 +75,7 @@ fn keyboard_shortcuts_undo_and_redo() {
     let command = Modifiers::COMMAND;
     pass(&mut ws, &ctx, input(0.1, vec![key(Key::Z, command)]));
     assert_eq!(drawing_count(&ws), 0);
-    let both = Modifiers::COMMAND | Modifiers::SHIFT;
-    pass(&mut ws, &ctx, input(0.2, vec![key(Key::Z, both)]));
+    pass(&mut ws, &ctx, input(0.2, vec![key(Key::Y, command)]));
     assert_eq!(drawing_count(&ws), 1);
 }
 

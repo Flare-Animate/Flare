@@ -11,7 +11,7 @@ use crate::{Command, LayerChange};
 mod add;
 mod kind;
 mod order;
-pub use add::add_under;
+pub use add::{add_above, add_under};
 pub use kind::{new_layer, set_blend, set_raster};
 pub use order::move_to;
 

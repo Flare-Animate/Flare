@@ -220,6 +220,7 @@ opt-bend-reversed-c = C inversé
 opt-bend-pick-point = Cliquez sur un point de la ligne pour changer sa courbure.
 opt-bend-point = Point
 opt-vertex-auto = Auto
+opt-grid-auto-handles = Lisser selon ses voisins
 opt-vertex-corner = Coin
 opt-vertex-smooth = Lisse
 opt-vertex-cusp = Pointe

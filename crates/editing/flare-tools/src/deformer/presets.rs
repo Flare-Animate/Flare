@@ -15,13 +15,18 @@ pub enum Preset {
     Bend(BendPreset),
 }
 
-/// One of a bend line point's two handles.
+/// One of a deformer point's handles: a bend line point's two, or a grid point's four.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HandleSide {
-    /// Toward the point before.
+    /// A bend line point's, toward the point before.
     In,
-    /// Toward the point after.
+    /// A bend line point's, toward the point after.
     Out,
+    /// A grid point's, toward its neighbour on that side.
+    Left,
+    Right,
+    Up,
+    Down,
 }
 
 impl Preset {
@@ -68,7 +73,8 @@ pub fn vertex_kind_named(name: &str) -> Result<VertexKind, String> {
     }
 }
 
-/// The handle a command line or a protocol names: in or out.
+/// The handle a command line or a protocol names: in or out on a bend line, left, right, up or
+/// down on a grid.
 ///
 /// # Errors
 /// Any other name.
@@ -76,7 +82,13 @@ pub fn handle_side_named(name: &str) -> Result<HandleSide, String> {
     match name {
         "in" => Ok(HandleSide::In),
         "out" => Ok(HandleSide::Out),
-        other => Err(format!("a handle is in or out, not {other:?}")),
+        "left" => Ok(HandleSide::Left),
+        "right" => Ok(HandleSide::Right),
+        "up" => Ok(HandleSide::Up),
+        "down" => Ok(HandleSide::Down),
+        other => Err(format!(
+            "a handle is in or out (a bend line), or left, right, up or down (a grid), not {other:?}"
+        )),
     }
 }
 
@@ -113,8 +125,12 @@ pub fn set_vertex_kind(
     index: usize,
     kind: VertexKind,
 ) -> Result<Option<Vec<Command>>, DeformerEditError> {
-    let Some(Deformer::Bend(bend)) = deformer_at(document, scene, target)? else {
-        return Err(DeformerEditError::NotABendLine);
+    let bend = match deformer_at(document, scene, target)? {
+        Some(Deformer::Bend(bend)) => bend,
+        Some(Deformer::Grid(grid)) => {
+            return super::grid_handles::set_kind(document, scene, target, &grid, index, kind);
+        }
+        None => return Err(DeformerEditError::NoDeformer),
     };
     let mut vertices = bend.vertices();
     let point = *bend
@@ -164,8 +180,14 @@ pub fn move_handle(
     side: HandleSide,
     to: DVec2,
 ) -> Result<Option<Vec<Command>>, DeformerEditError> {
-    let Some(Deformer::Bend(bend)) = deformer_at(document, scene, target)? else {
-        return Err(DeformerEditError::NotABendLine);
+    let bend = match deformer_at(document, scene, target)? {
+        Some(Deformer::Bend(bend)) => bend,
+        Some(Deformer::Grid(grid)) => {
+            return super::grid_handles::move_handle(
+                document, scene, target, &grid, index, side, to,
+            );
+        }
+        None => return Err(DeformerEditError::NoDeformer),
     };
     let point = *bend
         .points()
@@ -180,13 +202,15 @@ pub fn move_handle(
     let (moved, other) = match side {
         HandleSide::In => (&mut vertex.handle_in, vertex.handle_out),
         HandleSide::Out => (&mut vertex.handle_out, vertex.handle_in),
+        _ => return Err(DeformerEditError::WrongHandle),
     };
     *moved = handle;
     if vertex.kind == VertexKind::Smooth {
         let opposite = -handle.normalize_or_zero() * other.length();
-        match side {
-            HandleSide::In => vertex.handle_out = opposite,
-            HandleSide::Out => vertex.handle_in = opposite,
+        if side == HandleSide::In {
+            vertex.handle_out = opposite;
+        } else {
+            vertex.handle_in = opposite;
         }
     }
     let posed = bend.with_vertices(vertices)?;

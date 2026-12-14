@@ -220,6 +220,7 @@ opt-bend-reversed-c = Reversed C
 opt-bend-pick-point = Click a point of the line to change how it turns.
 opt-bend-point = Point
 opt-vertex-auto = Auto
+opt-grid-auto-handles = Smooth from its neighbours
 opt-vertex-corner = Corner
 opt-vertex-smooth = Smooth
 opt-vertex-cusp = Cusp

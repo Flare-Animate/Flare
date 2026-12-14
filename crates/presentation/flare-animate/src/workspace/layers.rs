@@ -135,6 +135,14 @@ impl Workspace {
     /// Runs a frame operation on the active layer at the current frame; with frames selected on
     /// several layers by a box, on each of them, as one undo step.
     pub fn frame_edit(&mut self, op: FrameOp) {
+        // On the selected frames, while the playhead is among them: a selection left behind
+        // elsewhere does not take the key from the frame at the playhead.
+        if matches!(op, FrameOp::RemoveFrame | FrameOp::ClearKeyframe)
+            && let Some(range) = self.frame_range
+            && (range.from..=range.to).contains(&self.frame)
+        {
+            return self.frame_range_edit(op, range.from, range.to);
+        }
         let layers = self.selected_frame_layers();
         if layers.len() > 1 {
             return self.frame_edit_on(op, &layers);
@@ -173,7 +181,7 @@ impl Workspace {
         self.validate_selection();
     }
 
-    fn report_frame_op_refused(&mut self, op: FrameOp) {
+    pub(super) fn report_frame_op_refused(&mut self, op: FrameOp) {
         let text = tr!(
             self,
             "msg-cannot-at-frame",
@@ -226,6 +234,14 @@ impl Workspace {
         // Only a clip has a left edge to trim: on a drawing the first frame is where it is moved.
         let clip = span.duration().get() > 1
             && flare_editor::timeline_view::clip_of(self.document(), span).is_some();
+        // A keyframe is dragged only once it is selected (a click picks it), as in Animate: a
+        // press on one that is not starts a box of frames from it instead.
+        let picked = self
+            .frame_range
+            .is_some_and(|r| r.layer == layer && r.from == span.start() && r.to == span.start());
+        if frame == span.start() && !clip && !picked {
+            return false;
+        }
         let grab = if span.end() as f32 - at <= edge {
             SpanGrab::Resize
         } else if clip && at - span.start() as f32 <= edge {
@@ -321,6 +337,11 @@ impl Workspace {
         }
         let (commands, what) = match drag.grab {
             // Dropped over other frames, the span replaces them, on its own row or another.
+            // A keyframe dragged along its own row: the one before holds the frames it leaves.
+            SpanGrab::Move { offset: 0 } if layer == drag.layer => (
+                frames::move_keyframe(scene, found, drag.start, start),
+                "move",
+            ),
             SpanGrab::Move { .. } | SpanGrab::Range { .. } => (
                 frames::drop_span(scene, found, drag.start, onto, start),
                 "move",

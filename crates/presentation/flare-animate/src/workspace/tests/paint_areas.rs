@@ -208,6 +208,8 @@ fn the_bucket_fills_a_loop_drawn_with_any_solid_brush_at_any_size() {
         for size in [1.0, 2.0, 5.0, 12.0] {
             let mut ws = brush_loop(profile, size);
             ws.set_tool(Tool::Bucket);
+            // A brush's own outline may leave hairline gaps: the smallest Gap Size closes them.
+            ws.paint.gap = flare_tools::paint::GapSize::Small;
             ws.paint.fill = Color32::from_rgb(LOOP_BLUE.r, LOOP_BLUE.g, LOOP_BLUE.b);
             ws.click_with_tool(Pos2::new(200.0, 200.0), false);
             if !filled(&ws) {

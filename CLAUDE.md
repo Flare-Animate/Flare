@@ -127,8 +127,7 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   - Parent de camada: `LayerLink` (camada seguida e pose de quando o vínculo foi feito) em
     `flare-document` `timeline/link.rs`, `flare-eval` `link.rs`, `flare-tools` `layer_link.rs`,
     UI `workspace/layer_parent.rs`, `flare parent` e o `set_layer_parent` do MCP.
-  - O que o parent ainda não faz (ajustes possíveis): o deformador do pai não entorta o filho; um
-    traço novo numa camada filha fica no espaço dela; o XFL não grava o vínculo e só avisa; a
+  - O que o parent ainda não faz (ajustes possíveis): um traço novo numa camada filha fica no espaço dela; o XFL não grava o vínculo e só avisa; a
     camada pai precisa ter um símbolo no frame.
 - 2026-12-14: primeira lista de ajustes do Tiago na `main` (`bf56668`), entregue como
   `app\flare-desktop.exe`. Entraram: caixa de seleção da Selection, Ctrl+A e Ctrl+Shift+A, F8
@@ -148,6 +147,32 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
 - 2026-12-14: o instalador da segunda lista saiu no nightly `3113c20` (o primeiro só com Windows x64 e
   Linux x64, PR 1) e foi anexado na conversa para o Tiago trocar à mão: o `device_commit_files` com
   `stagedPath` recusa arquivos acima de 25 MB e o `SendUserFile` não estava disponível na sessão.
+- 2026-12-14 (terceira lista, branch `feat/terceira-lista`): balde com "Don't close gaps" por
+  padrão; Shift+F5/F6 apagam o intervalo selecionado (`frames::clear_keyframes`, `frame_ranges.rs`);
+  um keyframe só é arrastado depois de clicado (senão o arraste faz caixa) e, movido, só ele muda
+  (`frames::move_keyframe`); arrastar quadros de várias camadas move todas
+  (`place_frames_of_every_layer`); camada nova acima da ativa (`layers::add_above`; o `flare` de
+  linha de comando ainda cria abaixo); Looping para vários gráficos, com ícones e Reverse à parte
+  (`graphic_playback.rs`); Ctrl+Shift+Z = Remove Transform (`remove_transform.rs`, redo fica no
+  Ctrl+Y); F1 = Classic Tween; Enter na timeline dá play; clique num quadro abre o painel Object;
+  Info fora dos workspaces; Edit Symbol entra no lugar; Edit Ease dentro do Properties
+  (`ease_editor_contents`); o deformador do pai entorta o filho (`flare-eval` `bend_by_followed`).
+  No mesmo lote, a pedido dele: Bend Line liso (alças das curvas pela derivada do deformador,
+  `Mapper::handle`; tangente e curvatura analíticas; o lado de dentro de uma dobra apertada é
+  segurado pela curva mais fechada perto, `bend.rs` `sharpest`/`inside_of_bend`); caixa de seleção
+  em volta do desenho dobrado (`common/bent_bounds.rs`); alças nos pontos da grade do Asset Warp
+  (`GridHandles`, patch de Bézier em `grid.rs`, `deformer/grid_handles.rs`); clique no quadradinho
+  de cor da camada = camada em contorno (`outlined_layers`, `DrawnShape::layer`,
+  `flare_render::outline_layers`; Shift+clique troca a cor); Merge Drawing por padrão
+  (`drawing_mode_kept` nas preferências), caixa ou laço cortando o desenho solto
+  (`lasso::split_merged`) e Modify > Shape > Smooth (`flare_tools::smooth`).
+  Falta: Edit Symbol no lugar ainda ignora espelho, rotação e escala desigual (`in_place.rs`
+  `placement` só guarda posição e escala uniforme); o contorno por camada vale só para camadas
+  da cena; uma dobra muito apertada deixa uma "fechadura" lisa por dentro.
+- Próxima lista (anotada em `/mnt/project-files/proximo-lote/pendencias.md` do projeto): uma
+  biblioteca só com filtro mídia/símbolo; áudio dentro de gráfico e tocando no play e no vídeo,
+  com liga/desliga por instância; som tocando do ponto certo quando o play começa no meio;
+  selecionar e apagar várias camadas.
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:

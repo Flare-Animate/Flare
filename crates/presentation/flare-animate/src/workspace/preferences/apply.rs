@@ -48,6 +48,7 @@ impl Workspace {
             brush_bristles: self.brush_shelf.texture().bristles(),
             brush_grain: self.brush_shelf.texture().grain(),
             object_drawing: self.paint.object_drawing,
+            drawing_mode_kept: true,
             pencil_mode: self.paint.pencil_mode.name().to_owned(),
             pencil_pressure: self.pencil_pressure.is_on(),
             pencil_light: self.pencil_pressure.light(),
@@ -179,7 +180,7 @@ impl Workspace {
         );
         self.brush_shelf
             .set_texture(preferences.brush_bristles, preferences.brush_grain);
-        self.paint.object_drawing = preferences.object_drawing;
+        self.paint.object_drawing = preferences.drawing_mode_kept && preferences.object_drawing;
         self.paint.pencil_mode =
             flare_tools::stroke_mode::PencilMode::parse(&preferences.pencil_mode)
                 .unwrap_or_default();

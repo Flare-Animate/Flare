@@ -2,6 +2,7 @@
 //! editing, and cutting a shape's fill and line by an area (the Eraser's and Merge Drawing's).
 //! A tool's own folder holds everything else about it.
 
+pub(crate) mod bent_bounds;
 pub mod bounds;
 pub(crate) mod content;
 pub(crate) mod cut;

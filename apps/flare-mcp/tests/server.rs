@@ -308,6 +308,23 @@ async fn frame_layer_and_stage_operations_edit_the_timeline() {
         f.ok("get_info", json!({})).await["scenes"][0]["layers"][0]["spans"],
         1
     );
+    // With `to`, every keyframe that starts in the range goes at once.
+    for at in [3, 6] {
+        f.ok(
+            "frame_operation",
+            json!({ "operation": "insert_keyframe", "at": at }),
+        )
+        .await;
+    }
+    f.ok(
+        "frame_operation",
+        json!({ "operation": "clear_keyframe", "at": 2, "to": 6 }),
+    )
+    .await;
+    assert_eq!(
+        f.ok("get_info", json!({})).await["scenes"][0]["layers"][0]["spans"],
+        1
+    );
 
     // Ranges: the first keyframe goes whole; one that cuts a keyframe is refused and says why.
     f.ok(

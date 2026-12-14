@@ -36,6 +36,8 @@ pub enum DeformerEditError {
     WrongPreset,
     #[error("only a bend line's points have kinds and handles")]
     NotABendLine,
+    #[error("a bend line point's handles are in and out; a grid point's left, right, up and down")]
+    WrongHandle,
     #[error(transparent)]
     Invalid(#[from] DeformerError),
 }
@@ -273,5 +275,9 @@ pub use presets::{
     vertex_kind_named,
 };
 
+mod grid_handles;
+
+#[cfg(test)]
+mod grid_handles_tests;
 #[cfg(test)]
 mod tests;

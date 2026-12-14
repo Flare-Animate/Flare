@@ -16,6 +16,8 @@ mod presets;
 mod vertex;
 
 #[cfg(test)]
+mod smooth_tests;
+#[cfg(test)]
 mod tests;
 
 use std::hash::{Hash, Hasher};
@@ -25,7 +27,7 @@ use glamx::DVec2;
 use thiserror::Error;
 
 pub use bend::Bend;
-pub use grid::Grid;
+pub use grid::{Grid, GridHandles};
 pub use path::{MAX_PIECES, deform_shape};
 pub use presets::{BendPreset, GridPreset};
 pub use vertex::{BendVertex, VertexKind};
@@ -166,6 +168,26 @@ impl Deformer {
                     .collect();
                 Self::Bend(bend.clone().with_vertices(vertices).unwrap_or(bend))
             }
+            // A grid's handles go between the two poses too, from those each shows, when
+            // either pose has handles of its own.
+            (Self::Grid(grid), Self::Grid(to)) => {
+                let from = match self {
+                    Self::Grid(start) => start.clone(),
+                    Self::Bend(_) => grid.clone(),
+                };
+                let own = from.handles().iter().any(Option::is_some)
+                    || to.handles().iter().any(Option::is_some);
+                if !own {
+                    return Self::Grid(grid);
+                }
+                let handles = from
+                    .shown_handles()
+                    .into_iter()
+                    .zip(to.shown_handles())
+                    .map(|(a, b)| Some(a.between(b, t)))
+                    .collect();
+                Self::Grid(grid.clone().with_handles(handles).unwrap_or(grid))
+            }
             (posed, _) => posed,
         }
     }
@@ -192,7 +214,19 @@ impl Deformer {
             p.y.to_bits().hash(&mut hasher);
         }
         match self {
-            Self::Grid(grid) => grid.columns().hash(&mut hasher),
+            Self::Grid(grid) => {
+                grid.columns().hash(&mut hasher);
+                for handles in grid.handles() {
+                    let Some(h) = handles else {
+                        0u8.hash(&mut hasher);
+                        continue;
+                    };
+                    for v in [h.left, h.right, h.up, h.down] {
+                        v.x.to_bits().hash(&mut hasher);
+                        v.y.to_bits().hash(&mut hasher);
+                    }
+                }
+            }
             Self::Bend(bend) => {
                 for v in bend.vertices() {
                     v.kind.hash(&mut hasher);
@@ -222,6 +256,20 @@ impl Mapper {
             Self::Bend(bend) => bend.map(p),
         };
         if mapped.is_finite() { mapped } else { p }
+    }
+
+    /// Where a curve's handle from `from` toward `handle` goes once `from` is at `mapped`: along
+    /// the direction the deformer turns that way there, so bent curves join as smoothly as they
+    /// did, instead of the handle's tip being moved as if it lay on the artwork.
+    pub fn handle(&self, from: DVec2, handle: DVec2, mapped: DVec2) -> DVec2 {
+        const STEP: f64 = 1e-3;
+        let reach = handle - from;
+        if reach.length_squared() < 1e-24 {
+            return mapped;
+        }
+        let ahead = self.map(from + reach * STEP);
+        let moved = mapped + (ahead - mapped) / STEP;
+        if moved.is_finite() { moved } else { mapped }
     }
 }
 

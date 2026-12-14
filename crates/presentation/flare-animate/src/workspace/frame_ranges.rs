@@ -83,6 +83,33 @@ impl Workspace {
         }
     }
 
+    /// Remove Frames (Shift+F5) and Clear Keyframe (Shift+F6) on the selected frames: every
+    /// selected frame goes, or every keyframe that starts in them is cleared, on each selected
+    /// layer, as one undo step.
+    pub(super) fn frame_range_edit(&mut self, op: FrameOp, from: u32, to: u32) {
+        let Some(scene) = self.scene_id() else {
+            return;
+        };
+        let commands: Vec<_> = self
+            .selected_frame_layers()
+            .iter()
+            .filter_map(|id| self.layer(*id))
+            .filter_map(|layer| match op {
+                FrameOp::ClearKeyframe => frames::clear_keyframes(scene, layer, from, to),
+                _ => frames::remove_frames(scene, layer, from, to),
+            })
+            .flatten()
+            .collect();
+        if commands.is_empty() {
+            return self.report_frame_op_refused(op);
+        }
+        self.run_batch(commands, op.label());
+        self.frame_range = None;
+        self.frame_range_more.clear();
+        self.set_frame(from.min(self.frame));
+        self.validate_selection();
+    }
+
     /// The menu on a right click of a frame: where the frame operations are, in the order of
     /// Animate's own.
     pub(super) fn frame_menu(&mut self, ui: &mut egui::Ui) {

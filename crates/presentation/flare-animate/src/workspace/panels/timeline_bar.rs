@@ -345,13 +345,13 @@ impl Workspace {
         }
     }
 
-    /// A new empty vector layer just under the active one (in its folder), made the active
-    /// one: one undo step. It is found where the eye already is, not at the bottom of the list.
+    /// A new empty vector layer just above the active one (in its folder), made the active one,
+    /// as in Animate: one undo step. It is found where the eye already is.
     pub fn add_layer(&mut self) {
         self.add_layer_of_kind(false);
     }
 
-    /// A new empty raster layer, painted in pixels, just under the active one, made the active
+    /// A new empty raster layer, painted in pixels, just above the active one, made the active
     /// one.
     pub fn add_raster_layer(&mut self) {
         self.add_layer_of_kind(true);
@@ -368,9 +368,9 @@ impl Workspace {
             .map_or(0, |s| s.timeline().layers().len());
         let id = LayerId::new();
         let name = tr!(self, "name-new-layer", &[("n", &(count + 1).to_string())]);
-        let under = self.active_layer_id();
+        let above = self.active_layer_id();
         let commands = flare_commands::layers::new_layer(id, &name, raster).and_then(|layer| {
-            flare_commands::layers::add_under(self.document(), scene, layer, under)
+            flare_commands::layers::add_above(self.document(), scene, layer, above)
         });
         match commands {
             Ok(commands) => self.run_batch(commands, "add a layer"),

@@ -220,6 +220,7 @@ opt-bend-reversed-c = C invertita
 opt-bend-pick-point = Fai clic su un punto della linea per cambiarne la curva.
 opt-bend-point = Punto
 opt-vertex-auto = Automatico
+opt-grid-auto-handles = Ammorbidisci dai vicini
 opt-vertex-corner = Angolo
 opt-vertex-smooth = Morbido
 opt-vertex-cusp = Cuspide

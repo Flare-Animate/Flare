@@ -5,10 +5,12 @@
 use std::borrow::Cow;
 use std::hash::{Hash, Hasher};
 
-use flare_document::{Content, Deformer, FrameSpan, Instance, Layer, Tween, deform};
+use flare_document::{
+    Content, Deformer, FrameSpan, Instance, Layer, MAX_LINK_DEPTH, Tween, deform,
+};
 use glamx::DAffine2;
 
-use crate::{Frame, morph};
+use crate::{Frame, link, morph};
 
 /// The pose a deformer has `t` of the way from `from` to `to`, either of which may be missing:
 /// a missing one is the other at rest, so a keyframe without a deformer is undeformed and the
@@ -131,5 +133,48 @@ pub(crate) fn bend(
     if out.bitmaps.len() > bitmaps {
         out.warnings
             .push("pictures are not bent by a deformer; only drawings are".to_owned());
+    }
+}
+
+/// Bends what the layer at `index` drew from `started` on by the deformers of the layers it
+/// follows, nearest first: a parent's Asset Warp or Bend Line on its instance, then on its
+/// keyframe, bends its children as it bends itself, and a grandparent's bends both.
+pub(crate) fn bend_by_followed(
+    out: &mut Frame<'_>,
+    started: (usize, usize),
+    layers: &[Layer],
+    index: usize,
+    frame: u32,
+    parent: DAffine2,
+) {
+    let mut at = index;
+    for _ in 0..MAX_LINK_DEPTH {
+        let Some(followed) = layers
+            .get(at)
+            .and_then(Layer::link)
+            .and_then(|link| layers.iter().position(|l| l.id() == link.layer()))
+            .filter(|&found| found != at)
+        else {
+            return;
+        };
+        let layer = &layers[followed];
+        let Some(span) = layer.span_at(frame) else {
+            return;
+        };
+        if let Content::Instance(instance) = span.content()
+            && let Some(deformer) = of_instance(layer, frame, instance, 0)
+            && let Some(placed) = link::followed_instance(layers, followed, frame)
+        {
+            bend(out, started, parent * placed, &deformer);
+        }
+        if let Some(deformer) = of_span(layer, span, frame) {
+            bend(
+                out,
+                started,
+                parent * link::of(layers, followed, frame),
+                &deformer,
+            );
+        }
+        at = followed;
     }
 }

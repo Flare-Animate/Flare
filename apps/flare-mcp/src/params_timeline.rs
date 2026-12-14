@@ -14,6 +14,8 @@ pub enum FrameOperation {
     ReverseFrames,
     InsertKeyframe,
     InsertBlankKeyframe,
+    /// Clears the keyframe at `at`; with `to`, every keyframe that starts from `at` to `to`
+    /// (Shift+F6 on selected frames).
     ClearKeyframe,
     /// Moves the keyframe holding frame `at` so it starts at `to`, on `onto` (default: the same
     /// layer), replacing the frames it lands on and leaving its old frames empty.

@@ -1,7 +1,8 @@
 //! Bending a shape's outline through a deformer into new Bézier curves.
 //!
 //! A deformer bends straight lines into curves, so every piece of the outline becomes a cubic
-//! curve. Its two ends go where the deformer takes them and its handles are moved with them; where
+//! curve. Its two ends go where the deformer takes them and its handles turn and stretch as the
+//! deformer does at those ends, so neighbouring pieces still meet smoothly; where
 //! that strays from where the bent outline really runs, the piece is split in two and each half
 //! bent the same way. The outline stays a few curves where the bend is gentle and gets more only
 //! where it is sharp.
@@ -156,7 +157,7 @@ fn bend(
     // Pieces are taken from the start of the curve first, so they come out in order.
     while let Some((a, c1, c2, b, depth)) = stack.pop() {
         let (ma, mb) = (mapper.map(a), mapper.map(b));
-        let (m1, m2) = (mapper.map(c1), mapper.map(c2));
+        let (m1, m2) = (mapper.handle(a, c1, ma), mapper.handle(b, c2, mb));
         let straying = [0.25, 0.5, 0.75].iter().any(|&t| {
             let truth = mapper.map(cubic(a, c1, c2, b, t));
             truth.distance(cubic(ma, m1, m2, mb, t)) > TOLERANCE

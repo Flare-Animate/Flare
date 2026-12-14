@@ -38,3 +38,42 @@ impl Workspace {
         );
     }
 }
+
+impl Workspace {
+    /// Shows the layer as outlines in its color, or as it is again: a click on its color
+    /// square, as in Animate. It is a way of looking, so it is not an undo step.
+    pub fn toggle_layer_outlined(&mut self, layer: LayerId) {
+        if !self.display.outlined_layers.remove(&layer) {
+            self.display.outlined_layers.insert(layer);
+        }
+    }
+
+    /// Whether the layer shows as outlines.
+    pub fn is_layer_outlined(&self, layer: LayerId) -> bool {
+        self.display.outlined_layers.contains(&layer)
+    }
+
+    /// The scene layers shown as outlines, counted from 1 as the stage picture counts them.
+    pub(super) fn outlined_sheets(&self) -> Vec<u32> {
+        if self.display.outlined_layers.is_empty() {
+            return Vec::new();
+        }
+        let Some(scene) = self.scene_id() else {
+            return Vec::new();
+        };
+        self.document()
+            .scenes()
+            .iter()
+            .find(|s| s.id() == scene)
+            .map(|s| {
+                s.timeline()
+                    .layers()
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, l)| self.display.outlined_layers.contains(&l.id()))
+                    .filter_map(|(index, _)| u32::try_from(index + 1).ok())
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+}

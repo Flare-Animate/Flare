@@ -156,6 +156,16 @@ fn frame_operations_edit_the_timeline_and_reject_what_does_not_apply() {
         Some(2),
         "the blank keyframe merges into the previous span"
     );
+    // With --to, every keyframe that starts in the range is cleared at once.
+    json(&["frame", "insert-keyframe", &file, "--at", "6"]);
+    json(&["frame", "insert-keyframe", &file, "--at", "8"]);
+    assert_eq!(spans(&file), Some(4));
+    json(&["frame", "clear-keyframe", &file, "--at", "5", "--to", "8"]);
+    assert_eq!(
+        spans(&file),
+        Some(2),
+        "the keyframes at 6 and 8 are cleared"
+    );
     json(&["frame", "remove-frame", &file, "--at", "0"]);
 
     let before = std::fs::read(&file).expect("read");

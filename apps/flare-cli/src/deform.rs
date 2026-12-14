@@ -54,7 +54,8 @@ pub enum DeformCommand {
         name: String,
     },
     /// Make bend line point POINT pass as KIND: auto (smooth on its own), corner, smooth or cusp
-    /// (the last two with handles, starting from the curve's).
+    /// (the last two with handles, starting from the curve's). On a grid point, auto takes its
+    /// own handles away and any other kind gives it the ones it shows.
     Vertex {
         #[command(flatten)]
         target: Where,
@@ -63,7 +64,8 @@ pub enum DeformCommand {
         #[arg(long)]
         kind: String,
     },
-    /// Move handle SIDE (in or out) of bend line point POINT to X,Y, in the space it works in.
+    /// Move handle SIDE of point POINT to X,Y, in the space the deformer works in: in or out on a
+    /// bend line, left, right, up or down on a grid (the opposite handle turns to stay in line).
     Handle {
         #[command(flatten)]
         target: Where,

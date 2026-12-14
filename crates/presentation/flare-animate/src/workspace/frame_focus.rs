@@ -138,9 +138,22 @@ impl Workspace {
     /// Starts dragging the frames selected on `layer` when the press, at the fractional frame
     /// `at`, is inside them. False when it is not, so the keyframe under it is dragged instead.
     pub(super) fn begin_frames_drag(&mut self, layer: LayerId, at: f32) -> bool {
-        let Some(range) = self.frame_range.filter(|r| r.layer == layer) else {
+        let Some(range) = self
+            .frame_range
+            .filter(|r| r.layer == layer || self.frame_range_more.contains(&layer))
+        else {
             return false;
         };
+        // One selected keyframe alone is dragged as a keyframe: the one before it holds the frames
+        // it leaves (see `begin_span_drag`).
+        if range.from == range.to
+            && self.frame_range_more.is_empty()
+            && self
+                .layer(layer)
+                .is_some_and(|l| l.spans().iter().any(|s| s.start() == range.from))
+        {
+            return false;
+        }
         if !at.is_finite() || at < 0.0 || self.layer(layer).is_none_or(Layer::is_locked) {
             return false;
         }
@@ -173,6 +186,9 @@ impl Workspace {
     /// Lets go of dragged frames, a selected run or a keyframe copied with Alt, at `start` on the
     /// row they are over: they replace what they land on, as one undo step, and are selected there.
     pub(super) fn place_dragged_frames(&mut self, drag: SpanDrag, start: u32, length: u32) {
+        if !self.frame_range_more.is_empty() && matches!(drag.grab, SpanGrab::Range { .. }) {
+            return self.place_frames_of_every_layer(drag, start, length);
+        }
         let (Some(scene), Some(from), Some(onto)) = (
             self.scene_id(),
             self.layer(drag.layer),
@@ -206,6 +222,53 @@ impl Workspace {
             }
             None if !unchanged => self.report(self.tr("msg-cannot-move-span")),
             None => {}
+        }
+    }
+
+    /// Lets go of frames selected on several layers: each layer's frames move (or with Alt are
+    /// copied) along their own row by the same number of frames, as one undo step.
+    fn place_frames_of_every_layer(&mut self, drag: SpanDrag, start: u32, length: u32) {
+        let Some(scene) = self.scene_id() else {
+            return;
+        };
+        let last = drag.start.saturating_add(length.saturating_sub(1));
+        let how = if drag.copy {
+            FramePlacement::Copy
+        } else {
+            FramePlacement::Move
+        };
+        if how == FramePlacement::Move && start == drag.start {
+            return;
+        }
+        let layers = self.selected_frame_layers();
+        let mut commands = Vec::new();
+        for id in &layers {
+            let Some(layer) = self.layer(*id) else {
+                continue;
+            };
+            if let Some(more) =
+                frames::place_frames(scene, layer, (drag.start, last), layer, start, how)
+            {
+                commands.extend(more);
+            }
+        }
+        if commands.is_empty() {
+            return self.report(self.tr("msg-cannot-move-span"));
+        }
+        let what = match how {
+            FramePlacement::Copy => "copy frames",
+            FramePlacement::Move => "move frames",
+        };
+        self.run_batch(commands, what);
+        if self.status.is_none() {
+            self.frame_range = Some(FrameRange {
+                layer: layers[0],
+                from: start,
+                to: start.saturating_add(length - 1),
+            });
+            self.frame_range_more = layers[1..].to_vec();
+            self.set_frame(self.frame);
+            self.validate_selection();
         }
     }
 }

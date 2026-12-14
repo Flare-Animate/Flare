@@ -93,6 +93,10 @@ fn draw(job: &RenderJob) -> Result<Rendered, String> {
     if let Some(preview) = &job.text_preview {
         show_text_preview(&mut current, preview);
     }
+    if !job.outline_layers.is_empty() {
+        let pixel = job.viewport.width / f64::from(job.size[0].max(1));
+        flare_render::outline_layers(&mut current, &job.outline_layers, pixel);
+    }
     // A ghost that fails to evaluate is simply left out; the current frame matters.
     let tint = |frame: u32| {
         job.tints
@@ -310,6 +314,7 @@ fn show_text_preview(frame: &mut flare_eval::Frame<'_>, preview: &crate::jobs::T
             fill_bitmap: None,
             view_alpha: 1.0,
             sheet: 0,
+            layer: 0,
         }),
         (None, None) => {}
     }

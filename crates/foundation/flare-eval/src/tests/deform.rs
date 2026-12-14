@@ -157,3 +157,60 @@ fn a_keyframes_deformer_tweens_toward_the_next_keyframes() {
     let top = highest(&frame.shapes[0].shape);
     assert!((top + 10.0).abs() < 0.5, "half way: {top}");
 }
+
+#[test]
+fn a_layer_that_follows_another_is_bent_by_that_ones_deformer() {
+    use flare_document::LayerLink;
+    let (id, symbol) = symbol_of_art();
+    let parent_id = LayerId::new();
+    let parent = Layer::new(
+        parent_id,
+        "Parent",
+        vec![deformed(0, 10, id, 200.0, Some(bulge()))],
+    )
+    .expect("parent");
+    // The child's drawing lies where the parent's artwork is, 200 along.
+    let drawing = Shape::rect(
+        ShapeId::new(),
+        200.0,
+        0.0,
+        100.0,
+        50.0,
+        Rgba8::opaque(0, 0, 200),
+    )
+    .expect("rect");
+    let child = Layer::new(
+        LayerId::new(),
+        "Child",
+        vec![FrameSpan::new(
+            0,
+            NonZeroU32::new(10).expect("nonzero"),
+            Content::Shape(drawing),
+        )],
+    )
+    .expect("child")
+    .with_link(Some(LayerLink::new(parent_id, at(200.0))));
+    let (doc, scene_id) = document(Timeline::new(vec![child, parent]), vec![symbol]);
+    let frame = evaluate_frame(&doc, scene_id, 0).expect("eval");
+    let blue = frame
+        .shapes
+        .iter()
+        .find(|s| s.shape.fill() == Rgba8::opaque(0, 0, 200))
+        .expect("the child's drawing");
+    let top = highest(&blue.shape) + blue.transform.translation.y;
+    assert!(
+        (top + 20.0).abs() < 0.5,
+        "the child bulges with the parent: {top}"
+    );
+    // Unlinked, it stays flat.
+    let mut layers = doc.scenes()[0].timeline().layers().to_vec();
+    layers[0] = layers[0].clone().with_link(None);
+    let (flat, scene_id) = document(Timeline::new(layers), doc.symbols().to_vec());
+    let frame = evaluate_frame(&flat, scene_id, 0).expect("eval");
+    let blue = frame
+        .shapes
+        .iter()
+        .find(|s| s.shape.fill() == Rgba8::opaque(0, 0, 200))
+        .expect("the child's drawing");
+    assert!(highest(&blue.shape).abs() < 0.5);
+}

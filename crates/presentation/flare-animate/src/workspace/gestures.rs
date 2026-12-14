@@ -340,7 +340,7 @@ impl Workspace {
                 self.multi_frame_layer(),
                 &polygon,
             ),
-            None => ops::spans_in_polygon(self.document(), scene, self.frame, &polygon),
+            None => self.select_part_of_merged(scene, &polygon),
         };
         let all =
             flare_tools::lasso::freehand::selection_after(&self.selection_all(), found, additive);

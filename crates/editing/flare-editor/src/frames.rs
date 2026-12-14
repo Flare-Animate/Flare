@@ -362,9 +362,14 @@ pub fn insert_blank_keyframe(scene: SceneId, layer: &Layer, frame: u32) -> Optio
 /// Clear Keyframe (Shift+F6): the keyframe starting at `frame` is absorbed by the span
 /// before it when adjacent, otherwise it becomes an empty span.
 pub fn clear_keyframe(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Command>> {
-    let spans = layer.spans();
-    let at = spans.iter().position(|s| s.start() == frame)?;
-    let mut out: Vec<FrameSpan> = spans.to_vec();
+    let mut out: Vec<FrameSpan> = layer.spans().to_vec();
+    clear_in(&mut out, frame)?;
+    Some(replace_spans(scene, layer, out))
+}
+
+/// [`clear_keyframe`] on a list of spans in order, so several can be cleared in one batch.
+pub(crate) fn clear_in(out: &mut Vec<FrameSpan>, frame: u32) -> Option<()> {
+    let at = out.iter().position(|s| s.start() == frame)?;
     let target = out.remove(at);
     match at.checked_sub(1).map(|p| &out[p]) {
         Some(prev) if prev.end() == u64::from(target.start()) => {
@@ -385,7 +390,7 @@ pub fn clear_keyframe(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<C
             )?,
         ),
     }
-    Some(replace_spans(scene, layer, out))
+    Some(())
 }
 
 /// Whether `candidate` (start, end) would overlap any span of `layer` other than the one
@@ -455,18 +460,22 @@ pub fn resize_span(
 }
 
 mod drop;
+mod keyframe_move;
 mod marks;
 mod moves;
 mod ranges;
 pub use drop::drop_span;
+pub use keyframe_move::move_keyframe;
 pub use marks::mark_keyframes;
 pub use moves::{FramePlacement, place_frames};
-pub use ranges::{ReverseRefusal, remove_frames, reverse_frames};
+pub use ranges::{ReverseRefusal, clear_keyframes, remove_frames, reverse_frames};
 
 #[cfg(test)]
 mod drop_tests;
 #[cfg(test)]
 mod element_tests;
+#[cfg(test)]
+mod keyframe_move_tests;
 #[cfg(test)]
 mod mark_tests;
 #[cfg(test)]

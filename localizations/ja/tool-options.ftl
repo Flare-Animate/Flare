@@ -216,6 +216,7 @@ opt-bend-reversed-c = 逆C
 opt-bend-pick-point = 線の点をクリックして曲がり方を変えます。
 opt-bend-point = 点
 opt-vertex-auto = 自動
+opt-grid-auto-handles = 隣の点に合わせてなめらかに
 opt-vertex-corner = 角
 opt-vertex-smooth = スムーズ
 opt-vertex-cusp = 尖点

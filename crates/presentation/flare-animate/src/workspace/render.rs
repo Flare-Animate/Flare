@@ -209,6 +209,7 @@ impl Workspace {
             // Tinted ghosts, and ghosts of other colors, are other pictures.
             onion.tints().hash(&mut hasher);
             self.display.outline_mode.hash(&mut hasher);
+            self.outlined_sheets().hash(&mut hasher);
             for (frame, opacity) in &ghost_frames {
                 if let Ok(ghost) = evaluate_ghost(*frame) {
                     ghost.signature().hash(&mut hasher);
@@ -262,6 +263,7 @@ impl Workspace {
             outlines: onion.ghost_outlines(),
             tints: onion.tints(),
             outline_mode: self.display.outline_mode,
+            outline_layers: self.outlined_sheets(),
             through_camera: self.camera_preview,
             ghosts: ghost_frames,
             ghost_layer,

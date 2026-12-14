@@ -104,10 +104,10 @@ pub fn shape_bounds(shape: &Shape) -> Option<Rect> {
 
 /// Stage-space bounds of a selected span, for drawing the selection outline.
 pub fn span_bounds(document: &Document, scene: SceneId, at: SpanRef) -> Option<Rect> {
-    content_bounds(
-        document,
-        find_span(document, scene, at)?.element(at.element)?,
-    )
+    let span = find_span(document, scene, at)?;
+    let element = span.element(at.element)?;
+    super::bent_bounds::bent_content_bounds(document, element, span.deformer())
+        .or_else(|| content_bounds(document, element))
 }
 
 /// Stage-space bounds of each of `spans` that still exists and has something to show. One pass
@@ -127,7 +127,9 @@ pub fn spans_bounds(document: &Document, scene: SceneId, spans: &[SpanRef]) -> V
                 .spans()
                 .iter()
                 .find(|s| s.start() == at.start)?;
-            content_bounds(document, span.element(at.element)?)
+            let element = span.element(at.element)?;
+            super::bent_bounds::bent_content_bounds(document, element, span.deformer())
+                .or_else(|| content_bounds(document, element))
         })
         .collect()
 }
@@ -173,8 +175,10 @@ pub fn spans_bounds_at(
                 let local = symbol_bounds(document, instance.symbol())?;
                 return Some(transformed(local, placed.transform));
             }
-            // On a layer that follows another, the box goes where the layer is drawn.
-            let own = content_bounds(document, element)?;
+            // On a layer that follows another, the box goes where the layer is drawn; a bent
+            // keyframe's box goes around the bent artwork.
+            let own = super::bent_bounds::bent_content_bounds(document, element, span.deformer())
+                .or_else(|| content_bounds(document, element))?;
             Some(if link == DAffine2::IDENTITY {
                 own
             } else {
@@ -185,6 +189,9 @@ pub fn spans_bounds_at(
 }
 
 pub(crate) fn content_bounds(document: &Document, content: &Content) -> Option<Rect> {
+    if let Some(bent) = super::bent_bounds::bent_content_bounds(document, content, None) {
+        return Some(bent);
+    }
     match content {
         // The camera is not art: it has no outline to select or move. An armature is posed by its
         // bones (see `bones`), not selected and moved as one thing.

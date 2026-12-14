@@ -70,8 +70,10 @@ impl ShortcutMap {
             .find(|known| **known == id)
             .ok_or_else(|| ShortcutError::UnknownSet(id.to_owned()))?;
         let mut map = Self::empty(set);
+        // A set's move takes its key from the Flare command that has it (Harmony's Redo on
+        // Ctrl+Shift+Z leaves Remove Transform without one).
         for (action, text) in set_bindings(set) {
-            map.add_key(action, text)?;
+            map.add_key_taking(action, text)?;
         }
         // A set is data written here, not a person's edit: nothing in it counts as freed.
         map.unbound.clear();

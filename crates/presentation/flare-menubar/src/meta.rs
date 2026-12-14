@@ -49,6 +49,10 @@ impl MenuAction {
             Self::ShowTimeline => "CmdOrCtrl+Alt+T",
             Self::ShowOutput => "F2",
             Self::CommandPalette => "CmdOrCtrl+Shift+P",
+            // Animate's keys for Modify > Transform > Remove Transform and Create Classic Tween
+            // in the studio's own set. Redo stays on Ctrl+Y.
+            Self::RemoveTransform => "CmdOrCtrl+Shift+Z",
+            Self::ToggleMotionTween => "F1",
             _ => return None,
         })
     }
@@ -160,7 +164,8 @@ impl MenuAction {
             Self::ConvertToBitmap => "bitmap",
             Self::AddInstanceToSymbol => "duplicate",
             Self::IncrementInstances => "frame-insert",
-            Self::BakeTransform => "tool-transform",
+            Self::BakeTransform | Self::RemoveTransform => "tool-transform",
+            Self::SmoothShape => "stroke-smooth",
             Self::WorkspaceEssentials
             | Self::WorkspaceAnimator
             | Self::WorkspaceDesigner

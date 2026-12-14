@@ -54,7 +54,8 @@ pub use clip_sound::ClipSound;
 // Everything public there: the effect, its transform, its styles and its ranges.
 pub use color_effect::*;
 pub use deform::{
-    Bend, BendPreset, BendVertex, Deformer, DeformerError, Grid, GridPreset, VertexKind,
+    Bend, BendPreset, BendVertex, Deformer, DeformerError, Grid, GridHandles, GridPreset,
+    VertexKind,
 };
 pub use gradient::{MAX_GRADIENT_STOPS, MIN_GRADIENT_STOPS};
 pub use interp::{SpanInterp, SpanInterpError};

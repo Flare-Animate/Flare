@@ -216,6 +216,7 @@ opt-bend-reversed-c = 뒤집힌 C
 opt-bend-pick-point = 선의 점을 클릭해 꺾이는 방식을 바꾸세요.
 opt-bend-point = 점
 opt-vertex-auto = 자동
+opt-grid-auto-handles = 이웃 점에 맞춰 부드럽게
 opt-vertex-corner = 모서리
 opt-vertex-smooth = 부드럽게
 opt-vertex-cusp = 첨점

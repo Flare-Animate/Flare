@@ -116,7 +116,10 @@ impl FlareServer {
                 FrameOperation::InsertBlankKeyframe => {
                     frames::insert_blank_keyframe(scene, layer, at)
                 }
-                FrameOperation::ClearKeyframe => frames::clear_keyframe(scene, layer, at),
+                FrameOperation::ClearKeyframe => match args.to {
+                    Some(to) => frames::clear_keyframes(scene, layer, at, to),
+                    None => frames::clear_keyframe(scene, layer, at),
+                },
                 FrameOperation::CopyDrawing
                 | FrameOperation::MotionTween
                 | FrameOperation::ShapeTween

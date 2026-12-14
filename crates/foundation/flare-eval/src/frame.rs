@@ -166,6 +166,9 @@ pub struct DrawnShape<'a> {
     /// each transparent layer as a sheet of its own, so two layers of one opacity do not become
     /// one sheet in which the upper hides the lower.
     pub sheet: u32,
+    /// The scene layer that drew it, counted from 1 from the bottom (0 when no scene layer did):
+    /// the stage draws a layer shown as outlines by it.
+    pub layer: u32,
 }
 
 /// A bitmap placed on the stage.

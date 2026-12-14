@@ -5,6 +5,7 @@ use super::*;
 #[test]
 fn a_span_dropped_over_another_replaces_it_as_one_undo_step() {
     let (mut ws, id) = spans_workspace();
+    ws.select_frames(id, 0, 0);
     assert!(ws.begin_span_drag(id, 0.5, 0.3));
     ws.update_span_drag(5, None); // 5..8 covers the span at 6
     ws.end_span_drag();
@@ -19,6 +20,7 @@ fn a_span_dragged_onto_another_row_moves_to_that_layer() {
     ws.perform(MenuAction::NewLayer);
     let other = ws.active_layer_id().expect("the new layer");
     assert_ne!(other, id);
+    ws.select_frames(id, 0, 0);
     assert!(ws.begin_span_drag(id, 0.5, 0.3));
     ws.update_span_drag(1, Some(other));
     assert_eq!(
@@ -36,6 +38,7 @@ fn a_span_dragged_onto_another_row_moves_to_that_layer() {
     );
 
     ws.toggle_layer_locked(id);
+    ws.select_frames(other, 1, 1);
     assert!(ws.begin_span_drag(other, 1.5, 0.3));
     ws.update_span_drag(6, Some(id));
     ws.end_span_drag();

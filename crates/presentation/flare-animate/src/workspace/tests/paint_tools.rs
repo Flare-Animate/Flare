@@ -99,6 +99,7 @@ fn the_bucket_closes_a_small_gap_in_a_hand_drawn_loop_but_not_a_wide_one() {
     let mut ws = at_full_size();
     hand_drawn_loop(&mut ws, 6.0);
     ws.set_tool(Tool::Bucket);
+    ws.paint.gap = flare_tools::paint::GapSize::Small;
     ws.paint.fill = BLUE;
     ws.click_with_tool(Pos2::new(150.0, 150.0), false);
     assert_eq!(drawn_shape(&ws, 1).fill(), rgba(BLUE));
@@ -106,6 +107,7 @@ fn the_bucket_closes_a_small_gap_in_a_hand_drawn_loop_but_not_a_wide_one() {
     let mut ws = at_full_size();
     hand_drawn_loop(&mut ws, 60.0);
     ws.set_tool(Tool::Bucket);
+    ws.paint.gap = flare_tools::paint::GapSize::Small;
     ws.paint.fill = BLUE;
     let before = ws.document().clone();
     ws.click_with_tool(Pos2::new(150.0, 150.0), false);

@@ -66,7 +66,8 @@ impl Preset {
         }
     }
 
-    /// The arrangement the workspace starts with.
+    /// The arrangement the workspace starts with. Info (the selection's numbers and the pointer's)
+    /// starts in the strip in every one, opened only when wanted.
     pub fn layout(self) -> Layout {
         use Pane as P;
         let tree = match self {
@@ -76,7 +77,7 @@ impl Preset {
                 left: &[],
                 right: &[
                     &[P::Properties, P::Library, P::Assets],
-                    &[P::Color, P::Swatches, P::Align, P::Transform, P::Info],
+                    &[P::Color, P::Swatches, P::Align, P::Transform],
                 ],
                 right_share: SIDE_SHARE,
             }),
@@ -85,7 +86,7 @@ impl Preset {
                 left: &[&[P::Properties]],
                 right: &[
                     &[P::Library, P::Assets],
-                    &[P::Align, P::Info, P::Transform],
+                    &[P::Align, P::Transform],
                     &[P::Color, P::Swatches],
                 ],
                 right_share: SIDE_SHARE,
@@ -101,7 +102,7 @@ impl Preset {
                 left: &[],
                 right: &[
                     &[P::Game, P::Library, P::Assets],
-                    &[P::Properties, P::Transform, P::Info],
+                    &[P::Properties, P::Transform],
                 ],
                 right_share: 0.45,
             }),

@@ -20,6 +20,8 @@ pub enum FrameOperation {
     ReverseFrames,
     InsertKeyframe,
     InsertBlankKeyframe,
+    /// Clear the keyframe at `--at`; with `--to`, every keyframe that starts from `--at` to `--to`
+    /// (Shift+F6 on selected frames).
     ClearKeyframe,
     /// Tween the instance in the span at the frame toward the next span's.
     MotionTween,
@@ -247,7 +249,10 @@ pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs<'_>) -> Result<
         FrameOperation::RemoveFrame => frames::remove_frame(scene, layer, at),
         FrameOperation::InsertKeyframe => frames::insert_keyframe(scene, layer, at),
         FrameOperation::InsertBlankKeyframe => frames::insert_blank_keyframe(scene, layer, at),
-        FrameOperation::ClearKeyframe => frames::clear_keyframe(scene, layer, at),
+        FrameOperation::ClearKeyframe => match to {
+            Some(to) => frames::clear_keyframes(scene, layer, at, to),
+            None => frames::clear_keyframe(scene, layer, at),
+        },
         _ => None,
     }
     .with_context(|| format!("{op:?} does not apply at frame {at} of this layer"))?;

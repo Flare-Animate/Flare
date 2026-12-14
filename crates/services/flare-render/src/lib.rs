@@ -28,7 +28,7 @@ pub use image::{Image, PremultipliedImage, StillFormat};
 pub use image_formats::MAX_ICO_SIDE;
 pub use ink::{ink_bounds, ink_mask};
 pub use limits::{MAX_DIMENSION, MAX_PIXELS, RenderError};
-pub use outline::{render_onion_outlines_viewport, render_outline_mode_viewport};
+pub use outline::{outline_layers, render_onion_outlines_viewport, render_outline_mode_viewport};
 pub use render::{
     render, render_onion, render_onion_viewport, render_viewport, render_viewport_premultiplied,
 };

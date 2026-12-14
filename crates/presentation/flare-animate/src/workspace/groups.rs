@@ -106,9 +106,8 @@ pub(super) struct Paint {
     /// Pencil and brush strokes are straightened to a line between their ends.
     pub(super) straight_edge: bool,
     /// Object Drawing: each shape drawn is a drawing object of its own. Off is Merge Drawing,
-    /// where shapes on a layer cut and join each other. On by default, unlike Animate: Merge
-    /// Drawing turns what it cuts into straight pieces and has no edge bending yet, so it is
-    /// chosen, not imposed on drawings made the way Flare always made them.
+    /// where shapes on a layer cut and join each other, Animate's default and the preferences'
+    /// (`Preferences::object_drawing`); a bare workspace, as tests make, starts on.
     pub(super) object_drawing: bool,
     /// The Pencil's mode: Straighten, Smooth or Ink, as in Animate.
     pub(super) pencil_mode: flare_tools::stroke_mode::PencilMode,
@@ -174,6 +173,9 @@ pub(super) struct Display {
     pub(super) guide_drag: Option<usize>,
     /// The stage draws outlines in layer colors instead of the artwork.
     pub(super) outline_mode: bool,
+    /// Layers drawn as outlines in their color while the others show as they are: a click on
+    /// a layer's color square, as in Animate.
+    pub(super) outlined_layers: std::collections::HashSet<flare_core::LayerId>,
     /// Artwork off the stage shows on the pasteboard around it, as Animate's View > Pasteboard;
     /// off, the view is cut to the stage, as the published movie is.
     pub(super) show_pasteboard: bool,
@@ -198,6 +200,7 @@ impl Default for Display {
             show_guides: true,
             guide_drag: None,
             outline_mode: false,
+            outlined_layers: Default::default(),
             show_pasteboard: true,
             measure: None,
             timeline_names: super::timeline::LABEL_W,

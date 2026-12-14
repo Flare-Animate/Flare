@@ -167,10 +167,29 @@ impl Workspace {
         }
         let mut open = true;
         let title = tr!(self, "ease-title");
+        egui::Window::new(title)
+            .open(&mut open)
+            .resizable(false)
+            .collapsible(false)
+            .show(ctx, |ui| self.ease_editor_contents(ui, false));
+        if !open {
+            self.ease_editor = EaseEditor::default();
+        }
+    }
+
+    /// What Edit Ease shows, in its window or in the Frame tab of Properties: one ease for all
+    /// parts or one each, the presets and the large curve with its handles. `stacked` puts the
+    /// curve first and the presets under it, for the narrow panel; the window has them side by
+    /// side.
+    pub(in crate::workspace) fn ease_editor_contents(&mut self, ui: &mut egui::Ui, stacked: bool) {
         let words = Words::new(self);
         let tweened = self
             .selection_tween()
             .is_some_and(|t| t != flare_document::Tween::None);
+        if !tweened {
+            ui.weak(&words.no_tween);
+            return;
+        }
         let (main, ease) = (self.selection_interp(), self.selection_ease().unwrap_or(0));
         let eases = self.selection_property_eases();
         // The part edited: none while one ease serves all.
@@ -182,39 +201,36 @@ impl Workspace {
         let mut chosen: Option<Option<SpanInterp>> = None;
         let mut classic: Option<i8> = None;
         let mut separate: Option<bool> = None;
-        egui::Window::new(title)
-            .open(&mut open)
-            .resizable(false)
-            .collapsible(false)
-            .show(ctx, |ui| {
-                if !tweened {
-                    ui.weak(&words.no_tween);
-                    return;
-                }
-                let mut one = eases.is_none();
-                if ui.checkbox(&mut one, &words.one_for_all).changed() {
-                    separate = Some(!one);
-                }
-                if let Some(part) = part {
-                    ui.horizontal(|ui| {
-                        for (p, name) in TweenProperty::ALL.into_iter().zip(&words.parts) {
-                            if ui.selectable_label(p == part, name).clicked() {
-                                self.ease_editor.property = Some(p);
-                            }
-                        }
-                    });
-                }
-                ui.separator();
-                ui.horizontal_top(|ui| {
-                    ui.vertical(|ui| self.ease_gallery(ui, now, &words, &mut chosen));
-                    ui.separator();
-                    ui.vertical(|ui| self.ease_curve(ui, now, &words, &mut chosen, &mut classic));
-                });
-                ctx.request_repaint();
-            });
-        if !open {
-            self.ease_editor = EaseEditor::default();
+        let mut one = eases.is_none();
+        if ui.checkbox(&mut one, &words.one_for_all).changed() {
+            separate = Some(!one);
         }
+        if let Some(part) = part {
+            ui.horizontal_wrapped(|ui| {
+                for (p, name) in TweenProperty::ALL.into_iter().zip(&words.parts) {
+                    if ui.selectable_label(p == part, name).clicked() {
+                        self.ease_editor.property = Some(p);
+                    }
+                }
+            });
+        }
+        ui.separator();
+        if stacked {
+            self.ease_curve(ui, now, &words, &mut chosen, &mut classic);
+            ui.add_space(4.0);
+            egui::ScrollArea::horizontal()
+                .id_salt("ease-presets-in-panel")
+                .show(ui, |ui| self.ease_gallery(ui, now, &words, &mut chosen));
+        } else {
+            ui.horizontal_top(|ui| {
+                ui.vertical(|ui| self.ease_gallery(ui, now, &words, &mut chosen));
+                ui.separator();
+                ui.vertical(|ui| self.ease_curve(ui, now, &words, &mut chosen, &mut classic));
+            });
+        }
+        // The ball runs along the curve: a few times a second is enough to read it.
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(33));
         match (chosen, part) {
             (Some(interp), Some(part)) => self.set_selection_property_ease(part, interp),
             (Some(interp), None) => self.set_selection_interp(interp),

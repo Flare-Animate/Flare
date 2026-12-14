@@ -23,6 +23,20 @@ fn deformers_on_instances_and_keyframes_are_kept_point_for_point() {
     )
     .moved(5, DVec2::new(3.25, -9.5))
     .expect("moved");
+    // One grid point with handles of its own.
+    let grid = match grid {
+        Deformer::Grid(g) => {
+            let mut handles = g.handles();
+            handles[6] = Some(flare_document::GridHandles {
+                left: DVec2::new(-2.0, 1.0),
+                right: DVec2::new(4.5, -3.0),
+                up: DVec2::new(0.5, -2.0),
+                down: DVec2::new(0.0, 3.0),
+            });
+            Deformer::Grid(g.with_handles(handles).expect("handles"))
+        }
+        other => other,
+    };
     // A bend line with a cusp, its handles each their own way, and a corner.
     let mut vertices = vec![BendVertex::default(); 4];
     vertices[1] = BendVertex::new(

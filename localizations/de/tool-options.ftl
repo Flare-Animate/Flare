@@ -220,6 +220,7 @@ opt-bend-reversed-c = Umgekehrtes C
 opt-bend-pick-point = Klicken Sie auf einen Punkt der Linie, um zu ändern, wie sie dort biegt.
 opt-bend-point = Punkt
 opt-vertex-auto = Automatisch
+opt-grid-auto-handles = Glätten nach den Nachbarn
 opt-vertex-corner = Ecke
 opt-vertex-smooth = Glatt
 opt-vertex-cusp = Spitze

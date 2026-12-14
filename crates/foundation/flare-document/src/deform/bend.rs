@@ -186,49 +186,129 @@ impl Bend {
 }
 
 /// How finely each posed piece of the curve is measured, to go along it by length.
-const SAMPLES: usize = 24;
+const SAMPLES: usize = 32;
+
+/// One posed piece of the curve, measured: its controls, and at even steps of its parameter the
+/// length run so far.
+#[derive(Debug, Clone)]
+struct Piece {
+    controls: [DVec2; 4],
+    runs: Vec<f64>,
+    /// The curvature (positive turning left) at even steps of length along the piece.
+    bends: Vec<f64>,
+}
+
+/// How many steps of length a piece's curvature is measured at.
+const BENDS: usize = 64;
+
+impl Piece {
+    fn new(controls: [DVec2; 4]) -> Self {
+        let mut run = 0.0;
+        let mut last = controls[0];
+        let runs = (0..=SAMPLES)
+            .map(|i| {
+                let at = bezier(controls, i as f64 / SAMPLES as f64);
+                run += at.distance(last);
+                last = at;
+                run
+            })
+            .collect();
+        let mut piece = Self {
+            controls,
+            runs,
+            bends: Vec::new(),
+        };
+        piece.bends = (0..=BENDS)
+            .map(|i| piece.curvature(piece.parameter(i as f64 / BENDS as f64)))
+            .collect();
+        piece
+    }
+
+    /// The curvature at parameter `t`, positive turning left.
+    fn curvature(&self, t: f64) -> f64 {
+        let (first, second) = self.derivatives(t);
+        let speed = first.length();
+        if speed > 1e-9 {
+            first.perp_dot(second) / (speed * speed * speed)
+        } else {
+            0.0
+        }
+    }
+
+    fn length(&self) -> f64 {
+        self.runs.last().copied().unwrap_or(0.0)
+    }
+
+    /// The curve's parameter `along` (0 to 1) of its length.
+    fn parameter(&self, along: f64) -> f64 {
+        let wanted = along * self.length();
+        let i = self.runs.partition_point(|r| *r < wanted).clamp(1, SAMPLES);
+        let (a, b) = (self.runs[i - 1], self.runs[i]);
+        let f = if b > a { (wanted - a) / (b - a) } else { 0.0 };
+        (i as f64 - 1.0 + f) / SAMPLES as f64
+    }
+
+    /// The first and second derivatives at parameter `t`.
+    fn derivatives(&self, t: f64) -> (DVec2, DVec2) {
+        let [p0, p1, p2, p3] = self.controls;
+        let u = 1.0 - t;
+        let first = 3.0 * (u * u * (p1 - p0) + 2.0 * u * t * (p2 - p1) + t * t * (p3 - p2));
+        let second = 6.0 * (u * (p2 - 2.0 * p1 + p0) + t * (p3 - 2.0 * p2 + p1));
+        (first, second)
+    }
+}
 
 /// A bend line with its posed curve measured, ready to move many points.
 #[derive(Debug, Clone)]
 pub struct Prepared {
     rest: Arc<[DVec2]>,
-    /// Per posed piece: the curve's points at even steps, and the length run to each.
-    pieces: Vec<Vec<(DVec2, f64)>>,
+    pieces: Vec<Piece>,
     points: Arc<[DVec2]>,
 }
 
 impl Prepared {
     pub(super) fn new(bend: &Bend) -> Self {
-        let points = Arc::clone(&bend.points);
-        let pieces = bend
-            .pieces()
-            .into_iter()
-            .map(|controls| {
-                let mut run = 0.0;
-                let mut last = controls[0];
-                (0..=SAMPLES)
-                    .map(|i| {
-                        let at = bezier(controls, i as f64 / SAMPLES as f64);
-                        run += at.distance(last);
-                        last = at;
-                        (at, run)
-                    })
-                    .collect()
-            })
-            .collect();
         Self {
             rest: Arc::clone(&bend.rest),
-            pieces,
-            points,
+            pieces: bend.pieces().into_iter().map(Piece::new).collect(),
+            points: Arc::clone(&bend.points),
         }
     }
 
-    /// Where the line takes `p`.
+    /// Where the line takes `p`. On the inside of a bend, what lay farther from the line than the
+    /// curve's radius there is drawn in short of its centre, so the inside folds smoothly instead
+    /// of crossing itself into spikes and holes.
     pub fn map(&self, p: DVec2) -> DVec2 {
         let (piece, along, side) = self.on_rest(p);
-        let (at, tangent) = self.on_posed(piece, along);
+        let (at, tangent, curvature) = self.on_posed(piece, along);
         let normal = DVec2::new(-tangent.y, tangent.x);
-        at + normal * side
+        at + normal * inside_of_bend(side, self.sharpest(piece, along, side, curvature))
+    }
+
+    /// The sharpest turn the curve makes on `side` of it within a reach as long as `side` is
+    /// deep, around `along` on piece `k`: a point deep inside a bend is held back by the bend's
+    /// tightest part nearby, so neighbouring points fold in together instead of crossing.
+    fn sharpest(&self, k: usize, along: f64, side: f64, curvature: f64) -> f64 {
+        let piece = &self.pieces[k];
+        let length = piece.length();
+        if length <= 1e-12 || side == 0.0 {
+            return curvature;
+        }
+        let reach = 2.0 * side.abs() / length;
+        // Only turns toward the point's side hold it back; a turn farther off counts for less,
+        // so the hold changes smoothly from point to point.
+        let mut sharpest = if curvature * side > 0.0 {
+            curvature.abs()
+        } else {
+            0.0
+        };
+        for (i, bend) in piece.bends.iter().enumerate() {
+            let offset = (i as f64 / BENDS as f64 - along) / reach;
+            if offset.abs() < 1.0 && bend * side > 0.0 {
+                sharpest = sharpest.max(bend.abs() * (1.0 - offset * offset));
+            }
+        }
+        sharpest * side.signum()
     }
 
     /// Which rest piece `p` is nearest, how far along it (0 to 1, beyond at the two ends), and
@@ -255,39 +335,44 @@ impl Prepared {
         (best.0, best.1, best.2)
     }
 
-    /// The posed curve's point and unit direction `along` (0 to 1 by length) its piece `k`;
-    /// beyond the ends it carries on straight.
-    fn on_posed(&self, k: usize, along: f64) -> (DVec2, DVec2) {
-        let samples = &self.pieces[k];
-        let length = samples.last().map_or(0.0, |s| s.1);
-        let direction = |i: usize, j: usize| {
-            let d = samples[j].0 - samples[i].0;
+    /// The posed curve's point, unit direction and curvature (positive turning left) `along`
+    /// (0 to 1 by length) its piece `k`; beyond the ends it carries on straight.
+    fn on_posed(&self, k: usize, along: f64) -> (DVec2, DVec2, f64) {
+        let piece = &self.pieces[k];
+        let length = piece.length();
+        if length <= 1e-12 {
+            return (piece.controls[0], self.fallback_direction(k), 0.0);
+        }
+        let direction = |t: f64| {
+            let (d, _) = piece.derivatives(t);
             if d.length_squared() > 1e-18 {
                 d.normalize()
             } else {
-                self.fallback_direction(k)
+                let ahead = bezier(piece.controls, (t + 0.01).min(1.0))
+                    - bezier(piece.controls, (t - 0.01).max(0.0));
+                if ahead.length_squared() > 1e-18 {
+                    ahead.normalize()
+                } else {
+                    self.fallback_direction(k)
+                }
             }
         };
-        if length <= 1e-12 {
-            return (samples[0].0, self.fallback_direction(k));
+        // Only past the line's ends does it carry on straight; at a point between two pieces
+        // the curve's own bend still counts, or the inside of a bend there would spike out.
+        if along < 0.0 {
+            let dir = direction(0.0);
+            return (piece.controls[0] + dir * along * length, dir, 0.0);
         }
-        if along <= 0.0 {
-            let dir = direction(0, 1);
-            return (samples[0].0 + dir * along * length, dir);
+        if along > 1.0 {
+            let dir = direction(1.0);
+            return (piece.controls[3] + dir * (along - 1.0) * length, dir, 0.0);
         }
-        if along >= 1.0 {
-            let dir = direction(SAMPLES - 1, SAMPLES);
-            return (samples[SAMPLES].0 + dir * (along - 1.0) * length, dir);
-        }
-        let wanted = along * length;
-        let i = samples.partition_point(|s| s.1 < wanted).clamp(1, SAMPLES);
-        let (a, b) = (samples[i - 1], samples[i]);
-        let f = if b.1 > a.1 {
-            (wanted - a.1) / (b.1 - a.1)
+        let t = if along >= 1.0 {
+            1.0
         } else {
-            0.0
+            piece.parameter(along)
         };
-        (a.0.lerp(b.0, f), direction(i - 1, i))
+        (bezier(piece.controls, t), direction(t), piece.curvature(t))
     }
 
     /// A piece pulled to nothing still needs a way to face: its two posed ends', or the rest
@@ -301,4 +386,20 @@ impl Prepared {
             rest.normalize()
         }
     }
+}
+
+/// How far from the curve a point `side` from the line lands where the curve turns by
+/// `curvature`. Outside the bend, and within half the radius inside it, as far as it was; deeper
+/// inside it nears the centre without reaching it, smoothly.
+fn inside_of_bend(side: f64, curvature: f64) -> f64 {
+    if side * curvature <= 0.0 {
+        return side;
+    }
+    // Kept a little short of the centre, so the folded inside stays a smooth curve.
+    let radius = 0.8 / curvature.abs();
+    let depth = side.abs();
+    if depth <= radius * 0.5 {
+        return side;
+    }
+    side.signum() * (radius - radius * radius / (4.0 * depth))
 }

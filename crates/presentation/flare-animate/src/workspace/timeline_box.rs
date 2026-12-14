@@ -80,4 +80,17 @@ impl Workspace {
         self.selected = all.next();
         self.also_selected.extend(all);
     }
+
+    /// A plain click on frame `frame` of `layer`: the frame is selected (so a keyframe can then be
+    /// dragged), what the layer shows there is selected on the stage, and Properties shows that
+    /// object, or the frame when the frame shows nothing.
+    pub(super) fn click_frame(&mut self, layer: LayerId, frame: u32) {
+        self.select_frames(layer, frame, frame);
+        self.select_frame_contents(layer, frame);
+        if self.selection_all().is_empty() {
+            self.show_props_context(PropsContext::Frame);
+        } else {
+            self.show_props_context(PropsContext::Object);
+        }
+    }
 }

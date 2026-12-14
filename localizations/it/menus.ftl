@@ -10,6 +10,7 @@ menu-title-window = Finestra
 menu-title-help = Aiuto
 menu-submenu-import = Importa
 menu-submenu-export = Esporta
+menu-submenu-shape = Forma
 menu-submenu-timeline = Linea del tempo
 menu-submenu-transform = Trasforma
 menu-mock-scene = Scena

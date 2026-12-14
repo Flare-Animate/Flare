@@ -25,6 +25,10 @@ pub struct RenderJob {
     pub tints: Option<[Rgba8; 2]>,
     /// Outline Mode: every shape as a line in its layer's color, no ghosts.
     pub outline_mode: bool,
+    /// The scene layers, counted from 1 from the bottom as `flare_eval::DrawnShape::layer`
+    /// counts them, whose shapes are drawn as lines in their layer's color while the others show
+    /// as they are.
+    pub outline_layers: Vec<u32>,
     /// Draw what the scene's camera sees rather than the scene as it is edited.
     pub through_camera: bool,
     pub viewport: flare_render::Viewport,

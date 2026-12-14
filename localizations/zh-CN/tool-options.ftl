@@ -216,6 +216,7 @@ opt-bend-reversed-c = 反向 C
 opt-bend-pick-point = 单击线上的点以更改其弯曲方式。
 opt-bend-point = 点
 opt-vertex-auto = 自动
+opt-grid-auto-handles = 按相邻点平滑
 opt-vertex-corner = 角点
 opt-vertex-smooth = 平滑
 opt-vertex-cusp = 尖点

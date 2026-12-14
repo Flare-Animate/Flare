@@ -295,6 +295,7 @@ pub fn render_swf_frame(parsed: &Parsed, index: usize, background: Rgba8) -> fla
                 fill_bitmap: None,
                 view_alpha: 1.0,
                 sheet: 0,
+                layer: 0,
             });
         }
     }

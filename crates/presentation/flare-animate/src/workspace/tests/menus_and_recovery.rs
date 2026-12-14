@@ -18,13 +18,13 @@ fn menu_actions_report_state_and_perform_through_the_workspace() {
     ws.perform(MenuAction::ToolEllipse);
     assert_eq!(ws.tool(), Tool::Ellipse);
     rect(&mut ws);
-    ws.add_layer(); // a second layer, the bottom one and the active one
+    ws.add_layer(); // a second layer, the top one and the active one
     assert!(ws.is_enabled(MenuAction::Undo));
     assert!(ws.is_enabled(MenuAction::DeleteLayer));
-    assert!(ws.is_enabled(MenuAction::MoveLayerUp));
+    assert!(ws.is_enabled(MenuAction::MoveLayerDown));
     assert!(
-        !ws.is_enabled(MenuAction::MoveLayerDown),
-        "already the bottom layer"
+        !ws.is_enabled(MenuAction::MoveLayerUp),
+        "already the top layer"
     );
     ws.perform(MenuAction::Undo); // the layer
     assert_eq!(drawing_count(&ws), 1);

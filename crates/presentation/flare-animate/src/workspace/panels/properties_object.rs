@@ -82,7 +82,8 @@ impl Workspace {
                     });
                 }
             }
-            Picked::Other => {}
+            // Several Graphics share their Looping settings: changed here, they change together.
+            Picked::Other => self.looping_section(ui),
         }
     }
 

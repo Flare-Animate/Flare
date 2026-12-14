@@ -363,8 +363,7 @@ impl Workspace {
                 self.label_click(response, l, p, id, picked_row.map_or(0, |(_, d)| d));
                 // A click on a frame selects what that layer shows there, on the stage.
                 if response.clicked() && in_track && !extend {
-                    self.select_frame_contents(id, f);
-                    self.show_props_context(PropsContext::Frame);
+                    self.click_frame(id, f);
                 }
             }
         }
@@ -455,8 +454,12 @@ impl Workspace {
             self.toggle_layer_visible(id);
         } else if response.clicked() && lock {
             self.toggle_layer_locked(id);
-        } else if response.clicked() && outline {
+        } else if response.clicked() && outline && response.ctx.input(|i| i.modifiers.shift) {
+            // Shift on the color square picks the next color; a plain click shows the layer as
+            // outlines, as in Animate.
             self.cycle_layer_outline(id);
+        } else if response.clicked() && outline {
+            self.toggle_layer_outlined(id);
         } else {
             self.select_layer(id);
         }

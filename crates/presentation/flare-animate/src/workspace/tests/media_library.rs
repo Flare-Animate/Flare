@@ -236,6 +236,7 @@ fn a_clip_is_drawn_named_and_its_left_edge_trims_its_start() {
     assert_eq!(spans(&ws, 1), vec![(8, 22)]);
     // A drawing's first frame is where it is moved, not trimmed.
     let first = ws.document().scenes()[0].timeline().layers()[0].id();
+    ws.select_frames(first, 0, 0);
     assert!(ws.begin_span_drag(first, 0.1, 0.3));
     ws.update_span_drag(2, None);
     assert_eq!(ws.span_drag_preview(), Some((first, 2, 24)));

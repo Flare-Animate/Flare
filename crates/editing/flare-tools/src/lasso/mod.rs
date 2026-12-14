@@ -4,8 +4,12 @@
 mod contain;
 pub mod freehand;
 pub mod polygon;
+mod split;
 
 pub use contain::{polygon_contains, spans_in_polygon};
+pub use split::split_merged;
 
+#[cfg(test)]
+mod split_tests;
 #[cfg(test)]
 mod tests;

@@ -157,11 +157,12 @@ fn json_round_trips_only_the_differences() {
 
 #[test]
 fn a_swap_in_a_file_is_not_a_conflict() {
-    let text = r#"{"schema":1,"set":"flare","bindings":{"Undo":"CmdOrCtrl+Shift+Z","Redo":"CmdOrCtrl+Z"}}"#;
+    let text =
+        r#"{"schema":1,"set":"flare","bindings":{"Undo":"CmdOrCtrl+Y","Redo":"CmdOrCtrl+Z"}}"#;
     let map = ShortcutMap::from_json(text).expect("swap");
     assert_eq!(
         map.get(A::Undo).map(|a| a.to_string()).as_deref(),
-        Some("CmdOrCtrl+Shift+Z")
+        Some("CmdOrCtrl+Y")
     );
 }
 

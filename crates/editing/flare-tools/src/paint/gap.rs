@@ -6,10 +6,11 @@
 /// How large a gap the Paint Bucket closes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum GapSize {
-    /// Only areas the lines close exactly are filled.
+    /// Only areas the lines close exactly are filled. The studio's default: a fill never leaks
+    /// through a gap the artist left on purpose.
+    #[default]
     DontClose,
     /// Gaps a hand-drawn loop leaves where it nearly meets itself.
-    #[default]
     Small,
     Medium,
     /// Gaps a quick sketch leaves between strokes.

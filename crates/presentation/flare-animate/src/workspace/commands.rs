@@ -122,6 +122,8 @@ impl Workspace {
             MenuAction::IncrementInstances => self.selected_instance_symbol().is_some(),
             MenuAction::AddInstanceToSymbol => self.in_symbol() && self.has_selection(),
             MenuAction::BakeTransform => self.selection_has_instance(),
+            MenuAction::RemoveTransform => self.selection_has_transform(),
+            MenuAction::SmoothShape => self.selection_has_shape(),
             MenuAction::Publish => !self.document().scenes().is_empty(),
             MenuAction::DocumentSettings | MenuAction::Preferences => true,
             MenuAction::EditSymbol => self.can_edit_selected_symbol(),
@@ -325,6 +327,8 @@ impl Workspace {
             MenuAction::IncrementInstances => self.show_increment_instances(),
             MenuAction::AddInstanceToSymbol => self.add_selection_to_symbol(),
             MenuAction::BakeTransform => self.bake_selection_transform(),
+            MenuAction::RemoveTransform => self.remove_selection_transform(),
+            MenuAction::SmoothShape => self.smooth_selection(),
             MenuAction::Publish => self.windows.publish = true,
             MenuAction::DocumentSettings => {
                 self.show_props_context(PropsContext::Document);

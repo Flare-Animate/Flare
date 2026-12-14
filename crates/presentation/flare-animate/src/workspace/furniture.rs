@@ -191,7 +191,11 @@ impl Workspace {
             if toggle {
                 self.playing = !self.playing;
             }
-            if enter_pressed(ctx) {
+            // After a click in the timeline Enter plays and pauses, as Space does (Animate's
+            // Control > Play); on the stage it finishes a path or polygon being drawn.
+            if self.frame_focus.on_frames && enter_pressed(ctx) {
+                self.playing = !self.playing;
+            } else if enter_pressed(ctx) {
                 self.pen_finish();
                 let additive = ctx.input(|i| i.modifiers.shift);
                 self.polygon_lasso_finish(additive);

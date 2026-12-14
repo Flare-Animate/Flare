@@ -50,6 +50,9 @@ impl Workspace {
 
     /// The mouth symbol of the selection: the Graphic its one instance shows.
     fn lip_sync_symbol(&self) -> Option<SymbolId> {
+        if !self.also_selected.is_empty() {
+            return None;
+        }
         self.selected_playback()?;
         let (selected, scene) = (self.selected?, self.scene_id()?);
         match ops::find_element(self.document(), scene, selected)? {

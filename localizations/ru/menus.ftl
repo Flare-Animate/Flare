@@ -10,6 +10,7 @@ menu-title-window = Окно
 menu-title-help = Справка
 menu-submenu-import = Импорт
 menu-submenu-export = Экспорт
+menu-submenu-shape = Фигура
 menu-submenu-timeline = Таймлайн
 menu-submenu-transform = Трансформация
 menu-mock-scene = Сцена

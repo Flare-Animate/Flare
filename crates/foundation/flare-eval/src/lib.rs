@@ -177,6 +177,19 @@ fn walk<'a>(
             },
             out,
         )?;
+        // A layer that follows another is bent by that one's deformers, as its artwork is.
+        if layer.link().is_some() {
+            deform::bend_by_followed(out, (shapes, bitmaps), layers, index, frame, parent);
+        }
+        // What a scene layer drew, symbols inside it too, knows the layer, to draw it as
+        // outlines when that layer is shown so.
+        if path.is_empty() {
+            let number = u32::try_from(index + 1).unwrap_or(u32::MAX);
+            out.shapes[shapes..]
+                .iter_mut()
+                .filter(|s| s.layer == 0)
+                .for_each(|s| s.layer = number);
+        }
         // A transparent layer (or folder) fades all it drew, symbols inside it too.
         let alpha = view_alpha_of(layers, index);
         if alpha < 1.0 {
@@ -279,6 +292,7 @@ fn walk_elements<'a>(
                     fill_bitmap,
                     view_alpha: 1.0,
                     sheet: 0,
+                    layer: 0,
                 });
             }
             Content::Instance(instance) => {

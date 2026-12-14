@@ -125,7 +125,7 @@ fn the_type_of_the_selected_instance_is_changed_from_its_symbol_as_one_undo_step
     // A Graphic has its looping choice (Loop, Play Once, Single Frame) and first frame.
     ws.show_props_context(PropsContext::Object);
     let text = drawn(&mut ws);
-    for wanted in ["Looping", "First", "Loop"] {
+    for wanted in ["Looping", "First"] {
         assert!(text.iter().any(|t| t == wanted), "{wanted}: {text:?}");
     }
     ws.undo();

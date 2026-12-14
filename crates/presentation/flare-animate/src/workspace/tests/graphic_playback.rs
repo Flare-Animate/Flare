@@ -86,31 +86,38 @@ fn a_movie_clip_a_button_artwork_or_nothing_has_no_looping_section() {
 fn the_object_tab_draws_the_looping_section_for_a_graphic_with_its_current_choice() {
     let mut ws = selected_instance(SymbolKind::Graphic);
     let text = drawn(&mut ws);
-    for wanted in ["Looping", "Options", "First", "Loop"] {
+    // The modes are icon buttons now, so only the section's words are text.
+    for wanted in ["Looping", "Options", "First"] {
         assert!(text.iter().any(|t| t == wanted), "{wanted}: {text:?}");
     }
-    ws.set_selection_playback(Playback {
-        mode: PlayMode::SingleFrame,
-        first_frame: 0,
-    });
-    let text = drawn(&mut ws);
-    assert!(text.iter().any(|t| t == "Single Frame"), "{text:?}");
-    for (mode, label) in [
-        (PlayMode::LoopReverse, "Loop Reverse"),
-        (PlayMode::PlayOnceReverse, "Play Once Reverse"),
-    ] {
+    for mode in [PlayMode::LoopReverse, PlayMode::PlayOnceReverse] {
         ws.set_selection_playback(Playback {
             mode,
             first_frame: 0,
         });
         assert_eq!(ws.selected_playback().map(|(p, _)| p.mode), Some(mode));
-        let text = drawn(&mut ws);
-        assert!(text.iter().any(|t| t == label), "{label}: {text:?}");
+        assert!(drawn(&mut ws).iter().any(|t| t == "Looping"));
     }
 }
 
 #[test]
-fn several_selected_things_have_no_single_setting() {
+fn reverse_is_a_switch_beside_the_three_modes() {
+    use crate::workspace::graphic_playback::{forward, with_reverse};
+    assert_eq!(with_reverse(PlayMode::Loop, true), PlayMode::LoopReverse);
+    assert_eq!(
+        with_reverse(PlayMode::PlayOnce, true),
+        PlayMode::PlayOnceReverse
+    );
+    assert_eq!(with_reverse(PlayMode::LoopReverse, false), PlayMode::Loop);
+    assert_eq!(
+        with_reverse(PlayMode::SingleFrame, true),
+        PlayMode::SingleFrame
+    );
+    assert_eq!(forward(PlayMode::PlayOnceReverse), PlayMode::PlayOnce);
+}
+
+#[test]
+fn a_selection_with_something_that_is_no_graphic_has_no_setting() {
     let mut ws = selected_instance(SymbolKind::Graphic);
     let mut other = ws.selected.expect("selected");
     other.start += 1;

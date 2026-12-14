@@ -77,6 +77,25 @@ pub fn remove_frames(scene: SceneId, layer: &Layer, from: u32, to: u32) -> Optio
     Some(commands)
 }
 
+/// Clear Keyframe (Shift+F6) on frames `from..=to`: every keyframe that starts in them is cleared,
+/// as [`clear_keyframe`] clears one, first to last, as one change. `None` when none starts there.
+pub fn clear_keyframes(scene: SceneId, layer: &Layer, from: u32, to: u32) -> Option<Vec<Command>> {
+    let starts: Vec<u32> = layer
+        .spans()
+        .iter()
+        .map(FrameSpan::start)
+        .filter(|s| (from..=to).contains(s))
+        .collect();
+    if starts.is_empty() {
+        return None;
+    }
+    let mut out: Vec<FrameSpan> = layer.spans().to_vec();
+    for start in starts {
+        clear_in(&mut out, start)?;
+    }
+    Some(replace_spans(scene, layer, out))
+}
+
 /// Reverses the keyframes in frames `from..=to` of `layer`: the last becomes the first, with the
 /// gaps mirrored too. Every keyframe that touches the range must lie wholly inside it. A tween
 /// goes with the pair of keyframes it joined, now the other way round, so its easing is reversed (a `SpanInterp` is mirrored: In and Out swap, Bezier handles flip);

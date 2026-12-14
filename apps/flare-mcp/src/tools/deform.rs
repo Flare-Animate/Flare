@@ -44,10 +44,11 @@ pub struct Deform {
     /// preset: squash, stretch, lean-left, lean-right, bulge or pinch (a grid); straight, c,
     /// reversed-c, s or z (a bend line).
     pub preset: Option<String>,
-    /// vertex: a bend line point's kind, auto, corner, smooth or cusp (`point` says which).
+    /// vertex: a bend line point's kind, auto, corner, smooth or cusp (`point` says which); on a
+    /// grid point, auto takes its own handles away and any other kind gives it handles.
     pub kind: Option<String>,
-    /// handle: which of the point's handles, in or out (`point` and `to` say which point and
-    /// where).
+    /// handle: which of the point's handles, in or out on a bend line, left, right, up or down
+    /// on a grid (`point` and `to` say which point and where).
     pub side: Option<String>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
@@ -86,7 +87,7 @@ fn target(
 #[tool_router(router = deform_tools, vis = "pub(super)")]
 impl FlareServer {
     #[tool(
-        description = "Deformer: bend vector artwork with a grid (squash and stretch, bulges, warps) or a bend line (a rubber hose arm), on the symbol instance whose keyframe starts at `at` or on that keyframe itself (a character of several parts bends together). Actions: grid, bend, move (one point to [x, y]), preset (a ready-made pose: squash, stretch, lean-left, lean-right, bulge, pinch for a grid; straight, c, reversed-c, s, z for a bend line), vertex (a bend line point's kind: auto, corner, smooth, cusp), handle (drag a smooth or cusp point's in or out handle to [x, y]) or remove; each is one undo step. The artwork stays vector; a motion or shape tween goes from one keyframe's pose to the next point by point (needs write access)."
+        description = "Deformer: bend vector artwork with a grid (squash and stretch, bulges, warps) or a bend line (a rubber hose arm), on the symbol instance whose keyframe starts at `at` or on that keyframe itself (a character of several parts bends together). Actions: grid, bend, move (one point to [x, y]), preset (a ready-made pose: squash, stretch, lean-left, lean-right, bulge, pinch for a grid; straight, c, reversed-c, s, z for a bend line), vertex (a bend line point's kind: auto, corner, smooth, cusp; on a grid point auto removes its handles), handle (drag a smooth or cusp point's in or out handle, or a grid point's left, right, up or down handle, to [x, y]) or remove; each is one undo step. The artwork stays vector; a motion or shape tween goes from one keyframe's pose to the next point by point (needs write access)."
     )]
     fn deform(&self, Parameters(a): Parameters<Deform>) -> Outcome {
         self.write(a.expected_revision, |state| {

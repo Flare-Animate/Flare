@@ -174,3 +174,28 @@ fn empty_frames_between_keyframes_can_be_taken_out_to_close_the_gap() {
         "past the last keyframe there is nothing to pull left"
     );
 }
+
+#[test]
+fn clearing_the_keyframes_of_a_range_folds_each_into_the_one_before_as_one_change() {
+    // A: 0..3, B: 3..5, C: 5..6, D: 6..8.
+    let mut f = fixture(vec![
+        shape_span(0, 3),
+        shape_span(3, 2),
+        shape_span(5, 1),
+        shape_span(6, 2),
+    ]);
+    let ids = first_ids(layer(&f));
+    // Frames 2..=5 hold the starts of B and C: both go, and A holds up to D.
+    let commands = clear_keyframes(f.scene, layer(&f), 2, 5);
+    run(&mut f, commands);
+    assert_eq!(spans(&f), vec![(0, 6), (6, 2)]);
+    assert_eq!(first_ids(layer(&f)), vec![ids[0], ids[3]]);
+    assert!(f.session.undo());
+    assert_eq!(
+        spans(&f),
+        vec![(0, 3), (3, 2), (5, 1), (6, 2)],
+        "one undo step"
+    );
+    // No keyframe starts in frames 1..=2.
+    assert!(clear_keyframes(f.scene, layer(&f), 1, 2).is_none());
+}

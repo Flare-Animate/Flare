@@ -221,6 +221,7 @@ opt-bend-reversed-c = Obrácené C
 opt-bend-pick-point = Klepněte na bod čáry a změňte, jak se v něm láme.
 opt-bend-point = Bod
 opt-vertex-auto = Automatický
+opt-grid-auto-handles = Vyhladit podle sousedů
 opt-vertex-corner = Roh
 opt-vertex-smooth = Hladký
 opt-vertex-cusp = Hrot

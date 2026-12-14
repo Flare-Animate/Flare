@@ -10,6 +10,7 @@ menu-title-window = 窗口
 menu-title-help = 帮助
 menu-submenu-import = 导入
 menu-submenu-export = 导出
+menu-submenu-shape = 形状
 menu-submenu-timeline = 时间轴
 menu-submenu-transform = 变形
 menu-mock-scene = 场景
