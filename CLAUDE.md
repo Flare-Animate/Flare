@@ -128,6 +128,13 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   - O que o parent ainda não faz (ajustes possíveis): o deformador do pai não entorta o filho; um
     traço novo numa camada filha fica no espaço dela; o XFL não grava o vínculo e só avisa; a
     camada pai precisa ter um símbolo no frame.
+- 2026-12-14: primeira lista de ajustes do Tiago na `main` (`bf56668`), entregue como
+  `app\flare-desktop.exe`. Entraram: caixa de seleção da Selection, Ctrl+A e Ctrl+Shift+A, F8
+  com vários objetos (`grouping::convert_many_to_symbol`), Classic Tween de vários objetos e na
+  camada ativa, Asset Warp ao escolher a ferramenta e com um clique, lista de ferramentas que fica
+  aberta, janelas reabertas em qualquer workspace (`Layout::reveal`), timeline sem arrastar para
+  rolar, teclado devolvido ao clicar no palco ou na timeline. Os atalhos que "nem sempre vão" podem
+  ter outra causa: se ainda falharem, peça um exemplo exato (qual tecla e onde estava o foco).
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:
