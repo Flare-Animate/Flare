@@ -132,54 +132,82 @@ impl Workspace {
         })
     }
 
-    /// Runs a frame operation on the active layer at the current frame.
+    /// Runs a frame operation on the active layer at the current frame; with frames selected on
+    /// several layers by a box, on each of them, as one undo step.
     pub fn frame_edit(&mut self, op: FrameOp) {
+        let layers = self.selected_frame_layers();
+        if layers.len() > 1 {
+            return self.frame_edit_on(op, &layers);
+        }
         let (Some(scene), Some(layer)) = (self.scene_id(), self.active_layer()) else {
             return;
         };
-        if layer.is_locked() {
-            let text = tr!(
-                self,
-                "msg-cannot-locked",
-                &[("op", &self.frame_op_name(op))]
-            );
-            self.report(text);
-            return;
-        }
-        let commands = match op {
-            FrameOp::InsertFrame => frames::insert_frame(scene, layer, self.frame),
-            FrameOp::RemoveFrame => frames::remove_frame(scene, layer, self.frame),
-            FrameOp::InsertKeyframe => frames::insert_keyframe(scene, layer, self.frame),
-            FrameOp::InsertBlankKeyframe => frames::insert_blank_keyframe(scene, layer, self.frame),
-            FrameOp::ClearKeyframe => frames::clear_keyframe(scene, layer, self.frame),
-            FrameOp::ConvertToKeyframes => frames::convert_to_keyframes(scene, layer, self.frame),
-        };
+        let commands = Self::frame_op_commands(op, scene, layer, self.frame);
         match commands {
             Some(commands) => {
                 self.run_batch(commands, op.label());
                 self.set_frame(self.frame);
                 self.validate_selection();
             }
-            None => {
-                let text = tr!(
-                    self,
-                    "msg-cannot-at-frame",
-                    &[
-                        ("op", &self.frame_op_name(op)),
-                        ("frame", &(self.frame + 1).to_string()),
-                    ],
-                );
-                self.report(text);
-            }
+            None => self.report_frame_op_refused(op),
+        }
+    }
+
+    /// [`Self::frame_edit`] on each of `layers`: the layers where it cannot be done are left as
+    /// they are, and only when it can be done on none is that said.
+    fn frame_edit_on(&mut self, op: FrameOp, layers: &[LayerId]) {
+        let Some(scene) = self.scene_id() else {
+            return;
+        };
+        let commands: Vec<_> = layers
+            .iter()
+            .filter_map(|id| self.layer(*id))
+            .filter_map(|layer| Self::frame_op_commands(op, scene, layer, self.frame))
+            .flatten()
+            .collect();
+        if commands.is_empty() {
+            return self.report_frame_op_refused(op);
+        }
+        self.run_batch(commands, op.label());
+        self.set_frame(self.frame);
+        self.validate_selection();
+    }
+
+    fn report_frame_op_refused(&mut self, op: FrameOp) {
+        let text = tr!(
+            self,
+            "msg-cannot-at-frame",
+            &[
+                ("op", &self.frame_op_name(op)),
+                ("frame", &(self.frame + 1).to_string()),
+            ],
+        );
+        self.report(text);
+    }
+
+    fn frame_op_commands(
+        op: FrameOp,
+        scene: SceneId,
+        layer: &Layer,
+        frame: u32,
+    ) -> Option<Vec<flare_commands::Command>> {
+        match op {
+            FrameOp::InsertFrame => frames::insert_frame(scene, layer, frame),
+            FrameOp::RemoveFrame => frames::remove_frame(scene, layer, frame),
+            FrameOp::InsertKeyframe => frames::insert_keyframe(scene, layer, frame),
+            FrameOp::InsertBlankKeyframe => frames::insert_blank_keyframe(scene, layer, frame),
+            FrameOp::ClearKeyframe => frames::clear_keyframe(scene, layer, frame),
+            FrameOp::ConvertToKeyframes => frames::convert_to_keyframes(scene, layer, frame),
         }
     }
 
     // ---- dragging spans in the timeline -----------------------------------------------
 
     /// Starts dragging the span of `layer` under the fractional frame position `at`: its right
-    /// edge (within `edge` frames) resizes, a clip's left edge trims its start, the rest moves.
-    /// False when there is no span there or the layer is locked, in which case the drag should
-    /// scrub instead.
+    /// edge (within `edge` frames) resizes, a clip's left edge trims its start, its keyframe (or any
+    /// frame of a clip) moves it.
+    /// False when there is no span there or the press is on a held frame, in which case the drag
+    /// selects a box of frames instead.
     pub(super) fn begin_span_drag(&mut self, layer: LayerId, at: f32, edge: f32) -> bool {
         if !at.is_finite() || at < 0.0 {
             return false;
@@ -188,9 +216,6 @@ impl Workspace {
         let Some(found) = self.layer(layer) else {
             return false;
         };
-        if found.is_locked() {
-            return false;
-        }
         let Some(span) = found
             .spans()
             .iter()
@@ -205,10 +230,14 @@ impl Workspace {
             SpanGrab::Resize
         } else if clip && at - span.start() as f32 <= edge {
             SpanGrab::TrimStart
-        } else {
+        } else if frame == span.start() || clip {
             SpanGrab::Move {
                 offset: frame - span.start(),
             }
+        } else {
+            // A press on a held frame starts a box of frames instead, as in Animate: the
+            // keyframe itself (or the frames once selected) is what is dragged along.
+            return false;
         };
         self.timeline_grab = Some(Grab::Span(SpanDrag {
             layer,
@@ -286,10 +315,6 @@ impl Workspace {
         else {
             return;
         };
-        if onto.is_locked() {
-            self.report(self.tr("msg-cannot-move-span"));
-            return;
-        }
         let copied = drag.copy && matches!(drag.grab, SpanGrab::Move { .. });
         if copied || matches!(drag.grab, SpanGrab::Range { .. }) {
             return self.place_dragged_frames(drag, start, duration);
@@ -345,6 +370,7 @@ impl Workspace {
     /// nothing is selected on one.
     pub fn select_frames(&mut self, layer: LayerId, a: u32, b: u32) {
         if self.layer(layer).is_some_and(|l| !l.is_folder()) {
+            self.frame_range_more.clear();
             self.frame_range = Some(FrameRange {
                 layer,
                 from: a.min(b),
@@ -385,10 +411,6 @@ impl Workspace {
         ) else {
             return;
         };
-        if layer.is_locked() {
-            self.report(tr!(self, "msg-cannot-paste-locked"));
-            return;
-        }
         let id = layer.id();
         match frames::paste_frames(scene, layer, self.frame, &clip) {
             Some(commands) => {

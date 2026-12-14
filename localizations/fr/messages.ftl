@@ -165,3 +165,4 @@ msg-parent-no-layer = Ce calque n'existe plus.
 msg-parent-loop = Un calque ne peut pas se suivre lui-même ni suivre un calque qui le suit.
 msg-parent-not-art = Un calque dossier, masque, guide ou caméra ne peut ni suivre ni être suivi.
 msg-parent-no-instance = Le calque parent doit avoir un symbole sur cette image : convertissez d'abord son dessin en symbole (F8).
+msg-layer-properties = Propriétés du calque…

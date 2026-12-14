@@ -28,6 +28,7 @@ pub(super) mod text_fonts;
 pub(super) mod text_preview;
 pub(super) mod vector_eraser;
 pub(super) mod warp;
+pub(super) mod warp_handles;
 pub(super) mod warp_view;
 
 /// The state of the tools that act on a drag and then let go: the Magnet's pull, and the tool

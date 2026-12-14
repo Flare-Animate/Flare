@@ -53,7 +53,9 @@ pub use camera::{Camera, CameraError, MAX_ZOOM, MIN_ZOOM};
 pub use clip_sound::ClipSound;
 // Everything public there: the effect, its transform, its styles and its ranges.
 pub use color_effect::*;
-pub use deform::{Bend, Deformer, DeformerError, Grid};
+pub use deform::{
+    Bend, BendPreset, BendVertex, Deformer, DeformerError, Grid, GridPreset, VertexKind,
+};
 pub use gradient::{MAX_GRADIENT_STOPS, MIN_GRADIENT_STOPS};
 pub use interp::{SpanInterp, SpanInterpError};
 pub use mark::{KEYFRAME_MARKS, keyframe_mark_name, parse_keyframe_mark};

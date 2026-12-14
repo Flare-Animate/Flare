@@ -32,3 +32,4 @@ timeline-onion-after-color = Later frames
 timeline-onion-reset-colors = Reset colors
 timeline-length = Length
 timeline-length-tip = Frames: { $frames }, at { $fps } fps
+timeline-zoom = Zoom the timeline

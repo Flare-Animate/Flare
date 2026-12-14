@@ -164,3 +164,4 @@ msg-parent-no-layer = Tato vrstva už neexistuje.
 msg-parent-loop = Vrstva nemůže sledovat sama sebe ani vrstvu, která sleduje ji.
 msg-parent-not-art = Vrstva složky, masky, vodítka nebo kamery nemůže sledovat ani být sledována.
 msg-parent-no-instance = Nadřazená vrstva potřebuje v tomto snímku symbol: nejprve převeďte její kresbu na symbol (F8).
+msg-layer-properties = Vlastnosti vrstvy…

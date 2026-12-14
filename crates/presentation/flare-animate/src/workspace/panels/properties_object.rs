@@ -59,12 +59,6 @@ impl Workspace {
             self.instance_section(ui, *id, name, *kind);
         }
         self.position_size_section(ui, bounds);
-        // The tween the selected object's span carries is reached from the object, not only from
-        // a frame selection, so the picker and curve preview are where the person already is.
-        if count == 1 && self.selection_tween().is_some() {
-            chrome::section(ui, "frame-tween", &tr!(self, "prop-tween"));
-            self.tween_controls(ui);
-        }
         match &picked {
             Picked::Shape(at, shape) => {
                 if let Some(source) = shape.text() {

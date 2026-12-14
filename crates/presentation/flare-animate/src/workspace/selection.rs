@@ -33,6 +33,8 @@ impl Workspace {
             if matches!(tool, Tool::Warp | Tool::BendLine) {
                 self.warp_selected();
             }
+            // A tool just picked shows its settings, until the selection changes.
+            self.show_props_context(PropsContext::Tool);
         }
     }
 

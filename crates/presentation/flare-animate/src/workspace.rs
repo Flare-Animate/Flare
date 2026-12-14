@@ -112,6 +112,7 @@ mod new_document_presets;
 #[cfg(test)]
 mod tests;
 mod timeline;
+mod timeline_box;
 mod timeline_cells;
 mod timeline_free_drag;
 mod timeline_labels;
@@ -269,6 +270,9 @@ pub struct Workspace {
     smoothing: f32,
     /// The frames selected in the timeline (Shift-click), if any.
     frame_range: Option<FrameRange>,
+    /// The other layers whose frames `frame_range` takes in, the same frames on each, when a box
+    /// was dragged across several rows. Only read while `frame_range` is set.
+    frame_range_more: Vec<LayerId>,
     /// What Copy Frames remembered, for Paste Frames.
     frame_clipboard: Option<frames::FrameClip>,
     /// Whether Copy, Paste and Delete act on the timeline's frames or on the stage.

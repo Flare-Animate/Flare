@@ -81,6 +81,7 @@ impl Workspace {
             pencil_pressure: flare_tools::pencil::PencilPressure::default(),
             smoothing: 2.0,
             frame_range: None,
+            frame_range_more: Vec::new(),
             frame_clipboard: None,
             frame_focus: frame_focus::FrameFocus::default(),
             selection_checked: None,

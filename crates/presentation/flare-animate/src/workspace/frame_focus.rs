@@ -120,7 +120,7 @@ impl Workspace {
         let Some(layer) = self.layer(id) else {
             return false;
         };
-        if layer.is_locked() || !all_empty(layer, from, to) {
+        if !all_empty(layer, from, to) {
             return false;
         }
         let Some(commands) = frames::remove_frames(scene, layer, from, to) else {

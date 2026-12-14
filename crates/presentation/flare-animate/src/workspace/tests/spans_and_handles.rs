@@ -3,13 +3,11 @@ use super::*;
 #[test]
 fn dragging_a_span_body_moves_it_and_the_edge_resizes_it() {
     let (mut ws, id) = spans_workspace();
-    assert!(ws.begin_span_drag(id, 1.5, 0.3));
-    ws.update_span_drag(4, None);
-    assert_eq!(
-        ws.span_drag_preview(),
-        Some((id, 3, 3)),
-        "grabbed one frame in"
-    );
+    // A held frame starts a box of frames instead; the keyframe itself is what is dragged.
+    assert!(!ws.begin_span_drag(id, 1.5, 0.3));
+    assert!(ws.begin_span_drag(id, 0.5, 0.3));
+    ws.update_span_drag(3, None);
+    assert_eq!(ws.span_drag_preview(), Some((id, 3, 3)));
     ws.end_span_drag();
     assert_eq!(active_spans_of(&ws, id), vec![(3, 3), (6, 2)]);
     ws.undo();
@@ -42,7 +40,8 @@ fn gaps_locked_layers_and_escape_do_not_drag_spans() {
         "escape cancels"
     );
     ws.toggle_layer_locked(id);
-    assert!(!ws.begin_span_drag(id, 0.5, 0.3), "locked layers refuse");
+    assert!(ws.begin_span_drag(id, 0.5, 0.3), "a lock is for the stage");
+    ws.cancel_drag();
 }
 
 #[test]

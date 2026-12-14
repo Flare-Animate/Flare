@@ -32,3 +32,4 @@ timeline-onion-after-color = Fotogramas posteriores (color)
 timeline-onion-reset-colors = Restablecer colores
 timeline-length = Duración
 timeline-length-tip = Fotogramas: { $frames }, a { $fps } fps
+timeline-zoom = Zoom de la línea de tiempo

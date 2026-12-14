@@ -154,3 +154,4 @@ msg-parent-no-layer = そのレイヤーはもうありません。
 msg-parent-loop = レイヤーは自分自身や、自分に追従するレイヤーには追従できません。
 msg-parent-not-art = フォルダー、マスク、ガイド、カメラのレイヤーは追従することも追従されることもできません。
 msg-parent-no-instance = 親レイヤーにはこのフレームにシンボルが必要です。先に描画をシンボルに変換してください (F8)。
+msg-layer-properties = レイヤープロパティ…

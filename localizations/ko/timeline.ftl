@@ -32,3 +32,4 @@ timeline-onion-after-color = 이후 프레임
 timeline-onion-reset-colors = 색상 초기화
 timeline-length = 길이
 timeline-length-tip = 프레임: { $frames }개, { $fps } fps
+timeline-zoom = 타임라인 확대/축소

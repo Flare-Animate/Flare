@@ -165,3 +165,4 @@ msg-parent-no-layer = Esa capa ya no existe.
 msg-parent-loop = Una capa no puede seguirse a sí misma ni a una capa que la sigue.
 msg-parent-not-art = Una capa de carpeta, máscara, guía o cámara no puede seguir ni ser seguida.
 msg-parent-no-instance = La capa principal necesita un símbolo en este fotograma: convierte primero su dibujo en símbolo (F8).
+msg-layer-properties = Propiedades de la capa…

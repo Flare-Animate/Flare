@@ -118,21 +118,22 @@ fn the_frame_field_counts_from_one_as_the_ruler_does() {
     let field = |ws: &mut Workspace, time: f64| {
         let mut out = ctx.run_ui(input(time, vec![]), |ui| ws.show(ui));
         out.textures_delta.clear();
-        // The status bar says "Frame 1 / 24"; the timeline's field draws its prefix, then the
-        // number on its own.
-        let texts: Vec<String> = out
-            .shapes
+        // The timeline's field draws the number alone, a size up from the rest of its bar.
+        out.shapes
             .iter()
-            .filter_map(|s| match &s.shape {
-                egui::epaint::Shape::Text(t) => Some(t.galley.text().to_owned()),
+            .find_map(|s| match &s.shape {
+                egui::epaint::Shape::Text(t)
+                    if t.galley
+                        .job
+                        .sections
+                        .first()
+                        .is_some_and(|f| f.format.font_id.size == 15.0) =>
+                {
+                    Some(t.galley.text().to_owned())
+                }
                 _ => None,
             })
-            .collect();
-        let at = texts
-            .iter()
-            .position(|t| t == "Frame ")
-            .expect("the frame field");
-        texts.get(at + 1).cloned().expect("its number")
+            .expect("the frame number")
     };
     assert_eq!(field(&mut ws, time), "1");
     ws.set_frame(2);

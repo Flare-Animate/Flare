@@ -189,3 +189,81 @@ fn a_deformer_on_an_instance_needs_an_instance_and_a_target_must_exist() {
         Err(DeformerEditError::BadDirection("diagonal".into()))
     );
 }
+
+#[test]
+fn presets_pose_a_deformer_and_a_bend_lines_points_get_kinds_and_handles() {
+    use flare_document::{BendPreset, GridPreset, VertexKind};
+    let mut f = with_instance();
+    let target = Target::Instance(at(&f, 0));
+    let doc = f.session.document();
+    assert_eq!(
+        apply_preset(doc, f.scene, target, Preset::Bend(BendPreset::S)),
+        Err(DeformerEditError::NoDeformer)
+    );
+    let bend = new_bend(doc, f.scene, target, 5, Direction::Auto).expect("bend");
+    let commands = set_deformer(doc, f.scene, target, Some(bend))
+        .expect("valid")
+        .expect("change");
+    f.session.apply(commands).expect("apply");
+    let doc = f.session.document();
+    assert_eq!(
+        apply_preset(doc, f.scene, target, Preset::Grid(GridPreset::Squash)),
+        Err(DeformerEditError::WrongPreset)
+    );
+    let commands = apply_preset(doc, f.scene, target, Preset::Bend(BendPreset::C))
+        .expect("valid")
+        .expect("change");
+    f.session.apply(commands).expect("apply");
+    // The middle point made smooth with handles: the curve does not jump.
+    let before = deformer_at(f.session.document(), f.scene, target).expect("there");
+    let commands = set_vertex_kind(f.session.document(), f.scene, target, 2, VertexKind::Smooth)
+        .expect("valid")
+        .expect("change");
+    f.session.apply(commands).expect("apply");
+    let Some(Deformer::Bend(smooth)) =
+        deformer_at(f.session.document(), f.scene, target).expect("there")
+    else {
+        panic!("a bend line")
+    };
+    let Some(Deformer::Bend(was)) = before else {
+        panic!("a bend line")
+    };
+    for (a, b) in smooth.pieces().iter().zip(was.pieces()) {
+        for (p, q) in a.iter().zip(b) {
+            assert!(p.distance(q) < 1e-6, "{p:?} {q:?}");
+        }
+    }
+    // Dragging one handle of a smooth point turns the other with it.
+    let point = smooth.points()[2];
+    let commands = move_handle(
+        f.session.document(),
+        f.scene,
+        target,
+        2,
+        HandleSide::Out,
+        point + DVec2::new(0.0, 10.0),
+    )
+    .expect("valid")
+    .expect("change");
+    f.session.apply(commands).expect("apply");
+    let Some(Deformer::Bend(dragged)) =
+        deformer_at(f.session.document(), f.scene, target).expect("there")
+    else {
+        panic!("a bend line")
+    };
+    let v = dragged.vertices()[2];
+    assert_eq!(v.handle_out, DVec2::new(0.0, 10.0));
+    assert!(v.handle_in.x.abs() < 1e-9 && v.handle_in.y < 0.0, "{v:?}");
+    // A grid on a keyframe takes no vertex kinds.
+    let keyframe = Target::Keyframe(at(&f, 0));
+    assert!(
+        set_vertex_kind(
+            f.session.document(),
+            f.scene,
+            keyframe,
+            0,
+            VertexKind::Corner
+        )
+        .is_err()
+    );
+}

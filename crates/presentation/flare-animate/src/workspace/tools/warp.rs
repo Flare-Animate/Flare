@@ -33,6 +33,10 @@ pub(in crate::workspace) struct WarpState {
     pub(in crate::workspace) target: Option<Target>,
     /// A point in hand: which, where the press was and where the pointer is, on the stage.
     held: Option<(usize, Pos2, Pos2)>,
+    /// The bend line point whose kind and handles are being edited: the last one pressed.
+    pub(in crate::workspace) vertex: Option<usize>,
+    /// A bend line point's handle in hand: which point, which handle, and where the pointer is.
+    pub(in crate::workspace) handle: Option<(usize, deformer::HandleSide, Pos2)>,
     preview: Option<HeldPreview>,
 }
 
@@ -45,6 +49,8 @@ impl Default for WarpState {
             points: 4,
             target: None,
             held: None,
+            vertex: None,
+            handle: None,
             preview: None,
         }
     }
@@ -63,7 +69,7 @@ fn after(document: &Document, commands: &[Command]) -> Option<Document> {
 
 impl Workspace {
     pub(in crate::workspace) fn warp_held(&self) -> bool {
-        self.springs.warp.held.is_some()
+        self.springs.warp.held.is_some() || self.springs.warp.handle.is_some()
     }
 
     /// The deformer being edited, with what takes its space onto the stage, while the frame
@@ -86,7 +92,11 @@ impl Workspace {
 
     /// What takes the space `target`'s deformer works in onto the stage: the instance's matrix,
     /// or nothing for a keyframe's, which works in the layer's.
-    fn warp_space(&self, scene: SceneId, target: Target) -> Option<DAffine2> {
+    pub(in crate::workspace) fn warp_space(
+        &self,
+        scene: SceneId,
+        target: Target,
+    ) -> Option<DAffine2> {
         match target {
             Target::Keyframe(_) => Some(DAffine2::IDENTITY),
             Target::Instance(at) => match ops::find_element(self.document(), scene, at)? {
@@ -97,7 +107,7 @@ impl Workspace {
     }
 
     /// The point of the deformer being edited under `point`, if any.
-    fn warp_handle_at(&self, point: Pos2) -> Option<usize> {
+    pub(in crate::workspace) fn warp_handle_at(&self, point: Pos2) -> Option<usize> {
         let (deformer, space) = self.warp_shown()?;
         let reach = f64::from(self.handle_radius) * 1.5;
         deformer
@@ -133,12 +143,18 @@ impl Workspace {
     /// A press with Asset Warp or Bend Line: a point of the deformer in hand, or the artwork
     /// under the pointer given one (or its own, shown to edit).
     pub(in crate::workspace) fn begin_warp(&mut self, point: Pos2) {
+        if let Some((index, side)) = self.bend_handle_at(point) {
+            self.springs.warp.handle = Some((index, side, point));
+            return;
+        }
         if let Some(index) = self.warp_handle_at(point) {
             self.springs.warp.held = Some((index, point, point));
+            self.springs.warp.vertex = Some(index);
             return;
         }
         let Some(hit) = self.pick(point) else {
             self.springs.warp.target = None;
+            self.springs.warp.vertex = None;
             return;
         };
         match self.warp_target(hit) {
@@ -214,16 +230,28 @@ impl Workspace {
         if let Some((_, _, to)) = &mut self.springs.warp.held {
             *to = point;
         }
+        if let Some((_, _, to)) = &mut self.springs.warp.handle {
+            *to = point;
+        }
     }
 
     pub(in crate::workspace) fn cancel_warp(&mut self) -> bool {
         self.springs.warp.preview = None;
-        self.springs.warp.held.take().is_some()
+        let handle = self.springs.warp.handle.take().is_some();
+        self.springs.warp.held.take().is_some() || handle
     }
 
-    /// Commits the drag of a point as one undo step.
+    /// Commits the drag of a point, or of a handle, as one undo step.
     pub(in crate::workspace) fn end_warp(&mut self, cancelled: bool) {
         self.springs.warp.preview = None;
+        if self.springs.warp.handle.is_some() {
+            let commands = self.handle_commands();
+            self.springs.warp.handle = None;
+            if let (false, Some(commands)) = (cancelled, commands) {
+                self.run_batch(commands, "bend with the deformer");
+            }
+            return;
+        }
         let Some((index, from, to)) = self.springs.warp.held.take() else {
             return;
         };
@@ -263,7 +291,16 @@ impl Workspace {
 
     /// The document to draw the stage from while a point is held.
     pub(in crate::workspace) fn warp_preview(&mut self) -> Option<(u64, Arc<Document>)> {
-        let (index, from, to) = self.springs.warp.held.filter(|(_, a, b)| a != b)?;
+        // A handle in hand is keyed as a point past every real one, with the press and the
+        // pointer where it is.
+        let (index, from, to) = match self.springs.warp.handle {
+            Some((i, side, at)) => (
+                usize::MAX / 2 + 2 * i + usize::from(side == deformer::HandleSide::Out),
+                Pos2::ZERO,
+                at,
+            ),
+            None => self.springs.warp.held.filter(|(_, a, b)| a != b)?,
+        };
         let key = PreviewKey::Warp {
             context: self.context_serial,
             revision: self.active().revision(),
@@ -281,8 +318,12 @@ impl Workspace {
         {
             return Some(kept);
         }
-        let document = self
-            .warp_commands(index, from, to)
+        let commands = if self.springs.warp.handle.is_some() {
+            self.handle_commands()
+        } else {
+            self.warp_commands(index, from, to)
+        };
+        let document = commands
             .and_then(|commands| after(self.document(), &commands))
             .map(Arc::new);
         let stamp = self.drag_preview.next_stamp();

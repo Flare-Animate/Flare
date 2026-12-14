@@ -9,7 +9,7 @@ mod counting;
 pub use clips::{ClipKind, clip_color, clip_of};
 pub use counting::{is_fifth, is_numbered, ruler_step};
 
-pub const MIN_ZOOM: f32 = 0.3;
+pub const MIN_ZOOM: f32 = 0.01;
 pub const MAX_ZOOM: f32 = 4.0;
 pub const STEP: f32 = 1.5;
 
@@ -76,14 +76,15 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 /// not stretch its frames across the whole panel.
 pub const BASE_FRAME_WIDTH: f32 = 10.0;
 
-/// Points per frame at `zoom`. Never smaller than one point, so a degenerate zoom still draws.
+/// Points per frame at `zoom`. Never smaller than a tenth of a point, so a degenerate zoom still
+/// draws; zoomed far out a frame is narrower than a point, so a long scene fits in view.
 pub fn frame_width(zoom: f32) -> f32 {
     let zoom = if zoom.is_finite() {
         zoom.clamp(MIN_ZOOM, MAX_ZOOM)
     } else {
         1.0
     };
-    (BASE_FRAME_WIDTH * zoom).max(1.0)
+    (BASE_FRAME_WIDTH * zoom).max(0.1)
 }
 
 /// The zoom at which `frames` frames just fill `available` points, kept in range.
@@ -209,8 +210,8 @@ mod tests {
     fn degenerate_inputs_still_give_a_drawable_width() {
         assert!(frame_width(f32::NAN) >= 1.0);
         assert!(frame_width(f32::INFINITY) >= 1.0);
-        assert!(frame_width(-3.0) >= 1.0);
-        assert!(frame_width(0.0) >= 1.0);
+        assert!(frame_width(-3.0) >= 0.1);
+        assert!(frame_width(0.0) >= 0.1);
     }
 
     fn layer(

@@ -7,6 +7,9 @@ use flare_ui::chrome;
 
 use super::*;
 
+/// The type of the frame number in the bar: a size up from the rest.
+const FRAME_NUMBER_FONT: egui::FontId = egui::FontId::proportional(15.0);
+
 /// Height of the row of controls above the timeline.
 const TOOLBAR_ROW: f32 = 24.0;
 
@@ -121,20 +124,26 @@ impl Workspace {
         // the layer frames up to it), so the field's range reaches it: a range that stopped at the
         // scene clamped the playhead back to it on the next repaint. It counts from 1, as the
         // ruler, the status bar and Animate do; the playhead itself counts from 0.
+        // Just the number, a size up from the rest of the bar, so it reads at a glance.
         let mut number = self.frame.saturating_add(1);
         let changed = ui
-            .add(
-                flare_ui::number_field(&mut number)
-                    .range(1..=last.max(self.frame).saturating_add(1))
-                    .prefix(format!("{} ", tr!(self, "timeline-frame"))),
-            )
+            .scope(|ui| {
+                ui.style_mut().drag_value_text_style = egui::TextStyle::Heading;
+                ui.style_mut()
+                    .text_styles
+                    .insert(egui::TextStyle::Heading, FRAME_NUMBER_FONT);
+                ui.add(
+                    flare_ui::number_field(&mut number)
+                        .range(1..=last.max(self.frame).saturating_add(1)),
+                )
+                .on_hover_text(tr!(self, "timeline-frame"))
+            })
+            .inner
             .changed();
         let frame = number.saturating_sub(1);
         if changed && frame != self.frame {
             self.set_frame(frame);
         }
-        // The rate can be changed here, as in Animate, without going to the document's settings.
-        self.fps_field(ui);
         bar_separator(ui);
         self.timeline_frame_buttons(ui);
         bar_separator(ui);
@@ -222,33 +231,22 @@ impl Workspace {
         {
             self.timeline_fit = true;
         }
-        bar_separator(ui);
-        let (text, tip) = (self.timeline_length_text(), self.timeline_length_tip());
-        ui.label(text).on_hover_text(tip);
-    }
-
-    /// How long the animation runs, as the toolbar shows it: `Length 0:14.96`, from its frames
-    /// and the document's rate.
-    pub(in crate::workspace) fn timeline_length_text(&self) -> String {
-        let rate = self.document().frame_rate();
-        let seconds = rate.seconds_for(u64::from(self.scene_frames()));
-        format!(
-            "{} {}",
-            tr!(self, "timeline-length"),
-            flare_core::FrameRate::clock(seconds)
-        )
-    }
-
-    /// What the length is made of, shown when it is pointed at: its frames and the rate.
-    fn timeline_length_tip(&self) -> String {
-        let frames = self.scene_frames().to_string();
-        let fps =
-            crate::workspace::video_dialog::fps_text(self.document().frame_rate().per_second());
-        tr!(
-            self,
-            "timeline-length-tip",
-            &[("frames", frames.as_str()), ("fps", fps.as_str())]
-        )
+        // A zoom slider beside the buttons: from the whole scene in view to frames 40 wide.
+        let mut zoom = self.timeline_zoom;
+        let slid = ui
+            .add(
+                egui::Slider::new(
+                    &mut zoom,
+                    flare_editor::timeline_view::MIN_ZOOM..=flare_editor::timeline_view::MAX_ZOOM,
+                )
+                .logarithmic(true)
+                .show_value(false),
+            )
+            .on_hover_text(tr!(self, "timeline-zoom"))
+            .changed();
+        if slid {
+            self.timeline_zoom = zoom;
+        }
     }
 
     /// New layer, new folder, the Folder menu, motion guide, mask and delete: what is done to

@@ -21,6 +21,11 @@ pub(super) enum Grab {
     Cue(super::timeline_free_drag::CueDrag),
     Onion(OnionEnd),
     Layer(LayerDrag),
+    /// A box of frames being dragged out across rows: the row and frame it started on.
+    Frames {
+        row: usize,
+        frame: u32,
+    },
 }
 
 /// A layer's row being dragged, and where the pointer is now, in the timeline's coordinates.

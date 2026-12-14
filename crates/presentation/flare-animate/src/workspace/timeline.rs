@@ -286,18 +286,36 @@ impl Workspace {
         {
             self.frame_focus.on_frames = true;
         }
-        // A press inside the selected frames drags them all; elsewhere, the keyframe under it.
+        // A press inside the selected frames drags them all; on a keyframe (or a span's end),
+        // that keyframe; anywhere else on the rows a box that selects frames across layers.
         if response.drag_started()
             && let Some(p) = ui.input(|i| i.pointer.press_origin())
             && !l.on_labels(p)
-            && let Some(id) = l.row_at(p).and_then(|i| self.row_layer(rows, i))
-            && (self.begin_frames_drag(id, l.frame_at(p.x))
-                || self.begin_span_drag(id, l.frame_at(p.x), 6.0 / l.per_frame)
-                || self.begin_cue_drag(id, l.frame_at(p.x)))
+            && let Some(row) = l.row_at(p)
+            && let Some(id) = self.row_layer(rows, row)
         {
-            self.select_layer(id);
+            if self.begin_frames_drag(id, l.frame_at(p.x))
+                || self.begin_span_drag(id, l.frame_at(p.x), 6.0 / l.per_frame)
+                || self.begin_cue_drag(id, l.frame_at(p.x))
+            {
+                self.select_layer(id);
+            } else {
+                let frame = l.frame_at(p.x).floor().max(0.0) as u32;
+                self.select_layer(id);
+                self.set_frame_in_view(frame, shown);
+                self.begin_frame_box(row, frame);
+            }
         }
-        if matches!(self.timeline_grab, Some(Grab::Span(_) | Grab::Cue(_))) {
+        if matches!(self.timeline_grab, Some(Grab::Frames { .. })) {
+            if response.dragged()
+                && let Some(p) = response.interact_pointer_pos()
+            {
+                self.update_frame_box(rows, l, p);
+            }
+            if response.drag_stopped() {
+                self.end_frame_box();
+            }
+        } else if matches!(self.timeline_grab, Some(Grab::Span(_) | Grab::Cue(_))) {
             if response.dragged()
                 && let Some(p) = response.interact_pointer_pos()
             {
@@ -343,6 +361,11 @@ impl Workspace {
             }
             if let Some(id) = picked {
                 self.label_click(response, l, p, id, picked_row.map_or(0, |(_, d)| d));
+                // A click on a frame selects what that layer shows there, on the stage.
+                if response.clicked() && in_track && !extend {
+                    self.select_frame_contents(id, f);
+                    self.show_props_context(PropsContext::Frame);
+                }
             }
         }
         // A right click in the layer column opens that layer's menu; one on the frames opens the

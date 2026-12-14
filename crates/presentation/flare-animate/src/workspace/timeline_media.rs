@@ -109,7 +109,6 @@ impl Workspace {
             .row_at(p)
             .and_then(|i| self.row_layer(rows, i))
             .and_then(|id| self.layer(id))
-            .filter(|layer| !layer.is_locked())
         else {
             return;
         };

@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use glamx::DVec2;
 
-use super::{DeformerError, MAX_BEND_POINTS, MIN_BEND_POINTS, catmull_rom, checked};
+use super::vertex::{BendVertex, VertexKind, bezier};
+use super::{DeformerError, MAX_BEND_POINTS, MIN_BEND_POINTS, checked};
 
 /// A line of points through the artwork, a straight one usually when put on. Posed, the points
 /// make a smooth curve, and the artwork goes along it: what lay a distance from the rest line, on
@@ -15,6 +16,8 @@ use super::{DeformerError, MAX_BEND_POINTS, MIN_BEND_POINTS, catmull_rom, checke
 pub struct Bend {
     rest: Arc<[DVec2]>,
     points: Arc<[DVec2]>,
+    /// How the curve passes each point; none when every point is [`VertexKind::Auto`].
+    vertices: Option<Arc<[BendVertex]>>,
 }
 
 impl Bend {
@@ -34,6 +37,7 @@ impl Bend {
         Ok(Self {
             points: Arc::clone(&rest),
             rest,
+            vertices: None,
         })
     }
 
@@ -64,6 +68,95 @@ impl Bend {
         Ok(self)
     }
 
+    /// The same line with each point passed as `vertices` says, in order; all
+    /// [`VertexKind::Auto`] is kept as none.
+    ///
+    /// # Errors
+    /// Not as many as the points, or a handle out of range.
+    pub fn with_vertices(mut self, vertices: Vec<BendVertex>) -> Result<Self, DeformerError> {
+        if vertices.len() != self.rest.len() {
+            return Err(DeformerError::PointCount {
+                expected: self.rest.len(),
+                got: vertices.len(),
+            });
+        }
+        if !vertices.iter().all(BendVertex::is_finite) {
+            return Err(DeformerError::OutOfRange);
+        }
+        self.vertices =
+            (!vertices.iter().all(|v| v.kind == VertexKind::Auto)).then(|| vertices.into());
+        Ok(self)
+    }
+
+    /// How the curve passes each point, in order.
+    pub fn vertices(&self) -> Vec<BendVertex> {
+        self.vertices.as_deref().map_or_else(
+            || vec![BendVertex::default(); self.rest.len()],
+            <[_]>::to_vec,
+        )
+    }
+
+    /// Each point with the handles its curve shows there, whatever its kind: a point without
+    /// handles of its own gets the ones its neighbours give it (none at a corner).
+    pub fn shown_vertices(&self) -> Vec<BendVertex> {
+        let pieces = self.pieces();
+        let points = &self.points;
+        self.vertices()
+            .into_iter()
+            .enumerate()
+            .map(|(k, v)| {
+                let into = k
+                    .checked_sub(1)
+                    .and_then(|i| pieces.get(i))
+                    .map_or(DVec2::ZERO, |c| c[2] - points[k]);
+                let out = pieces.get(k).map_or(DVec2::ZERO, |c| c[1] - points[k]);
+                BendVertex::new(v.kind, into, out)
+            })
+            .collect()
+    }
+
+    /// The posed curve's pieces as cubic Béziers, one from each point to the next: an
+    /// [`VertexKind::Auto`] point gets the handles a curve through its neighbours would have
+    /// (the same curve as a Catmull-Rom spline), a corner none, the others their own.
+    pub fn pieces(&self) -> Vec<[DVec2; 4]> {
+        let points = &self.points;
+        let vertices = self.vertices();
+        let last = points.len() as isize - 1;
+        let ghost = |i: isize| -> DVec2 {
+            if i < 0 {
+                2.0 * points[0] - points[1]
+            } else if i > last {
+                2.0 * points[last as usize] - points[last as usize - 1]
+            } else {
+                points[i as usize]
+            }
+        };
+        let handles = |k: usize| -> (DVec2, DVec2) {
+            let v = vertices[k];
+            match v.kind {
+                VertexKind::Auto => {
+                    let k = k as isize;
+                    let tangent = (ghost(k + 1) - ghost(k - 1)) / 6.0;
+                    (-tangent, tangent)
+                }
+                VertexKind::Corner => (DVec2::ZERO, DVec2::ZERO),
+                VertexKind::Smooth | VertexKind::Cusp => (v.handle_in, v.handle_out),
+            }
+        };
+        (0..points.len() - 1)
+            .map(|k| {
+                let (_, out) = handles(k);
+                let (into, _) = handles(k + 1);
+                [
+                    points[k],
+                    points[k] + out,
+                    points[k + 1] + into,
+                    points[k + 1],
+                ]
+            })
+            .collect()
+    }
+
     pub fn rest(&self) -> &[DVec2] {
         &self.rest
     }
@@ -78,14 +171,17 @@ impl Bend {
         Self {
             points: Arc::clone(&self.rest),
             rest: Arc::clone(&self.rest),
+            vertices: None,
         }
     }
 
     pub fn is_rest(&self) -> bool {
-        self.points
-            .iter()
-            .zip(self.rest.iter())
-            .all(|(p, r)| p.distance(*r) < 1e-9)
+        self.vertices.is_none()
+            && self
+                .points
+                .iter()
+                .zip(self.rest.iter())
+                .all(|(p, r)| p.distance(*r) < 1e-9)
     }
 }
 
@@ -104,24 +200,15 @@ pub struct Prepared {
 impl Prepared {
     pub(super) fn new(bend: &Bend) -> Self {
         let points = Arc::clone(&bend.points);
-        let ghost = |i: isize| -> DVec2 {
-            let last = points.len() as isize - 1;
-            if i < 0 {
-                2.0 * points[0] - points[1]
-            } else if i > last {
-                2.0 * points[last as usize] - points[last as usize - 1]
-            } else {
-                points[i as usize]
-            }
-        };
-        let pieces = (0..points.len() as isize - 1)
-            .map(|k| {
-                let (p0, p1, p2, p3) = (ghost(k - 1), ghost(k), ghost(k + 1), ghost(k + 2));
+        let pieces = bend
+            .pieces()
+            .into_iter()
+            .map(|controls| {
                 let mut run = 0.0;
-                let mut last = p1;
+                let mut last = controls[0];
                 (0..=SAMPLES)
                     .map(|i| {
-                        let at = catmull_rom(p0, p1, p2, p3, i as f64 / SAMPLES as f64);
+                        let at = bezier(controls, i as f64 / SAMPLES as f64);
                         run += at.distance(last);
                         last = at;
                         (at, run)

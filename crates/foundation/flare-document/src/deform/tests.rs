@@ -243,3 +243,94 @@ fn a_bent_shape_is_still_curves_close_to_the_true_bend_and_keeps_its_look() {
         top.len()
     );
 }
+
+#[test]
+fn a_bend_line_s_points_turn_as_their_kind_says_and_a_straight_one_is_unchanged() {
+    let bend = Bend::straight(DVec2::new(0.0, 0.0), DVec2::new(100.0, 0.0), 5).expect("bend");
+    // Auto points through a straight line keep it straight: the same as before vertices.
+    let pieces = bend.pieces();
+    assert_eq!(pieces.len(), 4);
+    assert!(pieces.iter().flatten().all(|c| c.y.abs() < 1e-9));
+    // A corner in the middle of a bent line: straight sides meeting there.
+    let posed = bend
+        .clone()
+        .with_points(vec![
+            DVec2::new(0.0, 0.0),
+            DVec2::new(25.0, 10.0),
+            DVec2::new(50.0, 30.0),
+            DVec2::new(75.0, 10.0),
+            DVec2::new(100.0, 0.0),
+        ])
+        .expect("posed");
+    let mut vertices = posed.vertices();
+    vertices[2] = BendVertex::new(VertexKind::Corner, DVec2::ZERO, DVec2::ZERO);
+    let cornered = posed
+        .clone()
+        .with_vertices(vertices.clone())
+        .expect("corner");
+    assert_eq!(
+        cornered.pieces()[1][2],
+        DVec2::new(50.0, 30.0),
+        "no handle into it"
+    );
+    assert_ne!(posed.pieces()[1][2], DVec2::new(50.0, 30.0));
+    // A cusp's handles are its own, and a tween goes between them.
+    vertices[2] = BendVertex::new(
+        VertexKind::Cusp,
+        DVec2::new(-5.0, 20.0),
+        DVec2::new(5.0, 20.0),
+    );
+    let cusp = Deformer::Bend(posed.clone().with_vertices(vertices).expect("cusp"));
+    let Deformer::Bend(shown) = &cusp else {
+        unreachable!()
+    };
+    assert_eq!(shown.pieces()[2][1], DVec2::new(55.0, 50.0));
+    let half = Deformer::Bend(posed).between(&cusp, 0.5);
+    let Deformer::Bend(half) = half else {
+        unreachable!()
+    };
+    // From the handle the smooth curve showed there, (75 - 25) / 6 along, to the cusp's.
+    let v = half.vertices()[2];
+    assert_eq!(v.kind, VertexKind::Cusp);
+    assert!(
+        v.handle_out
+            .distance(DVec2::new((50.0 / 6.0 + 5.0) / 2.0, 10.0))
+            < 1e-9,
+        "{v:?}"
+    );
+    assert!(!half.is_rest());
+}
+
+#[test]
+fn presets_pose_a_grid_and_a_bend_line_from_rest() {
+    let grid = Grid::new(DVec2::new(0.0, 0.0), DVec2::new(100.0, 100.0), 4, 4).expect("grid");
+    let squash = GridPreset::Squash.apply(&grid).expect("squash");
+    // Squashed onto its base: the top comes down, the base stays.
+    let top = squash.points()[1].y;
+    let base = squash.points()[squash.points().len() - 2].y;
+    assert!(top > 20.0, "{top}");
+    assert!((base - 100.0).abs() < 1e-9);
+    let stretch = GridPreset::Stretch.apply(&grid).expect("stretch");
+    assert!(stretch.points()[1].y < -20.0);
+    for preset in GridPreset::ALL {
+        assert!(!preset.apply(&grid).expect("posed").is_rest(), "{preset:?}");
+    }
+    let bend = Bend::straight(DVec2::new(0.0, 0.0), DVec2::new(100.0, 0.0), 5).expect("bend");
+    let c = BendPreset::C.apply(&bend).expect("c");
+    let reversed = BendPreset::ReversedC.apply(&bend).expect("reversed");
+    assert!(
+        (c.points()[2].y + reversed.points()[2].y).abs() < 1e-9,
+        "mirror images"
+    );
+    assert!(c.points()[2].y.abs() > 20.0);
+    let z = BendPreset::Z.apply(&bend).expect("z");
+    assert!(z.vertices().iter().all(|v| v.kind == VertexKind::Corner));
+    assert!(
+        BendPreset::Straight
+            .apply(&bend)
+            .expect("straight")
+            .is_rest()
+    );
+    // A preset keeps the rest pose, so it tweens with the line it came from.
+    assert!(Deformer::Bend(c).tweens_with(&Deformer::Bend(bend)));
+}

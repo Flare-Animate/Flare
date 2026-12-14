@@ -45,6 +45,35 @@ pub enum DeformCommand {
         #[arg(long, value_parser = parse_point, allow_hyphen_values = true)]
         to: DVec2,
     },
+    /// Pose the deformer from its rest pose as a preset says: squash, stretch, lean-left,
+    /// lean-right, bulge or pinch for a grid; straight, c, reversed-c, s or z for a bend line.
+    Preset {
+        #[command(flatten)]
+        target: Where,
+        #[arg(long)]
+        name: String,
+    },
+    /// Make bend line point POINT pass as KIND: auto (smooth on its own), corner, smooth or cusp
+    /// (the last two with handles, starting from the curve's).
+    Vertex {
+        #[command(flatten)]
+        target: Where,
+        #[arg(long)]
+        point: usize,
+        #[arg(long)]
+        kind: String,
+    },
+    /// Move handle SIDE (in or out) of bend line point POINT to X,Y, in the space it works in.
+    Handle {
+        #[command(flatten)]
+        target: Where,
+        #[arg(long)]
+        point: usize,
+        #[arg(long)]
+        side: String,
+        #[arg(long, value_parser = parse_point, allow_hyphen_values = true)]
+        to: DVec2,
+    },
     /// Take the deformer off: the artwork is drawn as it is.
     Remove {
         #[command(flatten)]
@@ -95,6 +124,9 @@ pub fn run(command: DeformCommand) -> Result<Value> {
         DeformCommand::Grid { target, .. }
         | DeformCommand::Bend { target, .. }
         | DeformCommand::Move { target, .. }
+        | DeformCommand::Preset { target, .. }
+        | DeformCommand::Vertex { target, .. }
+        | DeformCommand::Handle { target, .. }
         | DeformCommand::Remove { target }
         | DeformCommand::Show { target } => target,
     };
@@ -125,6 +157,20 @@ pub fn run(command: DeformCommand) -> Result<Value> {
         }
         DeformCommand::Move { point, to, .. } => {
             deformer::move_point(document, scene, target, *point, *to)?
+        }
+        DeformCommand::Preset { name, .. } => {
+            let preset = deformer::Preset::from_name(name).map_err(anyhow::Error::msg)?;
+            deformer::apply_preset(document, scene, target, preset)?
+        }
+        DeformCommand::Vertex { point, kind, .. } => {
+            let kind = deformer::vertex_kind_named(kind).map_err(anyhow::Error::msg)?;
+            deformer::set_vertex_kind(document, scene, target, *point, kind)?
+        }
+        DeformCommand::Handle {
+            point, side, to, ..
+        } => {
+            let side = deformer::handle_side_named(side).map_err(anyhow::Error::msg)?;
+            deformer::move_handle(document, scene, target, *point, side, *to)?
         }
         DeformCommand::Remove { .. } => deformer::set_deformer(document, scene, target, None)?,
         DeformCommand::Show { .. } => None,

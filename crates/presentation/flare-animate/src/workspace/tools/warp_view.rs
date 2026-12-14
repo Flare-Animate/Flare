@@ -93,10 +93,12 @@ impl Workspace {
                 draw(line);
             }
         }
+        self.draw_bend_handles(painter, space, &to_screen);
         let round = matches!(deformer, Deformer::Bend(_));
         for (index, point) in deformer.points().iter().enumerate() {
             let at = screen(*point);
-            let fill = if held.is_some_and(|(i, _)| i == index) {
+            let editing = round && self.springs.warp.vertex == Some(index);
+            let fill = if held.is_some_and(|(i, _)| i == index) || editing {
                 ink
             } else {
                 Color32::WHITE
@@ -135,6 +137,7 @@ impl Workspace {
             let range = MIN_BEND_POINTS..=MAX_BEND_POINTS;
             chrome::slider(ui, &label, &mut self.springs.warp.points, range, "", false);
         }
+        self.warp_preset_options(ui);
         if self.warp_shown().is_some() {
             ui.horizontal(|ui| {
                 if ui.button(tr!(self, "opt-warp-reset")).clicked() {

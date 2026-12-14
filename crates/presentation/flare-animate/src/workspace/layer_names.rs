@@ -138,6 +138,13 @@ impl Workspace {
             ui.close();
         }
         self.parent_menu(ui, layer);
+        // The layer's kind, blend mode, parent and transparency, in the Properties panel.
+        if ui.button(tr!(self, "msg-layer-properties")).clicked() {
+            self.select_layer(layer);
+            self.show_pane(Pane::Properties);
+            self.show_props_context(PropsContext::Layer);
+            ui.close();
+        }
         for (label, action) in [
             ("msg-layer-mask", MenuAction::ToggleLayerMask),
             ("msg-layer-guide", MenuAction::ToggleLayerGuide),

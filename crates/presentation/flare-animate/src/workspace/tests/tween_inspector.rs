@@ -68,16 +68,18 @@ fn a_selected_instance_in_a_tween_offers_the_ease_the_type_and_the_edit_button()
     let mut ws = tweened_instance(0);
     let text = drawn(&mut ws);
     // The ease's summary (Classic, with its slider, until a preset is chosen) opens Edit Ease.
-    for wanted in [
-        "Tween",
-        "Classic tween",
-        "Ease",
-        "Classic",
-        "Type",
-        "Movie Clip",
-    ] {
+    // The tween is set in the Frame tab, which making it turned the panel to.
+    assert_eq!(ws.props_context(), PropsContext::Frame);
+    for wanted in ["Tween", "Classic tween", "Ease", "Classic"] {
         assert!(text.iter().any(|t| t == wanted), "{wanted}: {text:?}");
     }
+    // The instance's type is in Object, which has no tween.
+    ws.show_props_context(PropsContext::Object);
+    let text = drawn(&mut ws);
+    for wanted in ["Type", "Movie Clip"] {
+        assert!(text.iter().any(|t| t == wanted), "{wanted}: {text:?}");
+    }
+    assert!(!text.iter().any(|t| t == "Classic tween"), "{text:?}");
 }
 
 #[test]
@@ -121,6 +123,7 @@ fn the_type_of_the_selected_instance_is_changed_from_its_symbol_as_one_undo_step
         Some(SymbolKind::Graphic)
     );
     // A Graphic has its looping choice (Loop, Play Once, Single Frame) and first frame.
+    ws.show_props_context(PropsContext::Object);
     let text = drawn(&mut ws);
     for wanted in ["Looping", "First", "Loop"] {
         assert!(text.iter().any(|t| t == wanted), "{wanted}: {text:?}");

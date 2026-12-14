@@ -86,14 +86,14 @@ fn pressing_insert_frame_and_remove_frames_lengthens_and_shortens_the_exposure()
 }
 
 #[test]
-fn the_frame_buttons_do_nothing_on_a_locked_layer() {
+fn the_frame_buttons_work_on_a_locked_layer_whose_lock_is_for_the_stage() {
     let (mut ws, layer) = two_exposures();
     ws.select_layer(layer);
     ws.set_frame(5);
     ws.toggle_layer_locked(layer);
     for action in FRAME_BUTTONS {
-        assert!(!ws.is_enabled(action), "{action:?}");
-        press_frame_button(&mut ws, action);
+        assert!(ws.is_enabled(action), "{action:?}");
     }
-    assert_eq!(layer_spans(&ws, layer), vec![(0, 12), (12, 12)]);
+    ws.perform(MenuAction::InsertFrame);
+    assert_eq!(layer_spans(&ws, layer), vec![(0, 13), (13, 12)]);
 }

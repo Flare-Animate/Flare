@@ -24,7 +24,7 @@ impl Workspace {
         }
         let layer = self.layer(self.current_layer?)?;
         let span = layer.span_covering(self.frame)?;
-        (!layer.is_locked()).then_some(SpanRef {
+        Some(SpanRef {
             layer: layer.id(),
             start: span.start(),
             element: 0,
@@ -46,6 +46,22 @@ impl Workspace {
     }
 
     /// Create Motion Tween, or takes the motion tween off when there is one, as one undo step.
+    /// Create (or Remove) Classic Tween or Shape Tween, from the menus. A tween is set up in the
+    /// Frame tab, so the panel turns to it.
+    pub(super) fn toggle_tween(&mut self, shape: bool) {
+        if shape {
+            let next = if self.selection_tween() == Some(Tween::Shape) {
+                Tween::None
+            } else {
+                Tween::Shape
+            };
+            self.set_selection_tween(next);
+        } else {
+            self.toggle_motion_tween();
+        }
+        self.show_props_context(PropsContext::Frame);
+    }
+
     pub(super) fn toggle_motion_tween(&mut self) {
         let (Some(at), Some(scene)) = (self.motion_tween_target(), self.scene_id()) else {
             self.report(tr!(self, "msg-tween-needs-target"));

@@ -2,7 +2,6 @@
 
 use super::mannequin::PlaceInto;
 use flare_dock::Preset;
-use flare_document::Tween;
 use flare_menubar::MenuAction;
 use flare_tools::ops::{self, Stack};
 use flare_ui::view::{self};
@@ -14,7 +13,9 @@ impl Workspace {
     /// Whether `action` can run right now (menu items are greyed out when it cannot).
     pub fn is_enabled(&self, action: MenuAction) -> bool {
         let layer = self.active_layer();
-        let editable_layer = layer.is_some_and(|l| !l.is_locked());
+        // A lock keeps the stage from changing a layer, not the timeline: frames are inserted,
+        // moved and cut on a locked layer, as in Animate.
+        let editable_layer = layer.is_some();
         let layer_count = self
             .document()
             .scenes()
@@ -93,9 +94,7 @@ impl Workspace {
             MenuAction::CutFrames => editable_layer,
             MenuAction::SelectAllFrames => layer.is_some_and(|l| !l.spans().is_empty()),
             MenuAction::ReverseFrames => editable_layer && self.frame_range.is_some(),
-            MenuAction::PasteFrames => {
-                self.frame_clipboard.is_some() && layer.is_some_and(|l| !l.is_locked())
-            }
+            MenuAction::PasteFrames => self.frame_clipboard.is_some() && layer.is_some(),
             // The Magic Wand's picked pixels are a selection too.
             MenuAction::Delete | MenuAction::DeselectAll => {
                 self.has_selection() || self.wand_has_pixels()
@@ -366,15 +365,8 @@ impl Workspace {
             MenuAction::InsertBlankKeyframe => self.frame_edit(FrameOp::InsertBlankKeyframe),
             MenuAction::ClearKeyframe => self.frame_edit(FrameOp::ClearKeyframe),
             MenuAction::ConvertToKeyframes => self.frame_edit(FrameOp::ConvertToKeyframes),
-            MenuAction::ToggleMotionTween => self.toggle_motion_tween(),
-            MenuAction::ToggleShapeTween => {
-                let next = if self.selection_tween() == Some(Tween::Shape) {
-                    Tween::None
-                } else {
-                    Tween::Shape
-                };
-                self.set_selection_tween(next);
-            }
+            MenuAction::ToggleMotionTween => self.toggle_tween(false),
+            MenuAction::ToggleShapeTween => self.toggle_tween(true),
             MenuAction::PlayPause => self.playing = !self.playing,
             MenuAction::ZoomIn => self.zoom_stage(view::STEP),
             MenuAction::ZoomOut => self.zoom_stage(1.0 / view::STEP),

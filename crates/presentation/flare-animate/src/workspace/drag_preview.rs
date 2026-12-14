@@ -197,4 +197,22 @@ impl Workspace {
             .as_ref()
             .map(|p| (p.stamp, Arc::clone(&p.document)))
     }
+
+    /// The selection box being dragged out from empty stage, if one is.
+    pub(super) fn draw_marquee(&self, painter: &egui::Painter, to_screen: &impl Fn(Pos2) -> Pos2) {
+        if let Some(drag) = self
+            .drag
+            .filter(|d| matches!(d.mode, DragMode::Marquee { .. }))
+        {
+            let rect = egui::Rect::from_two_pos(to_screen(drag.start), to_screen(drag.current));
+            let accent = flare_ui::theme::accent();
+            painter.rect_filled(rect, 0.0, accent.gamma_multiply(0.12));
+            painter.rect_stroke(
+                rect,
+                0.0,
+                egui::Stroke::new(1.0, accent),
+                egui::StrokeKind::Middle,
+            );
+        }
+    }
 }

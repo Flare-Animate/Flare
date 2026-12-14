@@ -227,13 +227,20 @@ impl Workspace {
                     })
                 });
                 let (pressure, kind) = self.pointer_reading(touch);
-                if let Some(sample) =
-                    InputSample::new(f64::from(at.x), f64::from(at.y), pressure, kind)
-                {
-                    let sample = self.steady_freehand(sample, scale);
-                    self.push_freehand(sample, scale);
-                    self.erase_as_dragged();
-                    self.blend_as_dragged();
+                // The stroke starts where the button went down, not where the drag was noticed.
+                let origin = ui
+                    .input(|i| i.pointer.press_origin())
+                    .filter(|_| self.freehand.is_empty())
+                    .map(&to_doc);
+                for at in origin.into_iter().chain([at]) {
+                    if let Some(sample) =
+                        InputSample::new(f64::from(at.x), f64::from(at.y), pressure, kind)
+                    {
+                        let sample = self.steady_freehand(sample, scale);
+                        self.push_freehand(sample, scale);
+                        self.erase_as_dragged();
+                        self.blend_as_dragged();
+                    }
                 }
             }
             if response.drag_stopped_by(primary) {
@@ -270,21 +277,7 @@ impl Workspace {
                 ));
             }
         }
-        // The selection box being dragged out.
-        if let Some(drag) = self
-            .drag
-            .filter(|d| matches!(d.mode, DragMode::Marquee { .. }))
-        {
-            let rect = Rect::from_two_pos(to_screen(drag.start), to_screen(drag.current));
-            let accent = flare_ui::theme::accent();
-            painter.rect_filled(rect, 0.0, accent.gamma_multiply(0.12));
-            painter.rect_stroke(
-                rect,
-                0.0,
-                Stroke::new(1.0, accent),
-                egui::StrokeKind::Middle,
-            );
-        }
+        self.draw_marquee(painter, &to_screen);
         self.corner_tools(ui, &response, scale, to_doc, to_screen, painter);
         if self.tool == Tool::MagicWand {
             if response.clicked()
@@ -347,8 +340,13 @@ impl Workspace {
         }
         let additive = ui.input(|i| i.modifiers.shift);
         let primary = egui::PointerButton::Primary;
+        // A drag begins where the button went down, not where the pointer is once it has moved
+        // far enough to count as a drag: a small handle (Free Transform's squares and rotate
+        // knobs) is left behind by then.
         if response.drag_started_by(primary)
-            && let Some(p) = response.interact_pointer_pos()
+            && let Some(p) = ui
+                .input(|i| i.pointer.press_origin())
+                .or_else(|| response.interact_pointer_pos())
         {
             self.begin_drag_with(to_doc(p), additive);
         }
@@ -397,6 +395,10 @@ impl Workspace {
             if !(self.tool == Tool::Subselection && self.select_anchor_at(to_doc(p))) {
                 self.selected_anchor = None;
                 self.select_at(to_doc(p), additive);
+                // A click on empty stage shows the document's settings.
+                if !self.has_selection() {
+                    self.show_props_context(PropsContext::Document);
+                }
             }
         }
 

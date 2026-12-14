@@ -32,3 +32,4 @@ timeline-onion-after-color = Quadros seguintes
 timeline-onion-reset-colors = Redefinir cores
 timeline-length = Duração
 timeline-length-tip = Quadros: { $frames }, a { $fps } fps
+timeline-zoom = Zoom da timeline

@@ -32,3 +32,4 @@ timeline-onion-after-color = Pozdější snímky
 timeline-onion-reset-colors = Obnovit barvy
 timeline-length = Délka
 timeline-length-tip = Snímků: { $frames }, při { $fps } fps
+timeline-zoom = Zvětšení časové osy

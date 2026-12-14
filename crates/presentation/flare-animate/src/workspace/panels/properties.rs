@@ -26,29 +26,31 @@ impl Workspace {
             });
     }
 
-    /// Animate's tabs over the panel: Tool, Object, Frame and Doc, and Layer for the active
-    /// layer's kind, blend mode and transparency. The panel follows the selection on its own, and
-    /// the tab it chose is the one raised; a click on another shows that one until the selection
-    /// or the tool changes. Object is dimmed with nothing selected.
+    /// The tabs over the panel: Tool, Object and Frame. The panel follows what was done last on
+    /// its own: a tool picked shows Tool, a selection on the stage Object, a click on a frame or a
+    /// tween made Frame, and a click on empty stage the document's settings (Doc, which has no
+    /// tab). The layer's settings open from its menu in the timeline (Layer Properties). A click
+    /// on a tab shows that one until the selection or the tool changes. Object is dimmed with
+    /// nothing selected.
     fn props_tabs(&mut self, ui: &mut Ui) {
-        const ORDER: [PropsContext; 5] = [
+        const ORDER: [PropsContext; 3] = [
             PropsContext::Tool,
             PropsContext::Object,
             PropsContext::Frame,
-            PropsContext::Layer,
-            PropsContext::Document,
         ];
         let labels = [
             tr!(self, "prop-tab-tool"),
             tr!(self, "prop-tab-object"),
             tr!(self, "prop-tab-frame"),
-            tr!(self, "prop-tab-layer"),
-            tr!(self, "prop-tab-doc"),
         ];
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
         let current = self.props_context();
-        let selected = ORDER.iter().position(|c| *c == current).unwrap_or(0);
-        let enabled = [true, self.selection_bounds().is_some(), true, true, true];
+        // Doc and Layer have no tab: none is raised while they show.
+        let selected = ORDER
+            .iter()
+            .position(|c| *c == current)
+            .unwrap_or(ORDER.len());
+        let enabled = [true, self.selection_bounds().is_some(), true];
         if let Some(index) = chrome::segmented_some(ui, &labels, selected, &enabled)
             && let Some(context) = ORDER.get(index)
         {

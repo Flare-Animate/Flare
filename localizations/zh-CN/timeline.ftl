@@ -32,3 +32,4 @@ timeline-onion-after-color = 之后的帧
 timeline-onion-reset-colors = 重置颜色
 timeline-length = 时长
 timeline-length-tip = 帧数：{ $frames }，{ $fps } fps
+timeline-zoom = 缩放时间轴

@@ -88,7 +88,7 @@ impl Workspace {
             return false;
         }
         let frame = at.floor() as u32;
-        let Some(found) = self.layer(layer).filter(|l| !l.is_locked()) else {
+        let Some(found) = self.layer(layer) else {
             return false;
         };
         let Some((start, frames)) = self.cue_at(found, frame) else {
@@ -251,7 +251,6 @@ impl Workspace {
             .row_at(p)
             .and_then(|i| self.row_layer(rows, i))
             .and_then(|id| self.layer(id))
-            .filter(|layer| !layer.is_locked())
         else {
             return;
         };

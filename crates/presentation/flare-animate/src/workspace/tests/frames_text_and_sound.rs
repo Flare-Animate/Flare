@@ -16,8 +16,8 @@ fn frame_copy_and_paste_refuse_what_cannot_work() {
     ws.perform(MenuAction::CopyFrames);
     ws.toggle_layer_locked(layer);
     assert!(
-        !ws.is_enabled(MenuAction::PasteFrames),
-        "a locked layer is not a target"
+        ws.is_enabled(MenuAction::PasteFrames),
+        "a lock is for the stage: frames are pasted on it in the timeline"
     );
     ws.toggle_layer_locked(layer);
     // A copy that would run past the last representable frame is refused by the edit;

@@ -168,6 +168,10 @@ impl Workspace {
                 continue;
             }
             let major = timeline_view::is_numbered(f, step);
+            // Zoomed far out, only the numbered frames have room for a tick.
+            if !major && l.per_frame < 3.0 {
+                continue;
+            }
             let (tick, color) = if major {
                 (7.0, flare_ui::theme::text_dim())
             } else if timeline_view::is_fifth(f) {

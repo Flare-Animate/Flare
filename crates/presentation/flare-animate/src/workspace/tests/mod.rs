@@ -146,6 +146,7 @@ mod status_bar;
 mod stop_motion_panel;
 mod stroke_style;
 mod studio_feedback;
+mod studio_feedback_2;
 mod swatches;
 mod symbol_dialog;
 mod tab_strip;

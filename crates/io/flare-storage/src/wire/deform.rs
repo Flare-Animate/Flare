@@ -1,6 +1,6 @@
 //! Deformers to and from their stored form.
 
-use flare_document::{Bend, Deformer, Grid};
+use flare_document::{Bend, BendVertex, Deformer, Grid, VertexKind};
 use glamx::DVec2;
 use serde::{Deserialize, Serialize};
 
@@ -21,7 +21,63 @@ pub(super) enum DeformerWire {
     Bend {
         rest: Vec<[f64; 2]>,
         points: Vec<[f64; 2]>,
+        /// How the line turns at each point; absent when every point is smooth on its own, and
+        /// in files from before points had kinds.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        vertices: Option<Vec<VertexWire>>,
     },
+}
+
+/// A bend line's point as stored: its kind and its two handles.
+#[derive(Serialize, Deserialize)]
+pub(super) struct VertexWire {
+    kind: KindWire,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    handle_in: [f64; 2],
+    #[serde(default, skip_serializing_if = "is_zero")]
+    handle_out: [f64; 2],
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+enum KindWire {
+    Auto,
+    Corner,
+    Smooth,
+    Cusp,
+}
+
+fn is_zero(v: &[f64; 2]) -> bool {
+    *v == [0.0, 0.0]
+}
+
+impl VertexWire {
+    fn of(v: BendVertex) -> Self {
+        Self {
+            kind: match v.kind {
+                VertexKind::Auto => KindWire::Auto,
+                VertexKind::Corner => KindWire::Corner,
+                VertexKind::Smooth => KindWire::Smooth,
+                VertexKind::Cusp => KindWire::Cusp,
+            },
+            handle_in: [v.handle_in.x, v.handle_in.y],
+            handle_out: [v.handle_out.x, v.handle_out.y],
+        }
+    }
+
+    fn build(self) -> BendVertex {
+        let kind = match self.kind {
+            KindWire::Auto => VertexKind::Auto,
+            KindWire::Corner => VertexKind::Corner,
+            KindWire::Smooth => VertexKind::Smooth,
+            KindWire::Cusp => VertexKind::Cusp,
+        };
+        BendVertex::new(
+            kind,
+            DVec2::from(self.handle_in),
+            DVec2::from(self.handle_out),
+        )
+    }
 }
 
 fn pairs(points: &[DVec2]) -> Vec<[f64; 2]> {
@@ -45,10 +101,17 @@ impl DeformerWire {
                     points: pairs(grid.points()),
                 }
             }
-            Deformer::Bend(bend) => Self::Bend {
-                rest: pairs(bend.rest()),
-                points: pairs(bend.points()),
-            },
+            Deformer::Bend(bend) => {
+                let vertices = bend.vertices();
+                Self::Bend {
+                    rest: pairs(bend.rest()),
+                    points: pairs(bend.points()),
+                    vertices: vertices
+                        .iter()
+                        .any(|v| v.kind != VertexKind::Auto)
+                        .then(|| vertices.into_iter().map(VertexWire::of).collect()),
+                }
+            }
         })
     }
 
@@ -69,9 +132,18 @@ impl DeformerWire {
                     .and_then(|grid| grid.with_points(vectors(points)))
                     .map_err(corrupt)?,
             ),
-            Self::Bend { rest, points } => Deformer::Bend(
+            Self::Bend {
+                rest,
+                points,
+                vertices,
+            } => Deformer::Bend(
                 Bend::new(vectors(rest))
                     .and_then(|bend| bend.with_points(vectors(points)))
+                    .and_then(|bend| match vertices {
+                        Some(vertices) => bend
+                            .with_vertices(vertices.into_iter().map(VertexWire::build).collect()),
+                        None => Ok(bend),
+                    })
                     .map_err(corrupt)?,
             ),
         })

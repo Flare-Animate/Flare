@@ -12,6 +12,8 @@
 mod bend;
 mod grid;
 mod path;
+mod presets;
+mod vertex;
 
 #[cfg(test)]
 mod tests;
@@ -25,6 +27,8 @@ use thiserror::Error;
 pub use bend::Bend;
 pub use grid::Grid;
 pub use path::{MAX_PIECES, deform_shape};
+pub use presets::{BendPreset, GridPreset};
+pub use vertex::{BendVertex, VertexKind};
 
 /// Fewest and most columns or rows a grid can have.
 pub const MIN_GRID: usize = 2;
@@ -145,7 +149,25 @@ impl Deformer {
             .zip(other.points())
             .map(|(a, b)| a.lerp(*b, t))
             .collect();
-        self.with_points(points).unwrap_or_else(|_| self.clone())
+        let posed = self.with_points(points).unwrap_or_else(|_| self.clone());
+        // A bend line's handles go between the two poses too.
+        match (posed, other) {
+            (Self::Bend(bend), Self::Bend(to)) => {
+                // Start and end from the handles each curve shows, so a point gaining or losing
+                // handles turns smoothly into its new shape.
+                let from = match self {
+                    Self::Bend(start) => start.shown_vertices(),
+                    Self::Grid(_) => bend.shown_vertices(),
+                };
+                let vertices = from
+                    .into_iter()
+                    .zip(to.shown_vertices())
+                    .map(|(a, b)| a.between(b, t))
+                    .collect();
+                Self::Bend(bend.clone().with_vertices(vertices).unwrap_or(bend))
+            }
+            (posed, _) => posed,
+        }
     }
 
     /// Where the deformer takes `p`, a point of the space it works in.
@@ -169,8 +191,17 @@ impl Deformer {
             p.x.to_bits().hash(&mut hasher);
             p.y.to_bits().hash(&mut hasher);
         }
-        if let Self::Grid(grid) = self {
-            grid.columns().hash(&mut hasher);
+        match self {
+            Self::Grid(grid) => grid.columns().hash(&mut hasher),
+            Self::Bend(bend) => {
+                for v in bend.vertices() {
+                    v.kind.hash(&mut hasher);
+                    for h in [v.handle_in, v.handle_out] {
+                        h.x.to_bits().hash(&mut hasher);
+                        h.y.to_bits().hash(&mut hasher);
+                    }
+                }
+            }
         }
         hasher.finish()
     }

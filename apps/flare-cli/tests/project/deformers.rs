@@ -119,3 +119,35 @@ fn a_bend_line_goes_on_a_keyframe_and_wrong_arguments_are_refused() {
     let wrong = fails(&["deform", "show", &file, "--at", "0", "--on", "layer"]);
     assert!(wrong.contains("instance or keyframe"), "{wrong}");
 }
+
+#[test]
+fn a_preset_poses_a_deformer_and_a_bend_line_point_gets_a_kind_and_handles() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = square(dir.path());
+    json(&["deform", "grid", &file, "--at", "0"]);
+    let squash = json(&["deform", "preset", &file, "--at", "0", "--name", "squash"]);
+    assert_eq!(squash["changed"], true);
+    assert!(
+        squash["deformer"]["points"][0][1].as_f64().expect("y") > 5.0,
+        "the top came down"
+    );
+    let refused = fails(&["deform", "preset", &file, "--at", "0", "--name", "c"]);
+    assert!(refused.contains("other kind"), "{refused}");
+    json(&["deform", "bend", &file, "--at", "0", "--points", "5"]);
+    json(&["deform", "preset", &file, "--at", "0", "--name", "s"]);
+    let cusp = json(&[
+        "deform", "vertex", &file, "--at", "0", "--point", "2", "--kind", "cusp",
+    ]);
+    assert_eq!(cusp["deformer"]["vertices"][2]["kind"], "cusp");
+    let dragged = json(&[
+        "deform", "handle", &file, "--at", "0", "--point", "2", "--side", "out", "--to", "30,0",
+    ]);
+    assert_eq!(dragged["changed"], true);
+    let refused = fails(&[
+        "deform", "vertex", &file, "--at", "0", "--point", "2", "--kind", "pointy",
+    ]);
+    assert!(
+        refused.contains("auto, corner, smooth or cusp"),
+        "{refused}"
+    );
+}

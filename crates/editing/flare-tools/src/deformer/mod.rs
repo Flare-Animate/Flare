@@ -32,6 +32,10 @@ pub enum DeformerEditError {
         "a bend line runs along the artwork: give it a direction of horizontal, vertical or auto, not {0:?}"
     )]
     BadDirection(String),
+    #[error("that preset is for the other kind of deformer")]
+    WrongPreset,
+    #[error("only a bend line's points have kinds and handles")]
+    NotABendLine,
     #[error(transparent)]
     Invalid(#[from] DeformerError),
 }
@@ -254,9 +258,20 @@ pub fn describe(deformer: Option<&Deformer>) -> serde_json::Value {
             "kind": "bend",
             "rest": pairs(bend.rest()),
             "points": pairs(bend.points()),
+            "vertices": bend.vertices().iter().map(|v| json!({
+                "kind": format!("{:?}", v.kind).to_lowercase(),
+                "in": [v.handle_in.x, v.handle_in.y],
+                "out": [v.handle_out.x, v.handle_out.y],
+            })).collect::<Vec<_>>(),
         }),
     }
 }
+
+mod presets;
+pub use presets::{
+    HandleSide, Preset, apply_preset, handle_side_named, move_handle, set_vertex_kind,
+    vertex_kind_named,
+};
 
 #[cfg(test)]
 mod tests;

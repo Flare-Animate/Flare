@@ -41,8 +41,9 @@ fn a_span_dragged_onto_another_row_moves_to_that_layer() {
     ws.end_span_drag();
     assert_eq!(
         active_spans_of(&ws, other),
-        vec![(1, 3)],
-        "a locked layer takes none"
+        vec![],
+        "a lock is for the stage: a locked layer takes it in the timeline"
     );
-    assert!(ws.status().is_some());
+    assert!(active_spans_of(&ws, id).contains(&(6, 3)));
+    assert!(ws.status().is_none());
 }

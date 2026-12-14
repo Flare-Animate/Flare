@@ -165,3 +165,4 @@ msg-parent-no-layer = Quel livello non esiste più.
 msg-parent-loop = Un livello non può seguire sé stesso né un livello che lo segue.
 msg-parent-not-art = Un livello cartella, maschera, guida o telecamera non può seguire né essere seguito.
 msg-parent-no-instance = Il livello padre deve avere un simbolo in questo fotogramma: converti prima il suo disegno in simbolo (F8).
+msg-layer-properties = Proprietà del livello…

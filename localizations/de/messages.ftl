@@ -165,3 +165,4 @@ msg-parent-no-layer = Diese Ebene gibt es nicht mehr.
 msg-parent-loop = Eine Ebene kann nicht sich selbst oder einer Ebene folgen, die ihr folgt.
 msg-parent-not-art = Eine Ordner-, Masken-, Führungs- oder Kameraebene kann nicht folgen oder gefolgt werden.
 msg-parent-no-instance = Die übergeordnete Ebene braucht in diesem Bild ein Symbol: Wandle ihre Zeichnung zuerst in ein Symbol um (F8).
+msg-layer-properties = Ebeneneigenschaften…

@@ -22,10 +22,6 @@ impl Workspace {
             return;
         };
         let Some(layer) = self.layer(id) else { return };
-        if layer.is_locked() {
-            self.report(tr!(self, "msg-cannot-cut-locked"));
-            return;
-        }
         let cut =
             frames::copy_frames(layer, from, to).zip(frames::remove_frames(scene, layer, from, to));
         let Some((clip, commands)) = cut else {
@@ -70,10 +66,6 @@ impl Workspace {
         let Some(layer) = self.layer(range.layer) else {
             return;
         };
-        if layer.is_locked() {
-            self.report(tr!(self, "msg-cannot-reverse-locked"));
-            return;
-        }
         match frames::reverse_frames(scene, layer, range.from, range.to) {
             Ok(commands) => {
                 self.run_batch(commands, "reverse frames");

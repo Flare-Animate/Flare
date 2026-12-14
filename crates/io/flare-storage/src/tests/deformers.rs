@@ -1,6 +1,6 @@
 use super::*;
 use flare_core::{InstanceId, Rgba8, ShapeId, SymbolId, Transform2D};
-use flare_document::{Bend, Deformer, Grid, Instance, Shape, Symbol};
+use flare_document::{Bend, BendVertex, Deformer, Grid, Instance, Shape, Symbol, VertexKind};
 use glamx::DVec2;
 
 fn document_with(spans: Vec<FrameSpan>, symbols: Vec<Symbol>) -> Document {
@@ -23,10 +23,21 @@ fn deformers_on_instances_and_keyframes_are_kept_point_for_point() {
     )
     .moved(5, DVec2::new(3.25, -9.5))
     .expect("moved");
-    let bend =
-        Deformer::Bend(Bend::straight(DVec2::ZERO, DVec2::new(100.0, 0.0), 4).expect("bend"))
-            .moved(3, DVec2::new(60.0, 40.0))
-            .expect("moved");
+    // A bend line with a cusp, its handles each their own way, and a corner.
+    let mut vertices = vec![BendVertex::default(); 4];
+    vertices[1] = BendVertex::new(
+        VertexKind::Cusp,
+        DVec2::new(-4.0, 9.5),
+        DVec2::new(6.0, 2.0),
+    );
+    vertices[2] = BendVertex::new(VertexKind::Corner, DVec2::ZERO, DVec2::ZERO);
+    let bend = Deformer::Bend(
+        Bend::straight(DVec2::ZERO, DVec2::new(100.0, 0.0), 4)
+            .and_then(|b| b.with_vertices(vertices))
+            .expect("bend"),
+    )
+    .moved(3, DVec2::new(60.0, 40.0))
+    .expect("moved");
     let art =
         || Shape::rect(ShapeId::new(), 0.0, 0.0, 10.0, 10.0, Rgba8::opaque(1, 2, 3)).expect("rect");
     let symbol = SymbolId::new();

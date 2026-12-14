@@ -26,7 +26,8 @@ pub struct Deform {
     /// (everything the keyframe holds, together, in the layer's space).
     pub on: Option<String>,
     /// "grid" (a new grid at rest over the artwork), "bend" (a new straight bend line through
-    /// it), "move" (move one point) or "remove".
+    /// it), "move" (move one point), "preset" (a ready-made pose), "vertex" (a bend line point's
+    /// kind), "handle" (a bend line point's handle) or "remove".
     pub action: String,
     /// grid: columns and rows, 2 to 16 each; 4 when left out.
     pub columns: Option<usize>,
@@ -38,8 +39,16 @@ pub struct Deform {
     /// move: which point, a grid's counted row by row from the top left, a bend line's from
     /// its start.
     pub point: Option<usize>,
-    /// move: where to, as [x, y] in the space the deformer works in.
+    /// move and handle: where to, as [x, y] in the space the deformer works in.
     pub to: Option<[f64; 2]>,
+    /// preset: squash, stretch, lean-left, lean-right, bulge or pinch (a grid); straight, c,
+    /// reversed-c, s or z (a bend line).
+    pub preset: Option<String>,
+    /// vertex: a bend line point's kind, auto, corner, smooth or cusp (`point` says which).
+    pub kind: Option<String>,
+    /// handle: which of the point's handles, in or out (`point` and `to` say which point and
+    /// where).
+    pub side: Option<String>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }
@@ -77,7 +86,7 @@ fn target(
 #[tool_router(router = deform_tools, vis = "pub(super)")]
 impl FlareServer {
     #[tool(
-        description = "Deformer: bend vector artwork with a grid (squash and stretch, bulges, warps) or a bend line (a rubber hose arm), on the symbol instance whose keyframe starts at `at` or on that keyframe itself (a character of several parts bends together). Actions: grid, bend, move (one point to [x, y]) or remove; each is one undo step. The artwork stays vector; a motion or shape tween goes from one keyframe's pose to the next point by point (needs write access)."
+        description = "Deformer: bend vector artwork with a grid (squash and stretch, bulges, warps) or a bend line (a rubber hose arm), on the symbol instance whose keyframe starts at `at` or on that keyframe itself (a character of several parts bends together). Actions: grid, bend, move (one point to [x, y]), preset (a ready-made pose: squash, stretch, lean-left, lean-right, bulge, pinch for a grid; straight, c, reversed-c, s, z for a bend line), vertex (a bend line point's kind: auto, corner, smooth, cusp), handle (drag a smooth or cusp point's in or out handle to [x, y]) or remove; each is one undo step. The artwork stays vector; a motion or shape tween goes from one keyframe's pose to the next point by point (needs write access)."
     )]
     fn deform(&self, Parameters(a): Parameters<Deform>) -> Outcome {
         self.write(a.expected_revision, |state| {
@@ -114,10 +123,29 @@ impl FlareServer {
                     };
                     deformer::move_point(document, scene, target, point, DVec2::new(x, y))
                 }
+                "preset" => {
+                    let preset = deformer::Preset::from_name(a.preset.as_deref().unwrap_or(""))?;
+                    deformer::apply_preset(document, scene, target, preset)
+                }
+                "vertex" => {
+                    let (Some(point), Some(kind)) = (a.point, a.kind.as_deref()) else {
+                        return Err("vertex needs `point` and `kind`".to_owned());
+                    };
+                    let kind = deformer::vertex_kind_named(kind)?;
+                    deformer::set_vertex_kind(document, scene, target, point, kind)
+                }
+                "handle" => {
+                    let (Some(point), Some(side), Some([x, y])) = (a.point, a.side.as_deref(), a.to)
+                    else {
+                        return Err("handle needs `point`, `side` and `to`".to_owned());
+                    };
+                    let side = deformer::handle_side_named(side)?;
+                    deformer::move_handle(document, scene, target, point, side, DVec2::new(x, y))
+                }
                 "remove" => deformer::set_deformer(document, scene, target, None),
                 other => {
                     return Err(format!(
-                        "`action` is grid, bend, move or remove, not {other:?}"
+                        "`action` is grid, bend, move, preset, vertex, handle or remove, not {other:?}"
                     ));
                 }
             }

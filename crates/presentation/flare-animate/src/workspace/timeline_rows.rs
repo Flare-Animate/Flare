@@ -162,7 +162,9 @@ impl Workspace {
             return None;
         }
         match self.frame_range {
-            Some(range) => (range.layer == layer.id()).then_some((range.from, range.to)),
+            Some(range) => (range.layer == layer.id()
+                || self.frame_range_more.contains(&layer.id()))
+            .then_some((range.from, range.to)),
             None => {
                 (self.active_layer_id() == Some(layer.id())).then_some((self.frame, self.frame))
             }

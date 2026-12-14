@@ -51,8 +51,8 @@ fn toggling_actions_relabel_themselves() {
     ws.perform(MenuAction::ToggleLayerLocked);
     assert_eq!(ws.label(MenuAction::ToggleLayerLocked), "Unlock Layer");
     assert!(
-        !ws.is_enabled(MenuAction::InsertFrame),
-        "a locked layer refuses frame edits"
+        ws.is_enabled(MenuAction::InsertFrame),
+        "a lock is for the stage: frames are still edited in the timeline"
     );
 }
 
