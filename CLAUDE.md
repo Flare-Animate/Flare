@@ -111,3 +111,38 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   release só publica com todos os jobs verdes. Rode de novo só o que falhou:
   `gh api -X POST repos/tiagosaadanimator/Flare/actions/runs/<id>/rerun-failed-jobs`. Os
   artefatos do Actions não podem ser baixados nesta sessão (servidor bloqueado); os do release sim.
+- 2026-12-13/14: quatro lotes e o parent de camada entraram na `main` (`cdb38cb`). O release `nightly`
+  dessa versão foi entregue como `Downloads\Flare\app\flare-desktop.exe`. O que entrou:
+  - Interface: a timeline conta a partir do frame 1. Um duplo clique edita o símbolo no lugar
+    (`workspace/in_place.rs`). O zoom exagerado ao voltar com a janela minimizada foi corrigido
+    (`panels/stage_bar.rs`). Um duplo clique na Hand volta a 100%. A interface toda ficou mais
+    compacta (`flare-ui` `theme.rs`, `scale.rs`).
+  - Deformadores vetoriais animáveis, de grade e de curva de dobra, em instância ou keyframe:
+    `flare-document` `deform/`, `flare-eval` `deform.rs`, `flare-tools` `deformer/`,
+    `flare deform`, as ferramentas Asset Warp e Bend Line.
+  - Classic tween com Edit Ease (presets, curva própria, Back, Elastic) e uma curva por
+    propriedade: `property_eases.rs`, `panels/ease_editor.rs` e `ease_curves.rs`.
+  - Parent de camada: `LayerLink` (camada seguida e pose de quando o vínculo foi feito) em
+    `flare-document` `timeline/link.rs`, `flare-eval` `link.rs`, `flare-tools` `layer_link.rs`,
+    UI `workspace/layer_parent.rs`, `flare parent` e o `set_layer_parent` do MCP.
+  - O que o parent ainda não faz (ajustes possíveis): o deformador do pai não entorta o filho; um
+    traço novo numa camada filha fica no espaço dela; o XFL não grava o vínculo e só avisa; a
+    camada pai precisa ter um símbolo no frame.
+- Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
+  vários pontos.
+- Detalhes que custaram tempo nesses lotes:
+  - Rode `rustfmt` como `RUSTUP_TOOLCHAIN=stable rustfmt --edition 2024 ...`; sem isso ele tenta
+    baixar o 1.99.1 e falha.
+  - Rodar `rustfmt` num `lib.rs` formata o crate inteiro.
+  - Comandos longos devem usar `run_in_background` da ferramenta, não `&`, que é morto no fim da
+    chamada.
+  - Na `docs/SURFACES.md`, um `|` dentro de crases quebra a linha da tabela (o CI reprova). Rode
+    `cd scripts/tests && python3 -m unittest test_surfaces`.
+  - `apps/flare-cli/src/commands.rs` está com 496 linhas: um comando novo vai num arquivo próprio,
+    como `deform.rs` e `parent.rs`.
+  - O teste `splash::the_card_is_light_on_the_left...` às vezes falha no Mac e passa ao rodar de
+    novo.
+  - `gh release view` usa GraphQL e é bloqueado; use
+    `gh api repos/tiagosaadanimator/Flare/releases/tags/nightly`.
+  - A pasta `Downloads\Flare` pode precisar ser pedida de novo (`device_request_folder_access`)
+    numa conversa nova.
