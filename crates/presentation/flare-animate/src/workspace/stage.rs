@@ -231,7 +231,7 @@ impl Workspace {
                 let origin = ui
                     .input(|i| i.pointer.press_origin())
                     .filter(|_| self.freehand.is_empty())
-                    .map(&to_doc);
+                    .map(to_doc);
                 for at in origin.into_iter().chain([at]) {
                     if let Some(sample) =
                         InputSample::new(f64::from(at.x), f64::from(at.y), pressure, kind)
