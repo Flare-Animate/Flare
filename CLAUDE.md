@@ -135,6 +135,14 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   aberta, janelas reabertas em qualquer workspace (`Layout::reveal`), timeline sem arrastar para
   rolar, teclado devolvido ao clicar no palco ou na timeline. Os atalhos que "nem sempre vão" podem
   ter outra causa: se ainda falharem, peça um exemplo exato (qual tecla e onde estava o foco).
+- 2026-12-14 (segunda lista, `65af4e3`): o Free Transform e os traços começam onde o botão desceu
+  (`press_origin` em `stage.rs`); a trava vale só para o palco; um clique num quadro seleciona o
+  desenho dele; arrastar nas linhas seleciona quadros de várias camadas (`timeline_box.rs`,
+  `frame_range_more`) e F5/F6/F7 valem para todas; a timeline tem um tique por quadro, sem
+  sombreado de 5 em 5, zoom em barra até a cena inteira e só o número do quadro; o Properties tem
+  só Tool, Object e Frame e segue o que foi feito por último (Layer pelo menu da camada, Doc num
+  clique no palco vazio); presets de deformador (`GridPreset`, `BendPreset`) e pontos da linha de
+  dobra com tipo e alças (`BendVertex`, `tools/warp_handles.rs`).
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:
@@ -148,7 +156,10 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   - `apps/flare-cli/src/commands.rs` está com 496 linhas: um comando novo vai num arquivo próprio,
     como `deform.rs` e `parent.rs`.
   - O teste `splash::the_card_is_light_on_the_left...` às vezes falha no Mac e passa ao rodar de
-    novo.
+    novo. As máquinas Mac do GitHub às vezes nem aparecem (job "cancelled"): rode de novo só o que
+    falhou, quantas vezes for preciso; Linux e Windows verdes bastam para juntar na `main`.
+  - O `clippy` do CI (1.99) tem lints que o 1.97 daqui não tem (ex.:
+    `needless_borrows_for_generic_args`); confira o log do CI.
   - `gh release view` usa GraphQL e é bloqueado; use
     `gh api repos/tiagosaadanimator/Flare/releases/tags/nightly`.
   - A pasta `Downloads\Flare` pode precisar ser pedida de novo (`device_request_folder_access`)
