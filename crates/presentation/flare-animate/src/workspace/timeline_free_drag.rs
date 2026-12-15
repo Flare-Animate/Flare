@@ -74,7 +74,8 @@ impl Workspace {
         let per_second = self.document().frame_rate().per_second();
         layer.cues().iter().rev().find_map(|cue| {
             let sound = self.document().sound(cue.sound)?;
-            let frames = timeline_view::sound_frames(sound.seconds(), per_second).max(1);
+            let heard = cue.trim.heard_seconds(sound.seconds());
+            let frames = timeline_view::sound_frames(heard, per_second).max(1);
             let frames = u32::try_from(frames).unwrap_or(u32::MAX);
             let end = u64::from(cue.start) + u64::from(frames);
             (cue.start <= frame && u64::from(frame) < end).then_some((cue.start, frames))

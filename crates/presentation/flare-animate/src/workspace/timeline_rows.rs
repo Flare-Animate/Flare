@@ -108,7 +108,8 @@ impl Workspace {
                 let Some(sound) = self.document().sound(cue.sound) else {
                     continue;
                 };
-                let length = timeline_view::sound_frames(sound.seconds(), per_second) as f32;
+                let heard = cue.trim.heard_seconds(sound.seconds());
+                let length = timeline_view::sound_frames(heard, per_second) as f32;
                 let x0 = l.frame_x(cue.start as f32);
                 let bar = Rect::from_min_max(
                     Pos2::new(x0, y + 2.0),
@@ -119,6 +120,7 @@ impl Workspace {
                     bar,
                     sound.name(),
                     self.sound_peaks(cue.sound),
+                    cue.trim.skip_seconds(),
                     1.0 / (per_second * f64::from(l.per_frame)),
                 );
             }

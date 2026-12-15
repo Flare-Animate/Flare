@@ -114,6 +114,7 @@ impl Workspace {
             self.floating_panels(&ctx);
         }
         self.preferences_window(&ctx);
+        self.graphic_frames_window(&ctx);
         self.publish_window(&ctx);
         self.increment_instances_window(&ctx);
         self.symbol_dialog_window(&ctx);

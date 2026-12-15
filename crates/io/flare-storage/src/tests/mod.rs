@@ -111,7 +111,7 @@ fn sample() -> Document {
     .with_visible(false)
     .with_locked(true)
     .with_mask(true)
-    .with_cues(vec![flare_document::SoundCue { start: 3, sound }])
+    .with_cues(vec![flare_document::SoundCue::new(3, sound)])
     .expect("cues");
     let (scene_one, scene_two) = (SceneId::new(), SceneId::new());
     let scenes = vec![

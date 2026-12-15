@@ -46,7 +46,7 @@ fn taking_out_nothing_is_refused_and_cues_in_the_range_go_and_those_after_it_mov
     f.session.apply([Command::AddSound(data)]).expect("sound");
     let cues = [0, 2, 6]
         .into_iter()
-        .map(|start| SoundCue { start, sound })
+        .map(|start| SoundCue::new(start, sound))
         .collect();
     f.session
         .apply([Command::SetCues {

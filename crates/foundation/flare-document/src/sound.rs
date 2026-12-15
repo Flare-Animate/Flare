@@ -98,9 +98,60 @@ impl Sound {
     }
 }
 
-/// Starts a sound at a frame of the layer that holds the cue. It plays until it ends.
+/// Starts a sound at a frame of the layer that holds the cue. It plays until it ends, or for as
+/// long as its trim says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SoundCue {
     pub start: u32,
     pub sound: SoundId,
+    /// What of the sound is heard: none of it cut away unless it is trimmed.
+    pub trim: SoundTrim,
+}
+
+impl SoundCue {
+    /// `sound` heard whole from frame `start`.
+    pub fn new(start: u32, sound: SoundId) -> Self {
+        Self {
+            start,
+            sound,
+            trim: SoundTrim::WHOLE,
+        }
+    }
+
+    /// The same cue heard as `trim` says.
+    #[must_use]
+    pub fn trimmed(self, trim: SoundTrim) -> Self {
+        Self { trim, ..self }
+    }
+}
+
+/// The part of a sound a cue plays, as Animate's Edit Envelope trims it: `skip_ms` milliseconds
+/// cut from its beginning, and then at most `length_ms` of it heard (all the rest when `None`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SoundTrim {
+    pub skip_ms: u32,
+    pub length_ms: Option<u32>,
+}
+
+impl SoundTrim {
+    /// The whole sound.
+    pub const WHOLE: Self = Self {
+        skip_ms: 0,
+        length_ms: None,
+    };
+
+    /// Where in the sound playing starts, in seconds.
+    pub fn skip_seconds(self) -> f64 {
+        f64::from(self.skip_ms) / 1000.0
+    }
+
+    /// How long of a sound `seconds` long is heard, in seconds: what is left past the cut, no
+    /// more than the length kept.
+    pub fn heard_seconds(self, seconds: f64) -> f64 {
+        let left = (seconds - self.skip_seconds()).max(0.0);
+        match self.length_ms {
+            Some(ms) => left.min(f64::from(ms) / 1000.0),
+            None => left,
+        }
+    }
 }

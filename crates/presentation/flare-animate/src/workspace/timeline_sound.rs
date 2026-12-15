@@ -63,19 +63,27 @@ pub(super) fn waveform(
         .collect()
 }
 
-/// Paints a sound's bar: the fill, the waveform once the sound is decoded, and its name.
+/// Paints a sound's bar: the fill, the waveform once the sound is decoded, and its name. The
+/// bar's left edge is `from_seconds` into the sound (a sound trimmed at its start skips that
+/// much of it).
 pub(super) fn sound_bar(
     painter: &Painter,
     bar: Rect,
     name: &str,
     peaks: Option<&Peaks>,
+    from_seconds: f64,
     seconds_per_point: f64,
 ) {
     painter.rect_filled(bar, 2.0, FILL);
-    if let Some(peaks) = peaks {
+    if let Some(peaks) = peaks
+        && seconds_per_point > 0.0
+        && from_seconds.is_finite()
+    {
+        let lead = (from_seconds.max(0.0) / seconds_per_point) as f32;
+        let whole = Rect::from_min_max(Pos2::new(bar.min.x - lead, bar.min.y), bar.max);
         painter.extend(waveform(
-            bar.shrink2(Vec2::new(0.0, 1.0)),
-            painter.clip_rect(),
+            whole.shrink2(Vec2::new(0.0, 1.0)),
+            bar.intersect(painter.clip_rect()),
             peaks,
             seconds_per_point,
             Stroke::new(1.0, WAVE),

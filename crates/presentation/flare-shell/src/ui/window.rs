@@ -178,6 +178,18 @@ impl Gpu {
             .handle_platform_output(&self.window, output.platform_output.clone());
         self.window.set_title(&workspace.title());
         let primitives = ctx.tessellate(output.shapes.clone(), output.pixels_per_point);
+        let primitives = match self.painter.render_state() {
+            Some(state) => {
+                let limit = state.device.limits().max_buffer_size;
+                let (kept, cut) = super::card_budget::within_card(primitives, limit);
+                if cut {
+                    eprintln!("a frame drew more than the graphics card takes: cut short");
+                    self.window.request_redraw();
+                }
+                kept
+            }
+            None => primitives,
+        };
         self.painter.paint_and_update_textures(
             ViewportId::ROOT,
             output.pixels_per_point,

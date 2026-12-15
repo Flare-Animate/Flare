@@ -454,30 +454,7 @@ impl Workspace {
             Tool::Subselection | Tool::AddAnchor | Tool::DeleteAnchor | Tool::ConvertAnchor
         ) {
             let ink = Stroke::new(1.5, crate::workspace::ANCHOR_INK);
-            for (segment, point) in self.anchor_points() {
-                // Dragging a point with the Subselection tool moves it; with the Convert tool
-                // it pulls a handle out of it, drawn below, and the point stays.
-                let at = self
-                    .anchor_drag
-                    .filter(|d| d.segment == segment && self.tool == Tool::Subselection)
-                    .map_or(point, |d| d.to);
-                let centre = to_screen(at);
-                let square = Rect::from_center_size(centre, Vec2::splat(8.0));
-                let chosen = self.tool == Tool::Subselection
-                    && self
-                        .selected_anchor
-                        .is_some_and(|(span, s, _)| s == segment && Some(span) == self.selected);
-                painter.rect_filled(
-                    square,
-                    1.0,
-                    if chosen {
-                        crate::workspace::ANCHOR_INK
-                    } else {
-                        Color32::WHITE
-                    },
-                );
-                painter.rect_stroke(square, 1.0, ink, StrokeKind::Outside);
-            }
+            self.draw_anchor_points(painter, &to_screen);
             self.draw_curve_handles(painter, to_screen);
             // The handles being pulled out of a point: the one going on, and its mirror.
             if self.tool == Tool::ConvertAnchor

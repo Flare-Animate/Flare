@@ -114,21 +114,12 @@ fn deleting_takes_the_sounds_only_that_layer_played_and_leaves_shared_ones() {
     let (own, shared) = (sound(1), sound(2));
     let a = named("A")
         .with_cues(vec![
-            SoundCue {
-                start: 0,
-                sound: own.id(),
-            },
-            SoundCue {
-                start: 4,
-                sound: shared.id(),
-            },
+            SoundCue::new(0, own.id()),
+            SoundCue::new(4, shared.id()),
         ])
         .expect("cues");
     let b = named("B")
-        .with_cues(vec![SoundCue {
-            start: 0,
-            sound: shared.id(),
-        }])
+        .with_cues(vec![SoundCue::new(0, shared.id())])
         .expect("cues");
     let a_id = a.id();
     let (base, scene) = build(vec![a, b]);

@@ -25,7 +25,7 @@ fn mouth(kind: SymbolKind, start: u32, duration: u32, cue: u32) -> (Fixture, Sou
     let voice = Sound::new(sound, "Voice", vec![1, 2, 3], 8000, 1, 8000).expect("sound");
     let sound_layer = Layer::new(LayerId::new(), "Voice", vec![])
         .expect("layer")
-        .with_cues(vec![SoundCue { start: cue, sound }])
+        .with_cues(vec![SoundCue::new(cue, sound)])
         .expect("cues");
     let id = InstanceId::new();
     let instance = Instance::new(id, symbol, Transform2D::IDENTITY);

@@ -6,6 +6,13 @@ use glamx::DVec2;
 
 use crate::workspace::*;
 
+/// How big a point of a shape is drawn, in screen points, inside its rim.
+const ANCHOR_SIDE: f32 = 7.0;
+
+/// The most points of a shape drawn at once: far more than a person can tell apart, and few
+/// enough that the stage stays light.
+pub(in crate::workspace) const MAX_ANCHORS_DRAWN: usize = 20_000;
+
 /// A point being dragged: which shape, which segment's end, and where it is now.
 #[derive(Clone, Copy, Debug)]
 pub(in crate::workspace) struct AnchorDrag {
@@ -199,6 +206,55 @@ impl Workspace {
             && span == at
         {
             self.selected_anchor = Some((at, segment, self.active().revision()));
+        }
+    }
+
+    /// The points of the selected shape, as squares with a dark rim, the chosen one filled. A
+    /// brushed drawing has thousands of points: only those in view are drawn, at most
+    /// [`MAX_ANCHORS_DRAWN`], all in one mesh of two plain quads each, so what the window sends
+    /// to the graphics card stays small (thousands of separately drawn squares once made it more
+    /// than the card takes, and the program closed).
+    pub(in crate::workspace) fn draw_anchor_points(
+        &self,
+        painter: &egui::Painter,
+        to_screen: &impl Fn(Pos2) -> Pos2,
+    ) {
+        let view = painter.clip_rect().expand(ANCHOR_SIDE);
+        let chosen = self
+            .selected_anchor
+            .filter(|(span, _, _)| self.tool == Tool::Subselection && Some(*span) == self.selected)
+            .map(|(_, segment, _)| segment);
+        let mut mesh = egui::Mesh::default();
+        let mut drawn = 0;
+        for (segment, point) in self.anchor_points() {
+            // Dragging a point with the Subselection tool moves it; with the Convert tool it
+            // pulls a handle out of it, and the point stays.
+            let at = self
+                .anchor_drag
+                .filter(|d| d.segment == segment && self.tool == Tool::Subselection)
+                .map_or(point, |d| d.to);
+            let centre = to_screen(at);
+            if !view.contains(centre) {
+                continue;
+            }
+            if drawn == MAX_ANCHORS_DRAWN {
+                break;
+            }
+            drawn += 1;
+            let fill = if chosen == Some(segment) {
+                crate::workspace::ANCHOR_INK
+            } else {
+                egui::Color32::WHITE
+            };
+            let rim = egui::Rect::from_center_size(centre, egui::Vec2::splat(ANCHOR_SIDE + 3.0));
+            mesh.add_colored_rect(rim, crate::workspace::ANCHOR_INK);
+            mesh.add_colored_rect(
+                egui::Rect::from_center_size(centre, egui::Vec2::splat(ANCHOR_SIDE)),
+                fill,
+            );
+        }
+        if drawn > 0 {
+            painter.add(egui::Shape::mesh(mesh));
         }
     }
 

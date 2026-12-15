@@ -7,7 +7,7 @@ use super::*;
 impl Workspace {
     /// The selected Graphic instances, each with how many frames its symbol has. Empty when
     /// anything selected is not one (a Movie Clip, a Button, artwork).
-    fn selected_graphics(&self) -> Vec<(SpanRef, Playback, u32)> {
+    pub(super) fn selected_graphics(&self) -> Vec<(SpanRef, Playback, u32)> {
         let Some(scene) = self.scene_id() else {
             return Vec::new();
         };
@@ -47,7 +47,7 @@ impl Workspace {
 
     /// Changes the frame setting of every selected Graphic with `change`, which is handed each
     /// one's own: one undo step.
-    fn change_selection_playback(&mut self, change: impl Fn(Playback) -> Playback) {
+    pub(super) fn change_selection_playback(&mut self, change: impl Fn(Playback) -> Playback) {
         let Some(scene) = self.scene_id() else {
             return;
         };
@@ -113,8 +113,13 @@ impl Workspace {
         // Counted from 1 on screen, as the timeline counts. Applied on release or Enter, so
         // scrubbing the number is one undo step.
         let mut first = self.playback_first_edit.unwrap_or(current.first_frame) + 1;
+        let picker = tr!(self, "msg-frame-picker-title");
+        let mut open_picker = false;
         flare_ui::chrome::row(ui, &tr!(self, "msg-first"), |ui| {
             let response = ui.add(flare_ui::number_field(&mut first).range(1..=frames));
+            open_picker = ui
+                .selectable_label(self.graphic_frames.open, &picker)
+                .clicked();
             if response.changed() {
                 self.playback_first_edit = Some(first - 1);
             }
@@ -127,6 +132,9 @@ impl Workspace {
                 });
             }
         });
+        if open_picker {
+            self.toggle_graphic_frames();
+        }
     }
 }
 

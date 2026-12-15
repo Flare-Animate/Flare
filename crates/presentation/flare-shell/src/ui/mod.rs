@@ -5,6 +5,7 @@
 mod app;
 #[cfg(feature = "autotest")]
 mod autotest;
+mod card_budget;
 mod dialog_requests;
 mod frame;
 #[cfg(test)]

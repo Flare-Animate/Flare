@@ -321,6 +321,7 @@ impl Workspace {
                 ui.weak(tr!(self, "prop-no-layer"));
             }
         }
+        self.sound_controls(ui);
         chrome::section(ui, "frame-tween", &tr!(self, "prop-tween"));
         self.tween_controls(ui);
     }

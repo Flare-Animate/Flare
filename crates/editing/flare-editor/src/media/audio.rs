@@ -97,10 +97,7 @@ pub(super) fn place_sound(
 ) -> Result<Placed, MediaRefusal> {
     let found = document.sound(sound).ok_or(MediaRefusal::NoSuchAsset)?;
     let frames = sound_asset(document, found).frames;
-    let cue = SoundCue {
-        start: frame,
-        sound,
-    };
+    let cue = SoundCue::new(frame, sound);
     let (commands, layer) = cue_on(document, scene, track, cue, found.name(), None)?;
     Ok(Placed {
         commands,
@@ -220,3 +217,31 @@ pub(super) fn cued(document: &Document, sound: SoundId) -> bool {
 #[cfg(test)]
 #[path = "audio_tests.rs"]
 mod tests;
+
+/// The command that trims the sound `layer` starts at frame `start` to `trim` (Animate's Edit
+/// Envelope: how much is cut from its beginning, how long of it is heard), as one undo step.
+pub fn trim_cue(
+    document: &Document,
+    scene: SceneId,
+    layer: LayerId,
+    start: u32,
+    trim: flare_document::SoundTrim,
+) -> Result<Vec<Command>, MediaRefusal> {
+    let on = scene_layer(document, scene, layer)?;
+    sound_refusal(on)?;
+    if !on.cues().iter().any(|c| c.start == start) {
+        return Err(MediaRefusal::NoSuchAsset);
+    }
+    let cues: Vec<SoundCue> = on
+        .cues()
+        .iter()
+        .map(|c| {
+            if c.start == start {
+                c.trimmed(trim)
+            } else {
+                *c
+            }
+        })
+        .collect();
+    Ok(vec![Command::SetCues { scene, layer, cues }])
+}

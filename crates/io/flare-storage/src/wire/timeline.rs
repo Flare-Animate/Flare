@@ -292,14 +292,7 @@ impl TimelineWire {
                 effects: layer.effects().map(super::effects::EffectsWire::of),
                 blend: (!layer.blend().is_normal()).then(|| layer.blend().name().to_owned()),
                 raster: layer.is_raster(),
-                cues: layer
-                    .cues()
-                    .iter()
-                    .map(|c| CueWire {
-                        start: c.start,
-                        sound: c.sound.as_uuid().to_string(),
-                    })
-                    .collect(),
+                cues: layer.cues().iter().map(CueWire::of).collect(),
                 spans: layer
                     .spans()
                     .iter()
@@ -373,10 +366,8 @@ impl TimelineWire {
                 .cues
                 .iter()
                 .map(|c| {
-                    Ok(SoundCue {
-                        start: c.start,
-                        sound: SoundId::from_uuid(uuid(&c.sound)?),
-                    })
+                    Ok(SoundCue::new(c.start, SoundId::from_uuid(uuid(&c.sound)?))
+                        .trimmed(c.trim()))
                 })
                 .collect::<Result<Vec<_>, StorageError>>()?;
             let effects = layer

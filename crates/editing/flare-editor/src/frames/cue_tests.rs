@@ -9,9 +9,9 @@ fn sound_cues_after_an_inserted_or_removed_frame_move_with_the_spans() {
     let data = flare_document::Sound::new(sound, "s", vec![1], 8000, 1, 8).expect("sound");
     f.session.apply([Command::AddSound(data)]).expect("sound");
     let cues = vec![
-        SoundCue { start: 0, sound },
-        SoundCue { start: 3, sound },
-        SoundCue { start: 7, sound },
+        SoundCue::new(0, sound),
+        SoundCue::new(3, sound),
+        SoundCue::new(7, sound),
     ];
     f.session
         .apply([Command::SetCues {
@@ -45,7 +45,7 @@ fn frames_added_to_a_sound_layer_leave_its_cues_where_they_are() {
     let sound = flare_core::SoundId::new();
     let data = flare_document::Sound::new(sound, "s", vec![1], 8000, 1, 8).expect("sound");
     f.session.apply([Command::AddSound(data)]).expect("sound");
-    let cues = vec![SoundCue { start: 2, sound }, SoundCue { start: 30, sound }];
+    let cues = vec![SoundCue::new(2, sound), SoundCue::new(30, sound)];
     f.session
         .apply([Command::SetCues {
             scene: f.scene,
@@ -67,10 +67,7 @@ fn cues_need_a_sound_and_sounds_in_use_cannot_be_removed() {
     let bad = Command::SetCues {
         scene: f.scene,
         layer: layer(&f).id(),
-        cues: vec![SoundCue {
-            start: 1,
-            sound: missing,
-        }],
+        cues: vec![SoundCue::new(1, missing)],
     };
     assert!(f.session.apply([bad]).is_err(), "no such sound");
     assert!(layer(&f).cues().is_empty(), "nothing changed");
@@ -82,7 +79,7 @@ fn cues_need_a_sound_and_sounds_in_use_cannot_be_removed() {
         .apply([Command::SetCues {
             scene: f.scene,
             layer: layer(&f).id(),
-            cues: vec![SoundCue { start: 1, sound }],
+            cues: vec![SoundCue::new(1, sound)],
         }])
         .expect("cue");
     assert!(

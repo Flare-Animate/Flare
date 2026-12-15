@@ -199,7 +199,7 @@ fn mask_layers_are_exported_as_xfl_masks_that_point_at_the_layer_they_mask() {
 fn sounds_are_reported_as_not_exported() {
     let sound = flare_core::SoundId::new();
     let layer = layer("Sound", vec![])
-        .with_cues(vec![flare_document::SoundCue { start: 0, sound }])
+        .with_cues(vec![flare_document::SoundCue::new(0, sound)])
         .expect("cues");
     let rate = FrameRate::new(24, 1).expect("rate");
     let scene = Scene::new(SceneId::new(), "S", Timeline::new(vec![layer]));

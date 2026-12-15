@@ -50,7 +50,7 @@ fn mouth_workspace(voice: bool) -> Workspace {
         layers.push(
             Layer::new(LayerId::new(), "Voice", vec![])
                 .expect("layer")
-                .with_cues(vec![SoundCue { start: 0, sound }])
+                .with_cues(vec![SoundCue::new(0, sound)])
                 .expect("cue"),
         );
     }

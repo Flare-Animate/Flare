@@ -54,6 +54,7 @@ pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
 pub use media_import::{MediaKind, media_kind};
 mod fault;
 mod floating_panels;
+mod graphic_frames;
 mod home;
 mod home_custom;
 mod home_list;
@@ -367,6 +368,8 @@ pub struct Workspace {
     /// Position and size typed into the Object tab: x, y, width, height.
     /// The first frame being typed or dragged in the Looping section, until it is let go.
     playback_first_edit: Option<u32>,
+    /// The Frame Picker window of the selected Graphic, and its pictures.
+    graphic_frames: graphic_frames::GraphicFrames,
     /// The color effect being dragged or typed in the Color Effect section, until it is let go.
     color_effect_edit: Option<(SpanRef, flare_document::ColorEffect)>,
     /// The Lip Syncing section's settings and the reading in progress.

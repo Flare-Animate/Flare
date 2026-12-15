@@ -68,8 +68,14 @@ impl Track {
         let delay_of = |frame: u32| (f64::from(frame) * seconds_per_frame * f64::from(RATE)) as u64;
         // The scene's cues and those inside the symbols it shows, nested ones too.
         for start in flare_eval::sound_starts(document, scene.id()) {
-            if let Some(audio) = audio_of(start.sound)? {
-                mixer.play(audio, delay_of(start.frame));
+            if let Some(audio) = audio_of(start.sound)?
+                && let Some((offset, length)) = start.heard_after(0.0, audio.seconds())
+            {
+                let excerpt = match length {
+                    Some(length) => flare_audio::Excerpt::slice(offset, length),
+                    None => flare_audio::Excerpt::from(offset),
+                };
+                mixer.play_excerpt(audio, delay_of(start.frame), excerpt);
                 any = true;
             }
         }

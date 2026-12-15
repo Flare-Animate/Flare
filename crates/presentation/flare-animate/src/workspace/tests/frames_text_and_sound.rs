@@ -276,7 +276,7 @@ fn deleting_a_sound_layer_removes_sounds_nothing_else_plays_and_undo_brings_them
     let sound = ws.document().sounds()[0].id();
     let second = Layer::new(LayerId::new(), "Again", vec![])
         .expect("layer")
-        .with_cues(vec![flare_document::SoundCue { start: 9, sound }])
+        .with_cues(vec![flare_document::SoundCue::new(9, sound)])
         .expect("cues");
     ws.run_batch(
         vec![Command::AddLayer {

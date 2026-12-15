@@ -11,6 +11,34 @@ use super::*;
 pub(super) struct CueWire {
     pub(super) start: u32,
     pub(super) sound: String,
+    /// Milliseconds cut from the sound's beginning; absent when none is.
+    #[serde(default, skip_serializing_if = "no_skip")]
+    pub(super) skip_ms: u32,
+    /// How many milliseconds of the sound are heard; absent for all of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) length_ms: Option<u32>,
+}
+
+fn no_skip(ms: &u32) -> bool {
+    *ms == 0
+}
+
+impl CueWire {
+    pub(super) fn of(cue: &flare_document::SoundCue) -> Self {
+        Self {
+            start: cue.start,
+            sound: cue.sound.as_uuid().to_string(),
+            skip_ms: cue.trim.skip_ms,
+            length_ms: cue.trim.length_ms,
+        }
+    }
+
+    pub(super) fn trim(&self) -> flare_document::SoundTrim {
+        flare_document::SoundTrim {
+            skip_ms: self.skip_ms,
+            length_ms: self.length_ms,
+        }
+    }
 }
 
 /// Everything about a sound but its file. The file is not a field: it follows the fields as the

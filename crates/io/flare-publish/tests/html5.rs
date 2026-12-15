@@ -349,16 +349,7 @@ mod sound {
         let heard = sound("beep", WAV);
         let unused = sound("never", WAV);
         let id = heard.id();
-        let cues = vec![
-            SoundCue {
-                start: 1,
-                sound: id,
-            },
-            SoundCue {
-                start: 3,
-                sound: id,
-            },
-        ];
+        let cues = vec![SoundCue::new(1, id), SoundCue::new(3, id)];
         let doc = document(vec![scene_with(cues, 6)], vec![])
             .with_sounds(vec![heard, unused])
             .expect("sounds");
@@ -383,13 +374,7 @@ mod sound {
         let a = sound("a", WAV);
         let id = a.id();
         let first = scene_with(vec![], 5);
-        let second = scene_with(
-            vec![SoundCue {
-                start: 2,
-                sound: id,
-            }],
-            4,
-        );
+        let second = scene_with(vec![SoundCue::new(2, id)], 4);
         let doc = document(vec![first, second], vec![])
             .with_sounds(vec![a])
             .expect("sounds");
@@ -406,18 +391,9 @@ mod sound {
     {
         let odd = sound("odd", b"MThd not audio at all");
         let id = odd.id();
-        let doc = document(
-            vec![scene_with(
-                vec![SoundCue {
-                    start: 0,
-                    sound: id,
-                }],
-                3,
-            )],
-            vec![],
-        )
-        .with_sounds(vec![odd])
-        .expect("sounds");
+        let doc = document(vec![scene_with(vec![SoundCue::new(0, id)], 3)], vec![])
+            .with_sounds(vec![odd])
+            .expect("sounds");
         let published = publish_html5(&doc, &Html5Options::default()).expect("publish");
         let d = data(&published.html);
         assert!(d["sounds"].as_array().expect("sounds").is_empty());
@@ -442,18 +418,9 @@ mod sound {
         let mime = |bytes: &[u8]| {
             let s = sound("s", bytes);
             let id = s.id();
-            let doc = document(
-                vec![scene_with(
-                    vec![SoundCue {
-                        start: 0,
-                        sound: id,
-                    }],
-                    2,
-                )],
-                vec![],
-            )
-            .with_sounds(vec![s])
-            .expect("sounds");
+            let doc = document(vec![scene_with(vec![SoundCue::new(0, id)], 2)], vec![])
+                .with_sounds(vec![s])
+                .expect("sounds");
             let d = data(
                 &publish_html5(&doc, &Html5Options::default())
                     .expect("publish")

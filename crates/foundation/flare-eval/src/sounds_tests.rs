@@ -17,10 +17,7 @@ fn sound() -> Sound {
 fn cued(start: u32, sound: &Sound) -> Layer {
     Layer::new(LayerId::new(), "Sound", vec![])
         .expect("layer")
-        .with_cues(vec![SoundCue {
-            start,
-            sound: sound.id(),
-        }])
+        .with_cues(vec![SoundCue::new(start, sound.id())])
         .expect("cues")
 }
 
@@ -76,7 +73,8 @@ fn a_cue_in_the_scene_starts_at_its_frame() {
         sound_starts(&doc, scene),
         vec![SoundStart {
             sound: s.id(),
-            frame: 7
+            frame: 7,
+            trim: flare_document::SoundTrim::WHOLE,
         }]
     );
     assert!(sound_starts(&doc, SceneId::new()).is_empty());
@@ -139,4 +137,25 @@ fn a_sound_two_symbols_deep_reaches_the_scene() {
     let scene = vec![showing(outer, 100, 8, looping(), false)];
     let (doc, scene_id) = document(scene, vec![inner_symbol, outer_symbol], vec![s]);
     assert_eq!(frames(&sound_starts(&doc, scene_id)), vec![105]);
+}
+
+#[test]
+fn a_trimmed_start_is_heard_for_its_part_only() {
+    let start = SoundStart {
+        sound: sound().id(),
+        frame: 0,
+        trim: flare_document::SoundTrim {
+            skip_ms: 500,
+            length_ms: Some(1000),
+        },
+    };
+    assert_eq!(start.heard_after(0.0, 3.0), Some((0.5, Some(1.0))));
+    assert_eq!(start.heard_after(0.25, 3.0), Some((0.75, Some(0.75))));
+    assert_eq!(start.heard_after(1.0, 3.0), None, "the part is over");
+    let whole = SoundStart {
+        trim: flare_document::SoundTrim::WHOLE,
+        ..start
+    };
+    assert_eq!(whole.heard_after(1.0, 3.0), Some((1.0, None)));
+    assert_eq!(whole.heard_after(3.0, 3.0), None);
 }

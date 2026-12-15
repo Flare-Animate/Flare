@@ -206,6 +206,16 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   atalhos do usuário sobrevivem a defaults novos (`ShortcutMap::from_json_or_default` leniente).
   A causa do fechamento com a Subselection não foi achada nos testes.
   Para checar `flare-desktop`/`flare-shell` aqui: `apt-get update && apt-get install -y libasound2-dev`.
+- 2026-12-15 (sétimo lote, mesmo branch): o fechamento com a Subselection era a placa de vídeo
+  recusando um frame grande demais (o `crash.log` dele: `egui_index_buffer` de 800 MB, acima de
+  256 MB). Os pontos da Subselection viraram uma malha só, só os visíveis, no máximo 20 mil
+  (`tools/anchors.rs` `draw_anchor_points`), e o `flare-shell` corta um frame grande demais em vez
+  de deixar o wgpu fechar o programa (`ui/card_budget.rs`). O `crash.log` dele fica em
+  `C:\Users\User\AppData\Roaming\Flare-Animate\Flare\config` (pasta liberada só para leitura
+  nesta conversa). Som com corte (`SoundCue::trim`, `SoundTrim`; `trim_cue`; Properties > Frame
+  > Som, `panels/sound_trim.rs`). Frame Picker do gráfico (`workspace/graphic_frames.rs`, botão
+  ao lado de First no Looping).
+  Falta: SWF/HTML5/`.fla` ignoram o corte do som; comando/MCP para cortar som.
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:

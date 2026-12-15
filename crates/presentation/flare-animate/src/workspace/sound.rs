@@ -76,10 +76,7 @@ impl Workspace {
             return self.keep_sound_in_library(sound, audio);
         }
         let layer_id = LayerId::new();
-        let cue = flare_document::SoundCue {
-            start: self.frame,
-            sound: id,
-        };
+        let cue = flare_document::SoundCue::new(self.frame, id);
         let layer = match Layer::new(layer_id, format!("Sound: {name}"), vec![])
             .map_err(|e| e.to_string())
             .and_then(|l| l.with_cues(vec![cue]).map_err(|e| e.to_string()))
@@ -191,15 +188,18 @@ impl Workspace {
             let Some(decoded) = self.audio.decoded.get(&start.sound) else {
                 continue;
             };
-            let (delay_seconds, excerpt) = if start.frame >= self.frame {
-                (f64::from(start.frame - self.frame) / fps, Excerpt::WHOLE)
+            // Begun before the playhead: what is left of its trimmed part, if it still sounds.
+            let (delay_seconds, elapsed) = if start.frame >= self.frame {
+                (f64::from(start.frame - self.frame) / fps, 0.0)
             } else {
-                // Begun before the playhead: what is left of it, if it is still sounding.
-                let offset = f64::from(self.frame - start.frame) / fps;
-                if offset >= decoded.audio.seconds() {
-                    continue;
-                }
-                (0.0, Excerpt::from(offset))
+                (0.0, f64::from(self.frame - start.frame) / fps)
+            };
+            let Some((offset, length)) = start.heard_after(elapsed, decoded.audio.seconds()) else {
+                continue;
+            };
+            let excerpt = match length {
+                Some(length) => Excerpt::slice(offset, length),
+                None => Excerpt::from(offset),
             };
             events.push(AudioEvent::Play {
                 audio: Arc::clone(&decoded.audio),

@@ -19,10 +19,7 @@ fn sound(n: u8) -> Sound {
 #[test]
 fn a_sound_played_only_by_one_layer_is_found_and_a_shared_one_is_not() {
     let (own, shared) = (sound(1), sound(2));
-    let cue = |start, sound: &Sound| SoundCue {
-        start,
-        sound: sound.id(),
-    };
+    let cue = |start, sound: &Sound| SoundCue::new(start, sound.id());
     let a = named("A")
         .with_cues(vec![cue(0, &own), cue(4, &shared)])
         .expect("cues");
@@ -61,10 +58,7 @@ fn only_folders_above_a_layer_and_not_its_own_are_offered() {
 #[test]
 fn every_cue_of_the_timeline_comes_with_its_layer_top_layer_first() {
     let (one, two) = (sound(1), sound(2));
-    let cue = |start, sound: &Sound| SoundCue {
-        start,
-        sound: sound.id(),
-    };
+    let cue = |start, sound: &Sound| SoundCue::new(start, sound.id());
     let top = named("Top")
         .with_cues(vec![cue(0, &one), cue(8, &two)])
         .expect("cues");

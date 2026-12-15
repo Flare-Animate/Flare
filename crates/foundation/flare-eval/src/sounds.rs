@@ -6,7 +6,7 @@
 use std::collections::{HashMap, HashSet};
 
 use flare_core::{SceneId, SoundId, SymbolId};
-use flare_document::{Content, Document, Timeline};
+use flare_document::{Content, Document, SoundTrim, Timeline};
 
 /// How deep symbols inside symbols are followed for their sounds.
 const MAX_DEPTH: usize = 16;
@@ -18,6 +18,24 @@ const MAX_STARTS: usize = 20_000;
 pub struct SoundStart {
     pub sound: SoundId,
     pub frame: u32,
+    /// The part of the sound its cue plays.
+    pub trim: SoundTrim,
+}
+
+impl SoundStart {
+    /// Where in the sound to start, and how long to play (all the rest when `None`), to be heard
+    /// `elapsed` seconds after this start, for a sound `seconds` long. `None` once the part its
+    /// cue plays is over.
+    pub fn heard_after(&self, elapsed: f64, seconds: f64) -> Option<(f64, Option<f64>)> {
+        let elapsed = elapsed.max(0.0);
+        let heard = self.trim.heard_seconds(seconds);
+        if elapsed >= heard {
+            return None;
+        }
+        let offset = self.trim.skip_seconds() + elapsed;
+        let length = self.trim.length_ms.map(|_| heard - elapsed);
+        Some((offset, length))
+    }
 }
 
 /// Every sound the scene starts, its own cues and those inside the symbols its visible layers
@@ -51,6 +69,7 @@ impl Gather<'_> {
             out.extend(layer.cues().iter().map(|cue| SoundStart {
                 sound: cue.sound,
                 frame: cue.start,
+                trim: cue.trim,
             }));
             if depth >= MAX_DEPTH {
                 continue;
@@ -84,10 +103,7 @@ impl Gather<'_> {
                             inner
                                 .iter()
                                 .filter(|s| s.frame == local)
-                                .map(|s| SoundStart {
-                                    sound: s.sound,
-                                    frame: at,
-                                }),
+                                .map(|s| SoundStart { frame: at, ..*s }),
                         );
                     }
                     before = Some(local);

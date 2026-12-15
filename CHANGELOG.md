@@ -34,6 +34,7 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - A more compact interface in every panel: smaller text (12 pt), tighter rows and spacing, thinner corners, smaller tool, bar and rail icons and a lower top bar and tab bar, so panels show more and look lighter. It is drawn at 100% by default; a preferences file still on the old default of 115% is read as 100%, while a size chosen by hand is kept. The tool strip no longer shows a dim button for Asset Warp, which does not exist yet.
 
 ### Fixed
+- Picking the Subselection tool on a long freehand drawing no longer closes the program: its points are drawn lightly (only those in view, as one mesh), and a frame bigger than the graphics card takes is drawn cut short instead of making the card refuse it.
 - A bug met in the editor no longer closes it: the window catches it, drops what the tool was in the middle of, saves the work for recovery and says so in the status bar. Every such fault is written to `crash.log` in the settings folder, to find the bug by.
 - Paint poured with the Paint Bucket in Merge Drawing is merged drawing and joins the fills of its color it touches, so a shape painted inside in its own color is one drawing instead of two; it cuts none of the lines around it.
 - Modify > Shape > Smooth smooths a drawing that has a part too small to soften (a sliver a cut leaves), instead of saying "Select a drawing to smooth".
@@ -69,6 +70,8 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - Playing or rendering an imported `.fla` no longer fails with "cannot be tweened: its matrix has shear or reflection": motion tweens interpolate any 2D matrix (rotation, skew, signed scales, translation), and a tween that cannot be computed holds its keyframe and records a warning instead of blanking the frame.
 
 ### Added
+- A sound's settings in Properties > Frame: the frame it starts on, how much is cut from its beginning and how long of it is heard, saved with the project and followed by playback, the timeline bar and exported movies.
+- The Frame Picker: small pictures of the frames inside the selected Graphic (keyframes only or all, at a chosen size); a click makes one its first frame.
 - Sounds inside symbols: import a sound while editing a symbol, or drag one there from the Library, and it plays wherever an instance shows it, through every symbol it is nested in, in playback and exported movies. Properties > Object > Instance > Sound keeps an instance silent.
 - A pivot for Free Transform: a small circle the selection turns about, dragged anywhere. A lone instance keeps its own (saved, one undo step); a drawing or several things get a temporary one.
 - The Subselection tool shows the handles of the curves on either side of the chosen point and drags them; a smooth point stays smooth, and Alt makes it a corner.
