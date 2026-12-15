@@ -30,7 +30,7 @@ pub use crate::paint::restyle;
 pub use crate::playback::set_playback;
 pub use crate::selection::{locate_hit, spans_at_frame};
 pub use crate::stacking::{Stack, arrange_elements};
-pub use crate::subselection::{anchors, move_anchor};
+pub use crate::subselection::{Grip, Handle, anchors, handles_at, move_anchor, move_handle};
 pub use crate::text::{break_text_apart, replace_shape};
 pub use crate::tween::{
     InbetweenError, MAX_INBETWEENS, MotionTween, MotionTweenError, create_inbetweens,

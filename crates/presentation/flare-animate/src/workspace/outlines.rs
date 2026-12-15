@@ -76,4 +76,14 @@ impl Workspace {
             })
             .unwrap_or_default()
     }
+
+    /// How the stage is drawn apart from what is in the document: Outline Mode and the layers
+    /// shown as outlines. A change of it draws the picture again.
+    pub(super) fn stage_look(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        self.display.outline_mode.hash(&mut hasher);
+        self.outlined_sheets().hash(&mut hasher);
+        hasher.finish()
+    }
 }

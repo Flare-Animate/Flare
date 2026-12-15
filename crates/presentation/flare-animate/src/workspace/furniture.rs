@@ -109,6 +109,7 @@ impl Workspace {
 
         if self.document_controls_shown() {
             self.panel_flyout(&ctx);
+            self.floating_panels(&ctx);
         }
         self.preferences_window(&ctx);
         self.publish_window(&ctx);

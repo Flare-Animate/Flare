@@ -478,6 +478,7 @@ impl Workspace {
                 );
                 painter.rect_stroke(square, 1.0, ink, StrokeKind::Outside);
             }
+            self.draw_curve_handles(painter, to_screen);
             // The handles being pulled out of a point: the one going on, and its mirror.
             if self.tool == Tool::ConvertAnchor
                 && let Some(d) = self.anchor_drag

@@ -85,6 +85,7 @@ impl Workspace {
                 painter.rect_filled(square, 0.0, Color32::WHITE);
                 painter.rect_stroke(square, 0.0, outline, StrokeKind::Outside);
             }
+            self.draw_pivot(painter, &to_screen);
         }
     }
 }

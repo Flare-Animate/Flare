@@ -263,7 +263,7 @@ impl Workspace {
     }
 
     /// Smooth (Modify > Shape > Smooth) as a button, dimmed with no shape selected.
-    fn smooth_button(&mut self, ui: &mut Ui) {
+    pub(super) fn smooth_button(&mut self, ui: &mut Ui) {
         let label = tr!(self, "menu-item-smooth-shape");
         let button = ui
             .add_enabled(self.selection_has_shape(), egui::Button::new(label))

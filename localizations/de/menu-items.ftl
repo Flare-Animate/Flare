@@ -174,3 +174,4 @@ menu-item-tool-magnet = Magnet
 menu-item-tool-warp = Asset-Verzerrung
 menu-item-tool-bend-line = Biegelinie
 menu-item-export-sprite-sheet = Sprite-Sheet exportieren...
+menu-item-swap-colors = Füll- und Strichfarbe tauschen

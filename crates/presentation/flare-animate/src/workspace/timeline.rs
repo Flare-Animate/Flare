@@ -460,6 +460,12 @@ impl Workspace {
             self.cycle_layer_outline(id);
         } else if response.clicked() && outline {
             self.toggle_layer_outlined(id);
+        } else if response.clicked() && l.on_labels(p) {
+            // Ctrl (Cmd) or Shift on a name picks several layers.
+            let modifiers = response.ctx.input(|i| i.modifiers);
+            self.pick_layer(id, modifiers);
+        } else if response.clicked() {
+            self.pick_layer(id, egui::Modifiers::NONE);
         } else {
             self.select_layer(id);
         }

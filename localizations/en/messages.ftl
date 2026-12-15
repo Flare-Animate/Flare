@@ -101,7 +101,6 @@ msg-brush-stroke = Brush stroke
 msg-erase = Erase
 msg-pencil-line = Pencil line
 msg-select-to-mirror = Select something to mirror
-msg-leave-symbol-sound = Leave symbol editing before importing a sound
 msg-scene-needs-name = A scene needs a name
 msg-paste-symbol-missing = Cannot paste: its symbol is not in this document
 msg-tween-needs-target = A motion tween needs a drawing or an instance selected, a shape tween a shape

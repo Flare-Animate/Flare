@@ -177,9 +177,7 @@ pub fn increment_instances(
                 return Err(LibraryError::BeforeFirst);
             };
             return Ok(Some(Content::Instance(
-                Instance::new(instance.id(), instance.symbol(), instance.transform())
-                    .with_playback(playback)
-                    .with_deformer(instance.deformer().cloned()),
+                instance.clone().with_playback(playback),
             )));
         }
         Ok(None)
@@ -258,9 +256,7 @@ fn bake_content(content: &Content, matrix: DAffine2) -> Result<Option<Content>, 
             let transform = Transform2D::new(matrix * instance.transform().as_affine())
                 .map_err(|_| LibraryError::Singular)?;
             Ok(Some(Content::Instance(
-                Instance::new(instance.id(), instance.symbol(), transform)
-                    .with_playback(instance.playback())
-                    .with_deformer(instance.deformer().cloned()),
+                instance.clone().with_transform(transform),
             )))
         }
     }
@@ -309,9 +305,7 @@ pub fn bake_transform(
             let transform = Transform2D::new(instance.transform().as_affine() * inverse)
                 .map_err(|_| LibraryError::Singular)?;
             Ok(Some(Content::Instance(
-                Instance::new(instance.id(), instance.symbol(), transform)
-                    .with_playback(instance.playback())
-                    .with_deformer(instance.deformer().cloned()),
+                instance.clone().with_transform(transform),
             )))
         }
         _ => Ok(None),

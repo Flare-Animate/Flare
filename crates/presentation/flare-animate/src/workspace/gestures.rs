@@ -79,6 +79,9 @@ impl Workspace {
             Tool::Select | Tool::FreeTransform => {
                 // Only the free transform tool has a frame to grab; the hover pointer asks the
                 // same question, so it always shows what a press here does.
+                if !additive && self.begin_pivot_drag(point) {
+                    return;
+                }
                 let grabbed = if additive {
                     None
                 } else {
@@ -350,6 +353,7 @@ impl Workspace {
 
     pub(super) fn update_drag(&mut self, point: Pos2) {
         self.update_anchor_drag(point);
+        self.update_pivot_drag(point);
         self.update_magnet(point);
         self.update_edge_bend(point);
         self.update_warp(point);
@@ -361,6 +365,7 @@ impl Workspace {
     pub(super) fn end_drag(&mut self) {
         let cancelled = std::mem::take(&mut self.drag_cancelled);
         self.end_anchor_drag(cancelled);
+        self.end_pivot_drag(cancelled);
         self.end_magnet(cancelled);
         self.end_edge_bend(cancelled);
         self.end_warp(cancelled);
@@ -433,6 +438,7 @@ impl Workspace {
         self.cancel_erase();
         self.cancel_blend();
         if self.anchor_drag.take().is_some()
+            || self.pivot_drag.take().is_some()
             || self.cancel_magnet()
             || self.cancel_edge_bend()
             || self.cancel_warp()
@@ -448,7 +454,7 @@ impl Workspace {
     pub(super) fn drag_matrix(&self, drag: &Drag) -> Option<DAffine2> {
         match drag.mode {
             DragMode::Rotate => {
-                let center = drag.bounds.center();
+                let center = self.selection_pivot().unwrap_or(drag.bounds.center());
                 let angle = handles::rotation_between(
                     center,
                     drag.start,
@@ -462,28 +468,6 @@ impl Workspace {
                 (k != 0.0).then(|| handles::skew_matrix(drag.bounds, handle, k))
             }
             DragMode::Draw | DragMode::Move | DragMode::Scale(_) | DragMode::Marquee { .. } => None,
-        }
-    }
-
-    /// Maps every selected span through `about` (stage coordinates), as one undo step.
-    pub(super) fn apply_to_selection(&mut self, about: DAffine2) {
-        let Some(scene) = self.scene_id() else {
-            return;
-        };
-        let moved = ops::transform_many_at(
-            self.document(),
-            scene,
-            &self.selection_all(),
-            self.frame,
-            about,
-        );
-        match moved {
-            None => {
-                if about != DAffine2::IDENTITY {
-                    self.report(tr!(self, "msg-nothing-transformed"));
-                }
-            }
-            Some((commands, refs)) => self.run_selection_batch(commands, refs, "transform"),
         }
     }
 }

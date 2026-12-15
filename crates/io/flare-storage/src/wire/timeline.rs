@@ -152,6 +152,12 @@ pub(super) enum ContentWire {
         color: Option<super::color::ColorWire>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         deformer: Option<super::deform::DeformerWire>,
+        /// Absent in files written before an instance could keep its symbol's sounds unheard.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        silent: bool,
+        /// The point it turns and scales about, in its symbol's space; absent for the middle.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pivot: Option<[f64; 2]>,
     },
     /// Absent in files written before bitmaps existed.
     Bitmap {

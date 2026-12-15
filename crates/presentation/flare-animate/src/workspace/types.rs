@@ -311,7 +311,6 @@ pub(super) const TOOL_KEYS: &[(Key, Tool)] = &[
     (Key::R, Tool::Rectangle),
     (Key::O, Tool::Ellipse),
     (Key::G, Tool::PolyStar),
-    (Key::K, Tool::Bucket),
     (Key::S, Tool::InkBottle),
     (Key::I, Tool::Eyedropper),
     (Key::E, Tool::Eraser),
@@ -347,6 +346,8 @@ pub(super) struct PendingRender {
     pub(super) text_epoch: u64,
     /// The held drag it shows (see `Workspace::previewed_document`), if it is one.
     pub(super) preview: Option<u64>,
+    /// How the stage was drawn (see `Workspace::stage_look`).
+    pub(super) look: u64,
 }
 
 /// How many bytes of rendered frames are kept for reuse, and at most how many frames.
@@ -389,6 +390,8 @@ pub(super) struct StageTexture {
     pub(super) text_epoch: u64,
     /// The held drag it shows, if it is one.
     pub(super) preview: Option<u64>,
+    /// How the stage was drawn: outline mode and the layers shown as outlines.
+    pub(super) look: u64,
 }
 
 pub use super::tool_kind::Tool;

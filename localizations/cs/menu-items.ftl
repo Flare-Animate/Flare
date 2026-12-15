@@ -174,3 +174,4 @@ menu-item-tool-magnet = Magnet
 menu-item-tool-warp = Deformace prostředku
 menu-item-tool-bend-line = Ohybová čára
 menu-item-export-sprite-sheet = Exportovat sprite sheet...
+menu-item-swap-colors = Prohodit barvy výplně a tahu

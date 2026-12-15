@@ -468,12 +468,14 @@ mod inbetween;
 mod level;
 mod link;
 mod morph;
+mod sounds;
 
 pub use armature::armature_at;
 pub use camera::{camera_at, camera_view};
 pub use level::{Level, LevelContent, LevelItem, evaluate_level, symbol_frame};
 pub use link::{followed_instance, link_matrix};
 pub use morph::{eased, morph, span_fraction};
+pub use sounds::{SoundStart, sound_starts};
 
 pub use guide::{flatten, point_along};
 pub use inbetween::inbetween_content;

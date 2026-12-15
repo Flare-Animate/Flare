@@ -101,7 +101,6 @@ msg-brush-stroke = Trazo de pincel
 msg-erase = Borrar
 msg-pencil-line = Línea de lápiz
 msg-select-to-mirror = Selecciona algo para reflejar
-msg-leave-symbol-sound = Sal de la edición del símbolo antes de importar un sonido
 msg-scene-needs-name = Una escena necesita un nombre
 msg-paste-symbol-missing = No se puede pegar: su símbolo no está en este documento
 msg-tween-needs-target = Una interpolación de movimiento necesita un dibujo o una instancia seleccionados; una de forma, una forma

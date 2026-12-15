@@ -102,7 +102,6 @@ msg-brush-stroke = Tah štětcem
 msg-erase = Gumovat
 msg-pencil-line = Čára tužkou
 msg-select-to-mirror = Vyberte něco k zrcadlení
-msg-leave-symbol-sound = Před importem zvuku ukončete úpravy symbolu
 msg-scene-needs-name = Scéna potřebuje název
 msg-paste-symbol-missing = Nelze vložit: jeho symbol není v tomto dokumentu
 msg-tween-needs-target = Animace pohybu potřebuje vybranou kresbu nebo instanci, animace tvaru tvar

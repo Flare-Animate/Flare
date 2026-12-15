@@ -38,3 +38,5 @@ swatches-remove = 删除色板
 swatches-full = 你的色板已满（{ $max }）。
 strip-resize = 拖动可调整面板宽度
 dock-hide-panel = 隐藏（可从“窗口”菜单重新显示）
+dock-float-panel = 浮动为独立窗口
+dock-close-panel = 关闭(可从“窗口”菜单再次打开)

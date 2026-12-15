@@ -97,7 +97,6 @@ msg-brush-stroke = ブラシストローク
 msg-erase = 消去
 msg-pencil-line = 鉛筆の線
 msg-select-to-mirror = ミラーコピーするものを選択してください
-msg-leave-symbol-sound = サウンドを読み込む前に、シンボルの編集を終了してください
 msg-scene-needs-name = シーンには名前が必要です
 msg-paste-symbol-missing = ペーストできません: そのシンボルはこのドキュメントにありません
 msg-tween-needs-target = モーショントゥイーンには描画かインスタンス、シェイプトゥイーンにはシェイプの選択が必要です

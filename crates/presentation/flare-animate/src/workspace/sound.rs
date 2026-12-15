@@ -12,20 +12,16 @@ use flare_audio::Excerpt;
 
 use super::*;
 
-/// The shortest slice a scrub plays. One frame at 24 fps is about 42 ms, which is heard; at 60
-/// fps a frame is a click, so a slice is never shorter than this.
-const MIN_SCRUB_SECONDS: f64 = 0.05;
-
 impl Workspace {
     // ---- sound ------------------------------------------------------------------------
 
     /// Imports a sound file: it is read and decoded on a worker, then added to the project with
     /// a cue at the current frame on a new layer, as one undo step.
+    /// Inside a symbol the sound goes on a new layer of the symbol, never to the Library only:
+    /// it joins the project's library when the symbol is left.
     pub fn import_sound(&mut self, path: &Path) {
         if self.in_symbol() {
             self.audio.to_library = false;
-            self.report(tr!(self, "msg-leave-symbol-sound"));
-            return;
         }
         let id = self.background.next_id();
         self.audio.importing = Some(id);
@@ -43,8 +39,6 @@ impl Workspace {
     pub fn import_sound_bytes(&mut self, name: &str, bytes: Vec<u8>) {
         if self.in_symbol() {
             self.audio.to_library = false;
-            self.report(tr!(self, "msg-leave-symbol-sound"));
-            return;
         }
         let id = self.background.next_id();
         self.audio.importing = Some(id);
@@ -117,7 +111,9 @@ impl Workspace {
         }
         self.audio.decoded.insert(id, audio);
         self.library.selected_media = Some(flare_editor::media::AssetId::Sound(id));
-        self.library.section = super::symbols::LibrarySection::Media;
+        if self.library.section == super::symbols::LibrarySection::Symbols {
+            self.library.section = super::symbols::LibrarySection::All;
+        }
         self.show_pane(Pane::Library);
         self.report(tr!(self, "media-in-library", &[("name", &name)]));
     }
@@ -126,7 +122,6 @@ impl Workspace {
     /// sounds that are gone.
     pub(super) fn ensure_sounds_decoded(&mut self) {
         let present: HashSet<flare_core::SoundId> = self
-            .session
             .document()
             .sounds()
             .iter()
@@ -135,7 +130,6 @@ impl Workspace {
         self.audio.decoded.retain(|id, _| present.contains(id));
         self.audio.decode_failed.retain(|id| present.contains(id));
         let wanted: Vec<(flare_core::SoundId, Arc<[u8]>)> = self
-            .session
             .document()
             .sounds()
             .iter()
@@ -155,7 +149,9 @@ impl Workspace {
     }
 
     /// Keeps the sound card in step with the timeline: sounds start when playing starts, again
-    /// when the timeline wraps or jumps back, and stop when it pauses.
+    /// when the timeline wraps or jumps back, and stop when it pauses. Moving the paused
+    /// playhead is silent. Playing from inside a sound plays the rest of it, and the sounds of
+    /// the symbols on the stage, nested or not, play with them unless their instance is silent.
     pub(super) fn sync_audio(&mut self) {
         let now = (self.playing, self.frame);
         let before = self.audio.synced.replace(now);
@@ -165,42 +161,52 @@ impl Workspace {
         if !self.playing {
             if was_playing {
                 self.audio.events.push(AudioEvent::Stop);
-                self.audio.scrubbing = false;
-            } else if before.is_some_and(|(_, frame)| frame != self.frame) {
-                self.scrub_audio(fps);
             }
             return;
         }
-        self.audio.scrubbing = false;
-        // A jump back (the loop wrapping, or a scrub) or a jump of over a second forward starts
-        // the sounds over from where the playhead is; ordinary playback does not.
+        // A jump back (the loop wrapping, or the playhead moved) or a jump of over a second
+        // forward starts the sounds over from where the playhead is; ordinary playback does not.
         let jumped = self.frame < was_frame || f64::from(self.frame - was_frame) > fps;
         if was_playing && !jumped {
             return;
         }
         self.audio.events.push(AudioEvent::Stop);
-        let Some(scene) = self.session.document().scenes().first() else {
-            return;
-        };
-        let cues = scene
-            .timeline()
-            .cues()
-            .filter(|(layer, cue)| layer.is_visible() && cue.start >= self.frame && !self.muted);
-        for (_, cue) in cues {
-            if let Some(decoded) = self.audio.decoded.get(&cue.sound) {
-                self.audio.events.push(AudioEvent::Play {
-                    audio: Arc::clone(&decoded.audio),
-                    delay_seconds: f64::from(cue.start - self.frame) / fps,
-                    excerpt: Excerpt::WHOLE,
-                });
-            }
-        }
-        // A video clip's sound keeps to its pictures: one the playhead is inside plays from
-        // where the playhead is in it, not from its start as a cue would.
         if self.muted {
             return;
         }
-        let document = self.session.document();
+        let events = self.starts_from_playhead(fps);
+        self.audio.events.extend(events);
+    }
+
+    /// What playing from the playhead starts: every sound of the timeline being edited, those
+    /// inside its symbols too, whole when it starts ahead and the rest of it when it began
+    /// before; and each video clip's sound in step with its pictures.
+    fn starts_from_playhead(&self, fps: f64) -> Vec<AudioEvent> {
+        let mut events = Vec::new();
+        let document = self.document();
+        let Some(scene) = document.scenes().first() else {
+            return events;
+        };
+        for start in flare_eval::sound_starts(document, scene.id()) {
+            let Some(decoded) = self.audio.decoded.get(&start.sound) else {
+                continue;
+            };
+            let (delay_seconds, excerpt) = if start.frame >= self.frame {
+                (f64::from(start.frame - self.frame) / fps, Excerpt::WHOLE)
+            } else {
+                // Begun before the playhead: what is left of it, if it is still sounding.
+                let offset = f64::from(self.frame - start.frame) / fps;
+                if offset >= decoded.audio.seconds() {
+                    continue;
+                }
+                (0.0, Excerpt::from(offset))
+            };
+            events.push(AudioEvent::Play {
+                audio: Arc::clone(&decoded.audio),
+                delay_seconds,
+                excerpt,
+            });
+        }
         for (layer, clip) in document.clip_sounds(scene.timeline()) {
             let Some(decoded) = self.audio.decoded.get(&clip.sound) else {
                 continue;
@@ -208,60 +214,14 @@ impl Workspace {
             if let (true, Some((offset, length))) =
                 (layer.is_visible(), clip.heard_from(self.frame, fps))
             {
-                self.audio.events.push(AudioEvent::Play {
+                events.push(AudioEvent::Play {
                     audio: Arc::clone(&decoded.audio),
                     delay_seconds: f64::from(clip.start.saturating_sub(self.frame)) / fps,
                     excerpt: Excerpt::slice(offset, length),
                 });
             }
         }
-    }
-
-    /// The paused playhead moved (dragged along the timeline, or stepped): what was sounding
-    /// from the last move stops, and each sound under the playhead plays the stretch of it that
-    /// this frame covers, so a person can find a word by ear as in Animate.
-    fn scrub_audio(&mut self, fps: f64) {
-        let slices = self.scrub_slices(fps);
-        if self.audio.scrubbing || !slices.is_empty() {
-            self.audio.events.push(AudioEvent::Stop);
-        }
-        self.audio.scrubbing = !slices.is_empty();
-        for (audio, excerpt) in slices {
-            self.audio.events.push(AudioEvent::Play {
-                audio,
-                delay_seconds: 0.0,
-                excerpt,
-            });
-        }
-    }
-
-    /// The sounds a scrub at the playhead plays, each with the slice of it under the playhead.
-    fn scrub_slices(&self, fps: f64) -> Vec<(Arc<flare_audio::Audio>, Excerpt)> {
-        let Some(scene) = self.session.document().scenes().first() else {
-            return Vec::new();
-        };
-        if self.muted || self.in_symbol() {
-            return Vec::new();
-        }
-        let length = (1.0 / fps).max(MIN_SCRUB_SECONDS);
-        let cued = scene
-            .timeline()
-            .cues()
-            .filter(|(layer, cue)| layer.is_visible() && cue.start <= self.frame)
-            .map(|(_, cue)| (cue.sound, f64::from(self.frame - cue.start) / fps));
-        let document = self.session.document();
-        let clips = document
-            .clip_sounds(scene.timeline())
-            .into_iter()
-            .filter(|(layer, clip)| layer.is_visible() && clip.start <= self.frame)
-            .filter_map(|(_, clip)| Some((clip.sound, clip.heard_from(self.frame, fps)?.0)));
-        cued.chain(clips)
-            .filter_map(|(sound, offset)| {
-                let decoded = self.audio.decoded.get(&sound)?;
-                (offset < decoded.audio.seconds())
-                    .then(|| (Arc::clone(&decoded.audio), Excerpt::slice(offset, length)))
-            })
-            .collect()
+        events
     }
 
     /// The waveform of a sound in the project, once it has been decoded.

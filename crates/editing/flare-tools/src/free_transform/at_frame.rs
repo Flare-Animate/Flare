@@ -138,6 +138,8 @@ fn tween_copy(layer: &Layer, span: &FrameSpan, frame: u32) -> Option<FrameSpan> 
         Transform2D::new(matrix).ok()?,
     )
     .with_playback(first.playback())
+    .with_silent(first.silent())
+    .with_pivot(first.pivot())
     .with_color_effect(color)
     .ok()?
     // The pose the tween shows there, so the new keyframe looks as that frame did.

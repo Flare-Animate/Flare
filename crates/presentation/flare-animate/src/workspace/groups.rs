@@ -366,6 +366,4 @@ pub(super) struct AudioState {
     /// The sound being imported goes into the Library only, not onto a new layer.
     pub(super) to_library: bool,
     pub(super) synced: Option<(bool, u32)>,
-    /// Whether a scrub slice may still be sounding, so the next move of the playhead stops it.
-    pub(super) scrubbing: bool,
 }

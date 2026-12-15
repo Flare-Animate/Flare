@@ -38,3 +38,5 @@ swatches-remove = Smazat vzorek
 swatches-full = Vaše vzorky jsou plné ({ $max }).
 strip-resize = Tažením panel rozšíříte nebo zúžíte
 dock-hide-panel = Skrýt (nabídka Okno jej znovu zobrazí)
+dock-float-panel = Odpojit do vlastního okna
+dock-close-panel = Zavřít (nabídka Okno ho znovu otevře)

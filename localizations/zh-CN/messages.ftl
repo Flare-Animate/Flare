@@ -97,7 +97,6 @@ msg-brush-stroke = 画笔笔触
 msg-erase = 擦除
 msg-pencil-line = 铅笔线条
 msg-select-to-mirror = 请选择要镜像的内容
-msg-leave-symbol-sound = 导入声音之前，请先退出元件编辑
 msg-scene-needs-name = 场景需要名称
 msg-paste-symbol-missing = 无法粘贴：其元件不在此文档中
 msg-tween-needs-target = 动作补间需要选择绘图或实例，形状补间需要选择形状

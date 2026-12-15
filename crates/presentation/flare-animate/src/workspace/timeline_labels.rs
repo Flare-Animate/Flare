@@ -49,7 +49,7 @@ impl Workspace {
             if i % 2 == 1 {
                 painter.rect_filled(band, 0.0, stripe());
             }
-            if Some(layer.id()) == active {
+            if Some(layer.id()) == active || self.is_layer_picked(layer.id()) {
                 painter.rect_filled(band, 0.0, active_row());
             }
             let mut text_x = l.labels_left + 6.0 + depth as f32 * FOLDER_INDENT;

@@ -37,21 +37,28 @@ impl egui_tiles::Behavior<Pane> for Dock<'_> {
             return button_response;
         };
         let pane = *pane;
-        if pane.can_hide() {
-            let label = self.workspace.tr("dock-hide-panel");
+        let choices: Vec<(&str, PanelChange)> = if pane.can_hide() {
+            vec![("dock-hide-panel", PanelChange::Hide(pane))]
+        } else if pane.can_collapse() {
+            vec![
+                ("dock-float-panel", PanelChange::Float(pane)),
+                ("strip-collapse-to-icon", PanelChange::Collapse(pane)),
+                ("dock-close-panel", PanelChange::Close(pane)),
+            ]
+        } else {
+            Vec::new()
+        };
+        if !choices.is_empty() {
+            let choices: Vec<(String, PanelChange)> = choices
+                .into_iter()
+                .map(|(key, change)| (self.workspace.tr(key), change))
+                .collect();
             button_response.context_menu(|ui| {
-                if ui.button(label).clicked() {
-                    self.workspace.panels.change = Some(PanelChange::Hide(pane));
-                    ui.close();
-                }
-            });
-        }
-        if pane.can_collapse() {
-            let label = self.workspace.tr("strip-collapse-to-icon");
-            button_response.context_menu(|ui| {
-                if ui.button(label).clicked() {
-                    self.workspace.panels.change = Some(PanelChange::Collapse(pane));
-                    ui.close();
+                for (label, change) in choices {
+                    if ui.button(label).clicked() {
+                        self.workspace.panels.change = Some(change);
+                        ui.close();
+                    }
                 }
             });
         }
@@ -81,9 +88,24 @@ impl egui_tiles::Behavior<Pane> for Dock<'_> {
         if !pane.can_collapse() {
             return;
         }
-        let hint = self.workspace.tr("strip-collapse-to-icon");
-        if flare_ui::chrome::icon_button(ui, "panel-collapse", 14.0, false, true, &hint).clicked() {
-            self.workspace.panels.change = Some(PanelChange::Collapse(*pane));
+        // Laid out from the right: close, collapse to an icon, float.
+        for (icon, key, change) in [
+            ("close", "dock-close-panel", PanelChange::Close(*pane)),
+            (
+                "panel-collapse",
+                "strip-collapse-to-icon",
+                PanelChange::Collapse(*pane),
+            ),
+            (
+                "window-restore",
+                "dock-float-panel",
+                PanelChange::Float(*pane),
+            ),
+        ] {
+            let hint = self.workspace.tr(key);
+            if flare_ui::chrome::icon_button(ui, icon, 14.0, false, true, &hint).clicked() {
+                self.workspace.panels.change = Some(change);
+            }
         }
     }
 

@@ -179,10 +179,21 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   vira vinco (`deform/bend_fold.rs`: acha onde a linha de dentro cruza a si mesma e prende ali;
   num grampo sem cruzamento continua a compressão antiga); botão Smooth nas opções da Selection e
   do Lasso.
-- Próxima lista (anotada em `/mnt/project-files/proximo-lote/pendencias.md` do projeto): uma
-  biblioteca só com filtro mídia/símbolo; áudio dentro de gráfico e tocando no play e no vídeo,
-  com liga/desliga por instância; som tocando do ponto certo quando o play começa no meio;
-  selecionar e apagar várias camadas.
+- 2026-12-15 (quinto lote, mesmo branch): som sem scrub e tocando do meio
+  (`workspace/sound.rs` `starts_from_playhead`); som dentro de símbolos, aninhados, no play e no
+  vídeo (`flare-eval` `sounds.rs` `sound_starts`; o documento de rascunho do símbolo leva os sons,
+  `flare-editor` `context.rs`; sons novos entram na biblioteca ao sair do símbolo, `symbols.rs`
+  `exit_symbol`), com `Instance::silent` e a caixa "Tocar os sons de dentro" (`instance_sound.rs`);
+  pivô (`Instance::pivot`, `flare_tools::pivot`, `workspace/pivot.rs`: pivô próprio da instância ou
+  temporário para desenho solto e vários objetos; o giro do Free Transform usa o pivô); alças das
+  curvas na Subselection (`subselection/handles.rs`, `tools/anchors.rs`); várias camadas com
+  Ctrl/Shift e Delete Layer em todas (`layer_pick.rs`); biblioteca única com filtro Tudo/Símbolos/
+  Mídia (`LibrarySection::All`); painéis flutuantes e fechados (`flare-dock` `floating.rs`,
+  `workspace/floating_panels.rs`); K = trocar cores (Bucket em Shift+K); contorno da camada
+  redesenha na hora (`stage_look`); Smooth no Object. `Instance::with_transform` agora preserva
+  cor, pivô e som ao transformar.
+  Falta: comando/MCP para silent e pivô; SWF/HTML5/`.fla` não levam som de dentro de símbolo nem
+  o pivô (`transformationPoint` do XFL); escala com Alt em volta do pivô.
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:

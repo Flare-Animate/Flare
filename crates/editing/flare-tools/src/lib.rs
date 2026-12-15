@@ -44,6 +44,7 @@ pub mod ops;
 pub mod paint;
 pub mod pen;
 pub mod pencil;
+pub mod pivot;
 pub mod playback;
 pub mod polygon;
 pub mod reshape;

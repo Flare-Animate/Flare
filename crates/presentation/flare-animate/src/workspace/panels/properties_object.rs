@@ -65,6 +65,10 @@ impl Workspace {
                     self.character_section(ui, Some(source));
                 }
                 self.shape_paint_section(ui, *at, shape);
+                // Where Animate's Properties has it for a drawing: Smooth, right under its paint.
+                if shape.text().is_none() {
+                    self.smooth_button(ui);
+                }
             }
             Picked::Instance { .. } => {
                 self.looping_section(ui);
@@ -83,7 +87,12 @@ impl Workspace {
                 }
             }
             // Several Graphics share their Looping settings: changed here, they change together.
-            Picked::Other => self.looping_section(ui),
+            Picked::Other => {
+                self.looping_section(ui);
+                if self.selection_has_shape() {
+                    self.smooth_button(ui);
+                }
+            }
         }
     }
 
@@ -145,6 +154,7 @@ impl Workspace {
         if chosen != kind {
             self.set_symbol_kind(id, chosen);
         }
+        self.instance_sound_row(ui);
         if ui.button(tr!(self, "opt-edit-symbol")).clicked() {
             self.perform(flare_menubar::MenuAction::EditSymbol);
         }

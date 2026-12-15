@@ -38,3 +38,5 @@ swatches-remove = Eliminar muestra
 swatches-full = Tus muestras están llenas ({ $max }).
 strip-resize = Arrastra para ensanchar o estrechar el panel
 dock-hide-panel = Ocultar (el menú Ventana lo vuelve a mostrar)
+dock-float-panel = Flotar en su propia ventana
+dock-close-panel = Cerrar (el menú Ventana lo vuelve a abrir)

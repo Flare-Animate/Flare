@@ -38,3 +38,5 @@ swatches-remove = Supprimer la nuance
 swatches-full = Vos nuances sont pleines ({ $max }).
 strip-resize = Faites glisser pour élargir ou rétrécir le panneau
 dock-hide-panel = Masquer (le menu Fenêtre le réaffiche)
+dock-float-panel = Détacher dans sa propre fenêtre
+dock-close-panel = Fermer (le menu Fenêtre le rouvre)

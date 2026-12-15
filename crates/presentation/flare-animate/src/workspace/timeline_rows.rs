@@ -53,7 +53,7 @@ impl Workspace {
             if !layer.is_folder() {
                 timeline_cells::grid_lines(painter, l.track_left, y, ROW, l.per_frame, shown);
             }
-            if Some(layer.id()) == active {
+            if Some(layer.id()) == active || self.is_layer_picked(layer.id()) {
                 // Fainter over the frames than over the name, so it marks the row without
                 // coloring the frames.
                 painter.rect_filled(band, 0.0, active_row().gamma_multiply(0.45));

@@ -101,7 +101,6 @@ msg-brush-stroke = Pinselstrich
 msg-erase = Radieren
 msg-pencil-line = Bleistiftlinie
 msg-select-to-mirror = Wählen Sie etwas zum Spiegeln aus
-msg-leave-symbol-sound = Beenden Sie die Symbolbearbeitung, bevor Sie einen Sound importieren
 msg-scene-needs-name = Eine Szene braucht einen Namen
 msg-paste-symbol-missing = Einfügen nicht möglich: Das zugehörige Symbol ist nicht in diesem Dokument
 msg-tween-needs-target = Für einen Bewegungs-Tween muss eine Zeichnung oder eine Instanz ausgewählt sein, für einen Form-Tween eine Form

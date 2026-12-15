@@ -38,3 +38,5 @@ swatches-remove = 견본 삭제
 swatches-full = 내 견본이 가득 찼습니다({ $max }).
 strip-resize = 드래그해 패널 너비를 바꿉니다
 dock-hide-panel = 숨기기 (창 메뉴에서 다시 표시)
+dock-float-panel = 별도 창으로 띄우기
+dock-close-panel = 닫기(창 메뉴에서 다시 열 수 있습니다)

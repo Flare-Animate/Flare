@@ -48,13 +48,16 @@ fn shrunk(rgba: &[u8], w: u32, h: u32) -> egui::ColorImage {
 }
 
 impl Workspace {
-    /// The switch between the Library's symbols and its pictures and videos.
+    /// The Library's filter: everything in one list, only the symbols, or only the imported
+    /// pictures, videos and sounds.
     pub(crate) fn library_sections(&mut self, ui: &mut Ui) {
         let count = media::assets(self.document()).len();
+        let all = tr!(self, "lib-section-all");
         let symbols = tr!(self, "lib-section-symbols");
         let media_label = tr_n!(self, "lib-section-media", count);
         ui.horizontal(|ui| {
             let section = &mut self.library.section;
+            ui.selectable_value(section, LibrarySection::All, all);
             ui.selectable_value(section, LibrarySection::Symbols, symbols);
             ui.selectable_value(section, LibrarySection::Media, media_label);
         });
@@ -129,9 +132,44 @@ impl Workspace {
             .selected_media
             .and_then(|id| all.iter().find(|a| a.id == id))
             .cloned();
+        self.media_well(ui, chosen.as_ref());
+        ui.add_space(4.0);
+        let search_hint = tr!(self, "lib-search");
+        ui.add(
+            egui::TextEdit::singleline(&mut self.library.search)
+                .hint_text(search_hint)
+                .desired_width(f32::INFINITY),
+        );
+        let needle = self.library.search.trim().to_lowercase();
+        let shown: Vec<Asset> = all
+            .into_iter()
+            .filter(|a| needle.is_empty() || a.name.to_lowercase().contains(&needle))
+            .collect();
+        ui.add_space(4.0);
+        // Room for the separator and the bar only: the hint goes inside the list, as a line that
+        // wraps in a narrow panel would push the bar out of it.
+        let list_height = (ui.available_height() - 40.0).max(40.0);
+        let (empty, empty_hint) = (tr!(self, "media-empty"), tr!(self, "media-empty-hint"));
+        egui::ScrollArea::vertical()
+            .id_salt("media_list")
+            .max_height(list_height)
+            .auto_shrink(false)
+            .show(ui, |ui| {
+                if shown.is_empty() {
+                    chrome::empty_state(ui, "film", &empty);
+                    ui.vertical_centered(|ui| ui.weak(&empty_hint));
+                }
+                self.media_groups(ui, &shown);
+            });
+        ui.separator();
+        self.media_bar(ui);
+    }
+
+    /// The preview of the chosen asset, with its name and what it is.
+    pub(crate) fn media_well(&mut self, ui: &mut Ui, chosen: Option<&Asset>) {
         let ctx = ui.ctx().clone();
-        let preview = chosen.as_ref().and_then(|a| self.media_preview(&ctx, a.id));
-        let caption = match &chosen {
+        let preview = chosen.and_then(|a| self.media_preview(&ctx, a.id));
+        let caption = match chosen {
             Some(asset) => format!("{}\n{}", asset.name, self.asset_about(asset)),
             None => tr!(self, "media-none-selected"),
         };
@@ -154,56 +192,30 @@ impl Workspace {
                     ui.vertical_centered(|ui| ui.weak(&caption));
                 });
             });
-        ui.add_space(4.0);
-        let search_hint = tr!(self, "lib-search");
-        ui.add(
-            egui::TextEdit::singleline(&mut self.library.search)
-                .hint_text(search_hint)
-                .desired_width(f32::INFINITY),
-        );
-        let needle = self.library.search.trim().to_lowercase();
-        let shown: Vec<Asset> = all
-            .into_iter()
-            .filter(|a| needle.is_empty() || a.name.to_lowercase().contains(&needle))
-            .collect();
-        ui.add_space(4.0);
-        // Room for the separator and the bar only: the hint goes inside the list, as a line that
-        // wraps in a narrow panel would push the bar out of it.
-        let list_height = (ui.available_height() - 40.0).max(40.0);
+    }
+
+    /// The assets, under a heading for each kind, with the hint about dragging them.
+    pub(crate) fn media_groups(&mut self, ui: &mut Ui, shown: &[Asset]) {
         let groups = [
             (tr!(self, "media-videos"), "video"),
             (tr!(self, "media-images"), "image"),
             (tr!(self, "media-audio"), "audio"),
         ];
-        let (empty, empty_hint) = (tr!(self, "media-empty"), tr!(self, "media-empty-hint"));
-        let drag_hint = tr!(self, "media-drag-hint");
-        egui::ScrollArea::vertical()
-            .id_salt("media_list")
-            .max_height(list_height)
-            .auto_shrink(false)
-            .show(ui, |ui| {
-                if shown.is_empty() {
-                    chrome::empty_state(ui, "film", &empty);
-                    ui.vertical_centered(|ui| ui.weak(&empty_hint));
-                }
-                for (heading, kind) in &groups {
-                    let group: Vec<&Asset> =
-                        shown.iter().filter(|a| a.id.kind_name() == *kind).collect();
-                    if group.is_empty() {
-                        continue;
-                    }
-                    ui.label(egui::RichText::new(heading.as_str()).small().weak());
-                    for asset in group {
-                        self.media_row(ui, asset);
-                    }
-                }
-                if !shown.is_empty() {
-                    ui.add_space(6.0);
-                    ui.label(egui::RichText::new(drag_hint.as_str()).small().weak());
-                }
-            });
-        ui.separator();
-        self.media_bar(ui);
+        for (heading, kind) in &groups {
+            let group: Vec<&Asset> = shown.iter().filter(|a| a.id.kind_name() == *kind).collect();
+            if group.is_empty() {
+                continue;
+            }
+            ui.label(egui::RichText::new(heading.as_str()).small().weak());
+            for asset in group {
+                self.media_row(ui, asset);
+            }
+        }
+        if !shown.is_empty() {
+            ui.add_space(6.0);
+            let drag_hint = tr!(self, "media-drag-hint");
+            ui.label(egui::RichText::new(drag_hint.as_str()).small().weak());
+        }
     }
 
     /// One asset in the list: chosen by a click, placed at the playhead by a double click, and
@@ -218,6 +230,9 @@ impl Workspace {
             .inner
             .interact(Sense::drag())
             .on_hover_text(self.asset_about(asset));
+        if response.drag_started() || response.clicked() {
+            self.library.selected = None;
+        }
         if response.drag_started() {
             self.library.selected_media = Some(asset.id);
             egui::DragAndDrop::set_payload(ui.ctx(), MediaDrag(asset.id));
@@ -250,7 +265,7 @@ impl Workspace {
     }
 
     /// Import, place and delete, under the list.
-    fn media_bar(&mut self, ui: &mut Ui) {
+    pub(crate) fn media_bar(&mut self, ui: &mut Ui) {
         let (import, place, delete) = (
             tr!(self, "media-import"),
             tr!(self, "media-place-here"),

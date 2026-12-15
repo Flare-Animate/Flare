@@ -37,5 +37,25 @@ pub fn set_playback(
     replace_element(document, scene, at, Content::Instance(changed))
 }
 
+/// Keeps the sounds inside an instance's symbol from being heard where the instance shows them
+/// (`silent`), or lets them be heard again. Any kind of symbol. `None` when the span is missing,
+/// is not an instance, or already is so.
+pub fn set_silent(
+    document: &Document,
+    scene: SceneId,
+    at: SpanRef,
+    silent: bool,
+) -> Option<Vec<Command>> {
+    let span = find_span(document, scene, at)?;
+    let Some(Content::Instance(instance)) = span.element(at.element) else {
+        return None;
+    };
+    if instance.silent() == silent {
+        return None;
+    }
+    let changed = instance.clone().with_silent(silent);
+    replace_element(document, scene, at, Content::Instance(changed))
+}
+
 #[cfg(test)]
 mod tests;

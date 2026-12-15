@@ -153,6 +153,8 @@ fn unusable_layouts_are_rejected_with_a_reason() {
     let empty = Layout {
         tree: Tree::<Pane>::empty(egui::Id::unique(TREE_ID)),
         strip: Vec::new(),
+        floating: Vec::new(),
+        closed: Vec::new(),
     };
     assert!(matches!(check(&empty), Err(LayoutError::Invalid(_))));
 }

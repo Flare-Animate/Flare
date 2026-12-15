@@ -329,6 +329,7 @@ impl MenuAction {
             Self::BakeTransform => "menu-item-bake-transform",
             Self::RemoveTransform => "menu-item-remove-transform",
             Self::SmoothShape => "menu-item-smooth-shape",
+            Self::SwapColors => "menu-item-swap-colors",
             Self::WorkspaceEssentials => "menu-item-workspace-essentials",
             Self::WorkspaceAnimator => "menu-item-workspace-animator",
             Self::WorkspaceDesigner => "menu-item-workspace-designer",

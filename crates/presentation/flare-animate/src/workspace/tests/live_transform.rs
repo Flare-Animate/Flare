@@ -192,6 +192,7 @@ fn a_new_position_waits_for_the_held_drag_picture_in_flight_but_a_release_does_n
         signature: 0,
         text_epoch: texture.text_epoch,
         preview: texture.preview,
+        look: texture.look,
     };
     ws.pending_render = Some(in_flight);
     let drawn = ws.frames_rendered;

@@ -1,7 +1,7 @@
 use std::num::NonZeroU32;
 use std::sync::Arc;
 
-use flare_core::{InstanceId, LayerId, Rgba8, SymbolId, Transform2D};
+use flare_core::{DocumentPoint, InstanceId, LayerId, Rgba8, SymbolId, Transform2D};
 
 use crate::{
     Armature, BitmapInstance, Camera, ColorEffect, ColorEffectError, Deformer, MAX_CUES_PER_LAYER,
@@ -90,6 +90,11 @@ pub struct Instance {
     /// What bends the symbol's artwork, in the symbol's own space, so it follows the instance
     /// wherever it moves.
     deformer: Option<Box<Deformer>>,
+    /// Whether the sounds inside its symbol are left unheard where this instance plays them.
+    silent: bool,
+    /// The point it turns and scales about (Animate's transformation point), in its symbol's
+    /// space so it follows the instance; `None` is the middle of its artwork.
+    pivot: Option<DocumentPoint>,
 }
 
 impl Instance {
@@ -101,7 +106,41 @@ impl Instance {
             playback: Playback::default(),
             color: ColorEffect::None,
             deformer: None,
+            silent: false,
+            pivot: None,
         }
+    }
+
+    /// The same instance placed by `transform`, everything else kept.
+    #[must_use]
+    pub fn with_transform(mut self, transform: Transform2D) -> Self {
+        self.transform = transform;
+        self
+    }
+
+    /// The same instance turning and scaling about `pivot`, a point of its symbol (`None`: the
+    /// middle of its artwork).
+    #[must_use]
+    pub fn with_pivot(mut self, pivot: Option<DocumentPoint>) -> Self {
+        self.pivot = pivot;
+        self
+    }
+
+    /// The point it turns and scales about, in its symbol's space, when one was set.
+    pub fn pivot(&self) -> Option<DocumentPoint> {
+        self.pivot
+    }
+
+    /// The same instance with the sounds inside its symbol heard or not where it plays them.
+    #[must_use]
+    pub fn with_silent(mut self, silent: bool) -> Self {
+        self.silent = silent;
+        self
+    }
+
+    /// Whether the sounds inside its symbol go unheard where this instance plays them.
+    pub fn silent(&self) -> bool {
+        self.silent
     }
 
     /// The same instance bent by `deformer` (`None` takes it off).

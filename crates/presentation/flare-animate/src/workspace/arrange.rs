@@ -10,6 +10,32 @@ use glamx::{DAffine2, DVec2};
 use super::*;
 
 impl Workspace {
+    /// Maps every selected span through `about` (stage coordinates), as one undo step.
+    pub(super) fn apply_to_selection(&mut self, about: DAffine2) {
+        let Some(scene) = self.scene_id() else {
+            return;
+        };
+        let moved = ops::transform_many_at(
+            self.document(),
+            scene,
+            &self.selection_all(),
+            self.frame,
+            about,
+        );
+        match moved {
+            None => {
+                if about != DAffine2::IDENTITY {
+                    self.report(tr!(self, "msg-nothing-transformed"));
+                }
+            }
+            Some((commands, refs)) => {
+                let carried = self.temp_pivot_to_carry();
+                self.run_selection_batch(commands, refs, "transform");
+                self.carry_temp_pivot(carried, about);
+            }
+        }
+    }
+
     pub(super) fn move_selection(&mut self, delta: Vec2) {
         let Some(scene) = self.scene_id() else {
             return;
@@ -22,7 +48,9 @@ impl Workspace {
             self.frame,
             delta,
         ) {
+            let carried = self.temp_pivot_to_carry();
             self.run_selection_batch(commands, refs, "move");
+            self.carry_temp_pivot(carried, DAffine2::from_translation(delta));
         }
     }
 

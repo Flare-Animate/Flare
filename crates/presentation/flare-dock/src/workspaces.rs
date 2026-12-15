@@ -136,7 +136,12 @@ impl Preset {
             .into_iter()
             .filter(|p| p.can_collapse() && arrange::find(&tree, *p).is_none())
             .collect();
-        Layout { tree, strip }
+        Layout {
+            tree,
+            strip,
+            floating: Vec::new(),
+            closed: Vec::new(),
+        }
     }
 }
 

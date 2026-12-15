@@ -101,7 +101,6 @@ msg-brush-stroke = Trait de pinceau
 msg-erase = Gommer
 msg-pencil-line = Ligne au crayon
 msg-select-to-mirror = Sélectionnez un élément à copier en miroir
-msg-leave-symbol-sound = Quittez la modification du symbole avant d’importer un son
 msg-scene-needs-name = Une séquence a besoin d’un nom
 msg-paste-symbol-missing = Impossible de coller : son symbole n’est pas dans ce document
 msg-tween-needs-target = Une interpolation de mouvement nécessite un dessin ou une occurrence sélectionnés ; une interpolation de forme, une forme

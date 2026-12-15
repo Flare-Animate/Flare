@@ -174,3 +174,4 @@ menu-item-tool-magnet = Magnet
 menu-item-tool-warp = Asset Warp
 menu-item-tool-bend-line = Bend Line
 menu-item-export-sprite-sheet = Export Sprite Sheet...
+menu-item-swap-colors = Swap Fill and Stroke

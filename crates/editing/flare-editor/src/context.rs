@@ -28,9 +28,12 @@ pub fn symbol_workspace(document: &Document, symbol: SymbolId) -> Option<(Docume
             }
         })
         .collect();
+    // The project's sounds come along, so a sound can be cued inside the symbol.
     let scratch = Document::new(document.id(), document.frame_rate(), vec![scene], symbols)
         .ok()?
-        .with_stage(document.stage());
+        .with_stage(document.stage())
+        .with_sounds(document.sounds().to_vec())
+        .ok()?;
     Some((scratch, scene_id))
 }
 

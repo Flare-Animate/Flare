@@ -28,6 +28,7 @@ mod effects;
 mod failures;
 mod fills;
 mod game;
+mod instance_settings;
 mod keyframe_marks;
 mod layer_blend;
 mod layer_link;

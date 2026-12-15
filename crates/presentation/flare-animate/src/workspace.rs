@@ -47,10 +47,12 @@ mod helpers;
 mod import_into;
 mod in_place;
 mod instance_color;
+mod instance_sound;
 mod keyframe_marks;
 mod rig_overlay;
 pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
 pub use media_import::{MediaKind, media_kind};
+mod floating_panels;
 mod home;
 mod home_custom;
 mod home_list;
@@ -59,6 +61,7 @@ mod language;
 mod layer_kind;
 mod layer_names;
 mod layer_parent;
+mod layer_pick;
 mod layers;
 mod learn;
 mod lip_sync;
@@ -74,6 +77,7 @@ mod palette;
 mod panels;
 mod pen_overlay;
 mod phone;
+mod pivot;
 mod place;
 mod playback;
 mod preferences;
@@ -311,6 +315,12 @@ pub struct Workspace {
     /// The stage panel's last rectangle, so menu zoom can aim at its center.
     stage_panel: Rect,
     current_layer: Option<LayerId>,
+    /// Layers picked along with the active one (Ctrl or Shift and a click on a name).
+    layers_picked: Vec<LayerId>,
+    /// The pivot moved for a selection that has none of its own (a drawing, several things).
+    temp_pivot: Option<pivot::TempPivot>,
+    /// The pivot being dragged, where it is now.
+    pivot_drag: Option<Pos2>,
     /// The layer being renamed in the timeline and the text so far.
     layer_renaming: Option<(LayerId, String)>,
     layer_rename_serial: u32,

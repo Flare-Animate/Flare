@@ -231,7 +231,7 @@ fn playing_starts_cued_sounds_at_the_right_delay_and_pausing_stops_them() {
 }
 
 #[test]
-fn looping_restarts_the_sounds_and_hidden_layers_and_past_cues_are_silent() {
+fn looping_restarts_the_sounds_and_a_cue_behind_the_playhead_plays_the_rest() {
     let dir = tempfile::tempdir().expect("dir");
     let path = wav_file(dir.path(), "a.wav");
     let (ctx, mut ws) = (egui::Context::default(), workspace());
@@ -244,8 +244,8 @@ fn looping_restarts_the_sounds_and_hidden_layers_and_past_cues_are_silent() {
     run(&mut ws, &ctx, 0.0);
     assert_eq!(
         drain_audio(&mut ws),
-        vec!["stop"],
-        "a cue behind the playhead does not play"
+        vec!["stop", "play@0.000"],
+        "a cue behind the playhead plays the rest of its sound at once"
     );
     ws.frame = 2; // the loop wrapped around
     run(&mut ws, &ctx, 0.0);
@@ -345,13 +345,13 @@ fn with_workers_a_sound_is_imported_when_it_has_been_decoded() {
 }
 
 #[test]
-fn sound_cannot_be_imported_while_editing_inside_a_symbol_and_has_a_menu_action() {
+fn sound_can_be_imported_while_editing_inside_a_symbol_and_has_a_menu_action() {
     let mut ws = workspace();
     draw_and_select(&mut ws);
     ws.convert_selection_to_symbol();
     ws.edit_selected_symbol();
     assert!(ws.in_symbol());
-    assert!(!ws.is_enabled(MenuAction::ImportSound));
+    assert!(ws.is_enabled(MenuAction::ImportSound));
     ws.exit_symbol();
     assert!(ws.is_enabled(MenuAction::ImportSound));
     ws.perform(MenuAction::ImportSound);

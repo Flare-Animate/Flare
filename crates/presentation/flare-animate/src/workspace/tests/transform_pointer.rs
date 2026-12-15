@@ -114,11 +114,12 @@ fn pressing_inside_the_frame_off_the_ink_moves_the_selection() {
     // With both rectangles selected the frame runs 10..140 x 10..50, with empty stage between
     // them: inside the frame, but on no ink, as most of a thin scribble's frame is.
     ws.select_at(Pos2::new(120.0, 30.0), true);
-    let point = Pos2::new(75.0, 30.0); // between the two rectangles
+    // Between the two rectangles, off the pivot in the middle of the frame.
+    let point = Pos2::new(65.0, 30.0);
     assert!(ws.hit(point).is_none(), "nothing drawn here");
     ws.begin_drag(point);
     assert_eq!(ws.drag.map(|d| d.mode), Some(DragMode::Move));
-    ws.update_drag(Pos2::new(85.0, 40.0));
+    ws.update_drag(Pos2::new(75.0, 40.0));
     ws.end_drag();
     assert_eq!(rect_x(&ws, 1), 20.0);
     assert_eq!(rect_x(&ws, 2), 110.0, "the whole selection moved");

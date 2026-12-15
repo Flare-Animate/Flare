@@ -101,7 +101,7 @@ impl MenuAction {
             Self::ToolRotateView => "D",
             Self::ToolZoom => "Z",
             Self::ToolEyedropper => "I",
-            Self::ToolBucket => "K",
+            Self::ToolBucket => "Shift+K",
             Self::ToolInkBottle => "S",
             Self::ToolEraser => "E",
             Self::ToolPolyStar => "G",
@@ -115,6 +115,8 @@ impl MenuAction {
             Self::ToolEllipse => "O",
             // Not a tool, but a tool's own switch, a bare letter as in Animate.
             Self::ToggleObjectDrawing => "J",
+            // The color wells' swap button, as the studio's Animate has it.
+            Self::SwapColors => "K",
             _ => return None,
         })
     }
@@ -166,6 +168,7 @@ impl MenuAction {
             Self::IncrementInstances => "frame-insert",
             Self::BakeTransform | Self::RemoveTransform => "tool-transform",
             Self::SmoothShape => "stroke-smooth",
+            Self::SwapColors => "swap-colors",
             Self::WorkspaceEssentials
             | Self::WorkspaceAnimator
             | Self::WorkspaceDesigner

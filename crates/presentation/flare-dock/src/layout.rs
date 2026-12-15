@@ -9,13 +9,27 @@ use crate::arrange::{self, DEFAULT_SIDE, DEFAULT_STRIP};
 use crate::migrate;
 use crate::{LayoutError, MAX_LAYOUT_BYTES, Pane};
 
-/// Where every panel is: docked in `tree`, or an icon in `strip` (top to bottom) that opens the
-/// panel beside the strip. Each panel is in exactly one of the two.
+/// Where every panel is: docked in `tree`, an icon in `strip` (top to bottom) that opens the
+/// panel beside the strip, a window of its own floating over the workspace (`floating`), or
+/// closed until Window brings it back (`closed`). Each panel is in exactly one of the four.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Layout {
     pub tree: Tree<Pane>,
     #[serde(default)]
     pub strip: Vec<Pane>,
+    #[serde(default)]
+    pub floating: Vec<Floating>,
+    #[serde(default)]
+    pub closed: Vec<Pane>,
+}
+
+/// A panel in a window of its own, where it was left: its top-left corner and its size, in
+/// points.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Floating {
+    pub pane: Pane,
+    pub at: [f32; 2],
+    pub size: [f32; 2],
 }
 
 /// Properties, Library and Assets on the right; the rest of the side panels in the strip.
@@ -23,6 +37,8 @@ pub fn default_layout() -> Layout {
     Layout {
         tree: arrange::arrangement(&DEFAULT_SIDE),
         strip: DEFAULT_STRIP.to_vec(),
+        floating: Vec::new(),
+        closed: Vec::new(),
     }
 }
 
@@ -34,6 +50,8 @@ impl Layout {
         for pane in Pane::ALL {
             if pane.can_collapse()
                 && !self.in_strip(pane)
+                && !self.is_floating(pane)
+                && !self.is_closed(pane)
                 && arrange::find(&self.tree, pane).is_none()
             {
                 self.strip.push(pane);
@@ -49,6 +67,11 @@ impl Layout {
         if self.in_strip(pane) {
             return false;
         }
+        // A floating panel is in view already; a closed one is docked again below.
+        if self.is_floating(pane) {
+            return true;
+        }
+        self.closed.retain(|p| *p != pane);
         let tile = match arrange::find(&self.tree, pane) {
             // A panel left in the tiles but cut off from the root shows nowhere: dock it again.
             Some(tile) if self.reachable(tile) => tile,
@@ -98,7 +121,10 @@ impl Layout {
         if self.in_strip(pane) {
             return Ok(());
         }
-        if arrange::remove(&mut self.tree, pane) {
+        let apart = self.is_floating(pane) || self.is_closed(pane);
+        self.floating.retain(|f| f.pane != pane);
+        self.closed.retain(|p| *p != pane);
+        if arrange::remove(&mut self.tree, pane) || apart {
             self.strip.push(pane);
         }
         Ok(())
@@ -162,11 +188,12 @@ impl Layout {
 
     /// Moves a panel from the strip into the stack on the right, in front.
     pub fn dock(&mut self, pane: Pane) {
-        let Some(at) = self.strip.iter().position(|p| *p == pane) else {
-            return;
-        };
-        self.strip.remove(at);
-        arrange::dock_beside_side_stack(&mut self.tree, pane);
+        let before = self.strip.len() + self.floating.len();
+        self.strip.retain(|p| *p != pane);
+        self.floating.retain(|f| f.pane != pane);
+        if self.strip.len() + self.floating.len() < before {
+            arrange::dock_beside_side_stack(&mut self.tree, pane);
+        }
     }
 }
 
@@ -190,6 +217,20 @@ pub fn check(layout: &Layout) -> Result<(), LayoutError> {
             )));
         }
         *counts.entry(*pane).or_default() += 1;
+    }
+    let apart = layout
+        .floating
+        .iter()
+        .map(|f| f.pane)
+        .chain(layout.closed.iter().copied());
+    for pane in apart {
+        if !pane.can_collapse() {
+            return Err(LayoutError::Invalid(format!(
+                "the {} panel cannot float or be closed",
+                pane.title()
+            )));
+        }
+        *counts.entry(pane).or_default() += 1;
     }
     for pane in Pane::ALL {
         match counts.get(&pane).copied().unwrap_or(0) {
@@ -229,6 +270,8 @@ pub fn from_json(json: &str) -> Result<Layout, LayoutError> {
         Layout {
             tree: serde_json::from_value(value)?,
             strip: Vec::new(),
+            floating: Vec::new(),
+            closed: Vec::new(),
         }
     };
     if !is_layout {

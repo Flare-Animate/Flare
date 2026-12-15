@@ -22,7 +22,8 @@ pub(super) struct LibraryState {
     /// The picture of the selected symbol: which symbol, at which revision of the project, and
     /// the texture.
     pub(super) preview: Option<(SymbolId, u64, egui::TextureHandle)>,
-    /// Which part of the Library is shown: the symbols, or the imported pictures and videos.
+    /// What the Library lists: everything, the symbols only, or the imported pictures, videos
+    /// and sounds only.
     pub(super) section: LibrarySection,
     /// The picture or video chosen in the Media section.
     pub(super) selected_media: Option<flare_editor::media::AssetId>,
@@ -34,6 +35,7 @@ pub(super) struct LibraryState {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) enum LibrarySection {
     #[default]
+    All,
     Symbols,
     Media,
 }
@@ -180,16 +182,24 @@ impl Workspace {
             .filter(|s| parent.symbol(s.id()).is_none())
             .cloned()
             .collect();
+        // Sounds imported inside the symbol join the project's library in the same step.
+        let mut commands: Vec<Command> = inner
+            .sounds()
+            .iter()
+            .filter(|s| parent.sound(s.id()).is_none())
+            .cloned()
+            .map(Command::AddSound)
+            .collect();
         let changed = parent
             .symbol(context.symbol)
             .is_none_or(|s| s.timeline() != &timeline);
-        if changed || !new_symbols.is_empty() {
-            let merge = Command::MergeSymbolEdit {
+        if changed || !new_symbols.is_empty() || !commands.is_empty() {
+            commands.push(Command::MergeSymbolEdit {
                 symbol: context.symbol,
                 timeline,
                 new_symbols,
-            };
-            if let Err(error) = self.active_mut().apply_labeled([merge], "Edit symbol") {
+            });
+            if let Err(error) = self.active_mut().apply_labeled(commands, "Edit symbol") {
                 self.contexts.push(context);
                 self.report(tr!(
                     self,

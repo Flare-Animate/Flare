@@ -38,3 +38,5 @@ swatches-remove = スウォッチを削除
 swatches-full = 自分のスウォッチがいっぱいです（{ $max }）。
 strip-resize = ドラッグしてパネルの幅を変更します
 dock-hide-panel = 非表示 (ウィンドウメニューで再表示)
+dock-float-panel = 別ウィンドウに切り離す
+dock-close-panel = 閉じる(ウィンドウメニューで再び開けます)

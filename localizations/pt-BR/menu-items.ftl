@@ -174,3 +174,4 @@ menu-item-tool-magnet = Ímã
 menu-item-tool-warp = Distorção de ativo
 menu-item-tool-bend-line = Curva de dobra
 menu-item-export-sprite-sheet = Exportar folha de sprites...
+menu-item-swap-colors = Trocar preenchimento e traço

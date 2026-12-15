@@ -2,7 +2,7 @@
 
 use flare_commands::Command;
 use flare_core::{SceneId, Transform2D};
-use flare_document::{BitmapInstance, Content, Document, FrameSpan, Instance, Tween};
+use flare_document::{BitmapInstance, Content, Document, FrameSpan, Tween};
 use glamx::{DAffine2, DVec2};
 
 use crate::common::*;
@@ -140,11 +140,7 @@ fn moved_content(
                 return None;
             }
             let transform = Transform2D::new(moved).ok()?;
-            Content::Instance(
-                Instance::new(instance.id(), instance.symbol(), transform)
-                    .with_playback(instance.playback())
-                    .with_deformer(instance.deformer().cloned()),
-            )
+            Content::Instance(instance.clone().with_transform(transform))
         }
     })
 }

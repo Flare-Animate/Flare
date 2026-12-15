@@ -66,9 +66,10 @@ impl Track {
             Ok(Some(audio))
         };
         let delay_of = |frame: u32| (f64::from(frame) * seconds_per_frame * f64::from(RATE)) as u64;
-        for (_, cue) in scene.timeline().cues() {
-            if let Some(audio) = audio_of(cue.sound)? {
-                mixer.play(audio, delay_of(cue.start));
+        // The scene's cues and those inside the symbols it shows, nested ones too.
+        for start in flare_eval::sound_starts(document, scene.id()) {
+            if let Some(audio) = audio_of(start.sound)? {
+                mixer.play(audio, delay_of(start.frame));
                 any = true;
             }
         }

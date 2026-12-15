@@ -204,6 +204,8 @@ pub enum MenuAction {
     RemoveTransform,
     /// Modify > Shape > Smooth: the selected drawing softened into curves.
     SmoothShape,
+    /// The fill and stroke colors swapped, as the button under the color wells does.
+    SwapColors,
     /// Window > Workspaces: switch to a built-in workspace (Animate's names).
     WorkspaceEssentials,
     WorkspaceAnimator,
@@ -238,7 +240,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 171] = [
+    pub const ALL: [MenuAction; 172] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -391,6 +393,7 @@ impl MenuAction {
         Self::BakeTransform,
         Self::RemoveTransform,
         Self::SmoothShape,
+        Self::SwapColors,
         Self::WorkspaceEssentials,
         Self::WorkspaceAnimator,
         Self::WorkspaceDesigner,

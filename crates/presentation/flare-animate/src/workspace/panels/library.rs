@@ -86,6 +86,25 @@ impl Workspace {
         if self.library.section == crate::workspace::symbols::LibrarySection::Media {
             return self.media_section(ui);
         }
+        // Everything in one list: the symbols, then the pictures, videos and sounds.
+        let with_media = self.library.section == crate::workspace::symbols::LibrarySection::All;
+        let assets = if with_media {
+            flare_editor::media::assets(self.document())
+        } else {
+            Vec::new()
+        };
+        if self
+            .library
+            .selected_media
+            .is_some_and(|id| !assets.iter().any(|a| a.id == id))
+        {
+            self.library.selected_media = None;
+        }
+        let chosen_media = self
+            .library
+            .selected_media
+            .and_then(|id| assets.iter().find(|a| a.id == id))
+            .cloned();
         // A video's symbol is listed under Media, with its pictures, not here.
         let entries: Vec<(SymbolId, String, flare_document::SymbolKind)> = self
             .document()
@@ -96,6 +115,24 @@ impl Workspace {
             .collect();
         let ctx = ui.ctx().clone();
         // A preview well above the list, as in other animation tools.
+        if let Some(asset) = &chosen_media {
+            self.media_well(ui, Some(asset));
+        } else {
+            self.symbol_well(ui, &ctx, &entries);
+        }
+        ui.add_space(4.0);
+        self.symbol_list(ui, entries, &assets);
+        ui.separator();
+        self.library_bar(ui, chosen_media.map(|a| a.id));
+    }
+
+    /// The picture of the chosen symbol, with its name.
+    fn symbol_well(
+        &mut self,
+        ui: &mut Ui,
+        ctx: &egui::Context,
+        entries: &[(SymbolId, String, flare_document::SymbolKind)],
+    ) {
         let well = egui::Frame::new()
             .fill(theme::field())
             .stroke(egui::Stroke::new(1.0, theme::border()))
@@ -105,7 +142,7 @@ impl Workspace {
             let preview = self
                 .library
                 .selected
-                .and_then(|id| self.symbol_preview(&ctx, id));
+                .and_then(|id| self.symbol_preview(ctx, id));
             // The same height with or without a picture, with what there is centered in it.
             chrome::centered_block(ui, PREVIEW_WELL, |ui| {
                 match &preview {
@@ -129,7 +166,15 @@ impl Workspace {
                 );
             });
         });
-        ui.add_space(4.0);
+    }
+
+    /// The kind of new symbols, the search and the list: the symbols, then `assets`.
+    fn symbol_list(
+        &mut self,
+        ui: &mut Ui,
+        entries: Vec<(SymbolId, String, flare_document::SymbolKind)>,
+        assets: &[flare_editor::media::Asset],
+    ) {
         let new_symbols = tr!(self, "lib-new-symbols");
         let kind_names = flare_document::SymbolKind::ALL.map(|kind| (kind, self.kind_label(kind)));
         let kind_name = |kind: flare_document::SymbolKind| {
@@ -158,6 +203,11 @@ impl Workspace {
             .into_iter()
             .filter(|(_, name, _)| needle.is_empty() || name.to_lowercase().contains(&needle))
             .collect();
+        let assets: Vec<flare_editor::media::Asset> = assets
+            .iter()
+            .filter(|a| needle.is_empty() || a.name.to_lowercase().contains(&needle))
+            .cloned()
+            .collect();
         ui.add_space(4.0);
         let (empty, empty_hint) = (tr!(self, "lib-empty"), tr!(self, "lib-empty-hint"));
         let (rename, type_label, delete) = (
@@ -170,7 +220,7 @@ impl Workspace {
             .max_height(list_height)
             .auto_shrink(false)
             .show(ui, |ui| {
-                if entries.is_empty() {
+                if entries.is_empty() && assets.is_empty() {
                     chrome::empty_state(ui, "panel-library", &empty);
                     ui.vertical_centered(|ui| {
                         ui.weak(&empty_hint);
@@ -225,19 +275,33 @@ impl Workspace {
                     });
                     if response.clicked() {
                         self.library.selected = Some(id);
+                        self.library.selected_media = None;
                     }
                     if response.double_clicked() {
                         self.library.selected = Some(id);
+                        self.library.selected_media = None;
                         self.place_selected_symbol();
                     }
                 }
+                if !assets.is_empty() {
+                    ui.add_space(4.0);
+                    self.media_groups(ui, &assets);
+                }
             });
-        ui.separator();
+    }
+
+    /// Place, new symbol, rename and delete under the list; with an asset chosen, the asset's
+    /// own bar.
+    fn library_bar(&mut self, ui: &mut Ui, chosen_media: Option<flare_editor::media::AssetId>) {
+        if chosen_media.is_some() {
+            return self.media_bar(ui);
+        }
+        let kind_name = |ws: &Self, kind| ws.kind_label(kind);
         let place = tr!(self, "lib-place");
         let new_symbol = tr!(
             self,
             "lib-new-symbol",
-            &[("kind", kind_name(self.library.new_kind).as_str())],
+            &[("kind", kind_name(self, self.library.new_kind).as_str())],
         );
         let (new_folder, rename_symbol, delete_symbol) = (
             tr!(self, "lib-new-folder"),
@@ -269,6 +333,14 @@ impl Workspace {
             .clicked()
             {
                 self.open_new_symbol_dialog();
+            }
+            if self.library.section == crate::workspace::symbols::LibrarySection::All {
+                let import = tr!(self, "media-import");
+                if chrome::icon_button(ui, "file-import", BAR_ICON, false, editable, &import)
+                    .clicked()
+                {
+                    self.dialog = Some(crate::workspace::DialogRequest::ImportToLibrary);
+                }
             }
             chrome::mock_icon_button(ui, "folder", BAR_ICON, &new_folder);
             let selected = self.library.selected.filter(|_| editable);

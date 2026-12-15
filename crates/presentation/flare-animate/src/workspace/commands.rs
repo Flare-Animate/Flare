@@ -49,7 +49,8 @@ impl Workspace {
         }
         match action {
             MenuAction::Open | MenuAction::Save | MenuAction::SaveAs | MenuAction::Quit => true,
-            MenuAction::ImportSound | MenuAction::ImportImage => !self.in_symbol(),
+            MenuAction::ImportSound => true,
+            MenuAction::ImportImage => !self.in_symbol(),
             // Brought into the scene's document, so not from inside a symbol; one read at a time.
             MenuAction::ImportToStage => {
                 !self.in_symbol() && self.scene_id().is_some() && self.importing_into.is_none()
@@ -159,6 +160,7 @@ impl Workspace {
             MenuAction::ZoomFit => !self.stage_view.is_fit(),
             // Only where the switch is shown: the tools that draw shapes.
             MenuAction::ToggleObjectDrawing => self.tool.has_drawing_mode(),
+            MenuAction::SwapColors => true,
             MenuAction::InsertFrame
             | MenuAction::RemoveFrame
             | MenuAction::InsertKeyframe
@@ -397,7 +399,7 @@ impl Workspace {
             }
             MenuAction::MoveLayerUp => self.move_active_layer(-1),
             MenuAction::MoveLayerDown => self.move_active_layer(1),
-            MenuAction::DeleteLayer => self.delete_active_layer(),
+            MenuAction::DeleteLayer => self.delete_picked_layers(),
             MenuAction::ResetLayout => self.reset_layout(),
             MenuAction::WorkspaceEssentials => self.switch_preset(Preset::Essentials),
             MenuAction::WorkspaceAnimator => self.switch_preset(Preset::Animator),
@@ -478,6 +480,7 @@ impl Workspace {
             MenuAction::ToggleObjectDrawing => {
                 self.paint.object_drawing = !self.paint.object_drawing;
             }
+            MenuAction::SwapColors => self.swap_colors(),
             MenuAction::ToggleLoop => self.looping.on = !self.looping.on,
             MenuAction::ToggleMute => {
                 self.muted = !self.muted;

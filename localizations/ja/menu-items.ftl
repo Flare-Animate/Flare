@@ -174,3 +174,4 @@ menu-item-tool-magnet = マグネット
 menu-item-tool-warp = アセットワープ
 menu-item-tool-bend-line = ベンドライン
 menu-item-export-sprite-sheet = スプライトシートを書き出し...
+menu-item-swap-colors = 塗りと線を入れ替え

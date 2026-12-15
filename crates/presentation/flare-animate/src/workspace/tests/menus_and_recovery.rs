@@ -306,6 +306,8 @@ fn opening_a_project_keeps_the_users_panel_arrangement() {
     let custom = flare_dock::to_json(&flare_dock::Layout {
         tree: custom_tree,
         strip: Vec::new(),
+        floating: Vec::new(),
+        closed: Vec::new(),
     })
     .expect("serialize");
     ws.restore_layout(&custom)

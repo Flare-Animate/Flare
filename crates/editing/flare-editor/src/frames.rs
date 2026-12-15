@@ -31,7 +31,9 @@ fn duplicate(content: &Content) -> Option<Content> {
         Content::Instance(i) => Content::Instance(
             Instance::new(InstanceId::new(), i.symbol(), i.transform())
                 .with_playback(i.playback())
-                .with_deformer(i.deformer().cloned()),
+                .with_deformer(i.deformer().cloned())
+                .with_silent(i.silent())
+                .with_pivot(i.pivot()),
         ),
         Content::Shape(s) => {
             let copy = Shape::new(ShapeId::new(), s.path().to_vec(), s.fill()).ok()?;

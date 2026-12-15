@@ -102,6 +102,7 @@ impl Workspace {
         let onion = self.effective_onion();
         let ghost_layer = self.ghost_layer(onion);
         let text_epoch = self.text_epoch();
+        let look = self.stage_look();
         let Some((wanted, density)) = self.visible_stage_view(ctx.pixels_per_point()) else {
             // Nothing of the stage is on screen: keep the last texture, there is nothing to draw.
             return;
@@ -126,6 +127,7 @@ impl Workspace {
                 && usable(&t.view)
                 && t.text_epoch == text_epoch
                 && t.preview == preview_stamp
+                && t.look == look
         }) {
             return;
         }
@@ -136,6 +138,7 @@ impl Workspace {
                 && usable(&p.view)
                 && p.text_epoch == text_epoch
                 && p.preview == preview_stamp
+                && p.look == look
         }) {
             return; // already being drawn
         }
@@ -240,6 +243,7 @@ impl Workspace {
                 ghost_layer,
                 text_epoch,
                 preview: preview_stamp,
+                look,
             });
             return;
         }
@@ -254,6 +258,7 @@ impl Workspace {
             signature,
             text_epoch,
             preview: preview_stamp,
+            look,
         });
         self.background.submit_render(RenderJob {
             id,
@@ -324,6 +329,7 @@ impl Workspace {
                 ghost_layer: pending.ghost_layer,
                 text_epoch: pending.text_epoch,
                 preview: pending.preview,
+                look: pending.look,
             });
         }
     }

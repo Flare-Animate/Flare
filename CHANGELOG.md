@@ -9,6 +9,10 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Changed
+- Moving the paused playhead no longer plays the sound under it (no scrub), and Play from inside a sound plays the rest of it instead of waiting for the next cue.
+- The Library is one list of symbols and media, filtered All, Symbols or Media at its top (All by default), instead of two separate sections.
+- K swaps the fill and stroke colors, as in Animate; the Paint Bucket moves to Shift+K.
+- The Rotate knobs of Free Transform turn the selection about its pivot rather than always about the middle of its frame.
 - Holding the Space bar over the stage pans it with the Hand whatever tool is picked, and gives the tool back when let go, as in Animate. Space plays and pauses only after a click in the timeline's frames (as Enter does).
 - A symbol edited in place shows as its instance does, mirrored, turned, stretched or slanted, and is drawn on that way; before, it showed upright at the instance's size.
 - The inside of a Bend Line turned tighter than the artwork is thick folds to a crease where its sides meet, instead of rounding into a keyhole.
@@ -30,6 +34,8 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - A more compact interface in every panel: smaller text (12 pt), tighter rows and spacing, thinner corners, smaller tool, bar and rail icons and a lower top bar and tab bar, so panels show more and look lighter. It is drawn at 100% by default; a preferences file still on the old default of 115% is read as 100%, while a size chosen by hand is kept. The tool strip no longer shows a dim button for Asset Warp, which does not exist yet.
 
 ### Fixed
+- A click on a layer's color square draws that layer as outlines on the stage at once; before, the stage showed it only after the next change.
+- Moving, scaling, turning or baking the transform of an instance keeps its color effect (and its other settings) instead of dropping them.
 - Bend Line bends outlines smoothly: no more saw-toothed edges, and the inside of a tight bend folds in without holes or spikes. A selection box goes around a bent drawing instead of where it was before the bend.
 - Shift+F6 clears every selected keyframe and Shift+F5 removes every selected frame, on every selected layer, as one undo step; before, only the frame at the playhead. `flare frame clear-keyframe --to` and the MCP `clear_keyframe` with `to` clear a range too.
 - Keyframes selected on several layers move together when dragged.
@@ -58,6 +64,12 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - Playing or rendering an imported `.fla` no longer fails with "cannot be tweened: its matrix has shear or reflection": motion tweens interpolate any 2D matrix (rotation, skew, signed scales, translation), and a tween that cannot be computed holds its keyframe and records a warning instead of blanking the frame.
 
 ### Added
+- Sounds inside symbols: import a sound while editing a symbol, or drag one there from the Library, and it plays wherever an instance shows it, through every symbol it is nested in, in playback and exported movies. Properties > Object > Instance > Sound keeps an instance silent.
+- A pivot for Free Transform: a small circle the selection turns about, dragged anywhere. A lone instance keeps its own (saved, one undo step); a drawing or several things get a temporary one.
+- The Subselection tool shows the handles of the curves on either side of the chosen point and drags them; a smooth point stays smooth, and Alt makes it a corner.
+- Several layers picked at once in the timeline, Ctrl and a click to add or take one away, Shift and a click for a run, and deleted together in one step.
+- Side panels (Color, Align, Transform, Info and the rest) can be floated in a window of their own, docked again, collapsed to the strip or closed, from the buttons beside their tabs and the tab's menu.
+- Properties > Object has a Smooth button for a selected drawing that is not a symbol or group.
 - Asset Warp grid points have handles, as Bend Line points do: select a point and drag its left, right, up or down handle to curve the grid's lines through it (the opposite one turns to stay in line); "Smooth from its neighbours" gives the point back its automatic handles. `flare deform handle --side left|right|up|down` and the MCP `deform` handle action do the same.
 - A click on a layer's color square in the timeline shows that layer as outlines in its color, as in Animate (the square turns hollow); Shift+click picks the next color.
 - A marquee or lasso across merged drawing selects the part inside it, cutting the drawing along its edge, as Animate does with shapes that are not drawing objects.

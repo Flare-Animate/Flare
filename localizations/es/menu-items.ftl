@@ -174,3 +174,4 @@ menu-item-tool-magnet = Imán
 menu-item-tool-warp = Deformación de activos
 menu-item-tool-bend-line = Línea de curvatura
 menu-item-export-sprite-sheet = Exportar hoja de sprites...
+menu-item-swap-colors = Intercambiar relleno y trazo

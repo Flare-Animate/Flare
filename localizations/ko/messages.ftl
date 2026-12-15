@@ -97,7 +97,6 @@ msg-brush-stroke = 브러시 획
 msg-erase = 지우기
 msg-pencil-line = 연필 선
 msg-select-to-mirror = 미러 복사할 항목을 선택하세요
-msg-leave-symbol-sound = 사운드를 가져오기 전에 심볼 편집을 끝내세요
 msg-scene-needs-name = 장면에는 이름이 필요합니다
 msg-paste-symbol-missing = 붙여넣을 수 없습니다: 해당 심볼이 이 문서에 없습니다
 msg-tween-needs-target = 모션 트윈에는 그림이나 인스턴스를, 셰이프 트윈에는 모양을 선택해야 합니다
