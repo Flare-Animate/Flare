@@ -42,7 +42,10 @@ impl Workspace {
         // the pointer stay as the screen has them.
         let layer = painter.layer_id();
         let turned_from = flare_ui::view::turn::painted_so_far(ui.ctx(), layer);
+        // The Space bar lends the Hand for this pass; the picked tool comes back after it.
+        let picked = self.lend_space_hand();
         self.stage_body(ui, &response, &painter, extent);
+        self.warp_content_paint(ui.ctx(), layer);
         flare_ui::view::turn::turn_painted(
             ui.ctx(),
             layer,
@@ -59,6 +62,9 @@ impl Workspace {
         self.transform_pointer(ui, &response);
         self.update_reshape_mark(response.hover_pos().and(self.pointer_stage));
         self.tool_pointer(ui, &response);
+        if let Some(tool) = picked {
+            self.tool = tool;
+        }
         self.stage_media_drop(&response);
     }
 
@@ -94,6 +100,7 @@ impl Workspace {
         if self.display.show_grid && !self.display.grid_over_artwork {
             self.stage_grid(painter, reach, stage_rect, extent, stage_scale);
         }
+        let texture_from = flare_ui::view::turn::painted_so_far(ui.ctx(), painter.layer_id());
         if let Some(texture) = &self.texture {
             // Until the texture catches up with a zoom or pan it is drawn where it belongs, never
             // stretched over the stage; the stage color shows through the rest.
@@ -122,6 +129,7 @@ impl Workspace {
                 Color32::GRAY,
             );
         }
+        let texture_to = flare_ui::view::turn::painted_so_far(ui.ctx(), painter.layer_id());
         painter.rect_stroke(
             stage_rect,
             0.0,
@@ -133,6 +141,9 @@ impl Workspace {
             self.stage_grid(painter, reach, stage_rect, extent, stage_scale);
         }
         self.stage_guides(ui, response.rect, stage_rect, stage_scale);
+        // The symbol edited in place, and what the tools draw over it, take the instance's shape.
+        let texture = (texture_from, texture_to);
+        self.mark_content_paint(ui.ctx(), painter.layer_id(), texture, image_rect.min);
         let reach = self.stage_view.upright_reach(response.rect);
         self.assist_overlay(painter, reach, image_rect, scale);
         self.rig_overlay(painter, image_rect, scale);
@@ -157,12 +168,12 @@ impl Workspace {
         let (view, panel) = (self.stage_view, response.rect);
         // The grid and the guides are the stage's, so a point snaps on the stage and is then
         // taken into what is edited.
-        let place = self.in_place().map(|p| (p.offset, p.scale));
+        let place = self.in_place().map(in_place::InPlace::stage_to_symbol);
         let to_doc = |p: Pos2| {
             let at = screen_to_stage(&view, panel, extent, p);
             let at =
                 guides::snap_for_drawing(at, snap, &guides, 6.0 / stage_scale.max(f32::EPSILON));
-            place.map_or(at, |(offset, k)| (at - offset) / k)
+            in_place::content_point(place, at)
         };
         self.pointer_stage = response.hover_pos().map(to_doc);
         let to_screen = |p: Pos2| image_rect.min + p.to_vec2() * scale;
@@ -288,17 +299,7 @@ impl Workspace {
             }
             self.draw_wand(painter, to_screen);
         }
-        if self.tool == Tool::Zoom
-            && response.clicked()
-            && let Some(p) = response.interact_pointer_pos()
-        {
-            let factor = if ui.input(|i| i.modifiers.alt) {
-                1.0 / 1.5
-            } else {
-                1.5
-            };
-            self.stage_view.zoom_about(p, factor, response.rect, extent);
-        }
+        self.zoom_click(ui, &response, extent);
         if tool_acts_on_press(self.tool) {
             self.paint_tool_press(ui, &response, &to_doc);
         } else if response.clicked()

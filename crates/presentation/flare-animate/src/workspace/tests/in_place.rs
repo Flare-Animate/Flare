@@ -113,11 +113,45 @@ fn a_placement_is_the_instances_origin_and_size_upright() {
     use crate::workspace::in_place::placement;
     let moved =
         DAffine2::from_scale_angle_translation(DVec2::new(2.0, 2.0), 0.5, DVec2::new(100.0, 40.0));
-    let (offset, scale) = placement(moved).expect("placed");
+    let (offset, scale, shape) = placement(moved).expect("placed");
     assert_eq!(offset, Vec2::new(100.0, 40.0));
     assert!((scale - 2.0).abs() < 1e-5);
+    assert!((shape.angle() - 0.5).abs() < 1e-5, "the turn is kept apart");
     assert!(
         placement(DAffine2::from_scale(DVec2::ZERO)).is_none(),
         "no size"
     );
+}
+
+#[test]
+fn a_mirrored_and_turned_instance_is_edited_as_it_shows() {
+    let (mut ws, ctx, mut time) = laid_out_with_symbol();
+    ws.transform_selection(DAffine2::from_scale(DVec2::new(-1.0, 1.0)));
+    ws.transform_selection(DAffine2::from_angle(std::f64::consts::FRAC_PI_2));
+    run(&mut ws, &ctx, time);
+    // The middle of the rectangle stays put through a flip and a quarter turn about it.
+    let middle = Pos2::new(160.0, 85.0);
+    let at = on_screen(&ws, middle);
+    double_click(&mut ws, &ctx, &mut time, at);
+    let place = ws.in_place().expect("opened in place");
+    assert!(
+        !place.shape.is_identity(),
+        "the mirror and the turn are kept"
+    );
+    let pointer = ws.pointer_stage.expect("over the stage");
+    let expected = place.point_of_stage(middle);
+    assert!(
+        (pointer - expected).length() < 0.5,
+        "the pointer reads through the instance's shape: {pointer:?} is {expected:?}"
+    );
+    // A point off the middle, along the stage's diagonal, lands where the mirror and turn send it.
+    let off = place.point_of_stage(middle + Vec2::new(20.0, 10.0));
+    let along = off - expected;
+    assert!(
+        (along - Vec2::new(-10.0, -20.0)).length() < 0.5,
+        "mirrored and turned back: {along:?}"
+    );
+    time += 1.0;
+    click(&mut ws, &ctx, &mut time, at, PointerButton::Primary);
+    assert!(ws.selected.is_some(), "the artwork is under the click");
 }

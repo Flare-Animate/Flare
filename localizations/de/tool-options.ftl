@@ -224,3 +224,4 @@ opt-grid-auto-handles = Glätten nach den Nachbarn
 opt-vertex-corner = Ecke
 opt-vertex-smooth = Glatt
 opt-vertex-cusp = Spitze
+opt-smooth-hint = Glättet die ausgewählten Linien und Füllungen (Modifizieren > Form > Glätten)

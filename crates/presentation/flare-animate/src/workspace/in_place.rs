@@ -10,12 +10,14 @@
 use std::num::NonZeroU32;
 use std::sync::Arc;
 
+use egui::layers::ShapeIdx;
 use egui::{Pos2, Rect, Vec2};
 use flare_core::{InstanceId, LayerId, SymbolId, Transform2D};
 use flare_document::{
     ColorEffect, Content, Document, FrameSpan, Instance, Layer, PlayMode, Playback, Scene, Symbol,
     SymbolKind,
 };
+use flare_ui::view::warp::{Linear, warp_painted};
 use glamx::{DAffine2, DVec2};
 
 use super::*;
@@ -29,12 +31,19 @@ pub(super) const BACKDROP_ALPHA: f32 = 0.35;
 pub(super) struct InPlace {
     /// Where the symbol's origin falls on the stage, in stage units.
     pub(super) offset: Vec2,
-    /// Stage units per unit of the symbol. A turn or a slant of the instance is left out: the
-    /// symbol is drawn upright, so a tool's boxes and handles stay square to the screen.
+    /// Stage units per unit of the symbol, on average (the square root of the area one of its
+    /// squares covers): how large the symbol is painted before [`InPlace::shape`] gives it the
+    /// instance's turn, mirror, stretch or slant.
     pub(super) scale: f32,
+    /// The rest of the instance's matrix once its size is taken out: a turn, a mirror, a stretch
+    /// or a slant. The stage paints the symbol upright and square, then maps what it painted by
+    /// this about the symbol's origin, so it looks as the instance has it.
+    pub(super) shape: Linear,
+    /// The whole placement: a point of the symbol to the stage.
+    place: DAffine2,
     /// The same in the parent's units, which differ from the stage's for a symbol inside one
     /// already edited in place: where the parent's frame goes under the symbol.
-    local: (Vec2, f32),
+    local: DAffine2,
     /// The parent's frame, frozen as a graphic symbol, and the symbols only it uses.
     backdrop: Symbol,
     extra: Vec<Symbol>,
@@ -49,12 +58,22 @@ pub(super) struct InPlace {
 impl InPlace {
     /// A stage point to the point of the symbol under it.
     pub(super) fn point_of_stage(&self, p: Pos2) -> Pos2 {
-        (p - self.offset) / self.scale
+        let at = self
+            .place
+            .inverse()
+            .transform_point2(DVec2::new(f64::from(p.x), f64::from(p.y)));
+        Pos2::new(at.x as f32, at.y as f32)
     }
 
-    /// A region of the stage, in the symbol's units.
+    /// A region of the stage, in the symbol's units: the box round its corners there.
     pub(super) fn rect_from_stage(&self, r: Rect) -> Rect {
-        Rect::from_min_max(self.point_of_stage(r.min), self.point_of_stage(r.max))
+        let corners = [
+            r.left_top(),
+            r.right_top(),
+            r.right_bottom(),
+            r.left_bottom(),
+        ];
+        Rect::from_points(&corners.map(|p| self.point_of_stage(p)))
     }
 
     /// The document the stage is drawn from while `scratch` is edited: the symbol's own layers
@@ -75,9 +94,7 @@ impl InPlace {
 
     fn compose(&self, scratch: &Document, frames: u32) -> Option<Document> {
         let scene = scratch.scenes().first()?;
-        let (offset, scale) = self.local;
-        let back = DAffine2::from_scale(DVec2::splat(1.0 / f64::from(scale)))
-            * DAffine2::from_translation(-DVec2::new(f64::from(offset.x), f64::from(offset.y)));
+        let back = self.local.inverse();
         let instance = Instance::new(
             InstanceId::new(),
             self.backdrop.id(),
@@ -122,13 +139,25 @@ impl InPlace {
     }
 }
 
-/// The placement of an instance's symbol from where the instance is drawn: its origin and its
-/// size, upright. `None` for a matrix that has no size to edit at (scaled to nothing).
-pub(super) fn placement(matrix: DAffine2) -> Option<(Vec2, f32)> {
+/// The placement of an instance's symbol from where the instance is drawn: its origin, its
+/// size, and the turn, mirror, stretch or slant left once the size is taken out. `None` for a
+/// matrix that has no size to edit at (scaled to nothing).
+pub(super) fn placement(matrix: DAffine2) -> Option<(Vec2, f32, Linear)> {
     let size = matrix.matrix2.determinant().abs().sqrt();
     let offset = matrix.translation;
-    let ok = size.is_finite() && size > 1e-6 && offset.is_finite();
-    ok.then(|| (Vec2::new(offset.x as f32, offset.y as f32), size as f32))
+    let ok = size.is_finite() && size > 1e-6 && offset.is_finite() && matrix.is_finite();
+    let (x, y) = (matrix.matrix2.x_axis / size, matrix.matrix2.y_axis / size);
+    let shape = Linear {
+        x: Vec2::new(x.x as f32, x.y as f32),
+        y: Vec2::new(y.x as f32, y.y as f32),
+    };
+    ok.then(|| {
+        (
+            Vec2::new(offset.x as f32, offset.y as f32),
+            size as f32,
+            shape,
+        )
+    })
 }
 
 impl Workspace {
@@ -181,12 +210,9 @@ impl Workspace {
             .iter()
             .find(|p| p.path.as_slice() == [instance])
             .map(|p| p.transform)?;
-        let local = placement(matrix)?;
         // Inside a symbol already in place, the parent's units are themselves placed on the stage.
-        let (offset, scale) = match self.in_place() {
-            Some(outer) => (outer.offset + local.0 * outer.scale, local.1 * outer.scale),
-            None => local,
-        };
+        let place = self.in_place().map_or(matrix, |outer| outer.place * matrix);
+        let (offset, scale, shape) = placement(place)?;
         let parent = shown.scenes().first()?;
         let backdrop = Symbol::new(SymbolId::new(), parent.name(), parent.timeline().clone())
             .with_kind(SymbolKind::Graphic);
@@ -199,11 +225,75 @@ impl Workspace {
         Some(InPlace {
             offset,
             scale,
-            local,
+            shape,
+            place,
+            local: matrix,
             backdrop,
             extra,
             frame,
             made: None,
         })
+    }
+}
+
+/// What a symbol edited in place painted this pass, to be given the instance's shape: the
+/// stage picture, and everything from the tools' overlays on.
+#[derive(Clone, Copy)]
+pub(super) struct ContentPaint {
+    layer: egui::LayerId,
+    texture: (ShapeIdx, ShapeIdx),
+    overlays: ShapeIdx,
+    pivot: Pos2,
+    shape: Linear,
+}
+
+impl InPlace {
+    /// A point of the stage to the symbol, for [`content_point`].
+    pub(super) fn stage_to_symbol(&self) -> DAffine2 {
+        self.place.inverse()
+    }
+}
+
+/// A stage point to the point of what is edited under it, given [`InPlace::stage_to_symbol`].
+pub(super) fn content_point(from_stage: Option<DAffine2>, at: Pos2) -> Pos2 {
+    from_stage.map_or(at, |back| {
+        let p = back.transform_point2(DVec2::new(f64::from(at.x), f64::from(at.y)));
+        Pos2::new(p.x as f32, p.y as f32)
+    })
+}
+
+impl Workspace {
+    /// Notes what was painted of a symbol edited in place with a turn, mirror, stretch or slant
+    /// (`texture`, and everything from now on), for [`Self::warp_content_paint`].
+    pub(super) fn mark_content_paint(
+        &mut self,
+        ctx: &egui::Context,
+        layer: egui::LayerId,
+        texture: (ShapeIdx, ShapeIdx),
+        pivot: Pos2,
+    ) {
+        self.content_paint = self
+            .in_place()
+            .map(|p| p.shape)
+            .filter(|shape| !shape.is_identity())
+            .map(|shape| ContentPaint {
+                layer,
+                texture,
+                overlays: flare_ui::view::turn::painted_so_far(ctx, layer),
+                pivot,
+                shape,
+            });
+    }
+
+    /// Gives what was noted by [`Self::mark_content_paint`] the instance's shape, about the
+    /// symbol's origin, before the view's own turn.
+    pub(super) fn warp_content_paint(&mut self, ctx: &egui::Context, layer: egui::LayerId) {
+        let Some(paint) = self.content_paint.take().filter(|p| p.layer == layer) else {
+            return;
+        };
+        let end = flare_ui::view::turn::painted_so_far(ctx, layer);
+        for range in [paint.texture, (paint.overlays, end)] {
+            warp_painted(ctx, layer, range, paint.pivot, paint.shape);
+        }
     }
 }

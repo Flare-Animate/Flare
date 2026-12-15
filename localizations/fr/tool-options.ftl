@@ -224,3 +224,4 @@ opt-grid-auto-handles = Lisser selon ses voisins
 opt-vertex-corner = Coin
 opt-vertex-smooth = Lisse
 opt-vertex-cusp = Pointe
+opt-smooth-hint = Adoucit les traits et remplissages sélectionnés (Modification > Forme > Lisser)

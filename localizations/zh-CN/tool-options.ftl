@@ -220,3 +220,4 @@ opt-grid-auto-handles = 按相邻点平滑
 opt-vertex-corner = 角点
 opt-vertex-smooth = 平滑
 opt-vertex-cusp = 尖点
+opt-smooth-hint = 平滑所选线条和填充(修改 > 形状 > 平滑)

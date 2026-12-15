@@ -225,3 +225,4 @@ opt-grid-auto-handles = Сгладить по соседям
 opt-vertex-corner = Угол
 opt-vertex-smooth = Гладкая
 opt-vertex-cusp = Излом
+opt-smooth-hint = Сглаживает выбранные линии и заливки (Изменить > Фигура > Сгладить)

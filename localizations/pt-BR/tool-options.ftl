@@ -224,3 +224,4 @@ opt-grid-auto-handles = Suavizar pelos vizinhos
 opt-vertex-corner = Canto
 opt-vertex-smooth = Suave
 opt-vertex-cusp = Cúspide
+opt-smooth-hint = Suaviza as linhas e preenchimentos selecionados (Modificar > Forma > Suavizar)

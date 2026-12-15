@@ -9,6 +9,10 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Changed
+- Holding the Space bar over the stage pans it with the Hand whatever tool is picked, and gives the tool back when let go, as in Animate. Space plays and pauses only after a click in the timeline's frames (as Enter does).
+- A symbol edited in place shows as its instance does, mirrored, turned, stretched or slanted, and is drawn on that way; before, it showed upright at the instance's size.
+- The inside of a Bend Line turned tighter than the artwork is thick folds to a crease where its sides meet, instead of rounding into a keyhole.
+- The Selection and Lasso tools' options have a Smooth button (Modify > Shape > Smooth).
 - Merge Drawing is the default, as in Animate: Object Drawing starts off (J switches it), and a preferences file saved by an older version starts in Merge Drawing once.
 - The Paint Bucket closes no gaps by default (Don't Close Gaps); a gap size is still chosen in its options.
 - New Layer puts the layer just above the active one, as Animate does, instead of under it.

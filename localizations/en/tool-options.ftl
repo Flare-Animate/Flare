@@ -224,3 +224,4 @@ opt-grid-auto-handles = Smooth from its neighbours
 opt-vertex-corner = Corner
 opt-vertex-smooth = Smooth
 opt-vertex-cusp = Cusp
+opt-smooth-hint = Softens the selected lines and fills (Modify > Shape > Smooth)

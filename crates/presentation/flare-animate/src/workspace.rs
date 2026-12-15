@@ -279,6 +279,10 @@ pub struct Workspace {
     frame_clipboard: Option<frames::FrameClip>,
     /// Whether Copy, Paste and Delete act on the timeline's frames or on the stage.
     frame_focus: frame_focus::FrameFocus,
+    /// Whether the Space bar is held over the stage, which lends it the Hand until it is let go.
+    space_hand: bool,
+    /// What a symbol edited in place with a turn or mirror painted this pass, to be reshaped.
+    content_paint: Option<in_place::ContentPaint>,
     /// The document state and playhead the selection was last checked against, so an unchanged
     /// one is not rechecked every frame.
     selection_checked: Option<selection_check::SelectionStamp>,

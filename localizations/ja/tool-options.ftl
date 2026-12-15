@@ -220,3 +220,4 @@ opt-grid-auto-handles = 隣の点に合わせてなめらかに
 opt-vertex-corner = 角
 opt-vertex-smooth = スムーズ
 opt-vertex-cusp = 尖点
+opt-smooth-hint = 選択した線と塗りをなめらかにします(修正 > シェイプ > スムーズ)

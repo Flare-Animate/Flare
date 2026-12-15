@@ -70,15 +70,16 @@ fn a_bent_outline_turns_smoothly_from_piece_to_piece() {
 fn the_inside_of_a_tight_bend_folds_without_crossing_itself() {
     let (_, arch) = arch();
     let mapper = arch.mapper();
-    // Down from the line under the arch's top: deeper points stay in order and never pass the
-    // centre of the curve, so the inside makes no loop (a hole or a spike once filled).
+    // Down from the line under the arch's top: deeper points stay in order, so the inside makes
+    // no loop (a hole or a spike once filled). Past the curve's centre they fold into the
+    // crease, which moves down faster than they do, as the two sides of the arch meet lower.
     let mut last = mapper.map(DVec2::new(100.0, 0.0));
     let mut last_depth = 0.0;
     for k in 1..=30 {
         let p = mapper.map(DVec2::new(100.0, f64::from(k) * 2.0));
         let depth = p.distance(mapper.map(DVec2::new(100.0, 0.0)));
         assert!(depth >= last_depth - 1e-9, "depth went back at {k}");
-        assert!(p.distance(last) < 4.0, "a jump at {k}");
+        assert!(p.distance(last) < 6.0, "a jump at {k}");
         last = p;
         last_depth = depth;
     }
@@ -127,4 +128,23 @@ fn a_grid_with_the_handles_it_shows_bends_as_before_and_its_own_handles_curve_it
         Deformer::Grid(curved).fingerprint(),
         Deformer::Grid(grid).fingerprint()
     );
+}
+
+#[test]
+fn the_inside_of_a_tight_bend_meets_in_a_crease() {
+    let (_, arch) = arch();
+    let mapper = arch.mapper();
+    // Either side of the arch's middle, deep inside, lands on the same point: a crease, not a
+    // rounded hole.
+    let (left, right) = (
+        mapper.map(DVec2::new(97.0, 28.0)),
+        mapper.map(DVec2::new(103.0, 28.0)),
+    );
+    assert!(left.distance(right) < 0.5, "{left:?} and {right:?}");
+    // Nearer the line they stay apart, as drawn.
+    let (left, right) = (
+        mapper.map(DVec2::new(97.0, 2.0)),
+        mapper.map(DVec2::new(103.0, 2.0)),
+    );
+    assert!(left.distance(right) > 2.0, "{left:?} and {right:?}");
 }

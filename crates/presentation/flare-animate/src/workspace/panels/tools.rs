@@ -84,7 +84,7 @@ impl Workspace {
     /// Options of the current tool, if it has any.
     pub(crate) fn tool_options(&mut self, ui: &mut Ui) {
         let icon = match self.tool {
-            Tool::Select => return,
+            Tool::Select => return self.selection_options(ui),
             Tool::Subselection => "tool-subselection",
             Tool::Magnet => "tool-magnet",
             Tool::AddAnchor => "tool-anchor-add",
@@ -220,6 +220,7 @@ impl Workspace {
                 ui.weak(tr!(self, "tools-help-mirror"));
             }
             Tool::Lasso => {
+                self.smooth_button(ui);
                 ui.weak(tr!(self, "tools-help-lasso"));
             }
             Tool::Camera => self.camera_options(ui),
@@ -252,6 +253,26 @@ impl Workspace {
     }
 
     /// What the current tool does, shown when there is nothing else to say.
+    /// The Selection tool's options, as Animate's buttons under its tools: Smooth for the
+    /// lines and fills selected.
+    fn selection_options(&mut self, ui: &mut Ui) {
+        let icon = "tool-selection";
+        let title = tr!(self, "tools-title", &[("name", &self.tr(&name_key(icon)))]);
+        chrome::section(ui, icon, &title);
+        self.smooth_button(ui);
+    }
+
+    /// Smooth (Modify > Shape > Smooth) as a button, dimmed with no shape selected.
+    fn smooth_button(&mut self, ui: &mut Ui) {
+        let label = tr!(self, "menu-item-smooth-shape");
+        let button = ui
+            .add_enabled(self.selection_has_shape(), egui::Button::new(label))
+            .on_hover_text(tr!(self, "opt-smooth-hint"));
+        if button.clicked() {
+            self.smooth_selection();
+        }
+    }
+
     pub(crate) fn tool_hint(&self) -> String {
         let key = match self.tool {
             Tool::Select => "tools-status-selection",

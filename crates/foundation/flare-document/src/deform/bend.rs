@@ -8,6 +8,9 @@ use glamx::DVec2;
 use super::vertex::{BendVertex, VertexKind, bezier};
 use super::{DeformerError, MAX_BEND_POINTS, MIN_BEND_POINTS, checked};
 
+#[path = "bend_fold.rs"]
+mod fold;
+
 /// A line of points through the artwork, a straight one usually when put on. Posed, the points
 /// make a smooth curve, and the artwork goes along it: what lay a distance from the rest line, on
 /// one side, lies as far from the curve on the same side, so a hose arm keeps its thickness. The
@@ -275,14 +278,26 @@ impl Prepared {
         }
     }
 
-    /// Where the line takes `p`. On the inside of a bend, what lay farther from the line than the
-    /// curve's radius there is drawn in short of its centre, so the inside folds smoothly instead
-    /// of crossing itself into spikes and holes.
+    /// Where the line takes `p`: as far from the posed curve as it was from the line. Where the
+    /// curve turns tighter than `p` is deep, the inside folds to a crease where it would cross
+    /// itself (`bend_fold.rs`); where it turns back on itself without crossing (a hairpin), what
+    /// lay farther from the line than the curve's radius is drawn in short of its centre instead,
+    /// so the inside never spikes or leaves holes.
     pub fn map(&self, p: DVec2) -> DVec2 {
         let (piece, along, side) = self.on_rest(p);
         let (at, tangent, curvature) = self.on_posed(piece, along);
         let normal = DVec2::new(-tangent.y, tangent.x);
-        at + normal * inside_of_bend(side, self.sharpest(piece, along, side, curvature))
+        if !self.turns_past(piece, along, side) {
+            return at + normal * side;
+        }
+        if let Some(crease) = self.fold(piece, along, side) {
+            return crease;
+        }
+        if side * curvature <= 0.0 || side.abs() * curvature.abs() < 1.0 {
+            return at + normal * side;
+        }
+        let sharpest = self.sharpest(piece, along, side, curvature);
+        at + normal * inside_of_bend(side, sharpest)
     }
 
     /// The sharpest turn the curve makes on `side` of it within a reach as long as `side` is

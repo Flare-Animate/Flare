@@ -135,6 +135,7 @@ mod shaders_panel;
 mod shape_shift;
 mod shortcut_editor;
 mod sound_scrub;
+mod space_hand;
 mod span_drop;
 mod spans_and_handles;
 mod splash;

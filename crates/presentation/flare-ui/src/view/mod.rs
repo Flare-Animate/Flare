@@ -8,6 +8,7 @@
 
 mod rulers;
 pub mod turn;
+pub mod warp;
 
 pub use rulers::{Tick, ruler_ticks};
 

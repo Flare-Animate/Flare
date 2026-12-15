@@ -225,3 +225,4 @@ opt-grid-auto-handles = Vyhladit podle sousedů
 opt-vertex-corner = Roh
 opt-vertex-smooth = Hladký
 opt-vertex-cusp = Hrot
+opt-smooth-hint = Zjemní vybrané čáry a výplně (Úpravy > Tvar > Vyhladit)

@@ -141,6 +141,7 @@ impl Workspace {
                 !i.modifiers.any() && (i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace)),
             )
         });
+        self.follow_space_hand(ctx);
         self.press_redo_alternate(ctx);
         // Ctrl, Alt and F-key commands come from the shortcut map, so a rebinding moves them. With
         // a native menu bar the menu owns them and nothing runs here (applying twice).
@@ -188,7 +189,9 @@ impl Workspace {
             if paste {
                 self.paste_in_focus();
             }
-            if toggle {
+            // On the stage the bar lends the Hand (`tools/hand.rs`); after a click in the
+            // timeline it plays and pauses.
+            if toggle && self.frame_focus.on_frames {
                 self.playing = !self.playing;
             }
             // After a click in the timeline Enter plays and pauses, as Space does (Animate's

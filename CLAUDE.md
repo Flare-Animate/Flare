@@ -169,6 +169,16 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   Falta: Edit Symbol no lugar ainda ignora espelho, rotação e escala desigual (`in_place.rs`
   `placement` só guarda posição e escala uniforme); o contorno por camada vale só para camadas
   da cena; uma dobra muito apertada deixa uma "fechadura" lisa por dentro.
+- 2026-12-14: a terceira lista entrou na `main` (`a0414b6`) e saiu no nightly do mesmo commit,
+  anexado na conversa como `flare-desktop.exe`.
+- 2026-12-15 (quarto lote, branch `claude/project-thread-whd1o9`): Space segurado no palco empresta
+  a Hand (`tools/hand.rs` `follow_space_hand`/`lend_space_hand`; Space só dá play depois de um
+  clique na timeline); Edit Symbol no lugar mostra espelho, rotação, escala desigual e inclinação
+  (`InPlace::shape`, o palco pinta reto e depois deforma a lista de pintura com
+  `flare_ui::view::warp`, e o ponteiro volta pela matriz inteira); dobra muito fechada do Bend Line
+  vira vinco (`deform/bend_fold.rs`: acha onde a linha de dentro cruza a si mesma e prende ali;
+  num grampo sem cruzamento continua a compressão antiga); botão Smooth nas opções da Selection e
+  do Lasso.
 - Próxima lista (anotada em `/mnt/project-files/proximo-lote/pendencias.md` do projeto): uma
   biblioteca só com filtro mídia/símbolo; áudio dentro de gráfico e tocando no play e no vídeo,
   com liga/desliga por instância; som tocando do ponto certo quando o play começa no meio;

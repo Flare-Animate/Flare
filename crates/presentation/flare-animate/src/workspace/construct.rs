@@ -84,6 +84,8 @@ impl Workspace {
             frame_range_more: Vec::new(),
             frame_clipboard: None,
             frame_focus: frame_focus::FrameFocus::default(),
+            space_hand: false,
+            content_paint: None,
             selection_checked: None,
             selection_rects_cache: std::cell::RefCell::new(None),
             handle_radius: 6.0,

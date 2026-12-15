@@ -224,3 +224,4 @@ opt-grid-auto-handles = Ammorbidisci dai vicini
 opt-vertex-corner = Angolo
 opt-vertex-smooth = Morbido
 opt-vertex-cusp = Cuspide
+opt-smooth-hint = Ammorbidisce linee e riempimenti selezionati (Elabora > Forma > Arrotonda)
