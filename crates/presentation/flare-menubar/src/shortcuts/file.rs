@@ -101,13 +101,54 @@ impl ShortcutMap {
         Ok(map)
     }
 
-    /// Like [`from_json`](Self::from_json), but a file that cannot be used gives the default set
-    /// and says why, so a corrupt file never leaves a person without shortcuts.
+    /// Like [`from_json`](Self::from_json), but what can be kept of the person's file is kept,
+    /// and the first thing that could not be is said. Only a file that cannot be read at all (its
+    /// size, syntax, schema or set) gives the default set. Otherwise each of the person's keys
+    /// wins over the set's: a key a newer Flare gives another command by default is taken from
+    /// it, so shortcuts made in an older version stay as they were made. A command this Flare
+    /// does not know, or a key it cannot read, is left out.
     pub fn from_json_or_default(text: &str) -> (Self, Option<ShortcutError>) {
         match Self::from_json(text) {
             Ok(map) => (map, None),
-            Err(error) => (Self::default(), Some(error)),
+            Err(error) => match Self::keeping_what_can_be(text) {
+                Some(map) => (map, Some(error)),
+                None => (Self::default(), Some(error)),
+            },
         }
+    }
+
+    /// The person's file read leniently, as [`from_json_or_default`] describes; `None` when it
+    /// cannot be read at all.
+    fn keeping_what_can_be(text: &str) -> Option<Self> {
+        if text.len() > MAX_SHORTCUT_FILE_BYTES {
+            return None;
+        }
+        let file: File = serde_json::from_str(text).ok()?;
+        if file.schema != 1 {
+            return None;
+        }
+        let mut map = Self::from_set(&file.set).ok()?;
+        let edits: Vec<(MenuAction, Vec<String>)> = file
+            .bindings
+            .into_iter()
+            .filter_map(|(id, value)| {
+                let keys = match value {
+                    None => Vec::new(),
+                    Some(Keys::One(text)) => vec![text],
+                    Some(Keys::Many(texts)) => texts,
+                };
+                Some((MenuAction::from_id(&id)?, keys))
+            })
+            .collect();
+        for (action, _) in &edits {
+            map.unbind(*action);
+        }
+        for (action, keys) in &edits {
+            for text in keys.iter().take(MAX_KEYS_PER_COMMAND) {
+                let _ = map.add_key_taking(*action, text);
+            }
+        }
+        Some(map)
     }
 }
 

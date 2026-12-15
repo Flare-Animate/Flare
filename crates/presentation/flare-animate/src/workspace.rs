@@ -52,6 +52,7 @@ mod keyframe_marks;
 mod rig_overlay;
 pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
 pub use media_import::{MediaKind, media_kind};
+mod fault;
 mod floating_panels;
 mod home;
 mod home_custom;

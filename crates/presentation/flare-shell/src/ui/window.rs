@@ -40,7 +40,13 @@ pub(super) struct Gpu {
     pub(super) painter: Painter,
     /// The program draws this window's title bar and resizes it from its edges.
     pub(super) own_frame: bool,
+    /// Frames in a row whose workspace panicked: a bug met once is survived, one met on every
+    /// frame closes the program as before.
+    pub(super) faults: u32,
 }
+
+/// How many frames in a row may fail before the program gives up and closes.
+const MAX_FAULTS_IN_A_ROW: u32 = 3;
 
 impl Gpu {
     /// Opens the window and the GPU surface for it.
@@ -114,6 +120,7 @@ impl Gpu {
             state,
             painter,
             own_frame,
+            faults: 0,
         })
     }
 
@@ -141,13 +148,32 @@ impl Gpu {
     ) {
         workspace.set_window_maximized(self.window.is_maximized());
         let raw = self.state.take_egui_input(&self.window);
+        let mut fault = None;
         let mut output = ctx.run_ui(raw, |ui| {
-            workspace.show(ui);
+            // A bug in one frame (a panic) is caught here rather than closing the program with
+            // the work in it: the panic hook has written what happened down, and the workspace
+            // drops what was half done and saves the work for recovery.
+            let shown =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| workspace.show(ui)));
+            if let Err(payload) = shown {
+                fault = Some(payload);
+            }
             #[cfg(feature = "ruffle")]
             if movie_open {
                 super::movie_window::keep_viewport(ui.ctx());
             }
         });
+        match fault {
+            Some(payload) => {
+                self.faults += 1;
+                if self.faults >= MAX_FAULTS_IN_A_ROW {
+                    std::panic::resume_unwind(payload);
+                }
+                workspace.recover_from_fault();
+                self.window.request_redraw();
+            }
+            None => self.faults = 0,
+        }
         self.state
             .handle_platform_output(&self.window, output.platform_output.clone());
         self.window.set_title(&workspace.title());

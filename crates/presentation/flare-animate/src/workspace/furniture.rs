@@ -102,6 +102,8 @@ impl Workspace {
                     ui.available_rect_before_wrap(),
                     flare_ui::theme::GUTTER,
                 );
+                // A panel dropped beside another, or saved that way, gets its tab row back.
+                flare_dock::give_panels_tab_rows(&mut tree);
                 tree.ui(&mut Dock { workspace: self }, ui);
                 self.panels.layout.tree = tree;
                 self.apply_panel_change();

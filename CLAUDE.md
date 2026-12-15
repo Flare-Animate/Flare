@@ -194,6 +194,18 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   cor, pivô e som ao transformar.
   Falta: comando/MCP para silent e pivô; SWF/HTML5/`.fla` não levam som de dentro de símbolo nem
   o pivô (`transformationPoint` do XFL); escala com Alt em volta do pivô.
+- 2026-12-15 (sexto lote, mesmo branch): um panic num frame não fecha mais o editor
+  (`flare-shell` `ui/window.rs` faz `catch_unwind` em volta de `workspace.show`; três seguidos
+  fecham como antes; `Workspace::recover_from_fault` volta à Selection e força o autosave) e todo
+  panic vai para `crash.log` na pasta de configurações (`%APPDATA%\Flare-Animate\Flare\config`
+  no Windows; hook em `apps/flare-desktop/src/main.rs`). Se o Tiago disser que fechou de novo,
+  peça esse arquivo. Balde em Merge Drawing vira desenho solto e junta com o preenchimento da
+  mesma cor sem cortar linhas (`drawing::join_poured`, `paint/place.rs`); Smooth não desiste por
+  causa de um pedaço de 2 pontos (`smooth/mod.rs` `polyline`); painel solto numa linha ganha aba
+  de novo (`flare_dock::give_panels_tab_rows`, `simplification()` sem `prune_single_child_tabs`);
+  atalhos do usuário sobrevivem a defaults novos (`ShortcutMap::from_json_or_default` leniente).
+  A causa do fechamento com a Subselection não foi achada nos testes.
+  Para checar `flare-desktop`/`flare-shell` aqui: `apt-get update && apt-get install -y libasound2-dev`.
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:

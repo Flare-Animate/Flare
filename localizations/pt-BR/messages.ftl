@@ -96,6 +96,7 @@ msg-select-shapes-to-group = Selecione duas ou mais formas para agrupar
 msg-select-to-break-apart = Selecione uma instância de símbolo ou um texto para separar
 msg-nothing-transformed = Nada pôde ser transformado (uma instância em uma interpolação de movimento não pode ser inclinada nem espelhada)
 msg-nothing-to-smooth = Selecione um desenho para suavizar.
+msg-fault-recovered = O Flare encontrou um erro interno e continuou aberto. Seu trabalho está sendo guardado para recuperação: salve logo. Os detalhes ficam em crash.log, na pasta de configurações do Flare.
 msg-paint-inside-symbol = Isso está dentro de um grupo ou símbolo: clique duas vezes nele com a ferramenta Seleção para editá-lo e depois pinte
 msg-brush-stroke = Pincelada
 msg-erase = Apagar

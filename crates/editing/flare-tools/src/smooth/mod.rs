@@ -51,10 +51,16 @@ pub fn smoothed(shape: &Shape) -> Option<Shape> {
         // Straight runs keep their points, so a curve through them stays on the line; only
         // points that add nothing on a curve already this smooth are dropped.
         let kept = thinned(&points, closed, tolerance);
-        if closed {
-            path.extend(closed_curve(&kept)?);
+        let soft = if closed {
+            closed_curve(&kept)
         } else {
-            path.extend(smooth_path(&kept)?);
+            smooth_path(&kept)
+        };
+        // A part too small to soften (a dot, a sliver of two points) stays as it was, so the
+        // rest of the shape is still smoothed.
+        match soft.or_else(|| polyline(&contour, closed)) {
+            Some(segments) => path.extend(segments),
+            None => continue,
         }
     }
     Shape::new(shape.id(), path, shape.fill())
@@ -77,6 +83,23 @@ fn closed_curve(points: &[Pos2]) -> Option<Vec<PathSegment>> {
         out.push(PathSegment::CubicTo(point(c1)?, point(c2)?, point(p2)?));
     }
     out.push(PathSegment::Close);
+    Some(out)
+}
+
+/// `contour` as straight sides, unchanged: what a part that cannot be softened keeps. `None` for
+/// a single point.
+fn polyline(contour: &[[f64; 2]], closed: bool) -> Option<Vec<PathSegment>> {
+    if contour.len() < 2 {
+        return None;
+    }
+    let at = |p: &[f64; 2]| flare_core::DocumentPoint::new(p[0], p[1]).ok();
+    let mut out = vec![PathSegment::MoveTo(at(&contour[0])?)];
+    for p in &contour[1..] {
+        out.push(PathSegment::LineTo(at(p)?));
+    }
+    if closed {
+        out.push(PathSegment::Close);
+    }
     Some(out)
 }
 

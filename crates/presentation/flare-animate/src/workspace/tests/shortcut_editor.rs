@@ -150,7 +150,7 @@ fn chords_are_written_in_the_registry_spelling() {
 }
 
 #[test]
-fn edited_shortcuts_are_kept_with_the_preferences_and_a_corrupt_file_falls_back() {
+fn edited_shortcuts_are_kept_with_the_preferences_even_against_new_defaults() {
     let mut ws = workspace();
     assert!(
         ws.preferences().shortcuts.is_empty(),
@@ -163,9 +163,23 @@ fn edited_shortcuts_are_kept_with_the_preferences_and_a_corrupt_file_falls_back(
     let mut fresh = workspace();
     fresh.apply_preferences(&saved);
     assert_eq!(fresh.shortcuts(), ws.shortcuts());
-    let corrupt = Preferences {
+    // A key a newer default gives another command stays the person's.
+    let clashing = Preferences {
         shortcuts: "{\"schema\":1,\"set\":\"flare\",\"bindings\":{\"Close\":\"CmdOrCtrl+O\"}}"
             .into(),
+        ..Preferences::default()
+    };
+    fresh.apply_preferences(&clashing);
+    assert_eq!(
+        fresh
+            .shortcuts()
+            .get(MenuAction::Close)
+            .map(ToString::to_string)
+            .as_deref(),
+        Some("CmdOrCtrl+O")
+    );
+    let corrupt = Preferences {
+        shortcuts: "not a shortcut file".into(),
         ..Preferences::default()
     };
     fresh.apply_preferences(&corrupt);

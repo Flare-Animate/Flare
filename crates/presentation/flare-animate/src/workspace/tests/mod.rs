@@ -152,6 +152,7 @@ mod studio_feedback_2;
 mod studio_feedback_3;
 mod studio_feedback_3b;
 mod studio_feedback_5;
+mod studio_feedback_6;
 mod swatches;
 mod symbol_dialog;
 mod tab_strip;

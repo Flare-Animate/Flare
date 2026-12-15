@@ -97,6 +97,7 @@ msg-select-shapes-to-group = Vyberte dva nebo více tvarů ke seskupení
 msg-select-to-break-apart = Vyberte instanci symbolu nebo text, který chcete rozdělit
 msg-nothing-transformed = Nic nelze transformovat (instanci v animaci pohybu nelze zkosit ani zrcadlit)
 msg-nothing-to-smooth = Vyberte kresbu k vyhlazení.
+msg-fault-recovered = Flare narazil na vnitřní chybu a běží dál. Vaše práce se ukládá pro obnovení: brzy ji uložte. Podrobnosti jsou v souboru crash.log ve složce nastavení Flare.
 msg-paint-inside-symbol = Toto je uvnitř skupiny nebo symbolu: otevřete ji k úpravám poklepáním nástrojem Výběr a pak ji vybarvěte
 msg-brush-stroke = Tah štětcem
 msg-erase = Gumovat

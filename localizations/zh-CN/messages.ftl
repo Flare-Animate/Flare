@@ -92,6 +92,7 @@ msg-select-shapes-to-group = 请选择两个或更多形状进行组合
 msg-select-to-break-apart = 请选择要分离的元件实例或文本
 msg-nothing-transformed = 没有可变形的内容（运动补间中的实例不能倾斜或翻转）
 msg-nothing-to-smooth = 请选择要平滑的图形。
+msg-fault-recovered = Flare 遇到内部错误，但仍在运行。你的作品正在保存以便恢复：请尽快保存。详细信息在 Flare 设置文件夹中的 crash.log 里。
 msg-paint-inside-symbol = 它在组或元件内部：用选择工具双击它进入编辑，然后再上色
 msg-brush-stroke = 画笔笔触
 msg-erase = 擦除

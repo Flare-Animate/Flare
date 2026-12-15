@@ -13,7 +13,7 @@ use glamx::DAffine2;
 use crate::common::{SpanRef, fresh_content, scene_timeline};
 
 mod merge;
-pub use merge::{Merged, TooManyPieces, merge_into, merged_count};
+pub use merge::{Merged, TooManyPieces, join_poured, merge_into, merged_count};
 
 /// Which layer a drawing goes to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

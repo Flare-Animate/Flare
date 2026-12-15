@@ -92,6 +92,7 @@ msg-select-shapes-to-group = 그룹으로 묶을 모양을 두 개 이상 선택
 msg-select-to-break-apart = 분리할 심볼 인스턴스나 텍스트를 선택하세요
 msg-nothing-transformed = 변형할 수 있는 것이 없습니다(모션 트윈의 인스턴스는 기울이거나 대칭 이동할 수 없습니다)
 msg-nothing-to-smooth = 매끄럽게 할 그림을 선택하세요.
+msg-fault-recovered = Flare에 내부 오류가 발생했지만 계속 실행 중입니다. 작업은 복구용으로 저장되고 있으니 곧 저장하세요. 자세한 내용은 Flare 설정 폴더의 crash.log에 있습니다.
 msg-paint-inside-symbol = 그룹이나 심볼 안에 있습니다. 선택 도구로 두 번 클릭하여 편집한 다음 칠하세요
 msg-brush-stroke = 브러시 획
 msg-erase = 지우기

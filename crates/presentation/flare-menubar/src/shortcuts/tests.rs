@@ -172,9 +172,6 @@ fn bad_files_are_refused_and_fall_back() {
         "not json",
         r#"{"schema":2,"set":"flare","bindings":{}}"#,
         r#"{"schema":1,"set":"zzz","bindings":{}}"#,
-        r#"{"schema":1,"set":"flare","bindings":{"Nope":"F5"}}"#,
-        r#"{"schema":1,"set":"flare","bindings":{"Close":"CmdOrCtrl+O"}}"#,
-        r#"{"schema":1,"set":"flare","bindings":{"Close":"Q"}}"#,
         r#"{"schema":1,"set":"flare","bindings":{},"extra":1}"#,
     ] {
         assert!(ShortcutMap::from_json(text).is_err(), "{text}");
@@ -182,6 +179,29 @@ fn bad_files_are_refused_and_fall_back() {
         assert_eq!(map, ShortcutMap::default());
         assert!(why.is_some());
     }
+    // A file that can be read keeps what it can: an unknown command is left out, and the
+    // person's key wins over a key the set gives another command.
+    for text in [
+        r#"{"schema":1,"set":"flare","bindings":{"Nope":"F5"}}"#,
+        r#"{"schema":1,"set":"flare","bindings":{"Close":"CmdOrCtrl+O"}}"#,
+        r#"{"schema":1,"set":"flare","bindings":{"Close":"Q"}}"#,
+    ] {
+        assert!(ShortcutMap::from_json(text).is_err(), "{text}");
+        assert!(
+            ShortcutMap::from_json_or_default(text).1.is_some(),
+            "{text}"
+        );
+    }
+    let (kept, _) = ShortcutMap::from_json_or_default(
+        r#"{"schema":1,"set":"flare","bindings":{"Nope":"F5","Close":"CmdOrCtrl+O"}}"#,
+    );
+    assert_eq!(
+        kept.get(MenuAction::Close)
+            .map(ToString::to_string)
+            .as_deref(),
+        Some("CmdOrCtrl+O")
+    );
+    assert!(kept.get(MenuAction::Open).is_none(), "taken from Open");
     let huge = " ".repeat(MAX_SHORTCUT_FILE_BYTES + 1);
     assert!(matches!(
         ShortcutMap::from_json(&huge),

@@ -116,6 +116,11 @@ impl egui_tiles::Behavior<Pane> for Dock<'_> {
             .into()
     }
 
+    /// A stack of one panel keeps its tab, so every panel can be dragged and floated.
+    fn simplification_options(&self) -> egui_tiles::SimplificationOptions {
+        flare_dock::simplification()
+    }
+
     fn tab_bar_height(&self, _style: &egui::Style) -> f32 {
         touch::tab_bar(self.workspace.touch)
     }

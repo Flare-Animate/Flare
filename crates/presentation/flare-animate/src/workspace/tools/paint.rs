@@ -82,15 +82,20 @@ impl Workspace {
                     self.run_batch(commands, "paint");
                 }
             }
+            // In Merge Drawing the paint poured becomes part of the drawing around it.
             Pour::Area(shape, Some(above)) => {
-                match paint::pour_above(self.document(), scene, above, (*shape).clone()) {
+                let shape = shape.merged(!self.paint.object_drawing);
+                match paint::pour_above(self.document(), scene, above, shape.clone()) {
                     Some(commands) => self.run_batch(commands, "fill"),
                     // A keyframe that cannot take another element: the layer's drawings rules
                     // decide, and say why if they refuse.
-                    None => self.draw_shape_under(*shape),
+                    None => self.draw_shape_under(shape),
                 }
             }
-            Pour::Area(shape, None) => self.draw_shape_under(*shape),
+            Pour::Area(shape, None) => {
+                let shape = shape.merged(!self.paint.object_drawing);
+                self.draw_shape_under(shape);
+            }
             Pour::InsideSymbol => self.report(tr!(self, "msg-paint-inside-symbol")),
             Pour::Nothing => {
                 // Text is painted anywhere in its box, as it is selected.

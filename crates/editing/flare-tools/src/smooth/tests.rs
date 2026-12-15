@@ -34,3 +34,28 @@ fn smoothing_a_square_rounds_its_corners_and_keeps_its_place() {
     );
     assert!(smooth_selection(empty.session.document(), empty.scene, &[at(&empty, 0)]).is_none());
 }
+
+#[test]
+fn a_sliver_too_small_to_soften_does_not_stop_the_rest_of_the_shape() {
+    let p = |x: f64, y: f64| flare_core::DocumentPoint::new(x, y).expect("point");
+    let path = vec![
+        PathSegment::MoveTo(p(0.0, 0.0)),
+        PathSegment::LineTo(p(100.0, 0.0)),
+        PathSegment::LineTo(p(100.0, 100.0)),
+        PathSegment::LineTo(p(0.0, 100.0)),
+        PathSegment::Close,
+        // What a cut can leave: a closed part with only two points.
+        PathSegment::MoveTo(p(200.0, 0.0)),
+        PathSegment::LineTo(p(201.0, 0.0)),
+        PathSegment::Close,
+    ];
+    let shape =
+        Shape::new(flare_core::ShapeId::new(), path, flare_core::Rgba8::WHITE).expect("shape");
+    let soft = smoothed(&shape).expect("smoothed");
+    assert!(
+        soft.path()
+            .iter()
+            .any(|s| matches!(s, PathSegment::CubicTo(..))),
+        "the square is softened"
+    );
+}

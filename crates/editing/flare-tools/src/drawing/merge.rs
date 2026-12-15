@@ -206,6 +206,57 @@ fn cover(pieces: Vec<(Shape, bool)>, fill: Shape) -> Vec<(Shape, bool)> {
     out
 }
 
+/// `elements` with the merged fill at `at`, just poured by the bucket, joined to every merged fill
+/// of the same solid colour it overlaps, as Animate makes one drawing of a shape and the paint
+/// poured inside it. Unlike a fill drawn with a tool, a poured one cuts nothing: it fills under
+/// the lines around it. The joined fill takes the place of the lowest of the pieces it joined,
+/// and its index comes back with the elements; with nothing to join, they come back as they were.
+pub fn join_poured(elements: Vec<Content>, at: usize) -> (Vec<Content>, usize) {
+    let Some(Content::Shape(poured)) = elements.get(at).cloned() else {
+        return (elements, at);
+    };
+    if !poured.is_merged() || poured.gradient().is_some() || poured.bitmap_fill().is_some() {
+        return (elements, at);
+    }
+    let mut joined = areas(&poured);
+    let mut absorbed = Vec::new();
+    for (index, element) in elements.iter().enumerate() {
+        let Content::Shape(piece) = element else {
+            continue;
+        };
+        if index == at || !piece.is_merged() || !joins(piece, &poured) {
+            continue;
+        }
+        let theirs = areas(piece);
+        if overlap(&theirs, &joined) {
+            joined = joined
+                .overlay(&theirs, OverlayRule::Union, FillRule::NonZero)
+                .into_iter()
+                .flatten()
+                .collect();
+            absorbed.push(index);
+        }
+    }
+    let Some(&lowest) = absorbed.first() else {
+        return (elements, at);
+    };
+    let Some(whole) = fill_piece(&poured, &joined) else {
+        return (elements, at);
+    };
+    let place = lowest.min(at);
+    let mut out = Vec::with_capacity(elements.len());
+    let mut index = 0;
+    for (i, element) in elements.into_iter().enumerate() {
+        if i == place {
+            index = out.len();
+            out.push(Content::Shape(whole.clone()));
+        } else if i != at && !absorbed.contains(&i) {
+            out.push(element);
+        }
+    }
+    (out, index)
+}
+
 /// How many of `layer`'s elements, over all its keyframes, are merged drawing rather than
 /// drawing objects, as the command line and the MCP server report it.
 pub fn merged_count(layer: &Layer) -> usize {

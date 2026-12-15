@@ -92,6 +92,7 @@ msg-select-shapes-to-group = グループ化するシェイプを 2 つ以上選
 msg-select-to-break-apart = 分割するシンボルのインスタンスまたはテキストを選択してください
 msg-nothing-transformed = 何も変形できませんでした (モーショントゥイーン内のインスタンスは傾斜や反転ができません)
 msg-nothing-to-smooth = スムーズにする図形を選択してください。
+msg-fault-recovered = Flare で内部エラーが起きましたが、動作を続けています。作業は復元用に保存されています。早めに保存してください。詳細は Flare の設定フォルダーの crash.log にあります。
 msg-paint-inside-symbol = グループまたはシンボルの中にあります。選択ツールでダブルクリックして編集してから塗ってください
 msg-brush-stroke = ブラシストローク
 msg-erase = 消去

@@ -96,6 +96,7 @@ msg-select-shapes-to-group = Select two or more shapes to group
 msg-select-to-break-apart = Select a symbol instance or text to break apart
 msg-nothing-transformed = Nothing could be transformed (an instance in a motion tween cannot be skewed or mirrored)
 msg-nothing-to-smooth = Select a drawing to smooth.
+msg-fault-recovered = Flare hit an internal error and kept going. Your work is being saved for recovery: save it soon. The details are in crash.log, in Flare's settings folder.
 msg-paint-inside-symbol = That is inside a group or symbol: double-click it with the Selection tool to edit it, then paint it
 msg-brush-stroke = Brush stroke
 msg-erase = Erase

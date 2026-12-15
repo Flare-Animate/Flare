@@ -34,6 +34,11 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - A more compact interface in every panel: smaller text (12 pt), tighter rows and spacing, thinner corners, smaller tool, bar and rail icons and a lower top bar and tab bar, so panels show more and look lighter. It is drawn at 100% by default; a preferences file still on the old default of 115% is read as 100%, while a size chosen by hand is kept. The tool strip no longer shows a dim button for Asset Warp, which does not exist yet.
 
 ### Fixed
+- A bug met in the editor no longer closes it: the window catches it, drops what the tool was in the middle of, saves the work for recovery and says so in the status bar. Every such fault is written to `crash.log` in the settings folder, to find the bug by.
+- Paint poured with the Paint Bucket in Merge Drawing is merged drawing and joins the fills of its color it touches, so a shape painted inside in its own color is one drawing instead of two; it cuts none of the lines around it.
+- Modify > Shape > Smooth smooths a drawing that has a part too small to soften (a sliver a cut leaves), instead of saying "Select a drawing to smooth".
+- A side panel dropped beside another panel keeps a tab, so it can still be dragged, floated, collapsed or closed; one saved without a tab gets it back.
+- Shortcuts changed by the person are kept after an update even when a newer default gives one of their keys to another command (the person's key wins), instead of the whole set falling back to the defaults.
 - A click on a layer's color square draws that layer as outlines on the stage at once; before, the stage showed it only after the next change.
 - Moving, scaling, turning or baking the transform of an instance keeps its color effect (and its other settings) instead of dropping them.
 - Bend Line bends outlines smoothly: no more saw-toothed edges, and the inside of a tight bend folds in without holes or spikes. A selection box goes around a bent drawing instead of where it was before the bend.

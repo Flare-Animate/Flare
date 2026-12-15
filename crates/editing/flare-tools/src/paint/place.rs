@@ -10,7 +10,7 @@ use flare_document::{Content, Document, PathSegment, Shape, Tween};
 use super::area::Outline;
 use super::{Fill, gradient_across, gradient_over};
 use crate::common::*;
-use crate::drawing::{DrawPlan, DrawRefusal, Target, draw_shapes};
+use crate::drawing::{DrawPlan, DrawRefusal, Target, draw_shapes, join_poured};
 
 /// A filled shape of the area `outlines` trace, mapped onto the stage by `to_stage`, painted
 /// with `fill`. `None` when there is nothing to fill or a point does not land on the stage.
@@ -61,7 +61,9 @@ pub fn area_shape(
 
 /// The commands that put `shape` just above the element `at` names, in its span: the area
 /// filled over a shape is drawn over it and under whatever drew its edges. `None` when there is
-/// no such element or the span cannot take another (a tween, or too many elements).
+/// no such element or the span cannot take another (a tween, or too many elements). A `shape`
+/// marked as merged drawing stays merged only over merged drawing, and then joins the fills of
+/// its colour it touches ([`join_poured`]).
 pub fn pour_above(
     document: &Document,
     scene: SceneId,
@@ -73,14 +75,21 @@ pub fn pour_above(
         return None;
     }
     let mut elements: Vec<Content> = span.elements().cloned().collect();
-    elements.insert(at.element + 1, Content::Shape(shape));
+    let over_merged =
+        matches!(elements.get(at.element), Some(Content::Shape(under)) if under.is_merged());
+    let merged = shape.is_merged() && over_merged;
+    elements.insert(at.element + 1, Content::Shape(shape.merged(merged)));
+    if merged {
+        elements = join_poured(elements, at.element + 1).0;
+    }
     let grown = span.with_elements(elements).ok().flatten()?;
     Some(replace_span(scene, at, grown))
 }
 
 /// The commands that draw `shape` under everything in `target`'s keyframe at `frame`, by the
 /// rules the drawing tools follow ([`draw_shapes`]), so an area filled on empty stage sits under
-/// the lines around it.
+/// the lines around it. A `shape` marked as merged drawing cuts nothing, and joins the fills of
+/// its colour it touches ([`join_poured`]).
 pub fn pour_under(
     document: &Document,
     scene: SceneId,
@@ -90,13 +99,14 @@ pub fn pour_under(
     new_layer: &str,
 ) -> Result<DrawPlan, DrawRefusal> {
     let duration: Option<NonZeroU32> = None;
+    let merged = shape.is_merged();
     let mut plan = draw_shapes(
         document,
         scene,
         target,
         frame,
         duration,
-        vec![shape],
+        vec![shape.merged(false)],
         new_layer,
     )?;
     let Some(placed) = plan.placed.first().copied() else {
@@ -110,6 +120,25 @@ pub fn pour_under(
             .ok_or(DrawRefusal::Held)?;
         plan.placed = vec![SpanRef {
             element: 0,
+            ..placed
+        }];
+    }
+    if merged
+        && let Some(Command::InsertSpan { span, .. }) = plan.commands.last_mut()
+        && let Some(placed) = plan.placed.first().copied()
+    {
+        let mut elements: Vec<Content> = span.elements().cloned().collect();
+        if let Some(Content::Shape(poured)) = elements.get_mut(placed.element) {
+            *poured = poured.clone().merged(true);
+        }
+        let (elements, at) = join_poured(elements, placed.element);
+        *span = span
+            .with_elements(elements)
+            .ok()
+            .flatten()
+            .ok_or(DrawRefusal::Held)?;
+        plan.placed = vec![SpanRef {
+            element: at,
             ..placed
         }];
     }

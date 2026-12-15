@@ -229,3 +229,38 @@ fn a_drawing_object_drawn_with_merged_shapes_stays_an_object() {
     );
     assert_eq!(drawn.placed, vec![0, 1], "both shapes drawn now are named");
 }
+
+#[test]
+fn paint_poured_into_a_fill_of_its_colour_joins_it_and_cuts_no_line() {
+    let ring = merge_into(Vec::new(), vec![square(0.0, 0.0, 100.0, RED)]).expect("merged");
+    let mut elements = ring.elements;
+    elements.extend(
+        merge_into(Vec::new(), vec![line((-10.0, 50.0), (110.0, 50.0))])
+            .expect("merged")
+            .elements,
+    );
+    let Content::Shape(poured) = merge_into(Vec::new(), vec![square(90.0, 0.0, 50.0, RED)])
+        .expect("merged")
+        .elements[0]
+        .clone()
+    else {
+        panic!("a shape");
+    };
+    elements.insert(0, Content::Shape(poured));
+    let line_before = elements[2].clone();
+    let (joined, at) = join_poured(elements, 0);
+    assert_eq!(joined.len(), 2, "one fill and the line");
+    assert_eq!(at, 0);
+    assert_eq!(joined[1], line_before, "the line is not cut");
+    assert_eq!(top_at(&joined, 120.0, 25.0), Some(RED));
+    assert_eq!(top_at(&joined, 25.0, 25.0), Some(RED));
+    let blue = merge_into(Vec::new(), vec![square(90.0, 0.0, 50.0, BLUE)]).expect("merged");
+    let mut other = blue.elements;
+    other.extend(
+        merge_into(Vec::new(), vec![square(0.0, 0.0, 100.0, RED)])
+            .expect("merged")
+            .elements,
+    );
+    let (kept, _) = join_poured(other.clone(), 0);
+    assert_eq!(kept, other, "another colour is left alone");
+}
