@@ -81,6 +81,7 @@ menu-item-paste-frames = Вставить кадры
 menu-item-cut-frames = Вырезать кадры
 menu-item-select-all-frames = Выделить все кадры
 menu-item-reverse-frames = Обратить порядок кадров
+menu-item-split-sound = Разрезать звук здесь
 menu-item-paste = Вставить
 menu-item-paste-in-place = Вставить на место
 menu-item-flip-horizontal = Отразить по горизонтали

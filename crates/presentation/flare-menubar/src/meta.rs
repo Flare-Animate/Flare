@@ -53,6 +53,8 @@ impl MenuAction {
             // in the studio's own set. Redo stays on Ctrl+Y.
             Self::RemoveTransform => "CmdOrCtrl+Shift+Z",
             Self::ToggleMotionTween => "F1",
+            // The studio's key for cutting a sound where the playhead is.
+            Self::SplitSound => "F3",
             _ => return None,
         })
     }
@@ -236,6 +238,7 @@ impl MenuAction {
             Self::CutFrames => "cut",
             Self::SelectAllFrames => "select-all",
             Self::ReverseFrames => "frame-reverse",
+            Self::SplitSound => "cut",
             Self::InsertKeyframe | Self::ConvertToKeyframes => "frame-keyframe",
             Self::InsertBlankKeyframe => "frame-blank-keyframe",
             Self::ClearKeyframe => "frame-blank-keyframe",

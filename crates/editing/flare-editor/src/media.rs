@@ -10,6 +10,7 @@
 
 mod audio;
 mod place;
+mod sound_cut;
 mod trim;
 
 pub use audio::{add_sound, move_cue, takes_sound, trim_cue};
@@ -17,6 +18,7 @@ pub use place::{
     Placed, Track, add_and_place, clip_frames, move_on_timeline, move_to_new_layer, place,
     takes_clips,
 };
+pub use sound_cut::{cue_at, remove_cue, split_cue};
 pub use trim::{trim, trim_start};
 
 use flare_core::{BitmapId, FrameRate, SoundId, SymbolId};
@@ -104,6 +106,8 @@ pub enum MediaRefusal {
     SoundTooLarge,
     #[error("another sound already starts on that frame of the layer")]
     SoundThere,
+    #[error("no sound of the layer plays past its first frame here")]
+    NoSoundHere,
     #[error("{0} is still on the timeline; delete its keyframes first")]
     InUse(String),
     #[error("{0}")]

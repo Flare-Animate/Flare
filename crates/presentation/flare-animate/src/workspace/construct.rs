@@ -134,6 +134,7 @@ impl Workspace {
             object_edit: None,
             playback_first_edit: None,
             graphic_frames: graphic_frames::GraphicFrames::default(),
+            sound_editor: sound_editor::SoundEditor::default(),
             color_effect_edit: None,
             lip_sync: Default::default(),
             status: None,

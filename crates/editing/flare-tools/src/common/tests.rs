@@ -80,6 +80,55 @@ fn symbols_made_only_of_other_symbols_have_bounds_through_their_transforms() {
 }
 
 #[test]
+fn the_box_of_a_symbol_of_several_frames_follows_the_frame_it_shows() {
+    let symbol = SymbolId::new();
+    // Frame 1 of the symbol is a thin bar, frame 2 a wide square.
+    let frames = Timeline::new(vec![
+        Layer::new(
+            LayerId::new(),
+            "L",
+            vec![
+                rect_span(0, 1, 0.0, 0.0, 10.0, 50.0),
+                rect_span(1, 1, 0.0, 0.0, 60.0, 50.0),
+            ],
+        )
+        .expect("layer"),
+    ]);
+    let placed = FrameSpan::new(
+        0,
+        NonZeroU32::new(2).expect("nonzero"),
+        Content::Instance(Instance::new(
+            InstanceId::new(),
+            symbol,
+            Transform2D::IDENTITY,
+        )),
+    );
+    let layer = LayerId::new();
+    let scene = Scene::new(
+        SceneId::new(),
+        "S",
+        Timeline::new(vec![Layer::new(layer, "L", vec![placed]).expect("layer")]),
+    );
+    let scene_id = scene.id();
+    let rate = FrameRate::new(24, 1).expect("rate");
+    let doc = Document::new(
+        DocumentId::new(),
+        rate,
+        vec![scene],
+        vec![Symbol::new(symbol, "Count", frames)],
+    )
+    .expect("doc");
+    let here = SpanRef {
+        layer,
+        start: 0,
+        element: 0,
+    };
+    let width = |frame| spans_bounds_at(&doc, scene_id, &[here], frame)[0].width();
+    assert_eq!(width(0), 10.0, "the first frame's bar");
+    assert_eq!(width(1), 60.0, "the second frame's square");
+}
+
+#[test]
 fn many_span_bounds_match_the_one_at_a_time_answers_and_skip_missing_spans() {
     let mut f = fixture();
     add(&mut f, rect_span(0, 5, 0.0, 0.0, 10.0, 10.0));

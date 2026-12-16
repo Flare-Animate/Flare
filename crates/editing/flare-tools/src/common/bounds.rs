@@ -2,7 +2,7 @@
 
 use emath::{Pos2, Rect};
 use flare_core::{DocumentPoint, LayerId, SceneId, SymbolId};
-use flare_document::{Content, Document, FrameSpan, Layer, PathSegment, Shape};
+use flare_document::{Content, Document, Layer, PathSegment, Shape};
 use glamx::{DAffine2, DVec2};
 
 use super::span::{SpanRef, find_span, scene_timeline};
@@ -11,6 +11,29 @@ use super::span::{SpanRef, find_span, scene_timeline};
 /// instances inside it.
 pub fn symbol_bounds(document: &Document, symbol: SymbolId) -> Option<Rect> {
     symbol_bounds_nested(document, symbol, 0)
+}
+
+/// Like [`symbol_bounds`], for the symbol's own frame `local`: a graphic of several frames has
+/// the box of the frame it shows, and instances inside it the box of theirs.
+pub(crate) fn symbol_bounds_at(document: &Document, symbol: SymbolId, local: u32) -> Option<Rect> {
+    symbol_bounds_at_nested(document, symbol, local, 0)
+}
+
+/// The frame of its symbol `instance` shows `elapsed` frames after its span began, as the
+/// stage draws it.
+pub(crate) fn instance_frame(
+    document: &Document,
+    instance: &flare_document::Instance,
+    elapsed: u32,
+) -> u32 {
+    document.symbol(instance.symbol()).map_or(0, |symbol| {
+        flare_eval::symbol_frame(
+            symbol.kind(),
+            instance.playback(),
+            u64::from(elapsed),
+            symbol.timeline().frame_count(),
+        )
+    })
 }
 
 /// How many levels of symbols inside symbols are followed. Documents reject symbol cycles,
@@ -23,20 +46,35 @@ pub(crate) fn symbol_bounds_nested(
     symbol: SymbolId,
     depth: usize,
 ) -> Option<Rect> {
+    symbol_bounds_at_nested(document, symbol, 0, depth)
+}
+
+/// Bounds of the artwork at the symbol's frame `local`, following nested instances through
+/// their transforms to the frames they show then.
+fn symbol_bounds_at_nested(
+    document: &Document,
+    symbol: SymbolId,
+    local: u32,
+    depth: usize,
+) -> Option<Rect> {
     if depth > MAX_BOUNDS_DEPTH {
         return None;
     }
     let timeline = document.symbol(symbol)?.timeline();
     let mut bounds: Option<Rect> = None;
     for layer in timeline.layers() {
-        for element in layer.span_at(0).into_iter().flat_map(FrameSpan::elements) {
+        let Some(span) = layer.span_at(local) else {
+            continue;
+        };
+        for element in span.elements() {
             let rect = match element {
                 Content::Shape(shape) => shape_bounds(shape),
                 // A symbol of pictures alone (a video brought in, a picture made a symbol) has
                 // their box, or it could not be selected, moved or turned.
                 Content::Bitmap(placed) => bitmap_bounds(document, placed),
                 Content::Instance(instance) => {
-                    symbol_bounds_nested(document, instance.symbol(), depth + 1)
+                    let shown = instance_frame(document, instance, local - span.start());
+                    symbol_bounds_at_nested(document, instance.symbol(), shown, depth + 1)
                         .map(|inner| transformed(inner, instance.transform().as_affine()))
                 }
                 Content::Empty | Content::Camera(_) | Content::Armature(_) => None,
@@ -172,13 +210,23 @@ pub fn spans_bounds_at(
                     .placed
                     .iter()
                     .find(|p| p.path == [instance.id()])?;
-                let local = symbol_bounds(document, instance.symbol())?;
+                let shown = instance_frame(document, instance, frame - span.start());
+                let local = symbol_bounds_at(document, instance.symbol(), shown)?;
                 return Some(transformed(local, placed.transform));
             }
             // On a layer that follows another, the box goes where the layer is drawn; a bent
-            // keyframe's box goes around the bent artwork.
+            // keyframe's box goes around the bent artwork; an instance's box goes around the
+            // frame of its symbol it shows now, not its first.
             let own = super::bent_bounds::bent_content_bounds(document, element, span.deformer())
-                .or_else(|| content_bounds(document, element))?;
+                .or_else(|| match element {
+                Content::Instance(instance) => {
+                    let shown =
+                        instance_frame(document, instance, frame.saturating_sub(span.start()));
+                    symbol_bounds_at(document, instance.symbol(), shown)
+                        .map(|local| transformed(local, instance.transform().as_affine()))
+                }
+                _ => content_bounds(document, element),
+            })?;
             Some(if link == DAffine2::IDENTITY {
                 own
             } else {

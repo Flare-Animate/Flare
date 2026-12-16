@@ -259,6 +259,7 @@ impl MenuAction {
             Self::CutFrames => "menu-item-cut-frames",
             Self::SelectAllFrames => "menu-item-select-all-frames",
             Self::ReverseFrames => "menu-item-reverse-frames",
+            Self::SplitSound => "menu-item-split-sound",
             Self::Paste => "menu-item-paste",
             Self::PasteInPlace => "menu-item-paste-in-place",
             Self::FlipHorizontal => "menu-item-flip-horizontal",

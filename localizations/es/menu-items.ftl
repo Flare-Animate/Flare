@@ -81,6 +81,7 @@ menu-item-paste-frames = Pegar fotogramas
 menu-item-cut-frames = Cortar fotogramas
 menu-item-select-all-frames = Seleccionar todos los fotogramas
 menu-item-reverse-frames = Invertir fotogramas
+menu-item-split-sound = Dividir el sonido aquí
 menu-item-paste = Pegar
 menu-item-paste-in-place = Pegar en el mismo lugar
 menu-item-flip-horizontal = Voltear horizontalmente

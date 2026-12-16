@@ -81,6 +81,7 @@ menu-item-paste-frames = Incolla fotogrammi
 menu-item-cut-frames = Taglia fotogrammi
 menu-item-select-all-frames = Seleziona tutti i fotogrammi
 menu-item-reverse-frames = Inverti fotogrammi
+menu-item-split-sound = Dividi il suono qui
 menu-item-paste = Incolla
 menu-item-paste-in-place = Incolla sul posto
 menu-item-flip-horizontal = Capovolgi orizzontalmente

@@ -81,6 +81,7 @@ menu-item-paste-frames = 프레임 붙여넣기
 menu-item-cut-frames = 프레임 잘라내기
 menu-item-select-all-frames = 모든 프레임 선택
 menu-item-reverse-frames = 프레임 반전
+menu-item-split-sound = 여기서 사운드 자르기
 menu-item-paste = 붙여넣기
 menu-item-paste-in-place = 제자리에 붙여넣기
 menu-item-flip-horizontal = 가로로 뒤집기

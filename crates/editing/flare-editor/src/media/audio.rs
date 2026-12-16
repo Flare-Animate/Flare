@@ -57,7 +57,7 @@ pub fn takes_sound(layer: &Layer) -> bool {
     sound_refusal(layer).is_ok()
 }
 
-fn sound_refusal(layer: &Layer) -> Result<(), MediaRefusal> {
+pub(super) fn sound_refusal(layer: &Layer) -> Result<(), MediaRefusal> {
     if layer.is_locked() {
         Err(MediaRefusal::Locked)
     } else if layer.is_folder() {
@@ -69,7 +69,7 @@ fn sound_refusal(layer: &Layer) -> Result<(), MediaRefusal> {
     }
 }
 
-fn scene_layer(
+pub(super) fn scene_layer(
     document: &Document,
     scene: SceneId,
     layer: LayerId,

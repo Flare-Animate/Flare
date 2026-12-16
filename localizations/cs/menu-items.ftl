@@ -81,6 +81,7 @@ menu-item-paste-frames = Vložit snímky
 menu-item-cut-frames = Vyjmout snímky
 menu-item-select-all-frames = Vybrat všechny snímky
 menu-item-reverse-frames = Obrátit snímky
+menu-item-split-sound = Rozdělit zvuk zde
 menu-item-paste = Vložit
 menu-item-paste-in-place = Vložit na místo
 menu-item-flip-horizontal = Převrátit vodorovně

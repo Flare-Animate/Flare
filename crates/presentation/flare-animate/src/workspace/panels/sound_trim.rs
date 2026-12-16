@@ -45,9 +45,16 @@ impl Workspace {
             return;
         };
         chrome::section(ui, "hist-import-sound", &tr!(self, "prop-sound"));
+        let mut edit = false;
         chrome::row(ui, &tr!(self, "prop-sound"), |ui| {
             ui.label(&name);
+            edit = ui
+                .selectable_label(self.sound_editor_open(), tr!(self, "prop-sound-edit"))
+                .clicked();
         });
+        if edit {
+            self.toggle_sound_editor();
+        }
         // Shown from 1, as the timeline counts.
         let mut first = start + 1;
         chrome::row(ui, &tr!(self, "prop-sound-start"), |ui| {

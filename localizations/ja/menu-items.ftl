@@ -81,6 +81,7 @@ menu-item-paste-frames = フレームをペースト
 menu-item-cut-frames = フレームをカット
 menu-item-select-all-frames = すべてのフレームを選択
 menu-item-reverse-frames = フレームを反転
+menu-item-split-sound = ここでサウンドを分割
 menu-item-paste = ペースト
 menu-item-paste-in-place = 同じ位置にペースト
 menu-item-flip-horizontal = 水平方向に反転

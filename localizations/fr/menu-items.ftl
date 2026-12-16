@@ -81,6 +81,7 @@ menu-item-paste-frames = Coller les images
 menu-item-cut-frames = Couper les images
 menu-item-select-all-frames = Sélectionner toutes les images
 menu-item-reverse-frames = Inverser les images
+menu-item-split-sound = Couper le son ici
 menu-item-paste = Coller
 menu-item-paste-in-place = Coller sur place
 menu-item-flip-horizontal = Retourner horizontalement

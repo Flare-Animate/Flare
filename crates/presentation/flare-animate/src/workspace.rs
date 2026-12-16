@@ -96,6 +96,7 @@ mod selection_check;
 mod shell;
 mod shortcut_editor;
 mod sound;
+mod sound_editor;
 mod splash;
 mod stage;
 mod stage_furniture;
@@ -370,6 +371,8 @@ pub struct Workspace {
     playback_first_edit: Option<u32>,
     /// The Frame Picker window of the selected Graphic, and its pictures.
     graphic_frames: graphic_frames::GraphicFrames,
+    /// The sound editor window: the waveform of the sound under the playhead, cut by dragging.
+    sound_editor: sound_editor::SoundEditor,
     /// The color effect being dragged or typed in the Color Effect section, until it is let go.
     color_effect_edit: Option<(SpanRef, flare_document::ColorEffect)>,
     /// The Lip Syncing section's settings and the reading in progress.

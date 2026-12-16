@@ -81,6 +81,7 @@ menu-item-paste-frames = 粘贴帧
 menu-item-cut-frames = 剪切帧
 menu-item-select-all-frames = 选择所有帧
 menu-item-reverse-frames = 翻转帧
+menu-item-split-sound = 在此处拆分声音
 menu-item-paste = 粘贴
 menu-item-paste-in-place = 粘贴到当前位置
 menu-item-flip-horizontal = 水平翻转

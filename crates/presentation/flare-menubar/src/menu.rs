@@ -189,6 +189,8 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
                     Action(A::ClearKeyframe),
                     Action(A::ConvertToKeyframes),
                     Action(A::ReverseFrames),
+                    Separator,
+                    Action(A::SplitSound),
                 ],
             ),
             Submenu(

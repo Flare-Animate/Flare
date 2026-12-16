@@ -125,6 +125,8 @@ pub enum MenuAction {
     CutFrames,
     SelectAllFrames,
     ReverseFrames,
+    /// Splits the sound under the playhead in two at that frame (F3).
+    SplitSound,
     RemoveFrame,
     InsertKeyframe,
     InsertBlankKeyframe,
@@ -240,7 +242,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 172] = [
+    pub const ALL: [MenuAction; 173] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -326,6 +328,7 @@ impl MenuAction {
         Self::CutFrames,
         Self::SelectAllFrames,
         Self::ReverseFrames,
+        Self::SplitSound,
         Self::RemoveFrame,
         Self::InsertKeyframe,
         Self::InsertBlankKeyframe,

@@ -81,6 +81,7 @@ menu-item-paste-frames = Paste Frames
 menu-item-cut-frames = Cut Frames
 menu-item-select-all-frames = Select All Frames
 menu-item-reverse-frames = Reverse Frames
+menu-item-split-sound = Split Sound at Playhead
 menu-item-paste = Paste
 menu-item-paste-in-place = Paste in Place
 menu-item-flip-horizontal = Flip Horizontal

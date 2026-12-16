@@ -81,6 +81,7 @@ menu-item-paste-frames = Colar quadros
 menu-item-cut-frames = Recortar quadros
 menu-item-select-all-frames = Selecionar todos os quadros
 menu-item-reverse-frames = Inverter quadros
+menu-item-split-sound = Cortar o som aqui
 menu-item-paste = Colar
 menu-item-paste-in-place = Colar no local
 menu-item-flip-horizontal = Inverter horizontalmente

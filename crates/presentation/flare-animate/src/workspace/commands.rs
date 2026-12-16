@@ -95,6 +95,7 @@ impl Workspace {
             MenuAction::CutFrames => editable_layer,
             MenuAction::SelectAllFrames => layer.is_some_and(|l| !l.spans().is_empty()),
             MenuAction::ReverseFrames => editable_layer && self.frame_range.is_some(),
+            MenuAction::SplitSound => self.can_split_sound(),
             MenuAction::PasteFrames => self.frame_clipboard.is_some() && layer.is_some(),
             // The Magic Wand's picked pixels are a selection too.
             MenuAction::Delete | MenuAction::DeselectAll => {
@@ -291,6 +292,7 @@ impl Workspace {
             MenuAction::CutFrames => self.cut_frames(),
             MenuAction::SelectAllFrames => self.select_all_frames(),
             MenuAction::ReverseFrames => self.reverse_frames(),
+            MenuAction::SplitSound => self.split_sound(),
             MenuAction::Paste => self.paste(),
             // Onto every frame selected in the timeline, when there are some and the timeline was
             // clicked last; a range left selected by an earlier frame paste or drag does not count.

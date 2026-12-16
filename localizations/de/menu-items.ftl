@@ -81,6 +81,7 @@ menu-item-paste-frames = Bilder einfügen
 menu-item-cut-frames = Bilder ausschneiden
 menu-item-select-all-frames = Alle Bilder auswählen
 menu-item-reverse-frames = Bilder umkehren
+menu-item-split-sound = Ton hier teilen
 menu-item-paste = Einfügen
 menu-item-paste-in-place = An Originalposition einfügen
 menu-item-flip-horizontal = Horizontal spiegeln

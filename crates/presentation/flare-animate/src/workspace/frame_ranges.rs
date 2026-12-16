@@ -113,7 +113,7 @@ impl Workspace {
     /// The menu on a right click of a frame: where the frame operations are, in the order of
     /// Animate's own.
     pub(super) fn frame_menu(&mut self, ui: &mut egui::Ui) {
-        let groups: [&[MenuAction]; 3] = [
+        let groups: [&[MenuAction]; 4] = [
             &[
                 MenuAction::InsertFrame,
                 MenuAction::InsertKeyframe,
@@ -129,6 +129,7 @@ impl Workspace {
                 MenuAction::SelectAllFrames,
                 MenuAction::ReverseFrames,
             ],
+            &[MenuAction::SplitSound],
         ];
         for (n, group) in groups.into_iter().enumerate() {
             if n > 0 {
