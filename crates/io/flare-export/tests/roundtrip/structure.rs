@@ -125,40 +125,57 @@ fn the_report_says_what_changed() {
     assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
 }
 
-#[test]
-fn a_gradient_is_written_as_its_average_color_with_a_warning() {
-    let gradient = flare_document::Gradient::linear(
-        pt(0.0, 0.0),
-        pt(10.0, 0.0),
-        Rgba8::opaque(200, 0, 0),
-        Rgba8::opaque(0, 100, 0),
-    )
-    .expect("gradient");
+fn gradient_back(gradient: flare_document::Gradient) -> (flare_document::Gradient, Vec<String>) {
     let shape = rect(0.0, 0.0, 10.0, 10.0, Rgba8::TRANSPARENT).with_gradient(gradient);
     let rate = FrameRate::new(24, 1).expect("rate");
     let scene = Scene::new(SceneId::new(), "S", one_layer(shape));
     let doc = Document::new(DocumentId::new(), rate, vec![scene], vec![]).expect("doc");
     let (output, imported) = roundtrip(&doc);
-    assert!(
-        output
-            .diagnostics
-            .iter()
-            .any(|d| d.severity == Severity::Warning && d.message.contains("gradient")),
-        "{:?}",
-        output.diagnostics
-    );
+    let notes = output
+        .diagnostics
+        .iter()
+        .map(|d| d.message.clone())
+        .collect();
     let Content::Shape(back) = imported.document.scenes()[0].timeline().layers()[0].spans()[0]
         .content()
         .clone()
     else {
         panic!("a shape expected")
     };
-    assert_eq!(
-        back.fill(),
-        Rgba8::opaque(100, 50, 0),
-        "the average of the two stops"
-    );
-    assert!(back.gradient().is_none());
+    (back.gradient().expect("a gradient comes back"), notes)
+}
+
+#[test]
+fn linear_and_radial_gradients_with_every_stop_and_their_spread_survive_a_round_trip() {
+    use flare_document::{Gradient, GradientKind, GradientStop, Spread};
+    let stop = |offset: f64, color| GradientStop::new(offset, color).expect("stop");
+    let stops = [
+        stop(0.0, Rgba8::opaque(200, 0, 0)),
+        stop(0.4, Rgba8::opaque(0, 100, 0)),
+        stop(1.0, Rgba8::new(0, 0, 255, 128)),
+    ];
+    for (kind, spread) in [
+        (GradientKind::Linear, Spread::Pad),
+        (GradientKind::Radial, Spread::Reflect),
+    ] {
+        let gradient =
+            Gradient::new(kind, pt(1.0, 2.0), pt(9.0, 7.0), spread, &stops).expect("gradient");
+        let (back, notes) = gradient_back(gradient);
+        assert_eq!((back.kind(), back.spread()), (kind, spread));
+        let (from, to) = (back.from().as_vec(), back.to().as_vec());
+        assert!(
+            (from.x - 1.0).abs() < 0.01 && (from.y - 2.0).abs() < 0.01,
+            "{from:?}"
+        );
+        assert!(
+            (to.x - 9.0).abs() < 0.01 && (to.y - 7.0).abs() < 0.01,
+            "{to:?}"
+        );
+        assert_eq!(back.stops().len(), 3);
+        assert!((back.stops()[1].offset() - 0.4).abs() < 1e-3);
+        assert_eq!(back.stops()[2].color().a, 128, "alpha is kept");
+        assert!(!notes.iter().any(|m| m.contains("gradient")), "{notes:?}");
+    }
 }
 
 #[test]

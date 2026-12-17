@@ -274,3 +274,49 @@ fn points_matrices_and_names_are_parsed_or_refused() {
     assert_eq!(parse_kind("radial"), Ok(GradientKind::Radial));
     assert!(parse_kind("conic").is_err());
 }
+
+#[test]
+fn an_angled_gradient_runs_along_the_angle_through_the_middle() {
+    // A 10 by 10 square: 45 degrees runs corner to corner at 100 percent.
+    let mut f = rect_fixture();
+    let spec = FillSpec::AngledGradient {
+        degrees: 45.0,
+        length_percent: 100.0,
+        spread: Spread::Pad,
+        stops: vec![stop(0.0, RED), stop(1.0, BLUE)],
+    };
+    assert!(set(&mut f, &spec).expect("sets"));
+    let g = shape_at(&f).gradient().expect("a gradient");
+    let (from, to) = (g.from().as_vec(), g.to().as_vec());
+    assert!(
+        (from - DVec2::new(1.4645, 1.4645)).length() < 1e-3,
+        "{from}"
+    );
+    assert!((to - DVec2::new(8.5355, 8.5355)).length() < 1e-3, "{to}");
+    // 90 is straight down, half the length is half as long.
+    let (a, b) = angled_points((0.0, 0.0), (10.0, 10.0), 90.0, 50.0).expect("points");
+    assert!((a.as_vec() - DVec2::new(5.0, 2.5)).length() < 1e-9);
+    assert!((b.as_vec() - DVec2::new(5.0, 7.5)).length() < 1e-9);
+}
+
+#[test]
+fn a_bad_angle_or_length_or_empty_bounds_change_nothing() {
+    let mut f = rect_fixture();
+    let make = |degrees: f64, length_percent: f64| FillSpec::AngledGradient {
+        degrees,
+        length_percent,
+        spread: Spread::Pad,
+        stops: vec![stop(0.0, RED), stop(1.0, BLUE)],
+    };
+    assert_eq!(
+        set(&mut f, &make(f64::NAN, 100.0)),
+        Err(FillError::BadAngle)
+    );
+    assert_eq!(set(&mut f, &make(10.0, 0.0)), Err(FillError::BadAngle));
+    assert_eq!(set(&mut f, &make(10.0, 401.0)), Err(FillError::BadAngle));
+    assert!(shape_at(&f).gradient().is_none());
+    assert_eq!(
+        angled_points((1.0, 1.0), (1.0, 1.0), 0.0, 100.0),
+        Err(FillError::NoBounds)
+    );
+}

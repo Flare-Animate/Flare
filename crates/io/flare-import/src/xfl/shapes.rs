@@ -45,21 +45,14 @@ impl Importer {
                 None
             };
             if let Some(read) = &gradient {
-                if read.radial {
-                    self.note(
-                        Severity::Warning,
-                        place,
-                        "a radial gradient is imported as one color, the average of its first and last stops",
-                    );
-                }
                 if read.extra_stops {
                     self.note(
                         Severity::Warning,
                         place,
-                        "a gradient with more than two stops keeps its first and last",
+                        "a gradient with more than 15 stops is imported as one color",
                     );
                 }
-                if let Some(linear) = read.linear {
+                if let Some(linear) = read.linear.clone() {
                     gradients.insert(index, linear);
                 }
             }

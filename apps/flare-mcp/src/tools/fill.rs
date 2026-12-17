@@ -35,10 +35,16 @@ pub struct SetFillGradient {
     /// "linear" (the default) or "radial".
     pub kind: Option<String>,
     /// Linear: the start point; radial: the centre. [x, y] in document units.
-    pub from: [f64; 2],
+    pub from: Option<[f64; 2]>,
     /// Linear: the end point; radial: a point on the edge, whose distance from the centre is the
     /// radius. [x, y] in document units.
-    pub to: [f64; 2],
+    pub to: Option<[f64; 2]>,
+    /// Linear only, in place of `from` and `to`: lay the gradient across the shape's bounds at
+    /// this angle in degrees (0 left to right, 90 top to bottom).
+    pub angle: Option<f64>,
+    /// With `angle`: how far it runs, percent of corner to corner along the angle, 1 to 400;
+    /// defaults to 100 (reaches the bounds).
+    pub length: Option<f64>,
     /// The colour stops in order of offset: 2 to 15 of them.
     pub stops: Vec<Stop>,
     /// "pad" (the default), "reflect" or "repeat": what lies beyond the ends.
@@ -94,12 +100,24 @@ impl FlareServer {
             let spread = parse_spread(a.spread.as_deref().unwrap_or("pad"))?;
             let point =
                 |p: [f64; 2]| flare_core::DocumentPoint::new(p[0], p[1]).map_err(|e| e.to_string());
-            let spec = FillSpec::Gradient {
-                kind,
-                from: point(a.from)?,
-                to: point(a.to)?,
-                spread,
-                stops,
+            let spec = match (a.angle, a.from, a.to) {
+                (Some(_), _, _) if kind != GradientKind::Linear => {
+                    return Err("an angle makes a linear gradient; a radial one has none".into());
+                }
+                (Some(degrees), None, None) => FillSpec::AngledGradient {
+                    degrees,
+                    length_percent: a.length.unwrap_or(100.0),
+                    spread,
+                    stops,
+                },
+                (None, Some(from), Some(to)) => FillSpec::Gradient {
+                    kind,
+                    from: point(from)?,
+                    to: point(to)?,
+                    spread,
+                    stops,
+                },
+                _ => return Err("give `from` and `to`, or `angle` alone".into()),
             };
             fill_shape(state, a.at, a.layer.as_deref(), a.element, &spec)
         })

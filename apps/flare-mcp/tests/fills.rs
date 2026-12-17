@@ -131,3 +131,27 @@ async fn refusals_name_the_fault_and_change_nothing() {
     assert!(bad, "a matrix that flattens the picture is refused");
     assert_eq!(f.revision().await, before, "nothing changed");
 }
+
+#[tokio::test]
+async fn an_angle_is_one_step_and_a_radial_one_or_a_mix_is_refused() {
+    let (document, _) = document();
+    let f = fixture_of(&document, true, false, vec![]).await;
+    let before = f.revision().await;
+    let stops = json!([{ "offset": 0.0, "color": "ff0000" }, { "offset": 1.0, "color": "0000ff" }]);
+    f.ok(
+        "set_fill_gradient",
+        json!({ "at": 0, "angle": 30.0, "stops": stops }),
+    )
+    .await;
+    assert_eq!(f.revision().await, before + 1);
+    for args in [
+        json!({ "at": 0, "kind": "radial", "angle": 30.0, "stops": stops }),
+        json!({ "at": 0, "angle": 30.0, "from": [0.0, 0.0], "to": [1.0, 1.0], "stops": stops }),
+        json!({ "at": 0, "angle": 30.0, "length": 0.0, "stops": stops }),
+        json!({ "at": 0, "stops": stops }),
+    ] {
+        let (bad, text) = f.tool("set_fill_gradient", args.clone()).await;
+        assert!(bad, "{args}: {text}");
+    }
+    assert_eq!(f.revision().await, before + 1);
+}

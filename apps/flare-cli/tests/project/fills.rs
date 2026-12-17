@@ -208,3 +208,31 @@ fn refusals_name_the_fault_and_leave_the_project_as_it_was() {
         "nothing was written"
     );
 }
+
+#[test]
+fn an_angle_lays_a_linear_gradient_across_the_bounds_and_refuses_what_is_not_one() {
+    let dir = tempfile::tempdir().expect("dir");
+    let (file, _) = with_bitmap_and_shape(dir.path());
+    let at: [&str; 7] = ["fill", "gradient", &file, "--at", "0", "--element", "1"];
+    let stops = ["--stop", "0:#ff0000", "--stop", "1:#0000ff"];
+    json(&[&at[..], &["--angle", "45"], &stops].concat());
+    let saved = std::fs::read(&file).expect("file");
+    let radial = fails(&[&at[..], &["--angle", "45", "--kind", "radial"], &stops].concat());
+    assert!(radial.contains("angle"), "{radial}");
+    let both = fails(
+        &[
+            &at[..],
+            &["--angle", "45", "--from", "0,0", "--to", "1,1"],
+            &stops,
+        ]
+        .concat(),
+    );
+    assert!(!both.is_empty());
+    let length = fails(&[&at[..], &["--angle", "45", "--length", "0"], &stops].concat());
+    assert!(length.contains("length"), "{length}");
+    assert_eq!(
+        std::fs::read(&file).expect("file"),
+        saved,
+        "refusals changed nothing"
+    );
+}

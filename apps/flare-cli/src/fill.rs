@@ -46,12 +46,20 @@ pub struct GradientArgs {
     #[arg(long, value_parser = parse_kind, default_value = "linear")]
     pub kind: flare_document::GradientKind,
     /// Linear: the start point; radial: the centre. As x,y in document units.
-    #[arg(long, value_parser = parse_point, allow_hyphen_values = true)]
-    pub from: flare_core::DocumentPoint,
+    #[arg(long, value_parser = parse_point, allow_hyphen_values = true, required_unless_present = "angle")]
+    pub from: Option<flare_core::DocumentPoint>,
     /// Linear: the end point; radial: a point on the edge, whose distance from the centre is the
     /// radius.
-    #[arg(long, value_parser = parse_point, allow_hyphen_values = true)]
-    pub to: flare_core::DocumentPoint,
+    #[arg(long, value_parser = parse_point, allow_hyphen_values = true, required_unless_present = "angle")]
+    pub to: Option<flare_core::DocumentPoint>,
+    /// Linear only, in place of --from and --to: lay the gradient across the shape's bounds at
+    /// this angle in degrees (0 left to right, 90 top to bottom).
+    #[arg(long, allow_hyphen_values = true, conflicts_with_all = ["from", "to"])]
+    pub angle: Option<f64>,
+    /// With --angle: how far it runs, as a percent of corner to corner along the angle (1 to
+    /// 400); 100 reaches the bounds.
+    #[arg(long, default_value_t = 100.0, requires = "angle")]
+    pub length: f64,
     /// One colour stop, OFFSET:#RRGGBB or OFFSET:#RRGGBBAA; repeat it for each stop.
     #[arg(long = "stop", value_parser = parse_stop, required = true)]
     pub stops: Vec<flare_document::GradientStop>,
@@ -86,12 +94,26 @@ pub fn run(op: FillCommand) -> Result<Value> {
 }
 
 fn gradient(args: &GradientArgs) -> Result<Value> {
-    let spec = FillSpec::Gradient {
-        kind: args.kind,
-        from: args.from,
-        to: args.to,
-        spread: args.spread,
-        stops: args.stops.clone(),
+    let spec = match (args.angle, args.from, args.to) {
+        (Some(_), _, _) if args.kind != flare_document::GradientKind::Linear => {
+            return Err(anyhow!(
+                "--angle makes a linear gradient; a radial one has no angle"
+            ));
+        }
+        (Some(degrees), _, _) => FillSpec::AngledGradient {
+            degrees,
+            length_percent: args.length,
+            spread: args.spread,
+            stops: args.stops.clone(),
+        },
+        (None, Some(from), Some(to)) => FillSpec::Gradient {
+            kind: args.kind,
+            from,
+            to,
+            spread: args.spread,
+            stops: args.stops.clone(),
+        },
+        _ => return Err(anyhow!("a gradient needs --from and --to, or --angle")),
     };
     apply(&args.target, &spec)
 }

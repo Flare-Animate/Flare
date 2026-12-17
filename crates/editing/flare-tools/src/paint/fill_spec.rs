@@ -29,6 +29,15 @@ pub enum FillSpec {
         spread: Spread,
         stops: Vec<GradientStop>,
     },
+    /// A linear gradient laid across the shape's bounds at an angle (0 runs left to right, 90
+    /// top to bottom), `length_percent` of the way from corner to corner along that direction
+    /// (100 reaches the bounds' edges); the same gradient a pair of points would make.
+    AngledGradient {
+        degrees: f64,
+        length_percent: f64,
+        spread: Spread,
+        stops: Vec<GradientStop>,
+    },
     Bitmap {
         bitmap: BitmapId,
         transform: Transform2D,
@@ -43,6 +52,10 @@ pub enum FillError {
     NotAShape,
     #[error("the gradient is not valid: {0}")]
     Gradient(#[from] GradientError),
+    #[error("the gradient angle must be a number and its length from 1 to 400 percent")]
+    BadAngle,
+    #[error("the shape has no area to lay a gradient across")]
+    NoBounds,
     #[error("the bitmap fill is not valid: {0}")]
     BitmapFill(#[from] BitmapFillError),
     #[error("the document has no bitmap {0:?}")]
@@ -86,6 +99,22 @@ fn painted_with(document: &Document, shape: &Shape, spec: &FillSpec) -> Result<S
             stops,
         } => {
             let gradient = Gradient::new(*kind, *from, *to, *spread, stops)?;
+            shape.clone().with_gradient(gradient)
+        }
+        FillSpec::AngledGradient {
+            degrees,
+            length_percent,
+            spread,
+            stops,
+        } => {
+            let bounds = crate::common::shape_bounds(shape).ok_or(FillError::NoBounds)?;
+            let (from, to) = angled_points(
+                (f64::from(bounds.min.x), f64::from(bounds.min.y)),
+                (f64::from(bounds.max.x), f64::from(bounds.max.y)),
+                *degrees,
+                *length_percent,
+            )?;
+            let gradient = Gradient::new(GradientKind::Linear, from, to, *spread, stops)?;
             shape.clone().with_gradient(gradient)
         }
         FillSpec::Bitmap {
@@ -187,3 +216,29 @@ fn parse_pair(text: &str) -> Result<(f64, f64), String> {
 #[cfg(test)]
 #[path = "fill_spec_tests.rs"]
 mod tests;
+
+/// The two points a linear gradient at `degrees` runs between over the box `lo`..`hi`: through its
+/// middle, along the direction (0 is left to right, 90 top to bottom), reaching `length_percent`
+/// of the distance at which the direction leaves the box's corners (100 touches them).
+pub fn angled_points(
+    lo: (f64, f64),
+    hi: (f64, f64),
+    degrees: f64,
+    length_percent: f64,
+) -> Result<(DocumentPoint, DocumentPoint), FillError> {
+    if !degrees.is_finite() || !(1.0..=400.0).contains(&length_percent) {
+        return Err(FillError::BadAngle);
+    }
+    let (w, h) = (hi.0 - lo.0, hi.1 - lo.1);
+    if !(w.is_finite() && h.is_finite()) || (w <= 0.0 && h <= 0.0) {
+        return Err(FillError::NoBounds);
+    }
+    let (sin, cos) = degrees.to_radians().sin_cos();
+    let half = (cos.abs() * w + sin.abs() * h) / 2.0 * (length_percent / 100.0);
+    let (cx, cy) = ((lo.0 + hi.0) / 2.0, (lo.1 + hi.1) / 2.0);
+    let point = |sign: f64| DocumentPoint::new(cx + sign * cos * half, cy + sign * sin * half);
+    match (point(-1.0), point(1.0)) {
+        (Ok(a), Ok(b)) => Ok((a, b)),
+        _ => Err(FillError::BadAngle),
+    }
+}
