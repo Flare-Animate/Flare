@@ -3,7 +3,7 @@
 use crate::edges::{self, Contour, Segment};
 use crate::xml::Node;
 use flare_core::{Rgba8, ShapeId};
-use flare_document::{Content, PathSegment, Shape, Stroke};
+use flare_document::{BitmapFill, Content, PathSegment, Shape, Stroke};
 use std::collections::{BTreeMap, HashMap};
 
 use flare_document::{Cap, Join};
@@ -17,6 +17,8 @@ pub(crate) struct ShapeParts {
     pub(crate) fills: HashMap<u32, Option<Rgba8>>,
     /// Fills that are linear gradients, by the same index; their color in `fills` is the flat one.
     pub(crate) gradients: HashMap<u32, super::gradient::LinearFill>,
+    /// Fills that are library pictures, by the same index; their color in `fills` is the flat one.
+    pub(crate) pictures: HashMap<u32, super::bitmap_fill::BitmapFillSpec>,
     pub(crate) strokes: HashMap<u32, Option<StrokeSpec>>,
     pub(crate) fill_edges: BTreeMap<u32, Vec<Segment>>,
     pub(crate) stroke_edges: BTreeMap<u32, Vec<Segment>>,
@@ -28,6 +30,7 @@ impl Importer {
     pub(super) fn shape(&mut self, node: &Node, place: &str) -> Vec<Content> {
         let mut fills: HashMap<u32, Option<Rgba8>> = HashMap::new();
         let mut gradients = HashMap::new();
+        let mut pictures = HashMap::new();
         for style in node
             .child("fills")
             .into_iter()
@@ -36,6 +39,11 @@ impl Importer {
             let Some(index) = style.attr("index").and_then(|v| v.parse().ok()) else {
                 continue;
             };
+            if let Some(picture) = self.bitmap_fill(style, place) {
+                pictures.insert(index, picture);
+                fills.insert(index, Some(super::bitmap_fill::PICTURE_FLAT));
+                continue;
+            }
             let solid = style
                 .child("SolidColor")
                 .and_then(|c| color_from(c.attr("color").unwrap_or("#000000"), c.attr("alpha")));
@@ -154,6 +162,7 @@ impl Importer {
             ShapeParts {
                 fills,
                 gradients,
+                pictures,
                 strokes,
                 fill_edges,
                 stroke_edges,
@@ -168,6 +177,7 @@ impl Importer {
         let ShapeParts {
             fills,
             gradients,
+            pictures,
             strokes,
             fill_edges,
             stroke_edges,
@@ -202,6 +212,21 @@ impl Importer {
                 true,
                 place,
             );
+            if let (Some(picture), true) = (pictures.get(&index).copied(), out.len() == before + 1)
+                && let Some(Content::Shape(shape)) = out.pop()
+            {
+                match BitmapFill::new(picture.bitmap, picture.transform, picture.tiled, true) {
+                    Ok(fill) => out.push(Content::Shape(shape.with_bitmap_fill(fill))),
+                    Err(error) => {
+                        out.push(Content::Shape(shape));
+                        self.note(
+                            Severity::Unsupported,
+                            place,
+                            format!("a bitmap fill is not imported ({error})"),
+                        );
+                    }
+                }
+            }
             if let Some(fill) = gradients.get(&index).filter(|_| out.len() == before + 1) {
                 let placed = shape_bounds(&contours).and_then(|b| super::gradient::place(fill, b));
                 match placed {
