@@ -208,6 +208,8 @@ fn several_things_selected_show_only_their_shared_position_and_size() {
 #[test]
 fn the_eraser_in_hand_shows_its_own_options_and_rubbing_out_keeps_them() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     rect(&mut ws);
     ws.set_tool(Tool::Eraser);
     assert_eq!(

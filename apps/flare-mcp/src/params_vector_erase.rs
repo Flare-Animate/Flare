@@ -21,6 +21,8 @@ pub struct VectorErase {
     pub frame: Option<u32>,
     /// Only the shapes on this layer or folder (its id); without it, every shown, unlocked layer.
     pub layer: Option<String>,
+    /// Shape ids of Object Drawing shapes to take (others are spared, as Animate spares them).
+    pub selected: Option<Vec<String>>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }

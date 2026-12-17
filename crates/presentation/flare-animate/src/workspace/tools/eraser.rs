@@ -155,6 +155,7 @@ impl Workspace {
             .filter(|outline| outline.len() >= 3)
             .collect();
         let scene = self.scene_id()?;
+        let selected = self.selected_shape_ids();
         let commands = if let Some(kind) = self.vector_eraser() {
             flare_tools::eraser::vector::erase_with(
                 self.document(),
@@ -163,9 +164,9 @@ impl Workspace {
                 &outlines,
                 kind.take(),
                 self.eraser_layer(),
+                &selected,
             )
         } else {
-            let selected = self.selected_shape_ids();
             erase_mode(
                 self.document(),
                 scene,
@@ -197,7 +198,7 @@ impl Workspace {
     }
 
     /// The ids of the shapes selected, which Erase Selected Fills works on.
-    fn selected_shape_ids(&self) -> Vec<flare_core::ShapeId> {
+    pub(in crate::workspace) fn selected_shape_ids(&self) -> Vec<flare_core::ShapeId> {
         let Some(scene) = self.scene_id() else {
             return Vec::new();
         };
@@ -236,19 +237,39 @@ impl Workspace {
         let size = f64::from(self.eraser_size);
         strokes
             .iter()
-            .filter_map(|stroke| {
-                if self.eraser_tip == TipShape::Square {
-                    return None;
-                }
-                let sides = eraser_sides(stroke, size, self.eraser_pressure)?;
-                Some(PreviewStroke {
+            .flat_map(|stroke| self.eraser_preview_of(stroke, size))
+            .collect()
+    }
+
+    /// The shown area of one drag: the round tip's sides, or the square tip's hexagons, each
+    /// filled, so what is shown is what [`erase_joining`](Self::erase_joining) cuts.
+    fn eraser_preview_of(&self, stroke: &[InputSample], size: f64) -> Vec<PreviewStroke> {
+        match self.eraser_tip {
+            TipShape::Round => eraser_sides(stroke, size, self.eraser_pressure)
+                .map(|sides| PreviewStroke {
                     points: Vec::new(),
                     halves: Vec::new(),
                     color: ERASER_INK,
                     sides: Some(PreviewSides::of(&sides)),
+                    area: Vec::new(),
                 })
-            })
-            .collect()
+                .into_iter()
+                .collect(),
+            TipShape::Square => tip_outlines(TipShape::Square, stroke, size, self.eraser_pressure)
+                .into_iter()
+                .filter(|outline| outline.len() >= 3)
+                .map(|outline| PreviewStroke {
+                    points: Vec::new(),
+                    halves: Vec::new(),
+                    color: ERASER_INK,
+                    sides: None,
+                    area: outline
+                        .iter()
+                        .map(|p| Pos2::new(p.x as f32, p.y as f32))
+                        .collect(),
+                })
+                .collect(),
+        }
     }
 
     /// The Eraser's options: which eraser it is, then for the one that rubs out its size, whether

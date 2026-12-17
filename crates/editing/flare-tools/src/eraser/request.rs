@@ -8,11 +8,8 @@ use flare_document::Document;
 use flare_input::InputSample;
 use glamx::DVec2;
 
-use super::vector::{MAX_LOOP_POINTS, Take, erase_with};
-use super::{EraseMode, MAX_ERASER_SIZE, Rub, TipShape, erase_mode, tip_outlines};
-
-/// The width of the tip a Faucet click uses to find the shape under it.
-const FAUCET_PROBE: f64 = 2.0;
+use super::vector::MAX_LOOP_POINTS;
+use super::{EraseMode, MAX_ERASER_SIZE, Rub, TipShape, erase_mode, faucet, tip_outlines};
 
 /// What the Eraser is asked to do.
 #[derive(Clone, Debug)]
@@ -64,15 +61,13 @@ pub fn plan(
     }
     let first = request.points[0];
     let commands = if request.faucet {
-        let at = InputSample::mouse(first.x, first.y).ok_or(EraseError::BadPoints)?;
-        let probe = tip_outlines(TipShape::Round, &[at], FAUCET_PROBE, false);
-        erase_with(
+        faucet(
             document,
             scene,
             request.frame,
-            &probe,
-            Take::Touched,
+            first,
             request.layer,
+            &request.selected,
         )
     } else {
         let samples: Vec<InputSample> = request

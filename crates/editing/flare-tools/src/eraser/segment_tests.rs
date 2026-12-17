@@ -25,13 +25,18 @@ fn line(points: &[(f64, f64)], closed: bool) -> Content {
     Content::Shape(
         Shape::new(ShapeId::new(), path, Rgba8::TRANSPARENT)
             .expect("line")
+            .merged(true)
             .with_stroke(Stroke::new(2.0, RED).expect("stroke")),
     )
 }
 
 /// A filled box with no line, as a Brush stroke is a fill.
 fn fill(x: f64, y: f64, w: f64, h: f64) -> Content {
-    Content::Shape(Shape::rect(ShapeId::new(), x, y, w, h, RED).expect("fill"))
+    Content::Shape(
+        Shape::rect(ShapeId::new(), x, y, w, h, RED)
+            .expect("fill")
+            .merged(true),
+    )
 }
 
 fn drawn(f: &mut Fixture, elements: Vec<Content>) {
@@ -97,6 +102,7 @@ fn rub(f: &mut Fixture, x: f64, y: f64) -> bool {
         &[tip],
         Take::Segments,
         None,
+        &[],
     );
     let any = !commands.is_empty();
     if any {
@@ -252,6 +258,7 @@ fn an_outlined_shape_keeps_its_fill_and_loses_part_of_its_outline() {
     let mut f = fixture();
     let boxed = Shape::rect(ShapeId::new(), 0.0, 0.0, 40.0, 40.0, RED)
         .expect("box")
+        .merged(true)
         .with_stroke(Stroke::new(2.0, Rgba8::opaque(0, 0, 0)).expect("stroke"));
     drawn(
         &mut f,
@@ -285,7 +292,11 @@ fn measure_segment_erasing() {
                 .map(|p| PathSegment::LineTo(point(p.0, p.1))),
         );
         path.push(PathSegment::Close);
-        Content::Shape(Shape::new(ShapeId::new(), path, RED).expect("ribbon"))
+        Content::Shape(
+            Shape::new(ShapeId::new(), path, RED)
+                .expect("ribbon")
+                .merged(true),
+        )
     };
     let across: Vec<(f64, f64)> = (0..60)
         .map(|i| (i as f64 * 10.0, -3.0))
@@ -319,6 +330,7 @@ fn measure_segment_erasing() {
             std::slice::from_ref(&tip),
             Take::Segments,
             None,
+            &[],
         );
         assert!(!commands.is_empty());
     }

@@ -18,8 +18,26 @@ fn erasing_cuts_a_square_and_faucet_deletes_whole() {
     let dir = tempfile::tempdir().expect("dir");
     let file = path(dir.path());
     json(&["new", &file]);
-    json(&["draw-rect", &file, "--rect", "0", "0", "40", "40"]);
-    json(&["draw-rect", &file, "--rect", "100", "0", "40", "40"]);
+    json(&[
+        "draw-rect",
+        &file,
+        "--rect",
+        "0",
+        "0",
+        "40",
+        "40",
+        "--merge",
+    ]);
+    json(&[
+        "draw-rect",
+        &file,
+        "--rect",
+        "100",
+        "0",
+        "40",
+        "40",
+        "--merge",
+    ]);
     let cut = json(&[
         "erase", &file, "--shape", "square", "--mode", "fills", "--point", "20", "20", "--size",
         "10",
@@ -35,7 +53,16 @@ fn nothing_erased_or_a_wrong_request_is_refused_and_changes_nothing() {
     let dir = tempfile::tempdir().expect("dir");
     let file = path(dir.path());
     json(&["new", &file]);
-    json(&["draw-rect", &file, "--rect", "0", "0", "40", "40"]);
+    json(&[
+        "draw-rect",
+        &file,
+        "--rect",
+        "0",
+        "0",
+        "40",
+        "40",
+        "--merge",
+    ]);
     let saved = std::fs::read(&file).expect("file");
     let refused = |args: &[&str], says: &str| {
         let out = run(&[&["erase", &file][..], args].concat());

@@ -32,6 +32,9 @@ pub(in crate::workspace) struct PreviewStroke {
     pub(in crate::workspace) halves: Vec<f32>,
     pub(in crate::workspace) color: Color32,
     pub(in crate::workspace) sides: Option<PreviewSides>,
+    /// A closed convex outline filled solid, as a square eraser tip's area is: empty when the
+    /// stroke is drawn from its points or sides instead.
+    pub(in crate::workspace) area: Vec<Pos2>,
 }
 
 /// [`flare_tools::brush::StrokeSides`] in stage units for drawing.
@@ -106,6 +109,7 @@ fn outline_previews(
     if pieces.is_empty() {
         // A press with no movement yet still shows its nib-wide dot as a ribbon.
         return vec![PreviewStroke {
+            area: Vec::new(),
             points: spine
                 .iter()
                 .map(|p| Pos2::new(p.x as f32, p.y as f32))
@@ -124,6 +128,7 @@ fn outline_previews(
     pieces
         .iter()
         .map(|piece| PreviewStroke {
+            area: Vec::new(),
             points: if solid {
                 spine
                     .iter()
@@ -263,6 +268,7 @@ impl Workspace {
                         tolerance,
                     );
                     vec![PreviewStroke {
+                        area: Vec::new(),
                         halves: vec![half; points.len()],
                         points,
                         color: self.paint.stroke_color,

@@ -77,6 +77,8 @@ pub(super) fn moves_of_first_drawing(ws: &Workspace) -> usize {
 #[test]
 fn dragging_the_eraser_rubs_out_as_it_goes_and_undoes_in_one_step() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     let ctx = egui::Context::default();
     let time = bar_then_eraser(&mut ws, &ctx);
     let before = ws.document().clone();
@@ -111,6 +113,8 @@ fn dragging_the_eraser_rubs_out_as_it_goes_and_undoes_in_one_step() {
 #[test]
 fn cancelling_an_eraser_drag_takes_back_what_it_rubbed_out() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     let ctx = egui::Context::default();
     let time = bar_then_eraser(&mut ws, &ctx);
     let before = ws.document().clone();
@@ -124,6 +128,8 @@ fn cancelling_an_eraser_drag_takes_back_what_it_rubbed_out() {
 #[test]
 fn letting_go_rubs_out_the_last_stretch_the_frames_had_not_reached() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     ws.commit_rectangle(Pos2::new(10.0, 10.0), Pos2::new(110.0, 60.0));
     ws.set_tool(Tool::Eraser);
     let steps = ws.active().undo_labels().count();
@@ -142,6 +148,8 @@ fn letting_go_rubs_out_the_last_stretch_the_frames_had_not_reached() {
 #[test]
 fn a_straightened_eraser_drag_shows_its_line_and_rubs_it_out_on_release() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     let ctx = egui::Context::default();
     let time = bar_then_eraser(&mut ws, &ctx);
     ws.paint.straight_edge = true;
@@ -160,6 +168,8 @@ fn a_straightened_eraser_drag_shows_its_line_and_rubs_it_out_on_release() {
 #[test]
 fn a_click_rubs_out_a_dot_and_faucet_deletes_the_whole_shape() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     ws.commit_rectangle(Pos2::new(10.0, 10.0), Pos2::new(110.0, 60.0));
     ws.set_tool(Tool::Eraser);
     ws.eraser_size = 10.0;
@@ -183,6 +193,8 @@ fn a_click_rubs_out_a_dot_and_faucet_deletes_the_whole_shape() {
 #[test]
 fn the_eraser_shows_its_size_at_the_pointer_and_the_area_it_will_rub_while_dragging() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     ws.set_tool(Tool::Eraser);
     ws.eraser_size = 30.0;
     ws.pointer_stage = Some(Pos2::new(100.0, 100.0));
@@ -229,6 +241,8 @@ fn the_eraser_shows_its_size_at_the_pointer_and_the_area_it_will_rub_while_dragg
 #[test]
 fn rubbing_out_on_a_held_frame_changes_that_frame_and_no_other() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     // The drawing joins the 24-frame keyframe at 0, so it shows on every frame.
     ws.commit_rectangle(Pos2::new(10.0, 10.0), Pos2::new(110.0, 60.0));
     ws.set_tool(Tool::Eraser);
@@ -266,6 +280,8 @@ fn pieces_on(ws: &Workspace, id: flare_core::LayerId) -> Vec<usize> {
 #[test]
 fn with_a_layer_chosen_the_eraser_rubs_out_only_on_that_layer() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     ws.commit_rectangle(Pos2::new(10.0, 10.0), Pos2::new(110.0, 60.0));
     let below = ws.current_layer.expect("drawn on a layer");
     ws.add_layer();
@@ -298,6 +314,8 @@ fn with_a_layer_chosen_the_eraser_rubs_out_only_on_that_layer() {
 /// pen pressure setting its width or not; gives the pieces left of the bar.
 fn after_a_light_rub(pressure_sets_size: bool) -> Vec<usize> {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     ws.commit_rectangle(Pos2::new(10.0, 10.0), Pos2::new(110.0, 60.0));
     let layer = ws.current_layer.expect("drawn on a layer");
     ws.set_tool(Tool::Eraser);
@@ -329,6 +347,8 @@ fn with_pressure_on_a_light_touch_rubs_out_a_narrower_band() {
 #[test]
 fn the_mode_and_tip_chosen_decide_what_a_dot_rubs_out() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     ws.commit_rectangle(Pos2::new(10.0, 10.0), Pos2::new(110.0, 60.0));
     ws.set_tool(Tool::Eraser);
     let before = moves_of_first_drawing(&ws);
@@ -347,4 +367,30 @@ fn the_mode_and_tip_chosen_decide_what_a_dot_rubs_out() {
         moves_of_first_drawing(&ws) > before,
         "a square hole is cut in the fill"
     );
+}
+
+#[test]
+fn a_square_tip_drag_shows_its_area_while_dragging_as_the_round_tip_does() {
+    use flare_input::InputSample;
+    let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
+    ws.set_tool(Tool::Eraser);
+    let drag: Vec<InputSample> = [(10.0, 10.0), (30.0, 10.0), (50.0, 12.0)]
+        .iter()
+        .filter_map(|&(x, y)| InputSample::mouse(x, y))
+        .collect();
+    ws.eraser_tip = flare_tools::eraser::TipShape::Square;
+    let square = ws.eraser_previews(std::slice::from_ref(&drag));
+    assert!(!square.is_empty(), "the square tip shows its area");
+    assert!(
+        square
+            .iter()
+            .all(|s| s.area.len() >= 3 && s.sides.is_none()),
+        "each hexagon is a filled outline"
+    );
+    ws.eraser_tip = flare_tools::eraser::TipShape::Round;
+    let round = ws.eraser_previews(std::slice::from_ref(&drag));
+    assert!(round.iter().all(|s| s.area.is_empty() && s.sides.is_some()));
+    assert!(ws.eraser_previews(&[]).is_empty(), "no drag shows no area");
 }

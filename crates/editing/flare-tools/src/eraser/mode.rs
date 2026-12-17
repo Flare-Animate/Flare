@@ -93,24 +93,46 @@ pub fn erase_mode(
     rub: Rub<'_>,
 ) -> Vec<Command> {
     let touched = Cell::new(0usize);
-    rework(document, scene, frame, rub.only, |_, _, shape| {
-        if touched.get() >= MAX_SHAPES_TOUCHED {
-            return Cut::Untouched;
-        }
-        touched.set(touched.get() + 1);
-        match mode {
-            EraseMode::Normal => cut(shape, eraser),
-            EraseMode::Fills => cut_part(shape, eraser, Part::Fill),
-            EraseMode::Lines => cut_part(shape, eraser, Part::Line),
-            EraseMode::SelectedFills if rub.selected.contains(&shape.id()) => {
-                cut_part(shape, eraser, Part::Fill)
+    rework(
+        document,
+        scene,
+        frame,
+        rub.only,
+        rub.selected,
+        |_, _, shape| {
+            if touched.get() >= MAX_SHAPES_TOUCHED {
+                return Cut::Untouched;
             }
-            EraseMode::Inside if rub.start.is_some_and(|at| fill_holds(shape, at)) => {
-                cut_part(shape, eraser, Part::Fill)
+            touched.set(touched.get() + 1);
+            match mode {
+                EraseMode::Normal => cut(shape, eraser),
+                EraseMode::Fills => cut_part(shape, eraser, Part::Fill),
+                EraseMode::Lines => cut_part(shape, eraser, Part::Line),
+                EraseMode::SelectedFills if rub.selected.contains(&shape.id()) => {
+                    cut_part(shape, eraser, Part::Fill)
+                }
+                EraseMode::Inside if rub.start.is_some_and(|at| fill_holds(shape, at)) => {
+                    cut_part(shape, eraser, Part::Fill)
+                }
+                EraseMode::SelectedFills | EraseMode::Inside => Cut::Untouched,
             }
-            EraseMode::SelectedFills | EraseMode::Inside => Cut::Untouched,
-        }
-    })
+        },
+    )
+}
+
+/// The fill of `shape` alone and its line alone, in that order, when it has both a visible fill
+/// and a line; `None` when it has one part or neither.
+pub(super) fn split(shape: &Shape) -> Option<(Shape, Shape)> {
+    let stroke = shape.stroke()?;
+    if shape.fill_is_invisible() {
+        return None;
+    }
+    let fill = shape.clone().restroked(None);
+    let line = Shape::new(ShapeId::new(), shape.path().to_vec(), Rgba8::TRANSPARENT)
+        .ok()?
+        .with_stroke(stroke)
+        .merged(shape.is_merged());
+    Some((fill, line))
 }
 
 /// [`cut`] taking `part` of `shape` alone: the other part comes back whole, apart.

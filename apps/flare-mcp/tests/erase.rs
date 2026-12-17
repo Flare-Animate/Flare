@@ -22,7 +22,7 @@ async fn erase_cuts_and_faucet_deletes_as_undoable_steps() {
     let f = fixture(true, false).await;
     f.ok(
         "draw_rect",
-        json!({ "x": 0.0, "y": 0.0, "width": 40.0, "height": 40.0 }),
+        json!({ "merge": true, "x": 0.0, "y": 0.0, "width": 40.0, "height": 40.0 }),
     )
     .await;
     let cut = f
@@ -43,7 +43,7 @@ async fn nothing_erased_a_wrong_request_or_no_write_access_is_refused() {
     let f = fixture(true, false).await;
     f.ok(
         "draw_rect",
-        json!({ "x": 0.0, "y": 0.0, "width": 40.0, "height": 40.0 }),
+        json!({ "merge": true, "x": 0.0, "y": 0.0, "width": 40.0, "height": 40.0 }),
     )
     .await;
     for (args, says) in [

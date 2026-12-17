@@ -31,7 +31,9 @@ pub(crate) fn fixture() -> Fixture {
 }
 
 pub(crate) fn rect_span(start: u32, duration: u32, x: f64, y: f64, w: f64, h: f64) -> FrameSpan {
-    let shape = Shape::rect(ShapeId::new(), x, y, w, h, RED).expect("rect");
+    let shape = Shape::rect(ShapeId::new(), x, y, w, h, RED)
+        .expect("rect")
+        .merged(true);
     FrameSpan::new(
         start,
         NonZeroU32::new(duration).expect("nonzero"),

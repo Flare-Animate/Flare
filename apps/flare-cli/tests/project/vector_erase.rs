@@ -19,9 +19,36 @@ fn each_type_takes_whole_shapes_and_writes_the_project() {
     let dir = tempfile::tempdir().expect("dir");
     let file = path(dir.path());
     json(&["new", &file]);
-    json(&["draw-rect", &file, "--rect", "0", "0", "40", "40"]);
-    json(&["draw-rect", &file, "--rect", "100", "0", "40", "40"]);
-    json(&["draw-rect", &file, "--rect", "200", "0", "40", "40"]);
+    json(&[
+        "draw-rect",
+        &file,
+        "--rect",
+        "0",
+        "0",
+        "40",
+        "40",
+        "--merge",
+    ]);
+    json(&[
+        "draw-rect",
+        &file,
+        "--rect",
+        "100",
+        "0",
+        "40",
+        "40",
+        "--merge",
+    ]);
+    json(&[
+        "draw-rect",
+        &file,
+        "--rect",
+        "200",
+        "0",
+        "40",
+        "40",
+        "--merge",
+    ]);
     assert_eq!(shapes(&file), 3, "three rectangles to start");
     // A box that holds the first rectangle and crosses the second.
     let boxed = json(&[
@@ -67,7 +94,16 @@ fn nothing_taken_or_a_wrong_request_is_refused_and_changes_nothing() {
     let dir = tempfile::tempdir().expect("dir");
     let file = path(dir.path());
     json(&["new", &file]);
-    json(&["draw-rect", &file, "--rect", "0", "0", "40", "40"]);
+    json(&[
+        "draw-rect",
+        &file,
+        "--rect",
+        "0",
+        "0",
+        "40",
+        "40",
+        "--merge",
+    ]);
     let saved = std::fs::read(&file).expect("file");
     let refused = |args: &[&str], says: &str| {
         let out = run(&[&["vector-erase", &file][..], args].concat());
@@ -104,7 +140,17 @@ fn segment_takes_a_stroke_out_to_where_another_crosses_it() {
     let file = path(dir.path());
     json(&["new", &file]);
     // Two thin strokes, as the Brush draws them: one across, one down through it at x = 48..52.
-    json(&["draw-rect", &file, "--rect", "0", "-2", "100", "4"]);
+    json(&[
+        "draw-rect",
+        &file,
+        "--rect",
+        "0",
+        "-2",
+        "100",
+        "4",
+        "--merge",
+    ]);
+    // Object Drawing: the vertical stroke is spared by the eraser, and is only a crossing.
     json(&["draw-rect", &file, "--rect", "48", "-50", "4", "100"]);
     let boxed = [
         "vector-erase",

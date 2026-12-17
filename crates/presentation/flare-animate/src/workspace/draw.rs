@@ -204,6 +204,7 @@ impl Workspace {
                 let half = self.paint.stroke_width / 2.0;
                 self.settle_geometry(
                     vec![PreviewStroke {
+                        area: Vec::new(),
                         points: vec![a, b],
                         halves: vec![half, half],
                         color: self.paint.stroke_color,

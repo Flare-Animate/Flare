@@ -13,7 +13,7 @@ use crate::server::{FlareServer, Outcome};
 #[tool_router(router = erase_tools, vis = "pub(super)")]
 impl FlareServer {
     #[tool(
-        description = "Eraser: rub out the fills and lines a round or square tip `size` across passes over along `points` (one point is a dot) at `frame`, as one undo step, as a drag with the desktop app's Eraser does. `mode` normal (default) rubs fills and lines; fills spares lines; lines spares fills; selected-fills rubs only the fills of the shapes in `selected`; inside rubs only the fill under the first point. `faucet` true deletes whole the shape under the first point instead. Symbols, bitmaps and text are left. `layer` keeps it to one layer or folder. Erasing nothing is refused."
+        description = "Eraser: rub out the fills and lines a round or square tip `size` across passes over along `points` (one point is a dot) at `frame`, as one undo step, as a drag with the desktop app's Eraser does. `mode` normal (default) rubs fills and lines; fills spares lines; lines spares fills; selected-fills rubs only the fills of the shapes in `selected`; inside rubs only the fill under the first point. `faucet` true deletes the part of the shape under the first point instead: its line when the point is on the line, else its fill; a one-part shape goes whole. Object Drawing shapes are spared unless listed in `selected`. Symbols, bitmaps and text are left. `layer` keeps it to one layer or folder. Erasing nothing is refused."
     )]
     fn erase(&self, Parameters(args): Parameters<Erase>) -> Outcome {
         self.write(args.expected_revision, |state| {

@@ -56,6 +56,8 @@ fn two_bars(ws: &mut Workspace, ctx: &egui::Context, kind: VectorEraserType) -> 
 #[test]
 fn the_vector_erasers_are_in_the_erasers_list_not_cells_of_their_own() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     let cells: Vec<&str> = SLOT_GROUPS
         .iter()
         .flat_map(|group| group.iter())
@@ -117,6 +119,20 @@ fn segment_takes_a_brush_stroke_out_to_the_one_crossing_it_as_it_goes() {
     assert_eq!(strokes.len(), 2, "two Brush strokes, one across the other");
     let (across, down) = (reach_x(&strokes[0]), reach_x(&strokes[1]));
     ws.set_tool(Tool::Eraser);
+    // Object drawings are spared unless selected, so the two strokes are selected to be cut.
+    let layer = ws.document().scenes()[0].timeline().layers()[0].id();
+    ws.selected = Some(SpanRef {
+        layer,
+        start: 0,
+        element: 0,
+    });
+    ws.also_selected = (1..strokes.len())
+        .map(|element| SpanRef {
+            layer,
+            start: 0,
+            element,
+        })
+        .collect();
     ws.set_eraser_kind(EraserKind::Vector(VectorEraserType::Segment));
     let before = ws.document().clone();
     let steps = ws.active().undo_labels().count();
@@ -153,6 +169,8 @@ fn segment_takes_a_brush_stroke_out_to_the_one_crossing_it_as_it_goes() {
 #[test]
 fn whole_line_takes_the_shape_it_touches_whole_as_it_goes() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     let ctx = egui::Context::default();
     let (time, lower) = two_bars(&mut ws, &ctx, VectorEraserType::Whole);
     let (top, bottom) = (Pos2::new(600.0, 300.0), Pos2::new(602.0, 400.0));
@@ -173,6 +191,8 @@ fn whole_line_takes_the_shape_it_touches_whole_as_it_goes() {
 #[test]
 fn rectangle_takes_only_what_lies_wholly_inside_the_box() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     let ctx = egui::Context::default();
     let (time, lower) = two_bars(&mut ws, &ctx, VectorEraserType::Rectangular);
     // Round the whole upper bar, and down into the lower one without holding it.
@@ -215,6 +235,8 @@ fn rectangle_takes_only_what_lies_wholly_inside_the_box() {
 #[test]
 fn freehand_takes_what_its_loop_holds_and_a_click_with_it_is_no_faucet() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     ws.commit_rectangle(Pos2::new(10.0, 10.0), Pos2::new(110.0, 60.0));
     ws.commit_rectangle(Pos2::new(200.0, 10.0), Pos2::new(300.0, 60.0));
     ws.set_tool(Tool::Eraser);

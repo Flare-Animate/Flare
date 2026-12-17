@@ -21,7 +21,8 @@ pub struct EraseArgs {
     /// round or square.
     #[arg(long, default_value = "round")]
     shape: String,
-    /// Faucet: delete whole the shape under the first point.
+    /// Faucet: delete the part of the shape under the first point (its line, else its fill; a
+    /// one-part shape whole).
     #[arg(long)]
     faucet: bool,
     /// A point on the stage; repeat for the path the tip travels.

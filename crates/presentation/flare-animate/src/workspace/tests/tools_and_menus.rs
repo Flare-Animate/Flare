@@ -145,6 +145,8 @@ fn the_eyedropper_takes_the_fill_or_with_shift_the_stroke() {
 #[test]
 fn the_eraser_with_faucet_deletes_the_clicked_shape_and_undo_brings_it_back() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     rect(&mut ws);
     ws.set_tool(Tool::Eraser);
     ws.eraser_faucet = true;

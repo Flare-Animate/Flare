@@ -1,7 +1,7 @@
 //! The vector erasers: take lines by the piece or whole, as a drag with the desktop app's Eraser
 //! does when a vector eraser is picked in its list.
 
-use flare_core::LayerId;
+use flare_core::{LayerId, ShapeId};
 use flare_tools::eraser::vector::{self, VectorEraseError, VectorEraserType};
 use glamx::DVec2;
 use rmcp::{handler::server::wrapper::Parameters, tool, tool_router};
@@ -14,7 +14,7 @@ use crate::server::{FlareServer, Outcome};
 #[tool_router(router = vector_erase_tools, vis = "pub(super)")]
 impl FlareServer {
     #[tool(
-        description = "Vector Eraser: take lines away at `frame`, as a drag with the desktop app's Eraser does with a vector eraser picked, as one undo step. `type` segment (the default) takes from each line a round tip `size` across touches along `points` (one point is a dot) the stretch out to where other lines on its layer cross it, or the whole line when nothing crosses it; lines are those drawn with a stroke and fills no wider than 64 units (Brush strokes), and wider fills are left. whole takes every shape the tip touches; rectangular every shape wholly inside the box between two `points`; freehand every shape wholly inside the loop through three or more, so a shape the area only crosses stays. Symbols, bitmaps and text are left. `layer` keeps it to one layer or folder; otherwise every shown, unlocked layer. Taking nothing is refused."
+        description = "Vector Eraser: take lines away at `frame`, as a drag with the desktop app's Eraser does with a vector eraser picked, as one undo step. `type` segment (the default) takes from each line a round tip `size` across touches along `points` (one point is a dot) the stretch out to where other lines on its layer cross it, or the whole line when nothing crosses it; lines are those drawn with a stroke and fills no wider than 64 units (Brush strokes), and wider fills are left. whole takes every shape the tip touches; rectangular every shape wholly inside the box between two `points`; freehand every shape wholly inside the loop through three or more, so a shape the area only crosses stays. Symbols, bitmaps and text are left. `layer` keeps it to one layer or folder; otherwise every shown, unlocked layer. Object Drawing shapes are spared unless listed in `selected`. Taking nothing is refused."
     )]
     fn vector_erase(&self, Parameters(args): Parameters<VectorErase>) -> Outcome {
         self.write(args.expected_revision, |state| {
@@ -32,6 +32,12 @@ impl FlareServer {
                 .map(|id| parse_id(id, "layer").map(LayerId::from_uuid))
                 .transpose()?;
             let frame = args.frame.unwrap_or(0);
+            let selected = args
+                .selected
+                .iter()
+                .flatten()
+                .map(|id| parse_id(id, "selected shape").map(ShapeId::from_uuid))
+                .collect::<Result<Vec<_>, _>>()?;
             let commands = vector::erase_with(
                 state.session.document(),
                 scene,
@@ -39,6 +45,7 @@ impl FlareServer {
                 &[area],
                 kind.take(),
                 layer,
+                &selected,
             );
             if commands.is_empty() {
                 return Err(refuse(VectorEraseError::NothingTaken));

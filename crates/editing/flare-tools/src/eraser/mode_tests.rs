@@ -13,6 +13,7 @@ fn outlined(f: &mut Fixture) -> ShapeId {
     let id = ShapeId::new();
     let shape = Shape::rect(id, 0.0, 0.0, 40.0, 40.0, RED)
         .expect("square")
+        .merged(true)
         .with_stroke(Stroke::new(2.0, RED).expect("stroke"));
     let span = FrameSpan::new(0, NonZeroU32::MIN, Content::Shape(shape));
     add(f, span);
@@ -232,7 +233,7 @@ fn a_request_plans_or_refuses_with_the_reason() {
 }
 
 #[test]
-fn faucet_deletes_the_shape_clicked_whole() {
+fn faucet_takes_the_clicked_fill_and_keeps_the_line() {
     use crate::eraser::{EraseRequest, plan};
     let mut f = fixture();
     outlined(&mut f);
@@ -248,6 +249,7 @@ fn faucet_deletes_the_shape_clicked_whole() {
     };
     let commands = plan(f.session.document(), f.scene, &request).expect("plans");
     f.session.apply(commands).expect("applies");
-    let layer = &f.session.document().scenes()[0].timeline().layers()[0];
-    assert!(layer.span_at(0).is_none() || shapes(&f).is_empty());
+    // A click inside an outlined shape takes its fill; the line stays, as Animate's Faucet does.
+    // (has a fill, has a line) of each part left.
+    assert_eq!(shapes(&f), vec![(false, true)], "only the line remains");
 }

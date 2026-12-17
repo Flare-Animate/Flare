@@ -30,7 +30,11 @@ fn shapes_at(f: &Fixture, frame: u32) -> Vec<(f64, f64)> {
 /// stroked line from (0, 30) to (60, 30).
 fn three_shapes(f: &mut Fixture, duration: u32) {
     let square = |x: f64| {
-        Content::Shape(Shape::rect(ShapeId::new(), x, 0.0, 10.0, 10.0, RED).expect("square"))
+        Content::Shape(
+            Shape::rect(ShapeId::new(), x, 0.0, 10.0, 10.0, RED)
+                .expect("square")
+                .merged(true),
+        )
     };
     let line = Shape::new(
         ShapeId::new(),
@@ -41,6 +45,7 @@ fn three_shapes(f: &mut Fixture, duration: u32) {
         Rgba8::TRANSPARENT,
     )
     .expect("line")
+    .merged(true)
     .with_stroke(Stroke::new(2.0, RED).expect("stroke"));
     let span = FrameSpan::new(0, NonZeroU32::new(duration).expect("nonzero"), square(0.0))
         .with_elements(vec![square(0.0), square(30.0), Content::Shape(line)])
@@ -51,7 +56,15 @@ fn three_shapes(f: &mut Fixture, duration: u32) {
 
 fn erase(f: &mut Fixture, frame: u32, area: Vec<DVec2>, touched: bool) -> usize {
     let take = if touched { Take::Touched } else { Take::Inside };
-    let commands = erase_with(f.session.document(), f.scene, frame, &[area], take, None);
+    let commands = erase_with(
+        f.session.document(),
+        f.scene,
+        frame,
+        &[area],
+        take,
+        None,
+        &[],
+    );
     let count = commands.len();
     if count > 0 {
         f.session.apply(commands).expect("erase");

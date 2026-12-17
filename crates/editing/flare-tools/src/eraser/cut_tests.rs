@@ -54,7 +54,9 @@ fn line(from: (f64, f64), to: (f64, f64)) -> Shape {
 
 #[test]
 fn a_band_across_a_fill_cuts_it_in_two_and_nothing_is_left_inside_the_band() {
-    let rect = Shape::rect(ShapeId::new(), 0.0, 0.0, 100.0, 40.0, RED).expect("rect");
+    let rect = Shape::rect(ShapeId::new(), 0.0, 0.0, 100.0, 40.0, RED)
+        .expect("rect")
+        .merged(true);
     let pieces = left(cut(&rect, &[band(40.0, -10.0, 60.0, 50.0)]));
     assert_eq!(pieces.len(), 1, "one fill, no outline to keep");
     let fill = &pieces[0];
@@ -69,7 +71,9 @@ fn a_band_across_a_fill_cuts_it_in_two_and_nothing_is_left_inside_the_band() {
 
 #[test]
 fn a_miss_leaves_the_shape_as_it_was() {
-    let rect = Shape::rect(ShapeId::new(), 0.0, 0.0, 10.0, 10.0, RED).expect("rect");
+    let rect = Shape::rect(ShapeId::new(), 0.0, 0.0, 10.0, 10.0, RED)
+        .expect("rect")
+        .merged(true);
     assert_eq!(cut(&rect, &[band(50.0, 50.0, 60.0, 60.0)]), Cut::Untouched);
     // Close by, inside its box but not over it: a diagonal band missing a line's ends.
     let diagonal = line((0.0, 0.0), (100.0, 100.0));
@@ -107,6 +111,7 @@ fn an_outlined_fill_keeps_its_fill_and_its_line_apart_and_the_cut_edge_has_no_ou
     let stroke = Stroke::new(3.0, Rgba8::opaque(0, 0, 255)).expect("stroke");
     let rect = Shape::rect(ShapeId::new(), 0.0, 0.0, 100.0, 100.0, RED)
         .expect("rect")
+        .merged(true)
         .with_stroke(stroke);
     let pieces = left(cut(&rect, &[band(80.0, 80.0, 120.0, 120.0)]));
     assert_eq!(pieces.len(), 2);
@@ -132,7 +137,9 @@ fn an_outlined_fill_keeps_its_fill_and_its_line_apart_and_the_cut_edge_has_no_ou
 
 #[test]
 fn rubbing_out_all_of_a_shape_leaves_nothing_and_text_is_left_whole() {
-    let rect = Shape::rect(ShapeId::new(), 10.0, 10.0, 10.0, 10.0, RED).expect("rect");
+    let rect = Shape::rect(ShapeId::new(), 10.0, 10.0, 10.0, 10.0, RED)
+        .expect("rect")
+        .merged(true);
     assert_eq!(
         cut(&rect, &[band(0.0, 0.0, 50.0, 50.0)]),
         Cut::Left(Vec::new())
@@ -155,7 +162,9 @@ fn erasing_is_one_undo_step_across_the_layers_it_may_change() {
     let mut f = fixture();
     add(&mut f, rect_span(0, 5, 0.0, 0.0, 100.0, 40.0));
     let locked = LayerId::new();
-    let shape = Shape::rect(ShapeId::new(), 0.0, 0.0, 100.0, 40.0, RED).expect("rect");
+    let shape = Shape::rect(ShapeId::new(), 0.0, 0.0, 100.0, 40.0, RED)
+        .expect("rect")
+        .merged(true);
     let span = FrameSpan::new(0, NonZeroU32::new(5).expect("5"), Content::Shape(shape));
     f.session
         .apply([flare_commands::Command::AddLayer {
@@ -270,7 +279,9 @@ fn a_brush_stroke_is_cut_like_any_fill() {
         .collect();
     let path =
         crate::brush::outline(&samples, 10.0, PressureCurve::default(), 0.5).expect("outline");
-    let stroke = Shape::new(ShapeId::new(), path, RED).expect("shape");
+    let stroke = Shape::new(ShapeId::new(), path, RED)
+        .expect("shape")
+        .merged(true);
     let pieces = left(cut(
         &stroke,
         &[eraser_outline(
@@ -287,7 +298,9 @@ fn a_brush_stroke_is_cut_like_any_fill() {
 
 #[test]
 fn several_outlines_are_rubbed_out_in_one_cut() {
-    let rect = Shape::rect(ShapeId::new(), 0.0, 0.0, 100.0, 20.0, RED).expect("rect");
+    let rect = Shape::rect(ShapeId::new(), 0.0, 0.0, 100.0, 20.0, RED)
+        .expect("rect")
+        .merged(true);
     let pieces = left(cut(
         &rect,
         &[band(20.0, -5.0, 30.0, 25.0), band(70.0, -5.0, 80.0, 25.0)],

@@ -146,7 +146,16 @@ impl Workspace {
                 // Faucet: the shape goes from this frame only, and from the chosen layer only, as
                 // rubbing out does.
                 if let (Some(scene), Some(at)) = (self.scene_id(), self.faucet_hit(point)) {
-                    let commands = ops::delete_on_frame(self.document(), scene, at, self.frame);
+                    let selected = self.selected_shape_ids();
+                    let at_stage = glamx::DVec2::new(f64::from(point.x), f64::from(point.y));
+                    let commands = flare_tools::eraser::faucet_part(
+                        self.document(),
+                        scene,
+                        at,
+                        self.frame,
+                        at_stage,
+                        &selected,
+                    );
                     self.run_batch(commands, "paint");
                 }
             }
