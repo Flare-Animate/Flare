@@ -7,7 +7,7 @@ use crate::{EffectGraph, EffectKind, FxError, MAX_NODES, Node, NodeId, Value};
 /// How far right of the node before it a node added to the chain is placed in the view.
 const CHAIN_STEP: f32 = 170.0;
 /// Most settings changed by one edit.
-const MAX_FIELDS: usize = 32;
+pub(crate) const MAX_FIELDS: usize = 32;
 
 impl EffectGraph {
     fn edited(

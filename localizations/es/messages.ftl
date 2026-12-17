@@ -169,3 +169,5 @@ msg-parent-not-art = Una capa de carpeta, máscara, guía o cámara no puede seg
 msg-parent-no-instance = La capa principal necesita un símbolo en este fotograma: convierte primero su dibujo en símbolo (F8).
 msg-layer-properties = Propiedades de la capa…
 msg-nothing-to-join = Selecciona dos o más partes de dibujo del mismo color, o líneas del mismo estilo, para unirlas.
+msg-layer-solo = Solo
+msg-layer-mute = Silenciar sonidos

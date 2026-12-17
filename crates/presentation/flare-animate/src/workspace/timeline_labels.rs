@@ -94,8 +94,8 @@ impl Workspace {
             } else {
                 layer.name().to_owned()
             };
-            // The name stops short of the eye, lock and outline toggles.
-            let name_right = l.label_edge - 58.0;
+            // The name stops short of the solo, sound, eye, lock and outline toggles.
+            let name_right = l.label_edge - 94.0;
             let galley = ui.fonts_mut(|f| {
                 timeline_cells::layer_name(
                     f,
@@ -119,6 +119,19 @@ impl Workspace {
             } else {
                 ("eye-off", dim)
             };
+            // Solo and the sound are drawn faint until turned on, so the row stays quiet.
+            let solo_tint = if layer.is_solo() {
+                flare_ui::theme::accent()
+            } else {
+                dim.gamma_multiply(0.5)
+            };
+            icon_at(l.label_edge - 88.0, "layer-solo", solo_tint);
+            let (sound, sound_tint) = if layer.is_muted() {
+                ("sound-mute", ink)
+            } else {
+                ("sound", dim.gamma_multiply(0.5))
+            };
+            icon_at(l.label_edge - 70.0, sound, sound_tint);
             icon_at(l.label_edge - 52.0, eye, eye_tint);
             let (lock, lock_tint) = if layer.is_locked() {
                 ("lock", ink)

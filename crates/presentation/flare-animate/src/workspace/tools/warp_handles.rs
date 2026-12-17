@@ -165,7 +165,9 @@ impl Workspace {
         } else {
             "tool-bend-line"
         };
-        chrome::section(ui, icon, &tr!(self, "opt-warp-presets"));
+        if !chrome::section(ui, icon, &tr!(self, "opt-warp-presets")) {
+            return;
+        }
         let mut picked = None;
         ui.horizontal_wrapped(|ui| match deformer {
             Deformer::Grid(_) => {

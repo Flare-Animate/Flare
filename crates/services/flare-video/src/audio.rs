@@ -24,6 +24,22 @@ pub(crate) const DELAY_SECONDS: f64 = ENCODER_DELAY as f64 / RATE as f64;
 /// The bit rate of the encoded sound.
 const BITRATE: u32 = 160_000;
 
+/// A sound, the part of it a cue plays, and how much longer it plays.
+type StretchedPart = (SoundId, flare_document::SoundTrim, flare_document::Stretch);
+
+/// The part of `audio` that `start` plays, stretched as its cue says.
+fn stretch_part(
+    start: &flare_eval::SoundStart,
+    audio: &flare_audio::Audio,
+) -> Option<flare_audio::Audio> {
+    let (offset, length) = start.heard_after(0.0, audio.seconds())?;
+    let excerpt = match length {
+        Some(length) => flare_audio::Excerpt::slice(offset, length),
+        None => flare_audio::Excerpt::from(offset),
+    };
+    audio.stretched(excerpt, start.stretch.factor())
+}
+
 /// Hands out the movie's sound as ADTS frames, each with the time it starts at in seconds.
 pub(crate) struct Track {
     mixer: flare_audio::Mixer,
@@ -49,6 +65,7 @@ impl Track {
         let mut decoded: HashMap<SoundId, Arc<flare_audio::Audio>> = HashMap::new();
         let seconds_per_frame = f64::from(rate.1) / f64::from(rate.0);
         let mut any = false;
+        let mut stretched: HashMap<StretchedPart, Arc<flare_audio::Audio>> = HashMap::new();
         let mut audio_of = |id: SoundId| -> Result<Option<Arc<flare_audio::Audio>>, String> {
             let Some(sound) = document.sound(id) else {
                 return Ok(None);
@@ -68,6 +85,21 @@ impl Track {
         let delay_of = |frame: u32| (f64::from(frame) * seconds_per_frame * f64::from(RATE)) as u64;
         // The scene's cues and those inside the symbols it shows, nested ones too.
         for start in flare_eval::sound_starts(document, scene.id()) {
+            // A stretched cue plays its part made longer or shorter at its own pitch.
+            if !start.stretch.is_none()
+                && let Some(audio) = audio_of(start.sound)?
+            {
+                let key = (start.sound, start.trim, start.stretch);
+                if let Some(made) = stretched.get(&key).cloned().or_else(|| {
+                    let made = Arc::new(stretch_part(&start, &audio)?);
+                    stretched.insert(key, Arc::clone(&made));
+                    Some(made)
+                }) {
+                    mixer.play(made, delay_of(start.frame));
+                    any = true;
+                }
+                continue;
+            }
             if let Some(audio) = audio_of(start.sound)?
                 && let Some((offset, length)) = start.heard_after(0.0, audio.seconds())
             {

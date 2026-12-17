@@ -228,6 +228,19 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   solta sem mexer (`rejoin_untouched_cut`) e Modify > Shape > Union junta pedaços
   (`drawing::join_shapes`).
   Sugestão ainda não feita: campo de rotação no Object para a instância.
+- 2026-12-17 (décima lista, branch `claude/project-thread-onhymj`): todo `chrome::section` recolhe
+  (clique no título; `folded_section` começa fechado, usado no Publish); aba Doc com tamanho e fps no
+  topo e o giro do palco sempre visível (`view_turn_controls`); Object sem Display/Filters, com
+  Effects da camada e Lip Sync/Edit Symbol na segunda coluna; efeitos animáveis (`flare-fx`
+  `keys.rs`, `Node::value_at`, linear; `flare fx key/unkey`, `set_effect_keys`/`remove_effect_key`);
+  som esticado sem mudar o tom (`Stretch` no `SoundCue`, WSOLA em `flare-audio` `stretch.rs`, feito no
+  worker `AudioJob::Stretch`; `flare sound-stretch`, `stretch_sound`); camada Mute e Solo
+  (`Layer::muted/solo`, solo só no palco; `flare layer mute/solo`, `set_layer_sound_and_solo`);
+  som da biblioteca solto no palco, arraste pela prévia, duplo clique no som abre o editor; painéis
+  não encolhem com a janela minimizada (`flare_dock::too_small_for_panels`, suposição: a causa era a
+  área minúscula ao minimizar).
+  Falta: SWF/HTML5/`.fla` ignoram o esticado; Hear do editor de som toca sem esticar; ease nas chaves
+  de efeito.
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:

@@ -366,6 +366,7 @@ mod elements;
 mod more;
 mod only_layer;
 mod property_eases;
+mod solo;
 mod tweened_instance;
 
 #[test]

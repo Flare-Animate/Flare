@@ -17,6 +17,10 @@ pub(super) struct CueWire {
     /// How many milliseconds of the sound are heard; absent for all of it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) length_ms: Option<u32>,
+    /// How long it plays against how long it was recorded, in percent; absent when as recorded,
+    /// and in files written before sounds could be stretched.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) stretch: Option<u16>,
 }
 
 fn no_skip(ms: &u32) -> bool {
@@ -30,7 +34,17 @@ impl CueWire {
             sound: cue.sound.as_uuid().to_string(),
             skip_ms: cue.trim.skip_ms,
             length_ms: cue.trim.length_ms,
+            stretch: (!cue.stretch.is_none()).then_some(cue.stretch.percent()),
         }
+    }
+
+    pub(super) fn stretch(&self) -> Result<flare_document::Stretch, StorageError> {
+        self.stretch
+            .map_or(Ok(flare_document::Stretch::NONE), |percent| {
+                flare_document::Stretch::new(percent).ok_or_else(|| {
+                    StorageError::Corrupt(format!("a sound stretched to {percent}%"))
+                })
+            })
     }
 
     pub(super) fn trim(&self) -> flare_document::SoundTrim {

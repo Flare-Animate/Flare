@@ -169,3 +169,5 @@ msg-parent-not-art = Un calque dossier, masque, guide ou caméra ne peut ni suiv
 msg-parent-no-instance = Le calque parent doit avoir un symbole sur cette image : convertissez d'abord son dessin en symbole (F8).
 msg-layer-properties = Propriétés du calque…
 msg-nothing-to-join = Sélectionnez au moins deux morceaux de dessin de la même couleur, ou des lignes du même style, pour les unir.
+msg-layer-solo = Solo
+msg-layer-mute = Couper les sons

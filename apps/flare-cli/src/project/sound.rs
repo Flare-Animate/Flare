@@ -17,6 +17,43 @@ pub struct SoundImportArgs {
     pub at: u32,
 }
 
+/// What `flare sound-stretch` is asked.
+#[derive(clap::Args)]
+pub struct SoundStretchArgs {
+    pub path: std::path::PathBuf,
+    /// The layer the sound is on, by ID.
+    #[arg(long)]
+    pub layer: uuid::Uuid,
+    /// The frame the sound starts on (zero based).
+    #[arg(long)]
+    pub start: u32,
+    /// How long it plays against how long it was recorded, 25 to 400 (100 as recorded).
+    #[arg(long)]
+    pub percent: u16,
+}
+
+/// Stretches the sound a layer starts at a frame, keeping its pitch, as one undo step.
+pub fn sound_stretch(args: &SoundStretchArgs) -> Result<Value> {
+    let stretch = flare_document::Stretch::new(args.percent).with_context(|| {
+        format!(
+            "--percent is {} to {}, not {}",
+            flare_document::Stretch::LEAST,
+            flare_document::Stretch::MOST,
+            args.percent
+        )
+    })?;
+    let mut session = open(&args.path)?;
+    let (scene, layer) = super::target_layer(&session, Some(args.layer))?;
+    let commands =
+        flare_editor::media::stretch_cue(session.document(), scene, layer, args.start, stretch)?;
+    let changed = !commands.is_empty();
+    session.apply(commands)?;
+    commit(&session, &args.path)?;
+    Ok(
+        json!({ "layer": args.layer, "start": args.start, "percent": args.percent, "changed": changed }),
+    )
+}
+
 /// Adds a sound as a new layer and one cue, in one validated edit.
 pub fn sound_import(path: &Path, sound_path: &Path, at: u32) -> Result<Value> {
     let metadata = std::fs::metadata(sound_path)

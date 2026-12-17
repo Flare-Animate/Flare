@@ -22,7 +22,9 @@ pub use arrange::{
 };
 pub use floating::{FLOAT_AT, FLOAT_SIZE};
 pub use layout::{Floating, Layout, check, default_layout, from_json, to_json};
-pub use resize::{MIN_STAGE_SIDE, MIN_TIMELINE, MIN_TOOL_STRIP, keep_panel_sizes};
+pub use resize::{
+    MIN_STAGE_SIDE, MIN_TIMELINE, MIN_TOOL_STRIP, keep_panel_sizes, too_small_for_panels,
+};
 pub use workspaces::{
     Custom, MAX_CUSTOM, MAX_NAME_CHARS, MAX_WORKSPACES_BYTES, Preset, WorkspaceId, Workspaces,
     workspaces_from_json, workspaces_to_json,

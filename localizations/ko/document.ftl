@@ -21,3 +21,5 @@ doc-bitmaps-lossless = 무손실
 doc-bitmaps-tip = 동영상 프레임을 사진으로 저장하면 용량이 약 9분의 1로 줄고 보기에는 같습니다. 무손실은 모든 픽셀을 그대로 두며, 윤곽이 선명한 그림에 필요합니다.
 doc-bitmaps-apply = 모든 비트맵에 적용
 doc-bitmaps-working = 비트맵 저장 중…
+doc-stage = 스테이지
+doc-details = 세부 정보

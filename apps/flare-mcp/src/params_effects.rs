@@ -52,6 +52,41 @@ pub struct SetEffect {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct StretchSound {
+    /// The layer the sound is on; defaults to the first layer.
+    pub layer: Option<String>,
+    /// The frame its cue starts on, from 0.
+    pub start: u32,
+    /// How long it plays against how long it was recorded, 25 to 400; 100 as recorded.
+    pub percent: u16,
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct KeyEffect {
+    pub layer: Option<String>,
+    /// The node's number (the Layer node is 1, the Output 2).
+    pub node: u32,
+    /// The scene frame of the keys, from 0.
+    pub frame: u32,
+    /// Settings by name with their values as text, keyed at `frame`. All are keyed or none.
+    pub settings: BTreeMap<String, String>,
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct UnkeyEffect {
+    pub layer: Option<String>,
+    /// The node's number.
+    pub node: u32,
+    /// The scene frame of the key, from 0.
+    pub frame: u32,
+    /// The setting's name.
+    pub setting: String,
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct ConnectEffects {
     pub layer: Option<String>,
     /// The node whose output is taken.

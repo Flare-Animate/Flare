@@ -68,3 +68,5 @@ msg-sound-editor-remove = このサウンドを削除
 msg-sound-editor-hint = 緑の端で開始位置を、赤の端で終了位置を選びます。間をドラッグすると範囲をサウンド内で移動します。カットはフレーム単位、Alt を押すと任意の位置。F3 で再生ヘッドの位置でサウンドを分割します。
 msg-sound-split-none = ここで最初のフレーム以降に鳴るサウンドはありません。再生ヘッドをサウンドの中に置いてください。
 prop-sound-name = 名前
+prop-sound-stretch = 長さ
+prop-sound-stretch-hint = 録音した長さに対して音が鳴る長さ（音程はそのまま）。200%で2倍の時間でゆっくり、50%で半分の時間。

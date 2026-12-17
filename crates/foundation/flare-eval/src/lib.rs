@@ -124,6 +124,8 @@ fn walk<'a>(
             // an export, in a symbol or in what is published.
             || (layer.is_reference() && !(show_reference && path.is_empty()))
             || hidden_by_folder(layers, index)
+            // Solo is a way of looking at the scene being edited: exports draw every layer.
+            || (show_reference && path.is_empty() && layer_flags::hidden_by_solo(layers, index))
             || only.is_some_and(|layer| !within(layers, index, layer))
         {
             continue;

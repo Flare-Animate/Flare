@@ -57,6 +57,17 @@ impl Workspace {
         });
     }
 
+    /// Silences the layer's sounds, and those of the symbols on it, or lets them play again.
+    pub fn toggle_layer_muted(&mut self, layer: LayerId) {
+        self.layer_edit("change the layer's sound", layer, layers::toggle_muted);
+    }
+
+    /// Makes the layer solo, or not: while any layer is solo the stage shows only those.
+    pub fn toggle_layer_solo(&mut self, layer: LayerId) {
+        self.layer_edit("change the solo", layer, layers::toggle_solo);
+        self.validate_selection();
+    }
+
     /// Asks `flare_commands::layers` for the commands that do `build` to `layer`, and runs them. A
     /// layer that is no longer there is not worth a message; any other refusal is shown.
     fn layer_edit(

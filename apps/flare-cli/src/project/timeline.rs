@@ -330,6 +330,16 @@ pub enum LayerOperation {
     Raster,
     /// Convert the layer to a vector layer: its paintings are traced into filled shapes.
     Vector,
+    /// Silence the layer's sounds and those of the symbols on it (and of every layer in it, for
+    /// a folder), in playback, videos and what is published.
+    Mute,
+    /// Let a muted layer's sounds play again.
+    Unmute,
+    /// Make the layer solo: while any layer is, the stage shows only the solo ones. Exports
+    /// draw every layer.
+    Solo,
+    /// Make a solo layer an ordinary one again.
+    Unsolo,
 }
 
 /// Where `move` puts a layer: above which layer, and in which folder.
@@ -437,6 +447,10 @@ pub fn layer_op(
         }
         LayerOperation::Hold => layers::set_hold(document, scene, layer, true)?,
         LayerOperation::Release => layers::set_hold(document, scene, layer, false)?,
+        LayerOperation::Mute => layers::set_muted(document, scene, layer, true)?,
+        LayerOperation::Unmute => layers::set_muted(document, scene, layer, false)?,
+        LayerOperation::Solo => layers::set_solo(document, scene, layer, true)?,
+        LayerOperation::Unsolo => layers::set_solo(document, scene, layer, false)?,
         LayerOperation::Duplicate => {
             let (commands, id) = layer_ops::duplicate(document, scene, layer)?;
             copy = Some(id);

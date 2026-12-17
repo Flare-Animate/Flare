@@ -68,3 +68,5 @@ msg-sound-editor-remove = Remover este som
 msg-sound-editor-hint = Arraste a borda verde para escolher onde começa e a vermelha para onde termina; arraste entre elas para deslizar o trecho pelo som. Os cortes caem em quadros inteiros; segure Alt para cortar em qualquer ponto. F3 corta o som em dois na agulha.
 msg-sound-split-none = Nenhum som toca aqui depois do primeiro quadro: ponha a agulha dentro de um som para cortá-lo.
 prop-sound-name = Nome
+prop-sound-stretch = Duração
+prop-sound-stretch-hint = Quanto tempo o som toca em relação ao gravado, com o mesmo tom: 200% toca mais devagar no dobro do tempo, 50% na metade do tempo.

@@ -60,7 +60,7 @@ pub use rect::{DrawRectArgs, draw_rect};
 #[allow(unused_imports)]
 use render::*;
 pub use render::{ExportFormat, export, export_frames};
-pub use sound::{SoundImportArgs, sound_import, sound_waveform};
+pub use sound::{SoundImportArgs, SoundStretchArgs, sound_import, sound_stretch, sound_waveform};
 #[allow(unused_imports)]
 use text::*;
 pub use text::{TextChanges, TextOptions, add_text, break_text, font_families, set_text};
@@ -133,6 +133,7 @@ pub fn info(path: &Path) -> Result<Value> {
                     json!({ "id": layer.id().as_uuid(), "name": layer.name(),
                             "visible": layer.is_visible(), "locked": layer.is_locked(),
                             "opacity": layer.view_opacity(),
+                            "muted": layer.is_muted(), "solo": layer.is_solo(),
                             "blend": layer.blend().name(), "raster": layer.is_raster(),
                             "spans": layer.spans().len(), "elements": elements,
                             "merged": flare_tools::drawing::merged_count(layer),

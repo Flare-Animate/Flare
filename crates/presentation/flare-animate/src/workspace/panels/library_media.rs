@@ -173,7 +173,7 @@ impl Workspace {
             Some(asset) => format!("{}\n{}", asset.name, self.asset_about(asset)),
             None => tr!(self, "media-none-selected"),
         };
-        egui::Frame::new()
+        let shown = egui::Frame::new()
             .fill(theme::field())
             .stroke(egui::Stroke::new(1.0, theme::border()))
             .corner_radius(4.0)
@@ -192,6 +192,13 @@ impl Workspace {
                     ui.vertical_centered(|ui| ui.weak(&caption));
                 });
             });
+        // The picture is a handle too: dragged onto the stage or the timeline, it places there.
+        let handle = shown.response.interact(egui::Sense::drag());
+        if handle.drag_started()
+            && let Some(asset) = chosen
+        {
+            egui::DragAndDrop::set_payload(ui.ctx(), MediaDrag(asset.id));
+        }
     }
 
     /// The assets, under a heading for each kind, with the hint about dragging them.

@@ -76,7 +76,7 @@ pub use shape::{
 };
 pub use sound::{
     MAX_CUES_PER_LAYER, MAX_SOUND_BYTES, MAX_SOUNDS, MAX_TOTAL_SOUND_BYTES, Sound, SoundCue,
-    SoundError, SoundTrim,
+    SoundError, SoundTrim, Stretch,
 };
 pub use span_elements::MAX_ELEMENTS;
 pub use stage::{MAX_STAGE_SIDE, Stage, StageError};

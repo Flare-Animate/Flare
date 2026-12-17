@@ -37,8 +37,9 @@ impl Workspace {
                 },
             );
             ui.add_space(4.0);
-            flare_ui::chrome::section(ui, "file-publish", &tr("pubpop-formats"));
-            self.publish_settings_ui(ui);
+            if flare_ui::chrome::section(ui, "file-publish", &tr("pubpop-formats")) {
+                self.publish_settings_ui(ui);
+            }
             ui.add_space(10.0);
             let row = egui::vec2(ui.available_width(), ui.spacing().interact_size.y + 6.0);
             ui.allocate_ui_with_layout(

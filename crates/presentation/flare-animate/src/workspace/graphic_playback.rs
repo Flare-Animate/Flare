@@ -78,7 +78,9 @@ impl Workspace {
         let Some((current, frames)) = self.selected_playback() else {
             return;
         };
-        flare_ui::chrome::section(ui, "transport-loop", &tr!(self, "msg-looping"));
+        if !flare_ui::chrome::section(ui, "transport-loop", &tr!(self, "msg-looping")) {
+            return;
+        }
         let reversed = matches!(
             current.mode,
             PlayMode::LoopReverse | PlayMode::PlayOnceReverse

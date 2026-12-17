@@ -161,7 +161,13 @@ impl Workspace {
         }
         ui.add_space(4.0);
         let title = tr!(self, "lipsync-title");
-        if flare_ui::fields::action_button(ui, "waveform", &title, self.lip_sync.open).clicked() {
+        let mut clicked = false;
+        // Under the column the rows' controls start in, as Edit Symbol is.
+        flare_ui::chrome::row(ui, "", |ui| {
+            clicked = flare_ui::fields::action_button(ui, "waveform", &title, self.lip_sync.open)
+                .clicked();
+        });
+        if clicked {
             self.lip_sync.open = !self.lip_sync.open;
         }
     }

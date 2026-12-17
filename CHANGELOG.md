@@ -9,6 +9,9 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Changed
+- Every section inside a panel folds: a click on its title hides or shows what is under it (the arrow at its right end says which). Publish settings in Properties > Doc starts folded.
+- Properties > Doc starts with the stage size and the frame rate, in larger type, and always shows the turned view's angle and Upright, whichever tool is picked; scenes, sounds and pictures follow under Details.
+- Properties > Object no longer shows the Display and Filters rows, which did nothing; the layer's Effects are there instead, and Lip Syncing and Edit Symbol sit in the second column as the other rows' controls do.
 - A box or loop that selects part of a merged drawing no longer leaves it in pieces when the part is let go untouched: the cut is taken back, as Animate's shape never comes apart from a selection. A part that was moved or changed stays apart.
 - F7 on a frame that is already a keyframe puts the blank keyframe on the next frame, and the playhead goes there, as in Animate; before, it did nothing.
 - A sound goes with its frames as an object does: copied, cut and pasted with them, carried when its keyframe or the selected frames are dragged, and taken off by Delete after a click on its bar (the frames stay). On a layer that holds only a sound, copying any frame of its bar copies it.
@@ -44,6 +47,7 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - A more compact interface in every panel: smaller text (12 pt), tighter rows and spacing, thinner corners, smaller tool, bar and rail icons and a lower top bar and tab bar, so panels show more and look lighter. It is drawn at 100% by default; a preferences file still on the old default of 115% is read as 100%, while a size chosen by hand is kept. The tool strip no longer shows a dim button for Asset Warp, which does not exist yet.
 
 ### Fixed
+- Coming back to Flare after using another program, or from a minimized window, no longer leaves the Properties panel, the timeline and the other panels squeezed thin: the panels keep their sizes while the window is minimized or too small to hold them.
 - The selection box of a Graphic of several frames follows the frame the instance shows at the playhead, instead of always the box of its first frame.
 - Picking the Subselection tool on a long freehand drawing no longer closes the program: its points are drawn lightly (only those in view, as one mesh), and a frame bigger than the graphics card takes is drawn cut short instead of making the card refuse it.
 - A bug met in the editor no longer closes it: the window catches it, drops what the tool was in the middle of, saves the work for recovery and says so in the status bar. Every such fault is written to `crash.log` in the settings folder, to find the bug by.
@@ -81,6 +85,11 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - Playing or rendering an imported `.fla` no longer fails with "cannot be tweened: its matrix has shear or reflection": motion tweens interpolate any 2D matrix (rotation, skew, signed scales, translation), and a tween that cannot be computed holds its keyframe and records a warning instead of blanking the frame.
 
 ### Added
+- Sound stretch: a sound plays longer or shorter at the same pitch, 25% to 400% of how long it was recorded (Properties > Frame > Sound > Duration, `flare sound-stretch`, `stretch_sound`). Its bar grows with it, and playback and exported movies play it so.
+- Mute and Solo on each layer (buttons beside the layer's name and the layer menu; `flare layer mute`, `unmute`, `solo`, `unsolo`; `set_layer_sound_and_solo`): a muted layer plays none of its sounds nor those inside its symbols, and while any layer is solo only solo layers show on the stage.
+- A layer's effect settings can be keyed: a key button beside each setting keys it on the playhead's frame, and between keys the setting moves in a straight line (`flare fx key`, `unkey`; `set_effect_keys`, `remove_effect_key`).
+- A sound or picture dragged from the Library can be dropped on the stage (a sound goes on the active layer), and a Library item can be dragged by its preview picture as well as by its name.
+- A double click on a sound's bar in the timeline opens its sound editor.
 - Modify > Shape > Union, also a button under Smooth in the tool strip: the selected pieces of drawing of one color, and lines of one style, become one (`flare_tools::drawing::join_shapes`).
 - A symbol dragged from the Library and let go on the stage is placed there, on the active layer's keyframe at the playhead, and selected, as in Animate.
 - Properties > Frame has the frame's sound as a choice of the library's sounds or None, as Animate has it: a sound picked starts on the playhead's keyframe, and None takes it off.

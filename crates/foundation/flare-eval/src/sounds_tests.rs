@@ -75,6 +75,7 @@ fn a_cue_in_the_scene_starts_at_its_frame() {
             sound: s.id(),
             frame: 7,
             trim: flare_document::SoundTrim::WHOLE,
+            stretch: flare_document::Stretch::NONE,
         }]
     );
     assert!(sound_starts(&doc, SceneId::new()).is_empty());
@@ -144,6 +145,7 @@ fn a_trimmed_start_is_heard_for_its_part_only() {
     let start = SoundStart {
         sound: sound().id(),
         frame: 0,
+        stretch: flare_document::Stretch::NONE,
         trim: flare_document::SoundTrim {
             skip_ms: 500,
             length_ms: Some(1000),
@@ -158,4 +160,35 @@ fn a_trimmed_start_is_heard_for_its_part_only() {
     };
     assert_eq!(whole.heard_after(1.0, 3.0), Some((1.0, None)));
     assert_eq!(whole.heard_after(3.0, 3.0), None);
+}
+
+#[test]
+fn a_muted_layer_and_one_in_a_muted_folder_play_nothing_not_even_their_symbols() {
+    let s = sound();
+    let id = SymbolId::new();
+    let symbol = Symbol::new(id, "Walk", Timeline::new(vec![cued(0, &s), blank(4)]));
+    let art = showing(id, 0, 4, looping(), false).with_muted(true);
+    let folder = Layer::new(LayerId::new(), "Folder", vec![])
+        .expect("folder")
+        .with_folder(true)
+        .with_muted(true);
+    let inside = cued(2, &s).with_parent(Some(folder.id()));
+    let heard = cued(5, &s);
+    let scene = vec![art, folder, inside, heard];
+    let (doc, scene_id) = document(scene, vec![symbol], vec![s]);
+    assert_eq!(frames(&sound_starts(&doc, scene_id)), vec![5]);
+}
+
+#[test]
+fn a_stretched_cue_plays_its_part_for_longer() {
+    let s = sound();
+    let stretch = flare_document::Stretch::new(200).expect("stretch");
+    let layer = Layer::new(LayerId::new(), "Voice", vec![])
+        .expect("layer")
+        .with_cues(vec![SoundCue::new(2, s.id()).stretched(stretch)])
+        .expect("cues");
+    let (doc, scene) = document(vec![layer], vec![], vec![s]);
+    let starts = sound_starts(&doc, scene);
+    assert_eq!(starts[0].stretch, stretch);
+    assert_eq!(starts[0].played_seconds(1.5), 3.0);
 }

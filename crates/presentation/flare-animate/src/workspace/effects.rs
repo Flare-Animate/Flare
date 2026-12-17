@@ -109,6 +109,32 @@ impl Workspace {
         added
     }
 
+    /// Keys the setting `name` of `node` at the frame shown, at the value it has there, or takes
+    /// the key there away: one undo step. The first key makes the setting animated.
+    pub fn toggle_layer_effect_key(&mut self, node: NodeId, name: &str) {
+        let frame = self.frame;
+        let Some(graph) = self.shown_effects() else {
+            return;
+        };
+        let Some(found) = graph.node(node) else {
+            return;
+        };
+        let Some((index, _)) = found.kind().param(name) else {
+            return;
+        };
+        let keyed = found.keys(index).iter().any(|k| k.frame == frame);
+        let value = found.value_at(index, frame);
+        self.edit_effects(|doc, scene, layer| {
+            let base = model::graph_of(doc, scene, layer)?;
+            let graph = match (keyed, value) {
+                (true, _) => base.remove_key(node, name, frame)?,
+                (false, Some(value)) => base.set_key(node, name, frame, value)?,
+                (false, None) => return Ok(Vec::new()),
+            };
+            model::set(doc, scene, layer, Some(graph))
+        });
+    }
+
     /// Removes `node` from the active layer's graph.
     pub fn remove_layer_effect(&mut self, node: NodeId) {
         if self.edit_effects(|doc, scene, layer| model::remove(doc, scene, layer, node))
@@ -157,7 +183,8 @@ impl Workspace {
         let Some(base) = self.shown_effects() else {
             return;
         };
-        match base.set_value(node, name, value) {
+        // An animated setting changed in the panel keys the frame shown.
+        match base.set_value_at(node, name, self.frame, value) {
             Ok(graph) => {
                 self.effects.serial = self.effects.serial.wrapping_add(1);
                 self.effects.held = Some(HeldEffects {

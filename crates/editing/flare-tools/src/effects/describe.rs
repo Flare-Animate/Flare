@@ -34,19 +34,30 @@ pub fn describe(graph: Option<&EffectGraph>) -> Json {
                 .zip(node.inputs())
                 .map(|(name, from)| json!({ "name": name, "from": from.map(NodeId::get) }))
                 .collect();
+            let text = |value: &Value| match value {
+                Value::Number(n) => json!(n),
+                Value::Color(c) => json!(color_text(*c)),
+            };
             let mut settings = Map::new();
-            for (spec, value) in node.kind().params().iter().zip(node.values()) {
-                let value = match value {
-                    Value::Number(n) => json!(n),
-                    Value::Color(c) => json!(color_text(*c)),
-                };
-                settings.insert(spec.name.to_owned(), value);
+            let mut keys = Map::new();
+            for (index, (spec, value)) in node.kind().params().iter().zip(node.values()).enumerate()
+            {
+                settings.insert(spec.name.to_owned(), text(value));
+                let keyed = node.keys(index);
+                if !keyed.is_empty() {
+                    let list: Vec<Json> = keyed
+                        .iter()
+                        .map(|k| json!({ "frame": k.frame, "value": text(&k.value) }))
+                        .collect();
+                    keys.insert(spec.name.to_owned(), Json::Array(list));
+                }
             }
             json!({
                 "id": node.id().get(),
                 "kind": node.kind().name(),
                 "inputs": inputs,
                 "settings": settings,
+                "keys": keys,
                 "at": node.at(),
             })
         })

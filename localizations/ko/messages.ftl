@@ -158,3 +158,5 @@ msg-parent-not-art = 폴더, 마스크, 가이드, 카메라 레이어는 따라
 msg-parent-no-instance = 부모 레이어에 이 프레임의 심볼이 필요합니다. 먼저 그림을 심볼로 변환하세요 (F8).
 msg-layer-properties = 레이어 속성…
 msg-nothing-to-join = 같은 색의 그림 조각이나 같은 스타일의 선을 두 개 이상 선택하면 합칠 수 있습니다.
+msg-layer-solo = 솔로
+msg-layer-mute = 사운드 음소거

@@ -68,3 +68,5 @@ msg-sound-editor-remove = Quitar este sonido
 msg-sound-editor-hint = Arrastra el borde verde para elegir dónde empieza y el rojo para dónde termina; arrastra entre ellos para deslizar el tramo por el sonido. Los cortes caen en fotogramas enteros; mantén Alt para cortar en cualquier punto. F3 corta el sonido en dos en el cabezal.
 msg-sound-split-none = Ningún sonido suena aquí después de su primer fotograma: pon el cabezal dentro de un sonido para cortarlo.
 prop-sound-name = Nombre
+prop-sound-stretch = Duración
+prop-sound-stretch-hint = Cuánto dura el sonido frente a lo grabado, con el mismo tono: 200 % lo hace más lento en el doble de tiempo, 50 % en la mitad.

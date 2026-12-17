@@ -141,7 +141,7 @@ impl Workspace {
             .fill(theme::field())
             .stroke(egui::Stroke::new(1.0, theme::border()))
             .corner_radius(4.0);
-        well.show(ui, |ui| {
+        let shown = well.show(ui, |ui| {
             ui.set_width(ui.available_width());
             let preview = self
                 .library
@@ -170,6 +170,13 @@ impl Workspace {
                 );
             });
         });
+        // The picture is a handle too: dragged onto the stage, it places the symbol there.
+        let handle = shown.response.interact(egui::Sense::drag());
+        if handle.drag_started()
+            && let Some(id) = self.library.selected
+        {
+            egui::DragAndDrop::set_payload(ui.ctx(), SymbolDrag(id));
+        }
     }
 
     /// The kind of new symbols, the search and the list: the symbols, then `assets`.

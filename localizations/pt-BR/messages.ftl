@@ -169,3 +169,5 @@ msg-parent-not-art = Uma camada de pasta, máscara, guia ou câmera não pode se
 msg-parent-no-instance = A camada pai precisa de um símbolo neste frame: converta o desenho dela em símbolo (F8) antes.
 msg-layer-properties = Propriedades da camada…
 msg-nothing-to-join = Selecione dois ou mais pedaços de desenho da mesma cor, ou linhas do mesmo estilo, para uni-los.
+msg-layer-solo = Solo
+msg-layer-mute = Silenciar sons

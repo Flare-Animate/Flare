@@ -89,13 +89,50 @@ pub fn mock_icon_button(ui: &mut Ui, icon: &str, size: f32, hint: &str) -> Respo
     icon_button_for(ui, icon, size, false, false, hint, true)
 }
 
-/// A small heading that opens a group of controls in a panel.
-pub fn section(ui: &mut Ui, icon: &str, title: &str) {
+/// A small heading that opens a group of controls in a panel. A click on it folds the group away
+/// and another opens it again, as Animate's panels fold theirs; which groups are folded is kept
+/// for the session, by title, so the same group stays folded in every panel that shows it.
+/// Returns whether the group is open: the caller draws its controls only then.
+#[must_use]
+pub fn section(ui: &mut Ui, icon: &str, title: &str) -> bool {
+    section_folding(ui, icon, title, false)
+}
+
+/// A [`section`] that starts folded, for settings seldom changed.
+#[must_use]
+pub fn folded_section(ui: &mut Ui, icon: &str, title: &str) -> bool {
+    section_folding(ui, icon, title, true)
+}
+
+fn section_folding(ui: &mut Ui, icon: &str, title: &str, at_first: bool) -> bool {
+    let id = egui::Id::NULL.with(("panel-section-folded", title));
+    let folded = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(at_first);
     ui.add_space(5.0);
-    ui.horizontal(|ui| {
-        ui.add(icons::image(icon, 13.0, theme::text_dim()));
-        ui.label(egui::RichText::new(title).strong().color(theme::text()));
-    });
+    let header = ui
+        .horizontal(|ui| {
+            ui.add(icons::image(icon, 13.0, theme::text_dim()));
+            ui.label(egui::RichText::new(title).strong().color(theme::text()));
+            ui.allocate_space(egui::vec2(ui.available_width(), 0.0));
+        })
+        .response;
+    // The arrow is painted at the row's right end, over room the row already has, so a long
+    // title in a narrow panel is not pushed wider by it.
+    let chevron = if folded {
+        "chevron-right"
+    } else {
+        "chevron-down"
+    };
+    let arrow = egui::Rect::from_center_size(
+        egui::pos2(header.rect.right() - 7.0, header.rect.center().y),
+        egui::vec2(11.0, 11.0),
+    );
+    icons::image(chevron, 11.0, theme::text_dim()).paint_at(ui, arrow);
+    let click = ui.interact(header.rect, id.with("header"), egui::Sense::click());
+    let folded = folded != click.clicked();
+    if click.clicked() {
+        ui.data_mut(|d| d.insert_temp(id, folded));
+    }
+    click.on_hover_cursor(egui::CursorIcon::PointingHand);
     ui.add_space(1.0);
     let rect = ui.available_rect_before_wrap();
     ui.painter().hline(
@@ -104,6 +141,7 @@ pub fn section(ui: &mut Ui, icon: &str, title: &str) {
         egui::Stroke::new(1.0, theme::border()),
     );
     ui.add_space(3.0);
+    !folded
 }
 
 /// A category in a dialog: a heading with its picture, and under it the controls in a box that

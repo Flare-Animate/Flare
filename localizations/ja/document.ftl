@@ -21,3 +21,5 @@ doc-bitmaps-lossless = ロスレス
 doc-bitmaps-tip = 動画のコマを写真にすると容量は約 9 分の 1 になり、見た目は変わりません。ロスレスはすべてのピクセルを保ち、輪郭のはっきりした絵に向いています。
 doc-bitmaps-apply = すべてのビットマップに適用
 doc-bitmaps-working = ビットマップを保存中…
+doc-stage = ステージ
+doc-details = 詳細

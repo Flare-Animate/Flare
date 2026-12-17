@@ -108,6 +108,7 @@ fn run() -> Result<()> {
         }
         Command::RenameScene { path, name } => project::rename_scene(&path, &name)?,
         Command::SoundImport(args) => project::sound_import(&args.path, &args.sound, args.at)?,
+        Command::SoundStretch(args) => project::sound_stretch(&args)?,
         Command::SoundWaveform { path, sound } => project::sound_waveform(&path, sound.as_deref())?,
         Command::SetStage {
             path,

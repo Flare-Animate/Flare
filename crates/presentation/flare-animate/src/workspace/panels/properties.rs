@@ -121,7 +121,9 @@ impl Workspace {
             (false, true) => tr!(self, "opt-stroke"),
             _ => tr!(self, "opt-fill-stroke"),
         };
-        chrome::section(ui, "fill-color", &title);
+        if !chrome::section(ui, "fill-color", &title) {
+            return;
+        }
         if fill {
             self.fill_controls(ui);
         }
@@ -280,8 +282,18 @@ impl Workspace {
     /// The current frame and layer.
     pub(crate) fn frame_tab(&mut self, ui: &mut Ui) {
         let frame_label = tr!(self, "prop-frame");
-        chrome::section(ui, "playhead", &frame_label);
-        chrome::row(ui, &frame_label, |ui| {
+        if chrome::section(ui, "playhead", &frame_label) {
+            self.frame_facts(ui, &frame_label);
+        }
+        self.sound_controls(ui);
+        if chrome::section(ui, "frame-tween", &tr!(self, "prop-tween")) {
+            self.tween_controls(ui);
+        }
+    }
+
+    /// The playhead's frame, and the layer and exposure under it.
+    fn frame_facts(&mut self, ui: &mut Ui, frame_label: &str) {
+        chrome::row(ui, frame_label, |ui| {
             ui.label(format!("{} / {}", self.frame + 1, self.scene_frames()));
         });
         let info = self.active_layer().map(|layer| {
@@ -321,9 +333,6 @@ impl Workspace {
                 ui.weak(tr!(self, "prop-no-layer"));
             }
         }
-        self.sound_controls(ui);
-        chrome::section(ui, "frame-tween", &tr!(self, "prop-tween"));
-        self.tween_controls(ui);
     }
 
     /// Whether the selected span is tweened and by how much it eases, with the controls to change
@@ -371,31 +380,61 @@ impl Workspace {
         }
     }
 
+    /// The document's settings: the stage's size, background and frame rate first and larger,
+    /// the turn of the view under them where it is always at hand, and the rest in sections
+    /// that fold away (Publish Settings starts folded).
     pub(crate) fn doc_tab(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             ui.add(icons::image("document", 18.0, theme::accent()));
             ui.label(RichText::new(tr!(self, "doc-title")).heading());
         });
-        self.publish_section(ui);
+        self.stage_head(ui);
+        self.view_turn_section(ui);
         self.document_section(ui);
+        self.publish_section(ui);
     }
 
-    /// The SWF publish choices, with the button for the rest.
-    fn publish_section(&mut self, ui: &mut Ui) {
-        let title = tr!(self, "doc-publish-settings");
-        chrome::section(ui, "file-publish", &title);
-        self.publish_settings_ui(ui);
-    }
-
-    /// Stage size, background and the facts about the document.
-    pub(crate) fn document_section(&mut self, ui: &mut Ui) {
-        let title = tr!(self, "doc-title");
-        chrome::section(ui, "document", &title);
-        self.stage_settings(ui);
-        let label = tr!(self, "doc-frame-rate");
-        chrome::row(ui, &label, |ui| {
+    /// The stage's size, background and frame rate, in a larger type than the rows under them.
+    fn stage_head(&mut self, ui: &mut Ui) {
+        ui.add_space(4.0);
+        ui.scope(|ui| {
+            ui.style_mut()
+                .text_styles
+                .entry(egui::TextStyle::Body)
+                .and_modify(|font| font.size += 3.0);
+            ui.style_mut()
+                .text_styles
+                .entry(egui::TextStyle::Button)
+                .and_modify(|font| font.size += 3.0);
+            let (stage, rate) = (tr!(self, "doc-stage"), tr!(self, "doc-frame-rate"));
+            ui.label(RichText::new(stage).strong().color(theme::text()));
+            ui.horizontal_wrapped(|ui| self.stage_settings(ui));
+            ui.label(RichText::new(rate).strong().color(theme::text()));
             self.fps_field(ui);
         });
+    }
+
+    /// The turn of the view, always here: its angle and Upright.
+    fn view_turn_section(&mut self, ui: &mut Ui) {
+        if chrome::section(ui, "tool-rotate-view", &tr!(self, "view-turn-title")) {
+            self.view_turn_controls(ui);
+        }
+    }
+
+    /// The SWF publish choices, with the button for the rest. Folded until opened.
+    fn publish_section(&mut self, ui: &mut Ui) {
+        let title = tr!(self, "doc-publish-settings");
+        if chrome::folded_section(ui, "file-publish", &title) {
+            self.publish_settings_ui(ui);
+        }
+    }
+
+    /// The facts about the document.
+    pub(crate) fn document_section(&mut self, ui: &mut Ui) {
+        let title = tr!(self, "doc-details");
+        if !chrome::section(ui, "document", &title) {
+            return;
+        }
         let label = tr!(self, "doc-scenes");
         chrome::row(ui, &label, |ui| {
             ui.label(self.document().scenes().len().to_string());

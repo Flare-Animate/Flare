@@ -43,3 +43,7 @@ fx-param-speed = 速さ
 fx-param-wind = 風
 fx-param-sway = 揺れ
 fx-param-seed = シード
+fx-key-add = このフレームでこの設定のキーフレームを打つ
+fx-key-remove = このフレームのこの設定のキーフレームを削除
+fx-key-count = アニメーション: キー { $count } 個
+fx-key-hint = ひし形で再生ヘッドのフレームにキーを打ちます。キーの間は値がなめらかに変わります。

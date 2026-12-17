@@ -169,3 +169,5 @@ msg-parent-not-art = Eine Ordner-, Masken-, Führungs- oder Kameraebene kann nic
 msg-parent-no-instance = Die übergeordnete Ebene braucht in diesem Bild ein Symbol: Wandle ihre Zeichnung zuerst in ein Symbol um (F8).
 msg-layer-properties = Ebeneneigenschaften…
 msg-nothing-to-join = Wählen Sie zwei oder mehr Zeichnungsteile derselben Farbe oder Linien desselben Stils, um sie zu vereinigen.
+msg-layer-solo = Solo
+msg-layer-mute = Töne stummschalten

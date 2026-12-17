@@ -21,3 +21,5 @@ doc-bitmaps-lossless = Lossless
 doc-bitmaps-tip = A frame of video as a photo takes about a ninth of the room and looks the same. Lossless keeps every pixel, which drawings with hard edges need.
 doc-bitmaps-apply = Apply to all bitmaps
 doc-bitmaps-working = Storing the bitmaps…
+doc-stage = Stage
+doc-details = Details

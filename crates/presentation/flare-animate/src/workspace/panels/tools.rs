@@ -122,7 +122,9 @@ impl Workspace {
             Tool::BendLine => "tool-bend-line",
         };
         let title = tr!(self, "tools-title", &[("name", &self.tr(&name_key(icon)))]);
-        chrome::section(ui, icon, &title);
+        if !chrome::section(ui, icon, &title) {
+            return;
+        }
         self.drawing_mode_switch(ui);
         self.stroke_style_options(ui);
         match self.tool {
@@ -260,8 +262,9 @@ impl Workspace {
     fn selection_options(&mut self, ui: &mut Ui) {
         let icon = "tool-selection";
         let title = tr!(self, "tools-title", &[("name", &self.tr(&name_key(icon)))]);
-        chrome::section(ui, icon, &title);
-        self.smooth_button(ui);
+        if chrome::section(ui, icon, &title) {
+            self.smooth_button(ui);
+        }
     }
 
     /// Smooth under the colors of the tool strip, as Animate keeps its Smooth and Straighten

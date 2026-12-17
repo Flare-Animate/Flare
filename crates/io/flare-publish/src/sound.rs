@@ -80,7 +80,7 @@ pub(crate) fn define(document: &Document, first: CharacterId, limit: usize) -> S
         let length = u32::try_from(scene.timeline().frame_count().max(1)).unwrap_or(u32::MAX);
         for (_, cue) in scene
             .timeline()
-            .cues()
+            .heard_cues()
             .filter(|(_, cue)| cue.start < length)
         {
             cues.push((offset.saturating_add(cue.start), cue.sound));

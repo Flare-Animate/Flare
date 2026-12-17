@@ -13,7 +13,7 @@ mod place;
 mod sound_cut;
 mod trim;
 
-pub use audio::{add_sound, move_cue, takes_sound, trim_cue};
+pub use audio::{add_sound, move_cue, stretch_cue, takes_sound, trim_cue};
 pub use place::{
     Placed, Track, add_and_place, clip_frames, move_on_timeline, move_to_new_layer, place,
     takes_clips,

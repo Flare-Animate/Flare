@@ -21,3 +21,5 @@ doc-bitmaps-lossless = Senza perdita
 doc-bitmaps-tip = Un fotogramma video come foto occupa circa un nono dello spazio e appare uguale. Senza perdita conserva ogni pixel, come serve ai disegni dai bordi netti.
 doc-bitmaps-apply = Applica a tutte le bitmap
 doc-bitmaps-working = Salvataggio delle bitmap…
+doc-stage = Stage
+doc-details = Dettagli

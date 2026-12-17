@@ -43,3 +43,7 @@ fx-param-speed = Vitesse
 fx-param-wind = Vent
 fx-param-sway = Balancement
 fx-param-seed = Graine
+fx-key-add = Poser une image-clé de ce réglage à cette image
+fx-key-remove = Retirer l'image-clé de ce réglage à cette image
+fx-key-count = Animé : { $count } clés
+fx-key-hint = Le losange pose une clé à l'image de la tête de lecture ; entre deux clés la valeur change en douceur.

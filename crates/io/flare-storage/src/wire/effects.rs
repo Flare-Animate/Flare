@@ -27,11 +27,29 @@ pub(super) struct NodeWire {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     params: BTreeMap<String, ValueWire>,
     at: [f32; 2],
+    /// Each animated setting's keys as `[frame, value]`, by setting name; absent when none is
+    /// animated, and in files written before effects could be animated.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    keys: BTreeMap<String, Vec<(u32, ValueWire)>>,
 }
 
 #[derive(Serialize, Deserialize)]
 pub(super) struct EffectsWire {
     nodes: Vec<NodeWire>,
+}
+
+fn wire_of(value: &Value) -> ValueWire {
+    match value {
+        Value::Number(n) => ValueWire::Number(*n),
+        Value::Color(c) => ValueWire::Color(c.to_array()),
+    }
+}
+
+fn value_of(wire: ValueWire) -> Value {
+    match wire {
+        ValueWire::Number(n) => Value::Number(n),
+        ValueWire::Color([r, g, b, a]) => Value::Color(Rgba8::new(r, g, b, a)),
+    }
 }
 
 fn corrupt(message: impl Into<String>) -> StorageError {
@@ -52,15 +70,21 @@ impl EffectsWire {
                     .params()
                     .iter()
                     .zip(node.values())
-                    .map(|(spec, value)| {
-                        let wire = match value {
-                            Value::Number(n) => ValueWire::Number(*n),
-                            Value::Color(c) => ValueWire::Color(c.to_array()),
-                        };
-                        (spec.name.to_owned(), wire)
-                    })
+                    .map(|(spec, value)| (spec.name.to_owned(), wire_of(value)))
                     .collect(),
                 at: node.at(),
+                keys: node
+                    .kind()
+                    .params()
+                    .iter()
+                    .enumerate()
+                    .filter(|(index, _)| !node.keys(*index).is_empty())
+                    .map(|(index, spec)| {
+                        let keys = node.keys(index);
+                        let keys = keys.iter().map(|k| (k.frame, wire_of(&k.value))).collect();
+                        (spec.name.to_owned(), keys)
+                    })
+                    .collect(),
             })
             .collect();
         Self { nodes }
@@ -75,7 +99,12 @@ impl EffectsWire {
             let id = NodeId::new(wire.id).ok_or_else(|| corrupt("an effect node numbered 0"))?;
             let kind = EffectKind::parse(&wire.kind)
                 .ok_or_else(|| corrupt(format!("unknown effect {:?}", wire.kind)))?;
-            if let Some(name) = wire.params.keys().find(|n| kind.param(n).is_none()) {
+            if let Some(name) = wire
+                .params
+                .keys()
+                .chain(wire.keys.keys())
+                .find(|n| kind.param(n).is_none())
+            {
                 return Err(corrupt(format!(
                     "a {} effect has no setting {name:?}",
                     kind.name()
@@ -84,12 +113,27 @@ impl EffectsWire {
             let values = kind
                 .params()
                 .iter()
-                .map(|spec| match wire.params.get(spec.name) {
-                    None => Value::default_for(spec),
-                    Some(ValueWire::Number(n)) => Value::Number(*n),
-                    Some(ValueWire::Color([r, g, b, a])) => {
-                        Value::Color(Rgba8::new(*r, *g, *b, *a))
-                    }
+                .map(|spec| {
+                    wire.params
+                        .get(spec.name)
+                        .map_or_else(|| Value::default_for(spec), |v| value_of(*v))
+                })
+                .collect();
+            if wire.keys.values().any(|k| k.len() > flare_fx::MAX_KEYS) {
+                return Err(corrupt("an effect setting has too many keys"));
+            }
+            let keys = kind
+                .params()
+                .iter()
+                .map(|spec| {
+                    wire.keys.get(spec.name).map_or_else(Vec::new, |keys| {
+                        keys.iter()
+                            .map(|(frame, value)| flare_fx::Key {
+                                frame: *frame,
+                                value: value_of(*value),
+                            })
+                            .collect()
+                    })
                 })
                 .collect();
             let inputs = wire
@@ -102,7 +146,7 @@ impl EffectsWire {
                     .transpose()
                 })
                 .collect::<Result<Vec<_>, _>>()?;
-            nodes.push(Node::from_parts(id, kind, inputs, values, wire.at));
+            nodes.push(Node::from_parts(id, kind, inputs, values, wire.at).with_keys(keys));
         }
         EffectGraph::from_nodes(nodes).map_err(|e| corrupt(format!("a layer's effects: {e}")))
     }

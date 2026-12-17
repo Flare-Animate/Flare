@@ -126,11 +126,24 @@ impl Workspace {
         }
     }
 
-    /// An asset let go on the stage goes on the active layer at the playhead, or a new one.
+    /// An asset let go on the stage goes on the active layer at the playhead, or a new one. A
+    /// sound goes on the active layer whenever it takes one, as Animate puts a sound dropped on
+    /// the stage in the current frame, even over a drawing.
     pub(super) fn stage_media_drop(&mut self, response: &egui::Response) {
         if let Some(held) = response.dnd_release_payload::<MediaDrag>() {
             let MediaDrag(asset) = *held;
-            self.place_media(asset, self.media_track(), self.frame);
+            self.place_media(asset, self.stage_drop_track(asset), self.frame);
+        }
+    }
+
+    /// Where an asset let go on the stage goes (see [`Self::stage_media_drop`]).
+    pub(super) fn stage_drop_track(&self, asset: media::AssetId) -> Track {
+        let active = self.active_layer_id().and_then(|id| self.layer(id));
+        match (asset, active) {
+            (media::AssetId::Sound(_), Some(layer)) if media::takes_sound(layer) => {
+                Track::Layer(layer.id())
+            }
+            _ => self.media_track(),
         }
     }
 }

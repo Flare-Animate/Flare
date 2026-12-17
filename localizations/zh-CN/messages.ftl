@@ -158,3 +158,5 @@ msg-parent-not-art = 文件夹、遮罩、引导或摄像机图层不能跟随�
 msg-parent-no-instance = 父图层在此帧需要一个元件：请先将其绘图转换为元件 (F8)。
 msg-layer-properties = 图层属性…
 msg-nothing-to-join = 选择两个或更多相同颜色的绘画部分，或相同样式的线条，即可将其联合。
+msg-layer-solo = 独显
+msg-layer-mute = 静音

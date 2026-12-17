@@ -21,3 +21,5 @@ doc-bitmaps-lossless = 无损
 doc-bitmaps-tip = 视频帧存为照片约占九分之一的空间，看起来一样。无损保留每个像素，边缘清晰的绘画需要它。
 doc-bitmaps-apply = 应用到所有位图
 doc-bitmaps-working = 正在存储位图…
+doc-stage = 舞台
+doc-details = 详细信息

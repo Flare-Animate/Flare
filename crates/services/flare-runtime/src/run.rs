@@ -2,6 +2,7 @@
 //! answer.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use crate::jobs::{AudioJob, Done, IoJob, RenderJob, Rendered};
 
@@ -39,6 +40,10 @@ pub fn run_audio(job: AudioJob) -> Done {
             result: flare_audio::decode(&data)
                 .map(flare_audio::Decoded::new)
                 .map_err(|e| e.to_string()),
+        },
+        AudioJob::Stretch { key, audio } => Done::SoundStretched {
+            key,
+            audio: key.make(&audio).map(Arc::new),
         },
         AudioJob::LipSync {
             id,

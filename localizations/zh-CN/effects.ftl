@@ -43,3 +43,7 @@ fx-param-speed = 速度
 fx-param-wind = 风
 fx-param-sway = 摇摆
 fx-param-seed = 种子
+fx-key-add = 在此帧为此设置添加关键帧
+fx-key-remove = 移除此设置在此帧的关键帧
+fx-key-count = 已动画：{ $count } 个关键帧
+fx-key-hint = 菱形在播放头所在帧添加关键帧；关键帧之间数值平滑变化。

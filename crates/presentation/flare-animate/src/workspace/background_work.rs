@@ -71,6 +71,12 @@ impl Workspace {
                     }
                 }
             }
+            Done::SoundStretched { key, audio } => {
+                self.audio.stretching.remove(&key);
+                if let Some(audio) = audio {
+                    self.audio.stretched.insert(key, audio);
+                }
+            }
             Done::SoundDecoded { sound, result } => {
                 self.audio.decoding.remove(&sound);
                 match result {

@@ -37,6 +37,7 @@ impl Workspace {
         }
         self.advance(now);
         self.ensure_sounds_decoded();
+        self.ensure_sounds_stretched();
         self.sync_audio();
         self.autosave(now);
         // Keys act on the document, which Home hides.
@@ -90,6 +91,12 @@ impl Workspace {
             .show(ui, |ui| {
                 if self.windows.home {
                     self.home_page(ui);
+                    return;
+                }
+                // Laid out in next to no room (the window minimized), the panels would keep that
+                // size when it came back: the dock waits for a real window.
+                let minimized = ui.ctx().input(|i| i.viewport().minimized == Some(true));
+                if flare_dock::too_small_for_panels(ui.available_rect_before_wrap(), minimized) {
                     return;
                 }
                 // The dock needs `&mut self` to draw panel contents, so take it out while it runs.

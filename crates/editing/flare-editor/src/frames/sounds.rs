@@ -14,7 +14,7 @@ pub fn cues_heard(document: &Document, layer: &Layer, from: u32, to: u32) -> Vec
         .iter()
         .filter(|cue| {
             document.sound(cue.sound).is_some_and(|sound| {
-                let heard = cue.trim.heard_seconds(sound.seconds());
+                let heard = cue.played_seconds(sound.seconds());
                 let end = u64::from(cue.start) + sound_frames(heard, per_second).max(1);
                 cue.start <= to && u64::from(from) < end
             })

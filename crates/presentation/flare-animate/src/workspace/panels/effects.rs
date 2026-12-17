@@ -31,10 +31,42 @@ fn suffix(unit: Unit) -> &'static str {
 }
 
 impl Workspace {
+    /// Over a setting: the diamond that keys it at the frame shown (filled while a key is
+    /// there), and how many keys it has when it is animated.
+    fn effect_key_row(&mut self, ui: &mut Ui, node: &Node, index: usize, name: &str) {
+        let keys = node.keys(index);
+        let here = keys.iter().any(|k| k.frame == self.frame);
+        let (icon, hint) = if here {
+            ("frame-keyframe", tr!(self, "fx-key-remove"))
+        } else {
+            ("frame-blank-keyframe", tr!(self, "fx-key-add"))
+        };
+        let count = keys.len();
+        let animated = tr!(self, "fx-key-count", &[("count", &count.to_string())]);
+        let mut clicked = false;
+        ui.horizontal(|ui| {
+            clicked = chrome::icon_button(ui, icon, 12.0, here, true, &hint).clicked();
+            if count > 0 {
+                ui.label(egui::RichText::new(animated).small().color(theme::accent()));
+            }
+        });
+        if clicked {
+            self.toggle_layer_effect_key(node.id(), name);
+        }
+    }
+
     pub(crate) fn effects_panel(&mut self, ui: &mut Ui) {
         egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .show(ui, |ui| self.effects_contents(ui));
+    }
+
+    /// The Effects of the selected instance's layer, in the Object tab: the same graph and
+    /// settings as the Effects panel, in a section that folds away.
+    pub(super) fn layer_effects_section(&mut self, ui: &mut Ui) {
+        if chrome::section(ui, "panel-effects", &tr!(self, "pane-effects")) {
+            self.effects_contents(ui);
+        }
     }
 
     fn effects_contents(&mut self, ui: &mut Ui) {
@@ -119,7 +151,9 @@ impl Workspace {
     /// shown on the stage; it is applied as one undo step when let go.
     fn effect_settings(&mut self, ui: &mut Ui, node: &Node) {
         let title = self.tr(&format!("fx-kind-{}", node.kind().name()));
-        chrome::section(ui, "panel-effects", &title);
+        if !chrome::section(ui, "panel-effects", &title) {
+            return;
+        }
         let specs = node.kind().params();
         if specs.is_empty() {
             ui.label(egui::RichText::new(tr!(self, "fx-no-settings")).color(theme::text_dim()));
@@ -127,9 +161,13 @@ impl Workspace {
         }
         let texts = self.color_texts();
         let mut holding = false;
-        for (spec, value) in specs.iter().zip(node.values()) {
+        for (index, spec) in specs.iter().enumerate() {
+            let Some(value) = node.value_at(index, self.frame) else {
+                continue;
+            };
             let label = self.tr(&format!("fx-param-{}", spec.name));
-            match (spec.kind, *value) {
+            self.effect_key_row(ui, node, index, spec.name);
+            match (spec.kind, value) {
                 (ParamKind::Number { min, max, unit, .. }, Value::Number(mut n)) => {
                     let response = if unit == Unit::Angle {
                         let mut turn = f64::from(n);
@@ -179,6 +217,11 @@ impl Workspace {
                 _ => {}
             }
         }
+        ui.label(
+            egui::RichText::new(tr!(self, "fx-key-hint"))
+                .small()
+                .color(theme::text_dim()),
+        );
         // A color is picked by dragging inside its popup, or typed: held while either goes on.
         let busy = ui.input(|i| i.pointer.any_down()) || ui.memory(|m| m.focused().is_some());
         if holding || (self.effects.held.is_some() && busy) {

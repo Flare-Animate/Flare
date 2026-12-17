@@ -75,3 +75,23 @@ fn every_cue_of_the_timeline_comes_with_its_layer_top_layer_first() {
     );
     assert_eq!(Timeline::default().cues().count(), 0);
 }
+
+#[test]
+fn the_cues_heard_leave_out_muted_layers_and_those_in_a_muted_folder() {
+    let one = sound(1);
+    let cue = |start| SoundCue::new(start, one.id());
+    let box_ = folder("Box").with_muted(true);
+    let inside = named("Inside")
+        .with_parent(Some(box_.id()))
+        .with_cues(vec![cue(1)])
+        .expect("cues");
+    let muted = named("Muted")
+        .with_muted(true)
+        .with_cues(vec![cue(2)])
+        .expect("cues");
+    let heard = named("Heard").with_cues(vec![cue(3)]).expect("cues");
+    let timeline = Timeline::new(vec![box_, inside, muted, heard]);
+    let starts: Vec<u32> = timeline.heard_cues().map(|(_, c)| c.start).collect();
+    assert_eq!(starts, vec![3]);
+    assert_eq!(timeline.cues().count(), 3);
+}

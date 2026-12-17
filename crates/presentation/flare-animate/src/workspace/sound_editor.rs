@@ -117,6 +117,16 @@ impl Workspace {
         self.sound_editor.target = None;
     }
 
+    /// Opens the sound editor on the sound heard on `layer` at `frame`, when one is: a double
+    /// click on its bar in the timeline.
+    pub(super) fn edit_sound_at(&mut self, layer: LayerId, frame: u32) {
+        let Some(scene) = self.scene_id() else { return };
+        if let Some(cue) = media::cue_at(self.document(), scene, layer, frame) {
+            self.sound_editor.open = true;
+            self.sound_editor.target = Some((layer, cue.start));
+        }
+    }
+
     /// The sound F3 and the sound editor act on, with its layer: on the selected frames'
     /// layers (or the active layer) the one heard at the playhead; failing that, the one sound
     /// of the timeline heard there, when only one is.

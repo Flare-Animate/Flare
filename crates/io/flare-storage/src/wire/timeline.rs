@@ -261,6 +261,12 @@ pub(super) struct LayerWire {
     /// Absent in files written before raster layers, and on a vector layer.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) raster: bool,
+    /// Absent in files written before layers could be muted, and on a layer that plays.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) muted: bool,
+    /// Absent in files written before solo layers, and on a layer that is not solo.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) solo: bool,
     pub(super) spans: Vec<SpanWire>,
 }
 
@@ -292,6 +298,8 @@ impl TimelineWire {
                 effects: layer.effects().map(super::effects::EffectsWire::of),
                 blend: (!layer.blend().is_normal()).then(|| layer.blend().name().to_owned()),
                 raster: layer.is_raster(),
+                muted: layer.is_muted(),
+                solo: layer.is_solo(),
                 cues: layer.cues().iter().map(CueWire::of).collect(),
                 spans: layer
                     .spans()
@@ -367,7 +375,8 @@ impl TimelineWire {
                 .iter()
                 .map(|c| {
                     Ok(SoundCue::new(c.start, SoundId::from_uuid(uuid(&c.sound)?))
-                        .trimmed(c.trim()))
+                        .trimmed(c.trim())
+                        .stretched(c.stretch()?))
                 })
                 .collect::<Result<Vec<_>, StorageError>>()?;
             let effects = layer
@@ -385,6 +394,8 @@ impl TimelineWire {
                     .with_effects(effects)
                     .with_blend(blend)
                     .with_raster(layer.raster)
+                    .with_muted(layer.muted)
+                    .with_solo(layer.solo)
                     .with_visible(layer.visible)
                     .with_locked(layer.locked)
                     .with_mask(layer.mask)

@@ -168,3 +168,5 @@ msg-parent-not-art = Vrstva složky, masky, vodítka nebo kamery nemůže sledov
 msg-parent-no-instance = Nadřazená vrstva potřebuje v tomto snímku symbol: nejprve převeďte její kresbu na symbol (F8).
 msg-layer-properties = Vlastnosti vrstvy…
 msg-nothing-to-join = Vyberte dva nebo více kusů kresby stejné barvy nebo čáry stejného stylu a spojte je.
+msg-layer-solo = Sólo
+msg-layer-mute = Ztlumit zvuky

@@ -58,7 +58,7 @@ pub fn sounds_end(document: &flare_document::Document, timeline: &flare_document
         .cues()
         .filter_map(|(_, cue)| {
             let sound = document.sound(cue.sound)?;
-            let heard = cue.trim.heard_seconds(sound.seconds());
+            let heard = cue.played_seconds(sound.seconds());
             Some(u64::from(cue.start).saturating_add(sound_frames(heard, per_second)))
         })
         .max()

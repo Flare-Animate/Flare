@@ -1,10 +1,11 @@
 //! A sound's settings in Properties > Frame, as Animate's Sound section and its Edit Envelope
 //! have them: which frame it starts on, how much is cut from its beginning, and how long of it is
-//! heard. Each change is one undo step (`flare_editor::media::move_cue`, `trim_cue`).
+//! heard, and how much longer it plays at its own pitch. Each change is one undo step
+//! (`flare_editor::media::move_cue`, `trim_cue`, `stretch_cue`).
 
 use egui::Ui;
-use flare_core::SoundId;
-use flare_document::{SoundCue, SoundTrim};
+use flare_core::{LayerId, SceneId, SoundId};
+use flare_document::{SoundCue, SoundTrim, Stretch};
 use flare_editor::media::{self, Track};
 use flare_ui::chrome;
 
@@ -83,7 +84,7 @@ impl Workspace {
         let per_second = self.document().frame_rate().per_second();
         layer.cues().iter().rev().find_map(|cue| {
             let sound = self.document().sound(cue.sound)?;
-            let heard = cue.trim.heard_seconds(sound.seconds());
+            let heard = cue.played_seconds(sound.seconds());
             let frames = flare_editor::timeline_view::sound_frames(heard, per_second).max(1);
             let end = u64::from(cue.start) + frames;
             (cue.start <= self.frame && u64::from(self.frame) < end).then(|| {
@@ -108,7 +109,9 @@ impl Workspace {
             return;
         }
         let layer = layer.id();
-        chrome::section(ui, "sound", &tr!(self, "prop-sound"));
+        if !chrome::section(ui, "sound", &tr!(self, "prop-sound")) {
+            return;
+        }
         let heard = self.sound_at_playhead();
         if let Some(picked) = self.sound_picker(ui, heard.as_ref().map(|h| h.0)) {
             return self.set_frame_sound(scene, layer, heard.map(|h| h.0), picked);
@@ -164,6 +167,7 @@ impl Workspace {
                 );
             }
         });
+        self.sound_stretch_row(ui, scene, layer, start);
         let to_ms = |s: f64| (s.clamp(0.0, MOST_SECONDS) * 1000.0).round() as u32;
         let wanted = SoundTrim {
             skip_ms: to_ms(cut),
@@ -193,6 +197,55 @@ impl Workspace {
                 }
                 Err(error) => self.report(error.to_string()),
             }
+        }
+    }
+}
+
+impl Workspace {
+    /// How long the sound starting at `start` plays against how long it was recorded, in
+    /// percent, at its own pitch: applied when the number is let go or typed, one undo step.
+    fn sound_stretch_row(&mut self, ui: &mut Ui, scene: SceneId, layer: LayerId, start: u32) {
+        let Some(current) = self
+            .layer(layer)
+            .and_then(|l| l.cues().iter().find(|c| c.start == start))
+            .map(|c| c.stretch)
+        else {
+            return;
+        };
+        let id = egui::Id::NULL.with(("stretch percent", layer, start));
+        let mut percent = ui
+            .data(|d| d.get_temp::<u16>(id))
+            .unwrap_or(current.percent());
+        let mut done = false;
+        chrome::row(ui, &tr!(self, "prop-sound-stretch"), |ui| {
+            let r = flare_ui::fields::quiet_number(
+                ui,
+                None,
+                flare_ui::number_field(&mut percent)
+                    .range(Stretch::LEAST..=Stretch::MOST)
+                    .suffix("%"),
+            )
+            .on_hover_text(tr!(self, "prop-sound-stretch-hint"));
+            done = r.drag_stopped() || r.lost_focus();
+            if r.changed() {
+                ui.data_mut(|d| d.insert_temp(id, percent));
+            }
+            if !current.is_none() && ui.small_button("100%").clicked() {
+                percent = 100;
+                done = true;
+            }
+        });
+        if !done {
+            return;
+        }
+        ui.data_mut(|d| d.remove::<u16>(id));
+        let Some(stretch) = Stretch::new(percent) else {
+            return;
+        };
+        match media::stretch_cue(self.document(), scene, layer, start, stretch) {
+            Ok(commands) if commands.is_empty() => {}
+            Ok(commands) => self.run_batch(commands, "stretch the sound"),
+            Err(error) => self.report(error.to_string()),
         }
     }
 }

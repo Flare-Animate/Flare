@@ -55,6 +55,8 @@ pub(crate) enum Command {
     RenameScene { path: PathBuf, name: String },
     /// Add a sound file (WAV, MP3, Ogg Vorbis or FLAC) on a new layer.
     SoundImport(crate::project::SoundImportArgs),
+    /// Play a sound longer or shorter at the same pitch: --percent of how long it was recorded.
+    SoundStretch(crate::project::SoundStretchArgs),
     /// Bring a video in to draw over: its pictures (at --fps, one a frame from --frame) in a
     /// Graphic symbol on a new bottom layer, its sound in step ("sound" says if it was kept).
     /// Prints what it makes; refuses one too large, saying what would fit. Needs ffmpeg.

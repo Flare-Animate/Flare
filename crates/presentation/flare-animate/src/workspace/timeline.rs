@@ -365,6 +365,10 @@ impl Workspace {
                 if response.clicked() && in_track && !extend {
                     self.click_frame(id, f);
                 }
+                // A double click on a sound opens it in the sound editor.
+                if response.double_clicked() && in_track {
+                    self.edit_sound_at(id, f);
+                }
             }
         }
         // A right click in the layer column opens that layer's menu; one on the frames opens the
@@ -433,6 +437,8 @@ impl Workspace {
     ) {
         // The small toggles at the right edge of the name column.
         let edge = l.label_edge;
+        let solo = p.x >= edge - 90.0 && p.x < edge - 72.0;
+        let mute = p.x >= edge - 72.0 && p.x < edge - 54.0;
         let eye = p.x >= edge - 54.0 && p.x < edge - 36.0;
         let lock = p.x >= edge - 36.0 && p.x < edge - 18.0;
         let outline = p.x >= edge - 18.0 && p.x < edge;
@@ -447,6 +453,10 @@ impl Workspace {
             self.select_layer(id);
         } else if response.double_clicked() && layer_names::on_name(p.x, edge) {
             self.begin_layer_rename(id);
+        } else if response.clicked() && solo {
+            self.toggle_layer_solo(id);
+        } else if response.clicked() && mute {
+            self.toggle_layer_muted(id);
         } else if response.clicked() && eye && response.ctx.input(|i| i.modifiers.shift) {
             // Shift on the eye makes the layer transparent, or opaque again, as in Animate.
             self.toggle_layer_transparent(id);

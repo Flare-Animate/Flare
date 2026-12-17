@@ -21,3 +21,5 @@ doc-bitmaps-lossless = Verlustfrei
 doc-bitmaps-tip = Ein Videobild als Foto braucht etwa ein Neuntel des Platzes und sieht gleich aus. Verlustfrei behält jedes Pixel, was Zeichnungen mit harten Kanten brauchen.
 doc-bitmaps-apply = Auf alle Bitmaps anwenden
 doc-bitmaps-working = Bitmaps werden gespeichert…
+doc-stage = Bühne
+doc-details = Details

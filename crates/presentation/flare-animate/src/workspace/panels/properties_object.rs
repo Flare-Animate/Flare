@@ -71,17 +71,7 @@ impl Workspace {
                 self.looping_section(ui);
                 self.color_effect_section(ui);
                 self.lip_sync_button(ui);
-                let none = tr!(self, "opt-none");
-                for (icon, title, label) in [
-                    ("eye", "opt-display", "opt-blend"),
-                    ("gradient", "opt-filters", "opt-filters"),
-                ] {
-                    chrome::section(ui, icon, &self.tr(title));
-                    chrome::row(ui, &self.tr(label), |ui| {
-                        ui.add_enabled(false, egui::Button::new(&none))
-                            .on_disabled_hover_text(chrome::NOT_YET);
-                    });
-                }
+                self.layer_effects_section(ui);
             }
             // Several Graphics share their Looping settings: changed here, they change together.
             Picked::Other => self.looping_section(ui),
@@ -118,7 +108,9 @@ impl Workspace {
         name: &str,
         kind: SymbolKind,
     ) {
-        chrome::section(ui, "symbol-movie-clip", &tr!(self, "opt-instance"));
+        if !chrome::section(ui, "symbol-movie-clip", &tr!(self, "opt-instance")) {
+            return;
+        }
         chrome::row(ui, &tr!(self, "opt-symbol"), |ui| {
             ui.label(name);
         });
@@ -147,15 +139,23 @@ impl Workspace {
             self.set_symbol_kind(id, chosen);
         }
         self.instance_sound_row(ui);
+        // Under the checkbox's column, as the rows' controls are.
         let edit = tr!(self, "opt-edit-symbol");
-        if flare_ui::fields::action_button(ui, "symbol-movie-clip", &edit, false).clicked() {
+        let mut clicked = false;
+        chrome::row(ui, "", |ui| {
+            clicked =
+                flare_ui::fields::action_button(ui, "symbol-movie-clip", &edit, false).clicked();
+        });
+        if clicked {
             self.perform(flare_menubar::MenuAction::EditSymbol);
         }
     }
 
     /// Position and size of the selection, editable.
     fn position_size_section(&mut self, ui: &mut Ui, bounds: egui::Rect) {
-        chrome::section(ui, "stage-size", &tr!(self, "opt-position-size"));
+        if !chrome::section(ui, "stage-size", &tr!(self, "opt-position-size")) {
+            return;
+        }
         let mut v = self.object_edit.unwrap_or([
             bounds.min.x,
             bounds.min.y,
@@ -210,7 +210,9 @@ impl Workspace {
             style: stroke.map_or(self.paint.stroke_style, |s| s.style()),
             stroke_changed: false,
         });
-        chrome::section(ui, "fill-color", &tr!(self, "opt-fill-stroke"));
+        if !chrome::section(ui, "fill-color", &tr!(self, "opt-fill-stroke")) {
+            return;
+        }
         let (gradient_word, outline_word) = (tr!(self, "opt-gradient"), tr!(self, "opt-outline"));
         let texts = self.color_texts();
         let (none, round, square) = (

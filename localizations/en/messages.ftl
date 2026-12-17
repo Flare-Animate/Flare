@@ -169,3 +169,5 @@ msg-parent-not-art = A folder, mask, guide or camera layer cannot follow or be f
 msg-parent-no-instance = The parent layer needs a symbol on this frame: convert its drawing to a symbol (F8) first.
 msg-layer-properties = Layer Properties…
 msg-nothing-to-join = Select two or more pieces of drawing of the same color, or lines of the same style, to join them.
+msg-layer-solo = Solo
+msg-layer-mute = Mute sounds

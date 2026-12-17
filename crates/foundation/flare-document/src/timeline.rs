@@ -421,6 +421,11 @@ pub struct Layer {
     /// A raster layer is painted in pixels: the Brush paints and the Eraser rubs out pixels on
     /// it. A vector layer (the default) takes shapes.
     raster: bool,
+    /// A muted layer plays none of its sounds, nor those inside the symbols on it.
+    muted: bool,
+    /// While any layer of a timeline is solo, the stage shows only the solo layers (and what
+    /// is in a solo folder); exports draw every layer as before.
+    solo: bool,
 }
 
 /// Layers ordered top to bottom.

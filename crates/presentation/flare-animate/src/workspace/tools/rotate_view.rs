@@ -281,6 +281,13 @@ impl Workspace {
 
     /// The Rotation tool's controls in Properties: the angle and a way back upright.
     pub(in crate::workspace) fn rotate_view_options(&mut self, ui: &mut Ui) {
+        self.view_turn_controls(ui);
+        let key = tap_key(ui.ctx());
+        ui.weak(tr!(self, "tools-help-rotate-view", &[("key", key)]));
+    }
+
+    /// The view's angle and Upright, in the tool's options and always in the Doc tab.
+    pub(in crate::workspace) fn view_turn_controls(&mut self, ui: &mut Ui) {
         let label = tr!(self, "view-turn-angle");
         let degrees = self.stage_view.rotation_degrees();
         let mut turn = f64::from(degrees);
@@ -298,8 +305,6 @@ impl Workspace {
         {
             self.stage_view.reset_rotation();
         }
-        let key = tap_key(ui.ctx());
-        ui.weak(tr!(self, "tools-help-rotate-view", &[("key", key)]));
     }
 
     /// In the bar over the stage while the view is turned: the angle, and a click sets it upright.

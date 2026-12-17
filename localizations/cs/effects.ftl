@@ -43,3 +43,7 @@ fx-param-speed = Rychlost
 fx-param-wind = Vítr
 fx-param-sway = Kolébání
 fx-param-seed = Semínko
+fx-key-add = Vložit klíčový snímek tohoto nastavení v tomto snímku
+fx-key-remove = Odebrat klíčový snímek tohoto nastavení v tomto snímku
+fx-key-count = Animováno: { $count } klíčů
+fx-key-hint = Kosočtverec vloží klíč ve snímku přehrávací hlavy; mezi klíči se hodnota mění plynule.

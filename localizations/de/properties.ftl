@@ -68,3 +68,5 @@ msg-sound-editor-remove = Diesen Ton entfernen
 msg-sound-editor-hint = Ziehen Sie die grüne Kante dorthin, wo er beginnt, und die rote dorthin, wo er endet; ziehen Sie dazwischen, um den Abschnitt durch den Ton zu schieben. Schnitte fallen auf ganze Bilder; halten Sie Alt, um überall zu schneiden. F3 teilt den Ton am Abspielkopf.
 msg-sound-split-none = Hier spielt kein Ton nach seinem ersten Bild: setzen Sie den Abspielkopf in einen Ton, um ihn zu schneiden.
 prop-sound-name = Name
+prop-sound-stretch = Dauer
+prop-sound-stretch-hint = Wie lange der Ton gegenüber der Aufnahme spielt, bei gleicher Tonhöhe: 200 % langsamer über die doppelte Zeit, 50 % in der halben Zeit.

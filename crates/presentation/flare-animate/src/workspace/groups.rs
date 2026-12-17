@@ -366,4 +366,9 @@ pub(super) struct AudioState {
     /// The sound being imported goes into the Library only, not onto a new layer.
     pub(super) to_library: bool,
     pub(super) synced: Option<(bool, u32)>,
+    /// The parts of sounds that stretched cues play, made ahead of playing on the sound worker.
+    pub(super) stretched: HashMap<flare_runtime::StretchKey, std::sync::Arc<flare_audio::Audio>>,
+    pub(super) stretching: HashSet<flare_runtime::StretchKey>,
+    /// The document revision the stretched parts were last looked for at.
+    pub(super) stretch_revision: Option<u64>,
 }

@@ -2,6 +2,7 @@
 
 mod edits;
 mod graph;
+mod keys;
 mod ops;
 mod running;
 

@@ -30,6 +30,7 @@ impl FlareServer {
                             json!({ "id": l.id().as_uuid(), "name": l.name(),
                                     "visible": l.is_visible(), "locked": l.is_locked(),
                                     "opacity": l.view_opacity(),
+                                    "muted": l.is_muted(), "solo": l.is_solo(),
                                     "blend": l.blend().name(), "raster": l.is_raster(),
                                     "spans": l.spans().len(), "elements": elements,
                                     "merged": flare_tools::drawing::merged_count(l),

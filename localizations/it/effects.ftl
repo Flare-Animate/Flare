@@ -43,3 +43,7 @@ fx-param-speed = Velocità
 fx-param-wind = Vento
 fx-param-sway = Oscillazione
 fx-param-seed = Seme
+fx-key-add = Imposta un fotogramma chiave di questa impostazione in questo fotogramma
+fx-key-remove = Rimuovi il fotogramma chiave di questa impostazione in questo fotogramma
+fx-key-count = Animato: { $count } chiavi
+fx-key-hint = Il rombo imposta una chiave nel fotogramma della testina; tra le chiavi il valore cambia gradualmente.

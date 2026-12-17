@@ -75,3 +75,30 @@ fn a_damaged_graph_is_refused_by_name() {
     });
     assert!(missing.contains("Output"), "{missing}");
 }
+
+#[test]
+fn animated_settings_come_back_with_their_keys_and_bad_keys_are_refused() {
+    let (graph, blur) = EffectGraph::new().append(EffectKind::Blur).expect("add");
+    let graph = graph
+        .set_key(blur, "radius", 0, Value::Number(1.0))
+        .and_then(|g| g.set_key(blur, "radius", 12, Value::Number(30.0)))
+        .expect("keys");
+    let bytes = to_cbor(&EffectsWire::of(&graph)).expect("encode");
+    let back: EffectsWire = from_cbor(&bytes).expect("decode");
+    assert_eq!(back.build().expect("build"), graph);
+
+    let mut wire = EffectsWire::of(&graph);
+    for node in &mut wire.nodes {
+        if let Some(keys) = node.keys.get_mut("radius") {
+            keys.reverse();
+        }
+    }
+    assert!(wire.build().is_err(), "keys out of order");
+    let mut wire = EffectsWire::of(&graph);
+    for node in &mut wire.nodes {
+        if let Some(keys) = node.keys.remove("radius") {
+            node.keys.insert("size".into(), keys);
+        }
+    }
+    assert!(wire.build().is_err(), "keys on a setting the effect lacks");
+}

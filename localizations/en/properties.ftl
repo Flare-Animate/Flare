@@ -68,3 +68,5 @@ msg-sound-editor-remove = Remove this sound
 msg-sound-editor-hint = Drag the green edge to choose where it starts and the red one where it ends; drag between them to slide the stretch along the sound. Cuts fall on whole frames; hold Alt to cut anywhere. F3 cuts the sound in two at the playhead.
 msg-sound-split-none = No sound plays past its first frame here: put the playhead inside a sound to cut it.
 prop-sound-name = Name
+prop-sound-stretch = Duration
+prop-sound-stretch-hint = How long the sound plays against how long it was recorded, at the same pitch: 200% plays it slower over twice the time, 50% in half the time.

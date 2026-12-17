@@ -17,7 +17,7 @@ pub fn cue_at(document: &Document, scene: SceneId, layer: LayerId, frame: u32) -
     let per_second = document.frame_rate().per_second();
     on.cues().iter().rev().copied().find(|cue| {
         document.sound(cue.sound).is_some_and(|sound| {
-            let heard = cue.trim.heard_seconds(sound.seconds());
+            let heard = cue.played_seconds(sound.seconds());
             let end = u64::from(cue.start) + sound_frames(heard, per_second).max(1);
             cue.start <= frame && u64::from(frame) < end
         })
@@ -43,7 +43,10 @@ pub fn split_cue(
     let per_second = document.frame_rate().per_second();
     // Rounded down, so the first part's bar ends on the frame before `frame` and never
     // reaches under the second's.
-    let before_ms = (f64::from(frame - cue.start) * 1000.0 / per_second).floor();
+    // What has played by `frame`, in the sound's own time: a stretched sound has gone through
+    // less of itself.
+    let before_ms =
+        (f64::from(frame - cue.start) * 1000.0 / per_second / cue.stretch.factor()).floor();
     let before_ms = u32::try_from(before_ms as u64).unwrap_or(u32::MAX).max(1);
     let first = cue.trimmed(SoundTrim {
         skip_ms: cue.trim.skip_ms,
@@ -52,6 +55,7 @@ pub fn split_cue(
     let second = SoundCue {
         start: frame,
         sound: cue.sound,
+        stretch: cue.stretch,
         trim: SoundTrim {
             skip_ms: cue.trim.skip_ms.saturating_add(before_ms),
             length_ms: cue

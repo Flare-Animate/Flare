@@ -188,6 +188,10 @@ impl Workspace {
             let Some(decoded) = self.audio.decoded.get(&start.sound) else {
                 continue;
             };
+            if !start.stretch.is_none() {
+                events.extend(self.stretched_start(&start, fps));
+                continue;
+            }
             // Begun before the playhead: what is left of its trimmed part, if it still sounds.
             let (delay_seconds, elapsed) = if start.frame >= self.frame {
                 (f64::from(start.frame - self.frame) / fps, 0.0)
@@ -222,6 +226,77 @@ impl Workspace {
             }
         }
         events
+    }
+
+    /// What playing from the playhead starts of a stretched cue: the rest of its stretched part,
+    /// made ahead on the sound worker (nothing until it is ready).
+    fn stretched_start(&self, start: &flare_eval::SoundStart, fps: f64) -> Option<AudioEvent> {
+        let key = flare_runtime::StretchKey {
+            sound: start.sound,
+            trim: start.trim,
+            stretch: start.stretch,
+        };
+        let audio = self.audio.stretched.get(&key)?;
+        let (delay_seconds, elapsed) = if start.frame >= self.frame {
+            (f64::from(start.frame - self.frame) / fps, 0.0)
+        } else {
+            (0.0, f64::from(self.frame - start.frame) / fps)
+        };
+        (elapsed < audio.seconds()).then(|| AudioEvent::Play {
+            audio: Arc::clone(audio),
+            delay_seconds,
+            excerpt: Excerpt::from(elapsed),
+        })
+    }
+
+    /// Makes ahead, on the sound worker, the part of each decoded sound that a stretched cue
+    /// plays, so playing has it at once. Looked for again only when the document changes.
+    pub(super) fn ensure_sounds_stretched(&mut self) {
+        let revision = self.active().revision();
+        if self.audio.stretch_revision == Some(revision) {
+            return;
+        }
+        let document = self.document();
+        let timelines = document
+            .scenes()
+            .iter()
+            .map(flare_document::Scene::timeline)
+            .chain(
+                document
+                    .symbols()
+                    .iter()
+                    .map(flare_document::Symbol::timeline),
+            );
+        let wanted: HashSet<flare_runtime::StretchKey> = timelines
+            .flat_map(|t| t.cues().map(|(_, cue)| *cue))
+            .filter(|cue| !cue.stretch.is_none())
+            .map(|cue| flare_runtime::StretchKey {
+                sound: cue.sound,
+                trim: cue.trim,
+                stretch: cue.stretch,
+            })
+            .collect();
+        // A sound not decoded yet is looked for again next time.
+        let ready = wanted
+            .iter()
+            .all(|k| self.audio.decoded.contains_key(&k.sound));
+        self.audio.stretched.retain(|key, _| wanted.contains(key));
+        for key in wanted {
+            if self.audio.stretched.contains_key(&key) || self.audio.stretching.contains(&key) {
+                continue;
+            }
+            let Some(decoded) = self.audio.decoded.get(&key.sound) else {
+                continue;
+            };
+            let audio = Arc::clone(&decoded.audio);
+            self.audio.stretching.insert(key);
+            self.background
+                .submit_audio(AudioJob::Stretch { key, audio });
+        }
+        if ready {
+            self.audio.stretch_revision = Some(revision);
+        }
+        self.settle_inline();
     }
 
     /// The waveform of a sound in the project, once it has been decoded.

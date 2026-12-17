@@ -6,7 +6,7 @@
 use std::collections::{HashMap, HashSet};
 
 use flare_core::{SceneId, SoundId, SymbolId};
-use flare_document::{Content, Document, SoundTrim, Timeline};
+use flare_document::{Content, Document, SoundTrim, Stretch, Timeline};
 
 /// How deep symbols inside symbols are followed for their sounds.
 const MAX_DEPTH: usize = 16;
@@ -20,9 +20,16 @@ pub struct SoundStart {
     pub frame: u32,
     /// The part of the sound its cue plays.
     pub trim: SoundTrim,
+    /// How much longer than recorded that part plays, at its own pitch.
+    pub stretch: Stretch,
 }
 
 impl SoundStart {
+    /// How long the start plays, in seconds, of a sound `seconds` long: its part, stretched.
+    pub fn played_seconds(&self, seconds: f64) -> f64 {
+        self.trim.heard_seconds(seconds) * self.stretch.factor()
+    }
+
     /// Where in the sound to start, and how long to play (all the rest when `None`), to be heard
     /// `elapsed` seconds after this start, for a sound `seconds` long. `None` once the part its
     /// cue plays is over.
@@ -65,11 +72,18 @@ struct Gather<'a> {
 impl Gather<'_> {
     fn timeline(&mut self, timeline: &Timeline, depth: usize) -> Vec<SoundStart> {
         let mut out = Vec::new();
-        for layer in timeline.layers().iter().filter(|l| l.is_visible()) {
+        let layers = timeline.layers();
+        for (index, layer) in layers.iter().enumerate() {
+            // A muted layer, or one in a muted folder, plays nothing: its own sounds or those
+            // of the symbols on it.
+            if !layer.is_visible() || crate::layer_flags::muted(layers, index) {
+                continue;
+            }
             out.extend(layer.cues().iter().map(|cue| SoundStart {
                 sound: cue.sound,
                 frame: cue.start,
                 trim: cue.trim,
+                stretch: cue.stretch,
             }));
             if depth >= MAX_DEPTH {
                 continue;

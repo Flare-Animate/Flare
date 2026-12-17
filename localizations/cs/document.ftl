@@ -21,3 +21,5 @@ doc-bitmaps-lossless = Bezeztrátově
 doc-bitmaps-tip = Snímek videa jako fotografie zabere asi devítinu místa a vypadá stejně. Bezeztrátově zachová každý pixel, což potřebují kresby s ostrými okraji.
 doc-bitmaps-apply = Použít na všechny bitmapy
 doc-bitmaps-working = Ukládání bitmap…
+doc-stage = Plocha
+doc-details = Podrobnosti

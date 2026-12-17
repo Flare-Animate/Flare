@@ -189,3 +189,30 @@ fn a_sound_on_the_timeline_cannot_be_removed_and_one_off_it_can() {
     f.session.apply(commands).expect("applies");
     assert!(f.session.document().sounds().is_empty());
 }
+
+#[test]
+fn a_cue_is_stretched_in_one_step_and_its_bar_grows_with_it() {
+    let mut f = fixture();
+    let id = beat(&mut f);
+    let placed = place(
+        f.session.document(),
+        f.scene,
+        AssetId::Sound(id),
+        Track::NewLayer,
+        0,
+    )
+    .expect("placed");
+    f.session.apply(placed.commands).expect("applies");
+    let twice = flare_document::Stretch::new(200).expect("stretch");
+    let commands =
+        stretch_cue(f.session.document(), f.scene, placed.layer, 0, twice).expect("stretched");
+    f.session.apply(commands).expect("applies");
+    let cue = layers(&f).last().expect("layer").cues()[0];
+    assert_eq!(cue.stretch, twice);
+    assert_eq!(cue.played_seconds(2.0), 4.0);
+    // Heard at frame 70 now (past the two seconds it was), and asking again changes nothing.
+    assert!(cue_at(f.session.document(), f.scene, placed.layer, 70).is_some());
+    let again = stretch_cue(f.session.document(), f.scene, placed.layer, 0, twice).expect("same");
+    assert!(again.is_empty());
+    assert!(stretch_cue(f.session.document(), f.scene, placed.layer, 5, twice).is_err());
+}
