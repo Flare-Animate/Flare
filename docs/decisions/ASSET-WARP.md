@@ -1,7 +1,10 @@
 # Decision: Asset Warp
 
-Status: designed, not built. The tool stays a dimmed mock in the tool strip (`tool-asset-warp`),
-recorded in [SURFACES.md](../SURFACES.md).
+Status: the deformation is built and tested (`flare_tools::warp`: the rigid moving-least-squares
+warp, its pin and point bounds, refusals for bad numbers). Not built yet: the document field and
+its schema bump, the pin commands, the renderer and export, the tool (it stays a dimmed mock in the
+tool strip, `tool-asset-warp`), the `flare warp` command line and the `warp_*` MCP tools, and the
+bitmap mesh. Each is recorded in [SURFACES.md](../SURFACES.md).
 
 ## Why not yet
 

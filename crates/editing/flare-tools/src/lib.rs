@@ -60,3 +60,6 @@ pub mod to_bitmap;
 pub mod trace;
 pub mod tween;
 pub mod video;
+pub mod warp;
+#[cfg(test)]
+mod warp_tests;
