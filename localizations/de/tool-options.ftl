@@ -228,3 +228,4 @@ opt-vertex-corner = Ecke
 opt-vertex-smooth = Glatt
 opt-vertex-cusp = Spitze
 opt-smooth-hint = Glättet die ausgewählten Linien und Füllungen (Modifizieren > Form > Glätten)
+opt-union-hint = Vereint die ausgewählten Zeichnungsteile zu einem

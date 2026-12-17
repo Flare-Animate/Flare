@@ -1,9 +1,10 @@
-//! The Free Transform frame on the stage: the box around the selection, its eight scale
-//! handles, and a rotate knob off each corner (`flare_tools::free_transform::handles`).
+//! The Free Transform frame on the stage: the box around the selection (along the sides of a lone
+//! turned instance, `flare_tools::free_transform::Frame`), its eight scale handles, and a rotate
+//! knob off each corner (`flare_tools::free_transform::handles`).
 
 use egui::{Color32, Painter, Pos2, Rect, Stroke, StrokeKind, Vec2};
 use flare_tools::free_transform::handles::{self, Handle};
-use glamx::DVec2;
+use glamx::{DAffine2, DVec2};
 
 use super::*;
 
@@ -18,61 +19,41 @@ impl Workspace {
         moving: Vec2,
     ) {
         if self.tool == Tool::FreeTransform
-            && let Some(bounds) = self.selection_bounds()
+            && let Some(frame) = self.transform_box()
         {
-            // The handles follow a move in progress, or show the scaled result of a scale.
+            // The frame follows a move in progress, and shows the result of a scale, a turn or
+            // a skew while it is dragged, along the selection's own sides.
             let shown = match self.drag {
-                Some(Drag {
-                    mode: DragMode::Scale(handle),
-                    bounds: grabbed,
-                    current,
-                    ..
-                }) => handles::scale_for(grabbed, handle, current, self.uniform_scale).map_or(
-                    grabbed,
-                    |scale| {
-                        let m = handles::matrix(grabbed, handle, scale);
-                        let corner = |p: Pos2| {
-                            let q = m.transform_point2(DVec2::new(f64::from(p.x), f64::from(p.y)));
-                            Pos2::new(q.x as f32, q.y as f32)
-                        };
-                        Rect::from_two_pos(corner(grabbed.min), corner(grabbed.max))
-                    },
-                ),
-                _ => bounds.translate(moving),
+                Some(drag) => match self.drag_edit(&drag) {
+                    Some(drag_preview::DragEdit::Transform(m)) => drag.frame.moved_by(m),
+                    _ if matches!(
+                        drag.mode,
+                        DragMode::Scale(_) | DragMode::Rotate | DragMode::Skew(_)
+                    ) =>
+                    {
+                        drag.frame
+                    }
+                    _ => frame.moved_by(DAffine2::from_translation(DVec2::new(
+                        f64::from(moving.x),
+                        f64::from(moving.y),
+                    ))),
+                },
+                None => frame,
             };
-            // A rotate or skew in progress shows the turned or sheared frame.
-            if let Some(drag) = self.drag
-                && let Some(m) = self.drag_matrix(&drag)
-            {
-                let corner = |p: Pos2| {
-                    let q = m.transform_point2(DVec2::new(f64::from(p.x), f64::from(p.y)));
-                    to_screen(Pos2::new(q.x as f32, q.y as f32))
-                };
-                let b = drag.bounds;
-                let outline_points = vec![
-                    corner(b.left_top()),
-                    corner(b.right_top()),
-                    corner(b.right_bottom()),
-                    corner(b.left_bottom()),
-                ];
-                painter.add(egui::Shape::closed_line(outline_points, outline));
-            }
-            let frame = Rect::from_min_max(to_screen(shown.min), to_screen(shown.max));
-            painter.rect_stroke(
-                frame,
-                0.0,
+            let corners: Vec<Pos2> = shown.corners().into_iter().map(&to_screen).collect();
+            painter.add(egui::Shape::closed_line(
+                corners,
                 Stroke::new(1.0, Color32::from_rgb(40, 120, 255)),
-                StrokeKind::Outside,
-            );
+            ));
             // Each corner's rotate knob, out along its diagonal and joined to it by a short
             // stem: turning has a target of its own, apart from the square that scales.
             // Hidden while a drag is held, when the frame may be turned away from them.
             if self.drag.is_none() {
                 for corner in handles::CORNERS {
-                    let Some(knob) = handles::rotate_knob(shown, corner, self.handle_radius) else {
+                    let Some(knob) = shown.rotate_knob(corner, self.handle_radius) else {
                         continue;
                     };
-                    let (from, to) = (to_screen(corner.position(shown)), to_screen(knob));
+                    let (from, to) = (to_screen(shown.handle(corner)), to_screen(knob));
                     // The stem starts at the square's edge, not under it.
                     let stem_from = from + (to - from).normalized() * 5.0;
                     painter.line_segment([stem_from, to], Stroke::new(1.0, outline.color));
@@ -80,7 +61,7 @@ impl Workspace {
                 }
             }
             for handle in Handle::ALL {
-                let at = to_screen(handle.position(shown));
+                let at = to_screen(shown.handle(handle));
                 let square = Rect::from_center_size(at, Vec2::splat(7.0));
                 painter.rect_filled(square, 0.0, Color32::WHITE);
                 painter.rect_stroke(square, 0.0, outline, StrokeKind::Outside);

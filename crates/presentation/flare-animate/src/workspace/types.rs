@@ -4,6 +4,7 @@ use egui::{Key, Pos2, Rect, Vec2};
 use flare_core::{LayerId, Rgba8, SymbolId};
 use flare_history::EditorSession;
 use flare_runtime::{Rendered, Runtime};
+use flare_tools::free_transform::Frame;
 use flare_tools::free_transform::handles::Handle;
 use glamx::{DAffine2, DVec2};
 
@@ -441,8 +442,9 @@ pub(super) enum DragMode {
 /// the document changes when the gesture is released.
 #[derive(Clone, Copy)]
 pub(super) struct Drag {
-    /// The selection's bounds when the gesture began (used by scaling).
-    pub(super) bounds: Rect,
+    /// The selection's Free Transform frame when the gesture began (used by scaling and
+    /// skewing, along its own sides).
+    pub(super) frame: Frame,
     pub(super) mode: DragMode,
     pub(super) start: Pos2,
     pub(super) current: Pos2,

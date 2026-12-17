@@ -147,3 +147,111 @@ fn a_new_keyframe_of_a_graphic_keeps_how_it_plays() {
         "the copy plays like the original"
     );
 }
+
+/// A layer with `spans` and a sound a second long (24 frames) starting at each of `starts`.
+fn with_sound(spans: Vec<FrameSpan>, starts: &[u32]) -> (Fixture, flare_core::SoundId) {
+    let mut f = fixture(spans);
+    let sound = flare_core::SoundId::new();
+    let data = flare_document::Sound::new(sound, "voice", vec![1], 8000, 1, 8000).expect("sound");
+    f.session.apply([Command::AddSound(data)]).expect("sound");
+    let cues = starts.iter().map(|&s| SoundCue::new(s, sound)).collect();
+    f.session
+        .apply([Command::SetCues {
+            scene: f.scene,
+            layer: layer(&f).id(),
+            cues,
+        }])
+        .expect("cues");
+    (f, sound)
+}
+
+fn cue_starts(f: &Fixture) -> Vec<u32> {
+    layer(f).cues().iter().map(|c| c.start).collect()
+}
+
+#[test]
+fn copied_frames_take_their_sounds_along_and_paste_them_where_they_land() {
+    let (mut f, sound) = with_sound(vec![shape_span(0, 5), shape_span(5, 5)], &[5]);
+    let clip = copy_frames(layer(&f), 5, 9).expect("frames");
+    assert_eq!(clip.cues(), &[SoundCue::new(0, sound)]);
+    let cmds = paste_frames(f.scene, layer(&f), 20, &clip);
+    run(&mut f, cmds);
+    assert_eq!(
+        cue_starts(&f),
+        vec![5, 20],
+        "the pasted keyframe brings its sound"
+    );
+    // Pasted again over the same frames, the sound there is replaced, not doubled.
+    let cmds = paste_frames(f.scene, layer(&f), 20, &clip);
+    run(&mut f, cmds);
+    assert_eq!(cue_starts(&f), vec![5, 20]);
+}
+
+#[test]
+fn a_layer_that_holds_only_a_sound_copies_it_from_any_frame_it_plays_in() {
+    let (mut f, sound) = with_sound(vec![], &[2]);
+    let doc = f.session.document().clone();
+    assert!(
+        copy_frames(layer(&f), 10, 10).is_none(),
+        "no frame and no sound starts there"
+    );
+    let clip = copy_frames_heard(&doc, layer(&f), 10, 10).expect("the sound heard there");
+    assert_eq!(clip.cues(), &[SoundCue::new(0, sound)]);
+    assert!(
+        copy_frames_heard(&doc, layer(&f), 40, 41).is_none(),
+        "past its end"
+    );
+    let cmds = paste_frames(f.scene, layer(&f), 30, &clip);
+    run(&mut f, cmds);
+    assert_eq!(cue_starts(&f), vec![2, 30]);
+    assert!(layer(&f).spans().is_empty(), "no frames were made for it");
+}
+
+#[test]
+fn deleting_the_frames_of_a_sound_takes_it_off_and_leaves_the_rest() {
+    let (mut f, _) = with_sound(vec![shape_span(0, 40)], &[0, 30]);
+    let doc = f.session.document().clone();
+    assert_eq!(cues_heard(&doc, layer(&f), 10, 12).len(), 1);
+    let cmds = remove_sounds(&doc, f.scene, layer(&f), 10, 12);
+    run(&mut f, cmds);
+    assert_eq!(cue_starts(&f), vec![30]);
+    assert_eq!(shape_of(&f), vec![(0, 40, 'S')], "the frames stay");
+    let doc = f.session.document().clone();
+    assert!(remove_sounds(&doc, f.scene, layer(&f), 60, 61).is_none());
+}
+
+#[test]
+fn moved_frames_and_keyframes_carry_their_sounds() {
+    let (mut f, _) = with_sound(vec![shape_span(0, 5), shape_span(5, 5)], &[5]);
+    let cmds = move_keyframe(f.scene, layer(&f), 5, 12);
+    run(&mut f, cmds);
+    assert_eq!(
+        cue_starts(&f),
+        vec![12],
+        "a dragged keyframe takes its sound"
+    );
+    let cmds = place_frames(
+        f.scene,
+        layer(&f),
+        (12, 16),
+        layer(&f),
+        30,
+        FramePlacement::Move,
+    );
+    run(&mut f, cmds);
+    assert_eq!(cue_starts(&f), vec![30], "so do dragged frames");
+    let cmds = place_frames(
+        f.scene,
+        layer(&f),
+        (30, 34),
+        layer(&f),
+        40,
+        FramePlacement::Copy,
+    );
+    run(&mut f, cmds);
+    assert_eq!(
+        cue_starts(&f),
+        vec![30, 40],
+        "copied with Alt, both have it"
+    );
+}

@@ -173,7 +173,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
             Action(A::ConvertToBitmap),
             Action(A::BreakApart),
             Separator,
-            Submenu("Shape", &[Action(A::SmoothShape)]),
+            Submenu("Shape", &[Action(A::SmoothShape), Action(A::UnionShapes)]),
             Submenu(
                 "Timeline",
                 &[

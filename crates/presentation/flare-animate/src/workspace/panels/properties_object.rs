@@ -64,16 +64,13 @@ impl Workspace {
                 if let Some(source) = shape.text() {
                     self.character_section(ui, Some(source));
                 }
+                // Smooth is under the colors of the tool strip.
                 self.shape_paint_section(ui, *at, shape);
-                // Where Animate's Properties has it for a drawing: Smooth, right under its paint.
-                if shape.text().is_none() {
-                    self.smooth_button(ui);
-                }
             }
             Picked::Instance { .. } => {
                 self.looping_section(ui);
-                self.lip_sync_section(ui);
                 self.color_effect_section(ui);
+                self.lip_sync_button(ui);
                 let none = tr!(self, "opt-none");
                 for (icon, title, label) in [
                     ("eye", "opt-display", "opt-blend"),
@@ -87,12 +84,7 @@ impl Workspace {
                 }
             }
             // Several Graphics share their Looping settings: changed here, they change together.
-            Picked::Other => {
-                self.looping_section(ui);
-                if self.selection_has_shape() {
-                    self.smooth_button(ui);
-                }
-            }
+            Picked::Other => self.looping_section(ui),
         }
     }
 
@@ -155,7 +147,8 @@ impl Workspace {
             self.set_symbol_kind(id, chosen);
         }
         self.instance_sound_row(ui);
-        if ui.button(tr!(self, "opt-edit-symbol")).clicked() {
+        let edit = tr!(self, "opt-edit-symbol");
+        if flare_ui::fields::action_button(ui, "symbol-movie-clip", &edit, false).clicked() {
             self.perform(flare_menubar::MenuAction::EditSymbol);
         }
     }
@@ -171,10 +164,16 @@ impl Workspace {
         ]);
         let mut changed = false;
         let mut done = false;
-        for (label, a, b) in [("opt-position", 0, 1), ("opt-size", 2, 3)] {
+        // Each number says which it is (X and Y, W for the width and H for the height), and
+        // looks like a field to type in, not a button.
+        for (label, (a, axis_a), (b, axis_b)) in [
+            ("opt-position", (0, "X"), (1, "Y")),
+            ("opt-size", (2, "W"), (3, "H")),
+        ] {
             chrome::row(ui, &self.tr(label), |ui| {
-                for i in [a, b] {
-                    let r = ui.add(flare_ui::number_field(&mut v[i]).speed(0.5).max_decimals(1));
+                for (i, axis) in [(a, axis_a), (b, axis_b)] {
+                    let field = flare_ui::number_field(&mut v[i]).speed(0.5).max_decimals(1);
+                    let r = flare_ui::fields::quiet_number(ui, Some(axis), field);
                     changed |= r.changed();
                     done |= r.drag_stopped() || r.lost_focus();
                 }

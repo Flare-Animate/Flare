@@ -116,10 +116,15 @@ impl Workspace {
         let picker = tr!(self, "msg-frame-picker-title");
         let mut open_picker = false;
         flare_ui::chrome::row(ui, &tr!(self, "msg-first"), |ui| {
-            let response = ui.add(flare_ui::number_field(&mut first).range(1..=frames));
-            open_picker = ui
-                .selectable_label(self.graphic_frames.open, &picker)
-                .clicked();
+            let field = flare_ui::number_field(&mut first).range(1..=frames);
+            let response = flare_ui::fields::quiet_number(ui, None, field);
+            open_picker = flare_ui::fields::action_button(
+                ui,
+                "edit-multiple-frames",
+                &picker,
+                self.graphic_frames.open,
+            )
+            .clicked();
             if response.changed() {
                 self.playback_first_edit = Some(first - 1);
             }

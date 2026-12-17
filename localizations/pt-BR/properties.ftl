@@ -67,3 +67,4 @@ msg-sound-editor-whole = Som inteiro
 msg-sound-editor-remove = Remover este som
 msg-sound-editor-hint = Arraste a borda verde para escolher onde começa e a vermelha para onde termina; arraste entre elas para deslizar o trecho pelo som. Os cortes caem em quadros inteiros; segure Alt para cortar em qualquer ponto. F3 corta o som em dois na agulha.
 msg-sound-split-none = Nenhum som toca aqui depois do primeiro quadro: ponha a agulha dentro de um som para cortá-lo.
+prop-sound-name = Nome

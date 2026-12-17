@@ -12,6 +12,10 @@ use super::*;
 const PREVIEW_WELL: f32 = 110.0;
 
 /// The icon that tells the kinds of symbol apart in the list.
+/// A symbol being dragged out of the Library, to be let go on the stage.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct SymbolDrag(pub SymbolId);
+
 pub(crate) fn kind_icon(kind: flare_document::SymbolKind) -> &'static str {
     match kind {
         flare_document::SymbolKind::Graphic => "symbol-graphic",
@@ -251,7 +255,14 @@ impl Workspace {
                                 .on_hover_text(kind_name(kind));
                             ui.selectable_label(chosen, name.clone())
                         })
-                        .inner;
+                        .inner
+                        .interact(egui::Sense::drag());
+                    // Dragged onto the stage, an instance of it goes where it is let go.
+                    if response.drag_started() {
+                        self.library.selected = Some(id);
+                        self.library.selected_media = None;
+                        egui::DragAndDrop::set_payload(ui.ctx(), SymbolDrag(id));
+                    }
                     response.context_menu(|ui| {
                         if ui.button(&rename).clicked() {
                             self.library.renaming = Some((id, name.clone()));

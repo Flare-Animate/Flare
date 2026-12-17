@@ -229,3 +229,4 @@ opt-vertex-corner = Угол
 opt-vertex-smooth = Гладкая
 opt-vertex-cusp = Излом
 opt-smooth-hint = Сглаживает выбранные линии и заливки (Изменить > Фигура > Сгладить)
+opt-union-hint = Объединяет выбранные части рисунка в одну

@@ -1,6 +1,6 @@
-//! Lip Syncing in the Object tab, for a selected Graphic that holds mouth drawings: which sound
-//! to follow, how to read it, which of the symbol's frames shows each mouth shape, and a button
-//! that keys the mouth to the voice. The reading runs on the sound worker
+//! Lip Syncing, for a selected Graphic that holds mouth drawings: a button in the Object tab opens
+//! its window, which has which sound to follow, how to read it, which of the symbol's frames shows
+//! each mouth shape, and a button that keys the mouth to the voice. The reading runs on the sound worker
 //! (`flare_runtime::AudioJob::LipSync`); its commands are applied as one undo step when they come
 //! back, if the document is still the one they were made for.
 
@@ -23,6 +23,8 @@ pub(super) struct LipSyncPanel {
     analysis: Analysis,
     /// The job being read; its result is dropped when another has been asked for since.
     pending: Option<u64>,
+    /// Whether its window is open: it opens only when asked for, from the Object tab.
+    pub(super) open: bool,
 }
 
 /// A browser cannot run a program, so Rhubarb is offered on a desktop only.
@@ -151,12 +153,45 @@ impl Workspace {
         self.report(done);
     }
 
-    /// The Lip Syncing section of the Object tab, under Looping, for a selected Graphic.
-    pub(super) fn lip_sync_section(&mut self, ui: &mut egui::Ui) {
+    /// The button in the Object tab that opens the Lip Syncing window, for a selected Graphic: it
+    /// is seldom needed, so it takes one row until it is.
+    pub(super) fn lip_sync_button(&mut self, ui: &mut egui::Ui) {
+        if self.selected_playback().is_none() {
+            return;
+        }
+        ui.add_space(4.0);
+        let title = tr!(self, "lipsync-title");
+        if flare_ui::fields::action_button(ui, "waveform", &title, self.lip_sync.open).clicked() {
+            self.lip_sync.open = !self.lip_sync.open;
+        }
+    }
+
+    /// The Lip Syncing window, while it is open.
+    pub(super) fn lip_sync_window(&mut self, ctx: &egui::Context) {
+        if !self.lip_sync.open {
+            return;
+        }
+        let mut open = true;
+        egui::Window::new(tr!(self, "lipsync-title"))
+            .id(egui::Id::NULL.with("lip sync window"))
+            .open(&mut open)
+            .default_width(280.0)
+            .resizable(true)
+            .show(ctx, |ui| {
+                if self.selected_playback().is_none() {
+                    ui.weak(tr!(self, "lipsync-pick-graphic"));
+                } else {
+                    self.lip_sync_section(ui);
+                }
+            });
+        self.lip_sync.open &= open;
+    }
+
+    /// What the Lip Syncing window holds, for a selected Graphic.
+    fn lip_sync_section(&mut self, ui: &mut egui::Ui) {
         let Some((_, frames)) = self.selected_playback() else {
             return;
         };
-        flare_ui::chrome::section(ui, "waveform", &tr!(self, "lipsync-title"));
         let sounds = self.lip_sync_sounds();
         if sounds.is_empty() {
             ui.weak(tr!(self, "lipsync-no-sound"));

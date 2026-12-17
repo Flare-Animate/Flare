@@ -168,3 +168,4 @@ msg-parent-loop = A layer cannot follow itself or a layer that follows it.
 msg-parent-not-art = A folder, mask, guide or camera layer cannot follow or be followed.
 msg-parent-no-instance = The parent layer needs a symbol on this frame: convert its drawing to a symbol (F8) first.
 msg-layer-properties = Layer Properties…
+msg-nothing-to-join = Select two or more pieces of drawing of the same color, or lines of the same style, to join them.

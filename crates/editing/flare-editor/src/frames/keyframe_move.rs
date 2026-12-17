@@ -37,7 +37,7 @@ pub fn move_keyframe(scene: SceneId, layer: &Layer, start: u32, to: u32) -> Opti
                 out.push(s.clone());
             }
         }
-        return Some(replace_spans(scene, layer, out));
+        return Some(with_cue_moved(scene, layer, start, to, out));
     }
     let stop = u64::from(to) + u64::from(moved.duration().get());
     if stop > u64::from(u32::MAX) {
@@ -65,5 +65,38 @@ pub fn move_keyframe(scene: SceneId, layer: &Layer, start: u32, to: u32) -> Opti
             }
         }
     }
-    Some(replace_spans(scene, layer, out))
+    Some(with_cue_moved(scene, layer, start, to, out))
+}
+
+/// The commands that give `layer` the spans `out`, with the sound that started on the moved
+/// keyframe's first frame (`start`) moved along to `to`: a keyframe's sound goes with it.
+fn with_cue_moved(
+    scene: SceneId,
+    layer: &Layer,
+    start: u32,
+    to: u32,
+    out: Vec<FrameSpan>,
+) -> Vec<Command> {
+    let mut commands = replace_spans(scene, layer, out);
+    if layer.cues().iter().any(|c| c.start == start) {
+        let mut cues: Vec<SoundCue> = layer
+            .cues()
+            .iter()
+            .filter(|c| c.start != to)
+            .map(|c| {
+                if c.start == start {
+                    SoundCue { start: to, ..*c }
+                } else {
+                    *c
+                }
+            })
+            .collect();
+        cues.sort_by_key(|c| c.start);
+        commands.push(Command::SetCues {
+            scene,
+            layer: layer.id(),
+            cues,
+        });
+    }
+    commands
 }

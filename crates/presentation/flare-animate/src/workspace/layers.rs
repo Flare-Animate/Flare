@@ -150,14 +150,27 @@ impl Workspace {
         let (Some(scene), Some(layer)) = (self.scene_id(), self.active_layer()) else {
             return;
         };
-        let commands = Self::frame_op_commands(op, scene, layer, self.frame);
+        let at = Self::frame_op_target(op, layer, self.frame);
+        let commands = Self::frame_op_commands(op, scene, layer, at);
         match commands {
             Some(commands) => {
                 self.run_batch(commands, op.label());
-                self.set_frame(self.frame);
+                self.set_frame(at);
                 self.validate_selection();
             }
             None => self.report_frame_op_refused(op),
+        }
+    }
+
+    /// Where `op` acts on `layer` with the playhead at `frame`: F7 on a frame that is already a
+    /// keyframe puts the blank keyframe on the next frame, as in Animate, and the playhead
+    /// follows it there.
+    fn frame_op_target(op: FrameOp, layer: &Layer, frame: u32) -> u32 {
+        let on_key = layer.spans().iter().any(|s| s.start() == frame);
+        if op == FrameOp::InsertBlankKeyframe && on_key {
+            frame.saturating_add(1)
+        } else {
+            frame
         }
     }
 
@@ -167,17 +180,23 @@ impl Workspace {
         let Some(scene) = self.scene_id() else {
             return;
         };
+        let mut moved_to = self.frame;
         let commands: Vec<_> = layers
             .iter()
             .filter_map(|id| self.layer(*id))
-            .filter_map(|layer| Self::frame_op_commands(op, scene, layer, self.frame))
+            .filter_map(|layer| {
+                let at = Self::frame_op_target(op, layer, self.frame);
+                let commands = Self::frame_op_commands(op, scene, layer, at)?;
+                moved_to = moved_to.max(at);
+                Some(commands)
+            })
             .flatten()
             .collect();
         if commands.is_empty() {
             return self.report_frame_op_refused(op);
         }
         self.run_batch(commands, op.label());
-        self.set_frame(self.frame);
+        self.set_frame(moved_to);
         self.validate_selection();
     }
 
@@ -401,7 +420,7 @@ impl Workspace {
     }
 
     /// Remembers the selected frames (or, with none selected, the current frame) of the active
-    /// layer for Paste Frames.
+    /// layer for Paste Frames, with the sounds heard in them.
     pub fn copy_frames(&mut self) {
         let (layer, from, to) = match self.frame_range {
             Some(r) => (r.layer, r.from, r.to),
@@ -412,7 +431,7 @@ impl Workspace {
         };
         match self
             .layer(layer)
-            .and_then(|l| frames::copy_frames(l, from, to))
+            .and_then(|l| frames::copy_frames_heard(self.document(), l, from, to))
         {
             Some(clip) => {
                 self.frame_clipboard = Some(clip);

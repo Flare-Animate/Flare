@@ -13,8 +13,8 @@ pub use crate::clipboard::{
     paste, paste_into, paste_into_frames, paste_offset, place_instance,
 };
 pub use crate::common::{
-    SpanRef, each_element, each_element_with, find_element, find_span, shape_bounds, span_bounds,
-    spans_bounds, spans_bounds_at, symbol_bounds,
+    SpanRef, each_element, each_element_with, find_element, find_span, instance_frame_at,
+    shape_bounds, span_bounds, spans_bounds, spans_bounds_at, symbol_bounds,
 };
 pub use crate::convert_anchor::convert_anchor;
 pub use crate::delete_anchor::delete_anchor;

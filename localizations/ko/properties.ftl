@@ -67,3 +67,4 @@ msg-sound-editor-whole = 사운드 전체
 msg-sound-editor-remove = 이 사운드 제거
 msg-sound-editor-hint = 초록 가장자리로 시작을, 빨간 가장자리로 끝을 정하고, 사이를 끌어 구간을 사운드 안에서 옮깁니다. 자르기는 프레임 단위이며 Alt를 누르면 어디서나 자릅니다. F3은 재생 헤드에서 사운드를 둘로 나눕니다.
 msg-sound-split-none = 여기에는 첫 프레임 이후에 재생되는 사운드가 없습니다. 재생 헤드를 사운드 안에 두세요.
+prop-sound-name = 이름

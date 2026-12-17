@@ -1,6 +1,6 @@
 //! The timeline toolbar.
 
-use crate::workspace::{Layer, LayerId, MAX_ONION_FRAMES, Workspace};
+use crate::workspace::{Layer, LayerId, Workspace};
 use egui::Ui;
 use flare_menubar::MenuAction;
 use flare_ui::chrome;
@@ -175,20 +175,8 @@ impl Workspace {
         {
             self.set_onion_outlines(!self.onion.outlines);
         }
-        let (mut before, mut after) = (self.onion.before, self.onion.after);
-        ui.add_enabled(
-            onion,
-            flare_ui::number_field(&mut before)
-                .range(0..=MAX_ONION_FRAMES)
-                .prefix("\u{2190} "),
-        );
-        ui.add_enabled(
-            onion,
-            flare_ui::number_field(&mut after)
-                .range(0..=MAX_ONION_FRAMES)
-                .suffix(" \u{2192}"),
-        );
-        self.set_onion_range(before, after);
+        // How many frames it shows before and after is on its two tabs on the ruler, which are
+        // dragged to change it, and in the settings under the arrow.
         self.onion_settings_button(ui, BAR_ICON);
         if chrome::icon_button(
             ui,

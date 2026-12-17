@@ -131,7 +131,19 @@ impl Workspace {
             let label = self.tr(&format!("fx-param-{}", spec.name));
             match (spec.kind, *value) {
                 (ParamKind::Number { min, max, unit, .. }, Value::Number(mut n)) => {
-                    let response = if unit == Unit::Count {
+                    let response = if unit == Unit::Angle {
+                        let mut turn = f64::from(n);
+                        let mut r = None;
+                        chrome::row(ui, &label, |ui| {
+                            let range = f64::from(min)..=f64::from(max);
+                            r = Some(flare_ui::fields::angle_field(ui, &mut turn, range));
+                        });
+                        n = turn as f32;
+                        match r {
+                            Some(r) => r,
+                            None => continue,
+                        }
+                    } else if unit == Unit::Count {
                         let mut whole = n.round() as i32;
                         let r = chrome::slider(
                             ui,

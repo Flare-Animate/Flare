@@ -22,8 +22,10 @@ impl Workspace {
             return;
         };
         let Some(layer) = self.layer(id) else { return };
-        let cut =
-            frames::copy_frames(layer, from, to).zip(frames::remove_frames(scene, layer, from, to));
+        // A layer that holds only a sound has no frames to take out: the sound goes instead.
+        let taken = frames::remove_frames(scene, layer, from, to)
+            .or_else(|| frames::remove_sounds(self.document(), scene, layer, from, to));
+        let cut = frames::copy_frames_heard(self.document(), layer, from, to).zip(taken);
         let Some((clip, commands)) = cut else {
             self.report(tr!(self, "msg-nothing-to-cut"));
             return;

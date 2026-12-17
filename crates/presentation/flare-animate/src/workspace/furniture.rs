@@ -15,6 +15,7 @@ impl Workspace {
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         flare_ui::theme::set_mode(self.theme_mode);
+        self.rejoin_untouched_cut();
         if !self.chrome_ready {
             flare_ui::theme::apply(&ctx);
             flare_ui::icons::install(&ctx);
@@ -115,6 +116,7 @@ impl Workspace {
         }
         self.preferences_window(&ctx);
         self.graphic_frames_window(&ctx);
+        self.lip_sync_window(&ctx);
         self.sound_editor_window(&ctx);
         self.publish_window(&ctx);
         self.increment_instances_window(&ctx);

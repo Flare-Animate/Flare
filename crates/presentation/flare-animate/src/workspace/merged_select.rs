@@ -21,6 +21,11 @@ impl Workspace {
             return ops::spans_in_polygon(self.document(), scene, self.frame, polygon);
         };
         self.run_batch(commands, "select part of the drawing");
+        self.untouched_cut = Some((
+            self.context_serial,
+            self.active().revision(),
+            picked.clone(),
+        ));
         let cut: Vec<(LayerId, u32)> = picked.iter().map(|p| (p.layer, p.start)).collect();
         let mut found: Vec<SpanRef> =
             ops::spans_in_polygon(self.document(), scene, self.frame, polygon)
@@ -42,6 +47,53 @@ impl Workspace {
                 Some(flare_document::Content::Shape(shape)) if shape.text().is_none()
             )
         })
+    }
+
+    /// Modify > Shape > Union: the selected pieces of drawing of one color (and lines of one
+    /// style) joined into one, as one undo step, and what they became selected.
+    pub(super) fn union_selection(&mut self) {
+        let Some(scene) = self.scene_id() else { return };
+        let selected = self.selection_all();
+        match flare_tools::drawing::join_shapes(self.document(), scene, &selected) {
+            Some((commands, picked)) => {
+                self.run_batch(commands, "union");
+                if self.status.is_none() {
+                    self.selected = picked.first().copied();
+                    self.also_selected = picked.iter().skip(1).copied().collect();
+                    self.validate_selection();
+                }
+            }
+            None => self.report(self.tr("msg-nothing-to-join")),
+        }
+    }
+
+    /// A drawing cut by a box or a loop only to select part of it is whole again once that part
+    /// is let go with nothing done to it, as Animate's shape never comes apart from a selection:
+    /// the cut is taken back. Called each frame; nothing happens while the part stays selected or
+    /// once anything changed the document.
+    pub(super) fn rejoin_untouched_cut(&mut self) {
+        let Some((context, revision, picked)) = &self.untouched_cut else {
+            return;
+        };
+        if self.context_serial != *context || self.active().revision() != *revision {
+            self.untouched_cut = None;
+            return;
+        }
+        let still = self.selection_all();
+        if picked.iter().all(|p| still.contains(p)) {
+            return;
+        }
+        let keyframes: Vec<(LayerId, u32)> = picked.iter().map(|p| (p.layer, p.start)).collect();
+        self.untouched_cut = None;
+        self.undo();
+        // What is selected now in the keyframes that were cut was counted in the cut pieces.
+        let still: Vec<SpanRef> = still
+            .into_iter()
+            .filter(|s| !keyframes.contains(&(s.layer, s.start)))
+            .collect();
+        self.selected = still.first().copied();
+        self.also_selected = still.iter().skip(1).copied().collect();
+        self.validate_selection();
     }
 
     /// Modify > Shape > Smooth: every selected shape softened, as one undo step.

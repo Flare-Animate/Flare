@@ -295,6 +295,53 @@ impl Workspace {
         }
     }
 
+    /// Places an instance of `symbol` with its middle at `at` on the active layer's keyframe at
+    /// the playhead (a new keyframe there if the frame only holds an earlier one), selected, as
+    /// one undo step: a symbol dragged from the Library and let go on the stage.
+    pub fn place_symbol_at(&mut self, symbol: SymbolId, at: Pos2) {
+        let Some(scene) = self.scene_id() else {
+            return;
+        };
+        if self.contexts.iter().any(|c| c.symbol == symbol) {
+            self.report(tr!(self, "lib-contain-itself"));
+            return;
+        }
+        let middle = ops::symbol_bounds(self.document(), symbol).map_or(DVec2::ZERO, |b| {
+            DVec2::new(f64::from(b.center().x), f64::from(b.center().y))
+        });
+        let to = DVec2::new(f64::from(at.x), f64::from(at.y)) - middle;
+        let Ok(transform) = flare_core::Transform2D::new(glamx::DAffine2::from_translation(to))
+        else {
+            return;
+        };
+        let instance = flare_document::Instance::new(InstanceId::new(), symbol, transform);
+        let new_layer = tr!(self, "name-new-layer", &[("n", "1")]);
+        let plan = flare_tools::drawing::place_contents(
+            self.document(),
+            scene,
+            self.drawing_target(),
+            self.frame,
+            None,
+            vec![Content::Instance(instance)],
+            &new_layer,
+        );
+        match plan {
+            Ok(plan) => {
+                self.run_batch(plan.commands, "place instance");
+                if self.status.is_none() {
+                    self.current_layer = Some(plan.layer);
+                    self.selected = plan.placed.first().copied();
+                    self.also_selected.clear();
+                    self.validate_selection();
+                }
+            }
+            Err(refusal) => {
+                let message = self.drawing_refusal(&refusal);
+                self.report(message);
+            }
+        }
+    }
+
     pub fn place_selected_symbol(&mut self) {
         let (Some(symbol), Some(scene)) = (self.library.selected, self.scene_id()) else {
             self.report(tr!(self, "lib-select-first"));

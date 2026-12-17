@@ -192,7 +192,6 @@ impl Workspace {
             ("X", &mut x, 1.0, ""),
             ("Y", &mut y, 1.0, ""),
             ("opt-zoom", &mut zoom, 1.0, "%"),
-            ("opt-rotation", &mut turn, 0.5, "°"),
         ] {
             // The axes' letters are not words; the other two are looked up.
             let label = if label.starts_with("opt-") {
@@ -201,11 +200,18 @@ impl Workspace {
                 label.to_owned()
             };
             chrome::row(ui, &label, |ui| {
-                changed |= ui
-                    .add(flare_ui::number_field(value).speed(speed).suffix(suffix))
-                    .changed();
+                changed |= flare_ui::fields::quiet_number(
+                    ui,
+                    None,
+                    flare_ui::number_field(value).speed(speed).suffix(suffix),
+                )
+                .changed();
             });
         }
+        // The turn as a dial, which shows which way the camera leans.
+        chrome::row(ui, &self.tr("opt-rotation"), |ui| {
+            changed |= flare_ui::fields::angle_field(ui, &mut turn, -180.0..=180.0).changed();
+        });
         if changed {
             let made = DocumentPoint::new(x, y)
                 .map_err(|e| e.to_string())
@@ -242,9 +248,12 @@ impl Workspace {
                 let mut ease = i32::from(ease);
                 let ease_label = tr!(self, "tools-camera-ease");
                 chrome::row(ui, &ease_label, |ui| {
-                    if ui
-                        .add(flare_ui::number_field(&mut ease).range(-100..=100))
-                        .changed()
+                    if flare_ui::fields::quiet_number(
+                        ui,
+                        None,
+                        flare_ui::number_field(&mut ease).range(-100..=100),
+                    )
+                    .changed()
                     {
                         let ease = i8::try_from(ease).unwrap_or(0);
                         let label = tr!(self, "tools-camera-ease-label");

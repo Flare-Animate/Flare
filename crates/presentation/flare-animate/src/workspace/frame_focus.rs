@@ -1,9 +1,10 @@
 //! Copy, Cut, Paste and Delete on the timeline's frames, and dragging a run of selected frames.
 //!
 //! After a click among the timeline's frames the plain clipboard keys and Delete act on frames,
-//! as they would on what is selected on the stage after a click there. Delete takes empty frames
-//! out, closing the gap between the keyframes either side; frames that hold something are left to
-//! the commands that say what they do to them (Remove Frames, Clear Keyframe).
+//! as they would on what is selected on the stage after a click there. A sound heard in the frames
+//! goes with them as an object would: copied, cut, pasted, and taken off by Delete. Delete takes
+//! empty frames out, closing the gap between the keyframes either side; frames that hold something
+//! are left to the commands that say what they do to them (Remove Frames, Clear Keyframe).
 
 use flare_document::{Content, Layer};
 use flare_editor::frames::{self, FramePlacement};
@@ -109,8 +110,9 @@ impl Workspace {
         }
     }
 
-    /// Delete after a click in the timeline: takes the selected frames (or the frame at the
-    /// playhead) out of the active layer when none of them shows anything, so the keyframes after
+    /// Delete after a click in the timeline: takes off the sound heard in the selected frames (or
+    /// the frame at the playhead) when they show nothing else, or else takes those frames out of
+    /// the active layer when none of them shows anything, so the keyframes after
     /// them move up and the gap closes, as one undo step. False when that is not what Delete does
     /// here, so it acts on the stage's selection instead.
     pub(super) fn delete_empty_frames(&mut self) -> bool {
@@ -122,6 +124,11 @@ impl Workspace {
         };
         if !all_empty(layer, from, to) {
             return false;
+        }
+        // A sound heard there goes first, as an object on the stage would: its frames stay.
+        if let Some(commands) = frames::remove_sounds(self.document(), scene, layer, from, to) {
+            self.run_batch(commands, "delete the sound");
+            return true;
         }
         let Some(commands) = frames::remove_frames(scene, layer, from, to) else {
             return false;

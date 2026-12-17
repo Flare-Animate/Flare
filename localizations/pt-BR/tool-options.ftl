@@ -228,3 +228,4 @@ opt-vertex-corner = Canto
 opt-vertex-smooth = Suave
 opt-vertex-cusp = Cúspide
 opt-smooth-hint = Suaviza as linhas e preenchimentos selecionados (Modificar > Forma > Suavizar)
+opt-union-hint = Une os pedaços de desenho selecionados em um só

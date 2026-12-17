@@ -86,11 +86,13 @@ fn shifted(span: &FrameSpan, start: u32) -> Option<FrameSpan> {
     Some(span.retimed(start, span.duration()))
 }
 
-/// A run of frames lifted from a layer: its spans, relative to the first frame copied.
+/// A run of frames lifted from a layer: its spans and the sounds that start in them, relative to
+/// the first frame copied. A sound goes with its frames, as a keyframe's sound does in Animate.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameClip {
     length: NonZeroU32,
     spans: Vec<FrameSpan>,
+    cues: Vec<SoundCue>,
 }
 
 impl FrameClip {
@@ -102,11 +104,16 @@ impl FrameClip {
     pub fn spans(&self) -> &[FrameSpan] {
         &self.spans
     }
+
+    /// The sounds that start in the clip, each from the clip's first frame.
+    pub fn cues(&self) -> &[SoundCue] {
+        &self.cues
+    }
 }
 
-/// Copies frames `start..=end` of `layer`. Spans the range cuts through are cut to it, and a
-/// tween that loses its target by the cut is dropped. `None` when the range is empty or backwards,
-/// or holds no span at all.
+/// Copies frames `start..=end` of `layer`, with the sounds that start in them. Spans the range
+/// cuts through are cut to it, and a tween that loses its target by the cut is dropped. `None`
+/// when the range is empty or backwards, or holds neither a span nor the start of a sound.
 pub fn copy_frames(layer: &Layer, start: u32, end: u32) -> Option<FrameClip> {
     if start > end {
         return None;
@@ -128,11 +135,24 @@ pub fn copy_frames(layer: &Layer, start: u32, end: u32) -> Option<FrameClip> {
         );
         spans.push(if cut_end { piece.held() } else { piece });
     }
-    if spans.is_empty() {
+    let cues: Vec<SoundCue> = layer
+        .cues()
+        .iter()
+        .filter(|c| (start..=end).contains(&c.start))
+        .map(|c| SoundCue {
+            start: c.start - start,
+            ..*c
+        })
+        .collect();
+    if spans.is_empty() && cues.is_empty() {
         return None;
     }
     let length = NonZeroU32::new(end.checked_sub(start)?.checked_add(1)?)?;
-    Some(FrameClip { length, spans })
+    Some(FrameClip {
+        length,
+        spans,
+        cues,
+    })
 }
 
 /// Pastes `clip` over the frames starting at `at`, replacing what is there and leaving the rest of
@@ -158,7 +178,43 @@ pub fn paste_frames(
         )?);
     }
     out.sort_by_key(FrameSpan::start);
-    Some(replace_spans(scene, layer, out))
+    let mut commands = if out.as_slice() == layer.spans() {
+        Vec::new()
+    } else {
+        replace_spans(scene, layer, out)
+    };
+    commands.extend(cues_placed(scene, layer, layer.cues(), at, clip));
+    Some(commands)
+}
+
+/// `cues` with the sounds that started in the frames `clip` lands on (from `at`) taken off and
+/// the clip's own put there, as the command that sets them on `layer`; none when that changes
+/// nothing.
+pub(crate) fn cues_placed(
+    scene: SceneId,
+    layer: &Layer,
+    cues: &[SoundCue],
+    at: u32,
+    clip: &FrameClip,
+) -> Option<Command> {
+    let stop = u64::from(at) + u64::from(clip.length.get());
+    let mut out: Vec<SoundCue> = cues
+        .iter()
+        .filter(|c| c.start < at || u64::from(c.start) >= stop)
+        .copied()
+        .collect();
+    for cue in &clip.cues {
+        out.push(SoundCue {
+            start: at.checked_add(cue.start)?,
+            ..*cue
+        });
+    }
+    out.sort_by_key(|c| c.start);
+    (out.as_slice() != layer.cues()).then(|| Command::SetCues {
+        scene,
+        layer: layer.id(),
+        cues: out,
+    })
 }
 
 /// `spans` with the frames from `at` up to `stop` emptied: a span inside goes, and one the range
@@ -466,11 +522,13 @@ mod keyframe_move;
 mod marks;
 mod moves;
 mod ranges;
+mod sounds;
 pub use drop::drop_span;
 pub use keyframe_move::move_keyframe;
 pub use marks::mark_keyframes;
 pub use moves::{FramePlacement, place_frames};
 pub use ranges::{ReverseRefusal, clear_keyframes, remove_frames, reverse_frames};
+pub use sounds::{copy_frames_heard, cues_heard, remove_sounds};
 
 #[cfg(test)]
 mod drop_tests;

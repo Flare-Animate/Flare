@@ -40,7 +40,7 @@ impl Handle {
     }
 
     /// Which sides this handle moves: (-1, 0, +1) for left/none/right and top/none/bottom.
-    fn direction(self) -> (i8, i8) {
+    pub(super) fn direction(self) -> (i8, i8) {
         match self {
             Handle::TopLeft => (-1, -1),
             Handle::Top => (0, -1),
@@ -146,10 +146,10 @@ pub fn matrix(bounds: Rect, handle: Handle, scale: (f64, f64)) -> DAffine2 {
 }
 
 /// How far outside a corner handle, in multiples of its pick radius, the rotate zone reaches.
-const ROTATE_ZONE: f32 = 3.0;
+pub(super) const ROTATE_ZONE: f32 = 3.0;
 /// How far out from a corner, diagonally and in multiples of the pick radius, its rotate knob
 /// sits: far enough that the knob and the scale handle are two targets, not one.
-const ROTATE_KNOB: f32 = 3.5;
+pub(super) const ROTATE_KNOB: f32 = 3.5;
 /// Largest skew, as a shear factor (about 80 degrees), so a drag cannot flatten the artwork.
 const MAX_SHEAR: f64 = 5.67;
 /// Rotation snaps to multiples of this many degrees when Shift is held.

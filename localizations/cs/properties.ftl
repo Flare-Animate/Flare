@@ -67,3 +67,4 @@ msg-sound-editor-whole = Celý zvuk
 msg-sound-editor-remove = Odebrat tento zvuk
 msg-sound-editor-hint = Táhněte zelený okraj tam, kde zvuk začíná, a červený tam, kde končí; táhněte mezi nimi a posuňte úsek po zvuku. Střihy padají na celé snímky; podržte Alt pro střih kdekoli. F3 rozdělí zvuk na dva u přehrávací hlavy.
 msg-sound-split-none = Žádný zvuk tu nehraje po svém prvním snímku: postavte přehrávací hlavu dovnitř zvuku a střihněte ho.
+prop-sound-name = Název

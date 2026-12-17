@@ -170,7 +170,7 @@ fn the_pivot_is_dragged_turns_the_selection_and_goes_along_with_it() {
     );
     // A turn is about it: the pivot stays where it is.
     let drag = Drag {
-        bounds: ws.selection_bounds().expect("bounds"),
+        frame: flare_tools::free_transform::Frame::upright(ws.selection_bounds().expect("bounds")),
         mode: DragMode::Rotate,
         start: Pos2::new(110.0, 10.0),
         current: Pos2::new(10.0, 110.0),

@@ -83,6 +83,7 @@ impl Workspace {
             frame_range: None,
             frame_range_more: Vec::new(),
             frame_clipboard: None,
+            untouched_cut: None,
             frame_focus: frame_focus::FrameFocus::default(),
             space_hand: false,
             content_paint: None,

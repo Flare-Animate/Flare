@@ -168,3 +168,4 @@ msg-parent-loop = Un livello non può seguire sé stesso né un livello che lo s
 msg-parent-not-art = Un livello cartella, maschera, guida o telecamera non può seguire né essere seguito.
 msg-parent-no-instance = Il livello padre deve avere un simbolo in questo fotogramma: converti prima il suo disegno in simbolo (F8).
 msg-layer-properties = Proprietà del livello…
+msg-nothing-to-join = Seleziona due o più parti di disegno dello stesso colore, o linee dello stesso stile, per unirle.

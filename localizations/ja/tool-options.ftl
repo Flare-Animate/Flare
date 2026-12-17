@@ -224,3 +224,4 @@ opt-vertex-corner = 角
 opt-vertex-smooth = スムーズ
 opt-vertex-cusp = 尖点
 opt-smooth-hint = 選択した線と塗りをなめらかにします(修正 > シェイプ > スムーズ)
+opt-union-hint = 選択した描画の部分を1つに結合します

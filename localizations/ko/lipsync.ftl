@@ -26,3 +26,4 @@ lipsync-done-rhubarb =
         [one] Rhubarb Lip Sync로 립싱크했습니다: 키프레임 { $n }개.
        *[other] Rhubarb Lip Sync로 립싱크했습니다: 키프레임 { $n }개.
     }
+lipsync-pick-graphic = 입 모양 그림이 든 그래픽 인스턴스를 선택하면 소리에 맞출 수 있습니다.

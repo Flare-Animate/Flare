@@ -176,6 +176,12 @@ impl Workspace {
             in_place::content_point(place, at)
         };
         self.pointer_stage = response.hover_pos().map(to_doc);
+        // A symbol dragged out of the Library and let go here goes where it was let go.
+        if let Some(held) = response.dnd_release_payload::<super::panels::library::SymbolDrag>()
+            && let Some(at) = response.ctx.pointer_latest_pos()
+        {
+            self.place_symbol_at(held.0, to_doc(at));
+        }
         let to_screen = |p: Pos2| image_rect.min + p.to_vec2() * scale;
         // A second button tapped while a gesture is held is not a request for the menu. From a
         // pen it is the side button, which flips to the Eraser and back. It flips on the press:
@@ -438,8 +444,18 @@ impl Workspace {
             Some(drag_preview::DragEdit::Move(delta)) => delta,
             _ => Vec2::ZERO,
         };
-        // While text is typed the box around it is the editor's, not the stored text's.
-        let boxes = if self.text.edit.is_some() {
+        // While text is typed the box around it is the editor's, not the stored text's. A lone
+        // turned instance has its box along its own sides, turned with it, as in Animate.
+        let turned = if self.text.edit.is_some() {
+            None
+        } else {
+            self.turned_box()
+        };
+        if let Some(frame) = turned {
+            let corners = frame.corners().map(|p| to_screen(p + moving));
+            painter.add(egui::Shape::closed_line(corners.to_vec(), outline));
+        }
+        let boxes = if self.text.edit.is_some() || turned.is_some() {
             Vec::new()
         } else {
             self.selection_rects()

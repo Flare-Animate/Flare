@@ -131,7 +131,9 @@ impl Workspace {
                 ] {
                     chrome::row(ui, &self.tr(key), |ui| {
                         let mut multiply = percent(transform.multiply[channel]);
-                        let m = ui.add(
+                        let m = flare_ui::fields::quiet_number(
+                            ui,
+                            None,
                             flare_ui::number_field(&mut multiply)
                                 .range(-100..=100)
                                 .suffix("%"),
@@ -142,7 +144,11 @@ impl Workspace {
                         }
                         ui.label("+");
                         let mut offset = transform.add[channel].round() as i32;
-                        let o = ui.add(flare_ui::number_field(&mut offset).range(-255..=255));
+                        let o = flare_ui::fields::quiet_number(
+                            ui,
+                            None,
+                            flare_ui::number_field(&mut offset).range(-255..=255),
+                        );
                         if o.changed() {
                             transform.add[channel] = offset as f32;
                             changed = true;

@@ -67,3 +67,4 @@ msg-sound-editor-whole = Suono intero
 msg-sound-editor-remove = Rimuovi questo suono
 msg-sound-editor-hint = Trascina il bordo verde dove inizia e quello rosso dove finisce; trascina tra i due per far scorrere il tratto nel suono. I tagli cadono su fotogrammi interi; tieni premuto Alt per tagliare ovunque. F3 divide il suono in due alla testina.
 msg-sound-split-none = Nessun suono suona qui dopo il suo primo fotogramma: metti la testina dentro un suono per tagliarlo.
+prop-sound-name = Nome

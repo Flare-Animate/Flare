@@ -26,3 +26,4 @@ lipsync-done-rhubarb =
         [one] Lip synced with Rhubarb Lip Sync: { $n } keyframe.
        *[other] Lip synced with Rhubarb Lip Sync: { $n } keyframes.
     }
+lipsync-pick-graphic = Select a Graphic instance that holds the mouth drawings to sync it to a sound.

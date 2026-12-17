@@ -67,3 +67,4 @@ msg-sound-editor-whole = Son entier
 msg-sound-editor-remove = Retirer ce son
 msg-sound-editor-hint = Faites glisser le bord vert pour choisir où il commence et le rouge pour où il finit ; faites glisser entre les deux pour déplacer le passage dans le son. Les coupes tombent sur des images entières ; maintenez Alt pour couper n'importe où. F3 coupe le son en deux à la tête de lecture.
 msg-sound-split-none = Aucun son ne joue ici après sa première image : placez la tête de lecture dans un son pour le couper.
+prop-sound-name = Nom

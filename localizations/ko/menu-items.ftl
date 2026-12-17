@@ -176,3 +176,4 @@ menu-item-tool-warp = 에셋 뒤틀기
 menu-item-tool-bend-line = 굽힘 선
 menu-item-export-sprite-sheet = 스프라이트 시트 내보내기...
 menu-item-swap-colors = 칠과 선 바꾸기
+menu-item-union-shapes = 합치기
