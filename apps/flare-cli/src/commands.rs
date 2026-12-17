@@ -141,6 +141,8 @@ pub(crate) enum Command {
     /// whole, or those wholly inside a box or loop, at one frame; one undo step. Taking nothing
     /// is an error.
     VectorErase(crate::vector_erase::VectorEraseArgs),
+    /// Erase along a path: Animate's Eraser modes, a square tip, Faucet.
+    Erase(crate::erase::EraseArgs),
     /// Brush: lay brush strokes through stage points on a layer of the first scene, as one undo step.
     Brush(project::BrushArgs),
     /// Blur: soften the bitmap under the first point along a stroke of stage points.

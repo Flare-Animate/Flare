@@ -11,9 +11,15 @@ use crate::brush::{BrushStroke, StrokeSides};
 use crate::common::{SpanRef, by_span, find_span, remove_element, replace_span, scene_timeline};
 
 mod frame;
+mod mode;
+mod request;
 mod segment;
+mod tip;
 pub mod vector;
 pub use crate::common::cut::{Cut, cut};
+pub use mode::{EraseMode, MAX_SHAPES_TOUCHED, Rub, erase_mode};
+pub use request::{EraseError, EraseRequest, plan};
+pub use tip::{MAX_SQUARE_POINTS, TipShape, tip_outlines};
 
 /// The widest eraser, in stage units.
 pub const MAX_ERASER_SIZE: f64 = 400.0;
@@ -259,6 +265,8 @@ pub fn delete_many(document: &Document, scene: SceneId, refs: &[SpanRef]) -> Vec
 
 #[cfg(test)]
 mod cut_tests;
+#[cfg(test)]
+mod mode_tests;
 #[cfg(test)]
 mod segment_tests;
 #[cfg(test)]

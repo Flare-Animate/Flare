@@ -16,6 +16,7 @@ mod bones;
 mod brush_stroke;
 mod camera;
 mod draw;
+mod erase;
 mod import_into;
 mod interchange;
 mod magic_wand;
@@ -43,6 +44,7 @@ pub use camera::{CameraArgs, camera};
 #[allow(unused_imports)]
 use draw::*;
 pub use draw::{PlaceArgs, add_layer, add_symbol, eval, place, rename_scene, set_stage};
+pub use erase::{EraseRequestArgs, erase};
 pub use import_into::{ImportIntoArgs, import_into};
 #[allow(unused_imports)]
 use interchange::*;

@@ -202,3 +202,13 @@ opt-tiled = Tiled
 opt-smooth = Smooth
 opt-apply-picture = Apply picture
 tools-picture-needed = Choose a picture from the library first.
+
+opt-erase-mode = Mode
+opt-erase-normal = Erase Normal
+opt-erase-fills = Erase Fills
+opt-erase-lines = Erase Lines
+opt-erase-selected = Erase Selected Fills
+opt-erase-inside = Erase Inside
+opt-erase-square = Square tip
+opt-erase-square-tip = Rub with a square tip instead of a round one
+opt-gradient-angle = Angle

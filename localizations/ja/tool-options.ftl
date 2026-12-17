@@ -198,3 +198,13 @@ opt-tiled = タイル状
 opt-smooth = スムーズ
 opt-apply-picture = 画像を適用
 tools-picture-needed = 先にライブラリから画像を選んでください。
+
+opt-erase-mode = モード
+opt-erase-normal = 通常消去
+opt-erase-fills = 塗りを消去
+opt-erase-lines = 線を消去
+opt-erase-selected = 選択した塗りを消去
+opt-erase-inside = 内側を消去
+opt-erase-square = 四角い先端
+opt-erase-square-tip = 丸ではなく四角い先端で消します
+opt-gradient-angle = 角度

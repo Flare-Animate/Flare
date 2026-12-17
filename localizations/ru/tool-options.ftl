@@ -203,3 +203,13 @@ opt-tiled = Мозаикой
 opt-smooth = Сглаживать
 opt-apply-picture = Применить изображение
 tools-picture-needed = Сначала выберите изображение из библиотеки.
+
+opt-erase-mode = Режим
+opt-erase-normal = Стирать обычно
+opt-erase-fills = Стирать заливки
+opt-erase-lines = Стирать линии
+opt-erase-selected = Стирать выбранные заливки
+opt-erase-inside = Стирать внутри
+opt-erase-square = Квадратный кончик
+opt-erase-square-tip = Стирать квадратным кончиком вместо круглого
+opt-gradient-angle = Угол

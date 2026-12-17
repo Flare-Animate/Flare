@@ -247,6 +247,11 @@ pub struct Workspace {
     /// How wide the Eraser rubs, in stage units, and whether it deletes whole shapes instead.
     eraser_size: f32,
     eraser_faucet: bool,
+    /// Animate's Eraser Mode, and whether the tip is round or square.
+    eraser_mode: flare_tools::eraser::EraseMode,
+    eraser_tip: flare_tools::eraser::TipShape,
+    /// Where the drag in progress started, which Erase Inside looks at.
+    eraser_start: Option<glamx::DVec2>,
     /// Whether how hard a pen presses sets the Eraser's width, as on a raster layer.
     eraser_pressure: bool,
     /// Which eraser the Eraser is: the one that rubs out, or a vector eraser of a type.

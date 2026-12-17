@@ -202,3 +202,13 @@ opt-tiled = Affianca
 opt-smooth = Liscia
 opt-apply-picture = Applica immagine
 tools-picture-needed = Scegli prima un’immagine dalla libreria.
+
+opt-erase-mode = Modalità
+opt-erase-normal = Cancella normale
+opt-erase-fills = Cancella riempimenti
+opt-erase-lines = Cancella linee
+opt-erase-selected = Cancella riempimenti selezionati
+opt-erase-inside = Cancella all’interno
+opt-erase-square = Punta quadrata
+opt-erase-square-tip = Cancella con una punta quadrata invece che tonda
+opt-gradient-angle = Angolo

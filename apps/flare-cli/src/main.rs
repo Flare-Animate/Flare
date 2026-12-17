@@ -7,6 +7,7 @@ mod brush;
 mod color_effect;
 mod commands;
 mod draw_shapes;
+mod erase;
 mod fill;
 mod frames;
 mod fx;
@@ -275,6 +276,7 @@ fn run() -> Result<()> {
         Command::MoveCorner(args) => move_corner::run(args)?,
         Command::Magnet(args) => magnet::run(args)?,
         Command::VectorErase(args) => vector_erase::run(args)?,
+        Command::Erase(args) => erase::run(args)?,
         Command::Brush(args) => project::brush_strokes(&args)?,
         Command::Blur(args) => project::blend_stroke(flare_tools::blend::BlendKind::Blur, &args)?,
         Command::Smudge(args) => {

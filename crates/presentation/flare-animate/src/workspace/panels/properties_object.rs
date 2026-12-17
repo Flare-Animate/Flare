@@ -428,10 +428,32 @@ impl Workspace {
     /// Gives the shape the gradient the paint controls describe, across its outline: one undo step.
     pub(in crate::workspace) fn apply_gradient_to_shape(&mut self, at: SpanRef) {
         let Some(scene) = self.scene_id() else { return };
+        if !self.paint.gradient_radial && self.paint.gradient_angle != 0.0 {
+            return self.apply_angled_gradient(at);
+        }
         let fill = self.bucket_fill();
         if let Some(commands) = flare_tools::paint::fill(self.document(), scene, at, fill) {
             let label = tr!(self, "opt-apply-gradient");
             self.run_batch(commands, &label);
+        }
+    }
+
+    /// Gives the shape the linear gradient laid across its bounds at the angle chosen.
+    fn apply_angled_gradient(&mut self, at: SpanRef) {
+        let Some(scene) = self.scene_id() else { return };
+        let spec = flare_tools::paint::FillSpec::AngledGradient {
+            degrees: f64::from(self.paint.gradient_angle),
+            length_percent: 100.0,
+            spread: self.paint.gradient_spread,
+            stops: self.paint_stops(),
+        };
+        match flare_tools::paint::set_fill(self.document(), scene, at, &spec) {
+            Ok(Some(commands)) => {
+                let label = tr!(self, "opt-apply-gradient");
+                self.run_batch(commands, &label);
+            }
+            Ok(None) => {}
+            Err(error) => self.report(error.to_string()),
         }
     }
 

@@ -8,7 +8,9 @@
 use egui::{Color32, Pos2, Ui};
 use flare_core::LayerId;
 use flare_input::InputSample;
-use flare_tools::eraser::{MAX_ERASER_SIZE, eraser_outline, eraser_sides};
+use flare_tools::eraser::{
+    EraseMode, MAX_ERASER_SIZE, Rub, TipShape, erase_mode, eraser_sides, tip_outlines,
+};
 use flare_ui::chrome;
 
 use super::stroke_preview::{PreviewSides, PreviewStroke};
@@ -88,6 +90,7 @@ impl Workspace {
                 return;
             }
             self.live_erase = Some(LiveErase::default());
+            self.eraser_start = self.freehand.first().map(|s| glamx::DVec2::new(s.x, s.y));
         }
         let samples = std::mem::take(&mut self.freehand);
         self.erase_new(&samples);
@@ -126,6 +129,7 @@ impl Workspace {
             self.live_erase = None;
             return;
         }
+        self.eraser_start = samples.first().map(|s| glamx::DVec2::new(s.x, s.y));
         self.erase_joining(samples, None);
     }
 
@@ -147,7 +151,7 @@ impl Workspace {
         let outlines: Vec<_> = self
             .stroke_set(samples)
             .iter()
-            .map(|stroke| eraser_outline(stroke, size, self.eraser_pressure))
+            .flat_map(|stroke| tip_outlines(self.eraser_tip, stroke, size, self.eraser_pressure))
             .filter(|outline| outline.len() >= 3)
             .collect();
         let scene = self.scene_id()?;
@@ -161,12 +165,18 @@ impl Workspace {
                 self.eraser_layer(),
             )
         } else {
-            flare_tools::eraser::erase(
+            let selected = self.selected_shape_ids();
+            erase_mode(
                 self.document(),
                 scene,
                 self.frame,
                 &outlines,
-                self.eraser_layer(),
+                self.eraser_mode,
+                Rub {
+                    only: self.eraser_layer(),
+                    selected: &selected,
+                    start: self.eraser_start,
+                },
             )
         };
         if commands.is_empty() {
@@ -186,12 +196,31 @@ impl Workspace {
         }
     }
 
+    /// The ids of the shapes selected, which Erase Selected Fills works on.
+    fn selected_shape_ids(&self) -> Vec<flare_core::ShapeId> {
+        let Some(scene) = self.scene_id() else {
+            return Vec::new();
+        };
+        self.selected
+            .iter()
+            .chain(&self.also_selected)
+            .filter_map(|at| {
+                flare_tools::ops::find_span(self.document(), scene, *at)?.element(at.element)
+            })
+            .filter_map(|content| match content {
+                flare_document::Content::Shape(shape) => Some(shape.id()),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// Rubs out a dot the size of the eraser at `point`.
     pub(in crate::workspace) fn erase_dot(&mut self, point: Pos2) {
         let Some(at) = InputSample::mouse(f64::from(point.x), f64::from(point.y)) else {
             return;
         };
         self.live_erase = None;
+        self.eraser_start = Some(glamx::DVec2::new(at.x, at.y));
         self.erase_joining(vec![at], None);
     }
 
@@ -208,6 +237,9 @@ impl Workspace {
         strokes
             .iter()
             .filter_map(|stroke| {
+                if self.eraser_tip == TipShape::Square {
+                    return None;
+                }
                 let sides = eraser_sides(stroke, size, self.eraser_pressure)?;
                 Some(PreviewStroke {
                     points: Vec::new(),
@@ -230,6 +262,7 @@ impl Workspace {
             return self.blend_options(ui);
         }
         self.eraser_tip_options(ui);
+        self.eraser_mode_options(ui);
         let (faucet, tip) = (tr!(self, "opt-faucet"), tr!(self, "opt-faucet-tip"));
         chrome::row(ui, &faucet, |ui| {
             ui.checkbox(&mut self.eraser_faucet, "").on_hover_text(&tip);
@@ -261,5 +294,56 @@ impl Workspace {
             ui.checkbox(&mut self.eraser_pressure, "")
                 .on_hover_text(&tip);
         });
+    }
+}
+
+impl Workspace {
+    /// Animate's Eraser Mode list and the tip's shape.
+    fn eraser_mode_options(&mut self, ui: &mut Ui) {
+        let name = |ws: &Self, mode: EraseMode| match mode {
+            EraseMode::Normal => tr!(ws, "opt-erase-normal"),
+            EraseMode::Fills => tr!(ws, "opt-erase-fills"),
+            EraseMode::Lines => tr!(ws, "opt-erase-lines"),
+            EraseMode::SelectedFills => tr!(ws, "opt-erase-selected"),
+            EraseMode::Inside => tr!(ws, "opt-erase-inside"),
+        };
+        let shown = name(self, self.eraser_mode);
+        let names: Vec<(EraseMode, String)> = EraseMode::ALL
+            .into_iter()
+            .map(|m| (m, name(self, m)))
+            .collect();
+        let mut pick = None;
+        chrome::row(ui, &tr!(self, "opt-erase-mode"), |ui| {
+            egui::ComboBox::from_id_salt("eraser-mode")
+                .selected_text(shown)
+                .width(ui.available_width().min(200.0))
+                .truncate()
+                .show_ui(ui, |ui| {
+                    for (mode, label) in &names {
+                        if ui
+                            .selectable_label(*mode == self.eraser_mode, label)
+                            .clicked()
+                        {
+                            pick = Some(*mode);
+                        }
+                    }
+                });
+        });
+        if let Some(mode) = pick {
+            self.eraser_mode = mode;
+        }
+        let (square, tip) = (
+            tr!(self, "opt-erase-square"),
+            tr!(self, "opt-erase-square-tip"),
+        );
+        let mut is_square = self.eraser_tip == TipShape::Square;
+        chrome::row(ui, &square, |ui| {
+            ui.checkbox(&mut is_square, "").on_hover_text(&tip);
+        });
+        self.eraser_tip = if is_square {
+            TipShape::Square
+        } else {
+            TipShape::Round
+        };
     }
 }

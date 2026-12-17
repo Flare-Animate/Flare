@@ -198,3 +198,13 @@ opt-tiled = 平铺
 opt-smooth = 平滑
 opt-apply-picture = 应用图片
 tools-picture-needed = 请先从库中选择一张图片。
+
+opt-erase-mode = 模式
+opt-erase-normal = 标准擦除
+opt-erase-fills = 擦除填充
+opt-erase-lines = 擦除线条
+opt-erase-selected = 擦除所选填充
+opt-erase-inside = 内部擦除
+opt-erase-square = 方形笔尖
+opt-erase-square-tip = 用方形笔尖代替圆形笔尖擦除
+opt-gradient-angle = 角度

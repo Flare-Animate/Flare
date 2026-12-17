@@ -202,3 +202,13 @@ opt-tiled = Kacheln
 opt-smooth = Glätten
 opt-apply-picture = Bild anwenden
 tools-picture-needed = Wähle zuerst ein Bild aus der Bibliothek.
+
+opt-erase-mode = Modus
+opt-erase-normal = Normal radieren
+opt-erase-fills = Füllungen radieren
+opt-erase-lines = Linien radieren
+opt-erase-selected = Ausgewählte Füllungen radieren
+opt-erase-inside = Innen radieren
+opt-erase-square = Eckige Spitze
+opt-erase-square-tip = Mit eckiger statt runder Spitze radieren
+opt-gradient-angle = Winkel

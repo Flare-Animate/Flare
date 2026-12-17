@@ -325,3 +325,26 @@ fn with_pressure_on_a_light_touch_rubs_out_a_narrower_band() {
     // Pressed lightly with pressure on, it cuts a thin band, leaving the top and the bottom.
     assert_eq!(after_a_light_rub(true), vec![2]);
 }
+
+#[test]
+fn the_mode_and_tip_chosen_decide_what_a_dot_rubs_out() {
+    let mut ws = workspace();
+    ws.commit_rectangle(Pos2::new(10.0, 10.0), Pos2::new(110.0, 60.0));
+    ws.set_tool(Tool::Eraser);
+    let before = moves_of_first_drawing(&ws);
+    // The rectangle has a fill and no line: Erase Lines has nothing to take.
+    ws.eraser_mode = flare_tools::eraser::EraseMode::Lines;
+    ws.erase_dot(Pos2::new(60.0, 35.0));
+    assert_eq!(
+        moves_of_first_drawing(&ws),
+        before,
+        "lines mode spares the fill"
+    );
+    ws.eraser_mode = flare_tools::eraser::EraseMode::Normal;
+    ws.eraser_tip = flare_tools::eraser::TipShape::Square;
+    ws.erase_dot(Pos2::new(60.0, 35.0));
+    assert!(
+        moves_of_first_drawing(&ws) > before,
+        "a square hole is cut in the fill"
+    );
+}

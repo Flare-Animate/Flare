@@ -7,6 +7,7 @@ mod brushes;
 mod color_effect;
 mod draw;
 mod effects;
+mod erase;
 mod export;
 mod fill;
 mod frames;
@@ -82,6 +83,7 @@ impl FlareServer {
             + Self::move_corner_tools()
             + Self::magnet_tools()
             + Self::vector_erase_tools()
+            + Self::erase_tools()
             + Self::project_rig_tools()
             + Self::stop_motion_tools()
             + Self::mannequin_tools()

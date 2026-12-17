@@ -198,3 +198,13 @@ opt-tiled = 타일
 opt-smooth = 부드럽게
 opt-apply-picture = 이미지 적용
 tools-picture-needed = 먼저 라이브러리에서 이미지를 고르세요.
+
+opt-erase-mode = 모드
+opt-erase-normal = 일반 지우기
+opt-erase-fills = 칠 지우기
+opt-erase-lines = 선 지우기
+opt-erase-selected = 선택한 칠 지우기
+opt-erase-inside = 안쪽 지우기
+opt-erase-square = 사각 팁
+opt-erase-square-tip = 둥근 팁 대신 사각 팁으로 지웁니다
+opt-gradient-angle = 각도

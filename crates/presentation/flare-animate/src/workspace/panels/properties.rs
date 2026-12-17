@@ -159,6 +159,18 @@ impl Workspace {
                 egui::Checkbox::new(&mut self.paint.gradient_vertical, &vertical),
             );
         });
+        let angle_label = tr!(self, "opt-gradient-angle");
+        let radial = self.paint.gradient_radial;
+        ui.add_enabled_ui(!radial, |ui| {
+            chrome::slider(
+                ui,
+                &angle_label,
+                &mut self.paint.gradient_angle,
+                0.0..=359.0,
+                "°",
+                true,
+            );
+        });
         let spread_label = tr!(self, "opt-spread");
         let spread_words = [
             (flare_document::Spread::Pad, tr!(self, "opt-spread-pad")),

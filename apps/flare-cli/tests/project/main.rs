@@ -16,6 +16,7 @@ mod color_effects;
 mod draw_shapes;
 mod editing;
 mod elements;
+mod erase;
 mod fills;
 mod flipnote;
 mod formats;

@@ -202,3 +202,13 @@ opt-tiled = En mosaïque
 opt-smooth = Lisser
 opt-apply-picture = Appliquer l’image
 tools-picture-needed = Choisissez d’abord une image de la bibliothèque.
+
+opt-erase-mode = Mode
+opt-erase-normal = Gommer normal
+opt-erase-fills = Gommer les remplissages
+opt-erase-lines = Gommer les lignes
+opt-erase-selected = Gommer les remplissages sélectionnés
+opt-erase-inside = Gommer à l’intérieur
+opt-erase-square = Pointe carrée
+opt-erase-square-tip = Gommer avec une pointe carrée plutôt que ronde
+opt-gradient-angle = Angle

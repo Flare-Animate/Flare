@@ -203,3 +203,13 @@ opt-tiled = Dlaždice
 opt-smooth = Vyhladit
 opt-apply-picture = Použít obrázek
 tools-picture-needed = Nejprve vyberte obrázek z knihovny.
+
+opt-erase-mode = Režim
+opt-erase-normal = Gumovat normálně
+opt-erase-fills = Gumovat výplně
+opt-erase-lines = Gumovat čáry
+opt-erase-selected = Gumovat vybrané výplně
+opt-erase-inside = Gumovat uvnitř
+opt-erase-square = Hranatý hrot
+opt-erase-square-tip = Gumovat hranatým hrotem místo kulatého
+opt-gradient-angle = Úhel

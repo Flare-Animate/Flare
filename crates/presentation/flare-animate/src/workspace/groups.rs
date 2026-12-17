@@ -81,6 +81,8 @@ pub(super) struct Paint {
     pub(super) gradient_enabled: bool,
     pub(super) gradient_end: Color32,
     pub(super) gradient_vertical: bool,
+    /// The angle Apply gradient lays a linear gradient at, in degrees; 0 keeps Vertical's choice.
+    pub(super) gradient_angle: f32,
     /// A radial gradient instead of a linear one, centred on the shape it paints.
     pub(super) gradient_radial: bool,
     /// What lies beyond a gradient's ends: pad, reflect or repeat.
@@ -129,6 +131,7 @@ impl Default for Paint {
             gradient_enabled: false,
             gradient_end: Color32::from_rgb(60, 90, 220),
             gradient_vertical: false,
+            gradient_angle: 0.0,
             gradient_radial: false,
             gradient_spread: flare_document::Spread::Pad,
             gradient_inner: Vec::new(),

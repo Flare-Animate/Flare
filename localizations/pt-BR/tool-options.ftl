@@ -202,3 +202,13 @@ opt-tiled = Em mosaico
 opt-smooth = Suavizar
 opt-apply-picture = Aplicar imagem
 tools-picture-needed = Escolha antes uma imagem da biblioteca.
+
+opt-erase-mode = Modo
+opt-erase-normal = Apagar normal
+opt-erase-fills = Apagar preenchimentos
+opt-erase-lines = Apagar linhas
+opt-erase-selected = Apagar preenchimentos selecionados
+opt-erase-inside = Apagar dentro
+opt-erase-square = Ponta quadrada
+opt-erase-square-tip = Apaga com uma ponta quadrada em vez de redonda
+opt-gradient-angle = Ângulo
