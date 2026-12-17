@@ -187,36 +187,6 @@ pub fn paste_frames(
     Some(commands)
 }
 
-/// `cues` with the sounds that started in the frames `clip` lands on (from `at`) taken off and
-/// the clip's own put there, as the command that sets them on `layer`; none when that changes
-/// nothing.
-pub(crate) fn cues_placed(
-    scene: SceneId,
-    layer: &Layer,
-    cues: &[SoundCue],
-    at: u32,
-    clip: &FrameClip,
-) -> Option<Command> {
-    let stop = u64::from(at) + u64::from(clip.length.get());
-    let mut out: Vec<SoundCue> = cues
-        .iter()
-        .filter(|c| c.start < at || u64::from(c.start) >= stop)
-        .copied()
-        .collect();
-    for cue in &clip.cues {
-        out.push(SoundCue {
-            start: at.checked_add(cue.start)?,
-            ..*cue
-        });
-    }
-    out.sort_by_key(|c| c.start);
-    (out.as_slice() != layer.cues()).then(|| Command::SetCues {
-        scene,
-        layer: layer.id(),
-        cues: out,
-    })
-}
-
 /// `spans` with the frames from `at` up to `stop` emptied: a span inside goes, and one the range
 /// cuts through keeps its two ends, the far one with fresh identities so IDs stay unique.
 pub(crate) fn cleared(spans: &[FrameSpan], at: u32, stop: u64) -> Option<Vec<FrameSpan>> {
@@ -236,36 +206,6 @@ pub(crate) fn cleared(spans: &[FrameSpan], at: u32, stop: u64) -> Option<Vec<Fra
         }
     }
     Some(out)
-}
-
-/// Moves the sound cues after `frame` along with the spans they sit beside, by `delta` frames.
-fn with_cue_shift(
-    layer: &Layer,
-    frame: u32,
-    delta: i64,
-    scene: SceneId,
-    mut commands: Vec<Command>,
-) -> Option<Vec<Command>> {
-    if layer.cues().iter().any(|c| c.start > frame) {
-        let cues = layer
-            .cues()
-            .iter()
-            .map(|c| {
-                let start = if c.start > frame {
-                    u32::try_from(i64::from(c.start) + delta).ok()?
-                } else {
-                    c.start
-                };
-                Some(SoundCue { start, ..*c })
-            })
-            .collect::<Option<Vec<_>>>()?;
-        commands.push(Command::SetCues {
-            scene,
-            layer: layer.id(),
-            cues,
-        });
-    }
-    Some(commands)
 }
 
 /// Insert Frame (F5): lengthens the span at `frame` by one and shifts later spans right.
@@ -529,6 +469,7 @@ pub use marks::mark_keyframes;
 pub use moves::{FramePlacement, place_frames};
 pub use ranges::{ReverseRefusal, clear_keyframes, remove_frames, reverse_frames};
 pub use sounds::{copy_frames_heard, cues_heard, remove_sounds};
+use sounds::{cues_placed, with_cue_shift};
 
 #[cfg(test)]
 mod drop_tests;

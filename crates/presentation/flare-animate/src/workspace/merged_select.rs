@@ -49,6 +49,23 @@ impl Workspace {
         })
     }
 
+    /// Whether Modify > Shape > Smooth or Union has something to work on: a shape, and for
+    /// Union at least two things.
+    pub(super) fn can_reshape(&self, action: flare_menubar::MenuAction) -> bool {
+        let two =
+            action != flare_menubar::MenuAction::UnionShapes || self.selection_all().len() > 1;
+        two && self.selection_has_shape()
+    }
+
+    /// Modify > Shape > Smooth or Union on the selection.
+    pub(super) fn reshape(&mut self, action: flare_menubar::MenuAction) {
+        if action == flare_menubar::MenuAction::UnionShapes {
+            self.union_selection();
+        } else {
+            self.smooth_selection();
+        }
+    }
+
     /// Modify > Shape > Union: the selected pieces of drawing of one color (and lines of one
     /// style) joined into one, as one undo step, and what they became selected.
     pub(super) fn union_selection(&mut self) {
