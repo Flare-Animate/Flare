@@ -170,6 +170,7 @@ impl MenuAction {
             Self::IncrementInstances => "frame-insert",
             Self::BakeTransform | Self::RemoveTransform => "tool-transform",
             Self::SmoothShape => "stroke-smooth",
+            Self::UnionShapes => "shapes-union",
             Self::SwapColors => "swap-colors",
             Self::WorkspaceEssentials
             | Self::WorkspaceAnimator

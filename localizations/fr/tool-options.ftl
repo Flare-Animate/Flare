@@ -228,3 +228,4 @@ opt-vertex-corner = Coin
 opt-vertex-smooth = Lisse
 opt-vertex-cusp = Pointe
 opt-smooth-hint = Adoucit les traits et remplissages sélectionnés (Modification > Forme > Lisser)
+opt-union-hint = Unit les morceaux de dessin sélectionnés en un seul

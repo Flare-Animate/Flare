@@ -3,7 +3,8 @@
 //! heard. Each change is one undo step (`flare_editor::media::move_cue`, `trim_cue`).
 
 use egui::Ui;
-use flare_document::SoundTrim;
+use flare_core::SoundId;
+use flare_document::{SoundCue, SoundTrim};
 use flare_editor::media::{self, Track};
 use flare_ui::chrome;
 
@@ -13,6 +14,68 @@ use crate::workspace::Workspace;
 const MOST_SECONDS: f64 = 3600.0;
 
 impl Workspace {
+    /// The row that picks the frame's sound from the library: None or one of its sounds, the one
+    /// heard at the playhead (starting on frame `heard`) shown. What was picked, when it changed:
+    /// `Some(None)` takes the sound off.
+    fn sound_picker(&self, ui: &mut Ui, heard: Option<u32>) -> Option<Option<SoundId>> {
+        let current = heard.and_then(|start| {
+            let layer = self.active_layer()?;
+            Some(layer.cues().iter().find(|c| c.start == start)?.sound)
+        });
+        let none = tr!(self, "prop-layer-parent-none");
+        let name_of = |id: Option<SoundId>| {
+            id.and_then(|id| self.document().sound(id))
+                .map_or_else(|| none.clone(), |s| s.name().to_owned())
+        };
+        let mut picked = current;
+        chrome::row(ui, &tr!(self, "prop-sound-name"), |ui| {
+            egui::ComboBox::from_id_salt("frame_sound")
+                .selected_text(name_of(current))
+                .width(ui.available_width().min(160.0))
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut picked, None, &none);
+                    for sound in self.document().sounds() {
+                        ui.selectable_value(&mut picked, Some(sound.id()), sound.name());
+                    }
+                });
+        });
+        (picked != current).then_some(picked)
+    }
+
+    /// Puts `sound` on the frame at the playhead of `layer`, in place of the one heard there
+    /// (starting on `heard`), or takes that one off when `sound` is `None`. A new sound starts on
+    /// the playhead's keyframe, as a keyframe's sound does in Animate. One undo step.
+    pub(in crate::workspace) fn set_frame_sound(
+        &mut self,
+        scene: flare_core::SceneId,
+        layer: flare_core::LayerId,
+        heard: Option<u32>,
+        sound: Option<SoundId>,
+    ) {
+        let Some(found) = self.layer(layer) else {
+            return;
+        };
+        let start =
+            heard.unwrap_or_else(|| found.span_at(self.frame).map_or(self.frame, |s| s.start()));
+        let mut cues: Vec<SoundCue> = found
+            .cues()
+            .iter()
+            .filter(|c| c.start != start)
+            .copied()
+            .collect();
+        cues.extend(sound.map(|sound| SoundCue::new(start, sound)));
+        cues.sort_by_key(|c| c.start);
+        let what = if sound.is_some() {
+            "set the sound"
+        } else {
+            "delete the sound"
+        };
+        self.run_batch(
+            vec![flare_commands::Command::SetCues { scene, layer, cues }],
+            what,
+        );
+    }
+
     /// The sound of the active layer heard at the playhead, if there is one: where it starts,
     /// how it is trimmed, its name and how long the whole sound is, in seconds.
     fn sound_at_playhead(&self) -> Option<(u32, SoundTrim, String, f64)> {
@@ -34,23 +97,30 @@ impl Workspace {
         })
     }
 
-    /// The Sound section of Properties > Frame, when the playhead is on a sound of the active
-    /// layer.
+    /// The Sound section of Properties > Frame, as Animate has it: the sound is a property of the
+    /// frame, picked from the library's sounds (or None, which takes it off), and once there,
+    /// where it starts and how it is trimmed.
     pub(super) fn sound_controls(&mut self, ui: &mut Ui) {
-        let (Some((start, trim, name, seconds)), Some(scene), Some(layer)) = (
-            self.sound_at_playhead(),
-            self.scene_id(),
-            self.active_layer().map(|l| l.id()),
-        ) else {
+        let (Some(scene), Some(layer)) = (self.scene_id(), self.active_layer()) else {
             return;
         };
-        chrome::section(ui, "hist-import-sound", &tr!(self, "prop-sound"));
+        if !media::takes_sound(layer) {
+            return;
+        }
+        let layer = layer.id();
+        chrome::section(ui, "sound", &tr!(self, "prop-sound"));
+        let heard = self.sound_at_playhead();
+        if let Some(picked) = self.sound_picker(ui, heard.as_ref().map(|h| h.0)) {
+            return self.set_frame_sound(scene, layer, heard.map(|h| h.0), picked);
+        }
+        let Some((start, trim, _, seconds)) = heard else {
+            return;
+        };
         let mut edit = false;
-        chrome::row(ui, &tr!(self, "prop-sound"), |ui| {
-            ui.label(&name);
-            edit = ui
-                .selectable_label(self.sound_editor_open(), tr!(self, "prop-sound-edit"))
-                .clicked();
+        chrome::row(ui, "", |ui| {
+            let text = tr!(self, "prop-sound-edit");
+            let open = self.sound_editor_open();
+            edit = flare_ui::fields::action_button(ui, "waveform", &text, open).clicked();
         });
         if edit {
             self.toggle_sound_editor();
@@ -58,11 +128,17 @@ impl Workspace {
         // Shown from 1, as the timeline counts.
         let mut first = start + 1;
         chrome::row(ui, &tr!(self, "prop-sound-start"), |ui| {
-            ui.add(flare_ui::number_field(&mut first).range(1..=u32::MAX));
+            flare_ui::fields::quiet_number(
+                ui,
+                None,
+                flare_ui::number_field(&mut first).range(1..=u32::MAX),
+            );
         });
         let mut cut = f64::from(trim.skip_ms) / 1000.0;
         chrome::row(ui, &tr!(self, "prop-sound-cut-start"), |ui| {
-            ui.add(
+            flare_ui::fields::quiet_number(
+                ui,
+                None,
                 flare_ui::number_field(&mut cut)
                     .range(0.0..=seconds)
                     .speed(0.01)
@@ -77,7 +153,9 @@ impl Workspace {
         chrome::row(ui, &tr!(self, "prop-sound-length"), |ui| {
             ui.checkbox(&mut whole, tr!(self, "prop-sound-to-end"));
             if !whole {
-                ui.add(
+                flare_ui::fields::quiet_number(
+                    ui,
+                    None,
                     flare_ui::number_field(&mut length)
                         .range(0.01..=MOST_SECONDS)
                         .speed(0.01)

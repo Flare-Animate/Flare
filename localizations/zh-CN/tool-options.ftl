@@ -224,3 +224,4 @@ opt-vertex-corner = 角点
 opt-vertex-smooth = 平滑
 opt-vertex-cusp = 尖点
 opt-smooth-hint = 平滑所选线条和填充(修改 > 形状 > 平滑)
+opt-union-hint = 将所选绘画部分联合为一个

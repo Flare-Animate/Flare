@@ -252,9 +252,13 @@ fn the_strip_draws_one_picture_for_each_slot_and_nothing_else_but_the_color_sect
             })
             .count();
     }
-    // The color section has two small buttons. A
-    // second copy of any cell, the dots included, would make one more.
-    assert_eq!(pictures, slots + 2, "{slots} slots, two small buttons");
+    // The color section has two small buttons, and Smooth and Union sit under it. A second copy of any
+    // cell, the dots included, would make one more.
+    assert_eq!(
+        pictures,
+        slots + 4,
+        "{slots} slots, two small buttons, Smooth and Union"
+    );
 }
 
 /// The pictures the strip drew about as large as a tool, as rectangles on screen.

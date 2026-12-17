@@ -228,3 +228,4 @@ opt-vertex-corner = Angolo
 opt-vertex-smooth = Morbido
 opt-vertex-cusp = Cuspide
 opt-smooth-hint = Ammorbidisce linee e riempimenti selezionati (Elabora > Forma > Arrotonda)
+opt-union-hint = Unisce le parti di disegno selezionate in una sola

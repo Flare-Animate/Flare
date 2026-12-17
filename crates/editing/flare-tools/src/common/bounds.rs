@@ -236,6 +236,43 @@ pub fn spans_bounds_at(
         .collect()
 }
 
+/// The box of the symbol a lone instance at `at` shows at `frame`, in the symbol's own space, and
+/// the matrix that puts it on the stage: the instance's own (or its tweened one mid-tween), after
+/// the layer it follows. The Free Transform frame of a turned instance runs along these sides.
+/// `None` for anything but an instance, or one a deformer bends, whose box is the bent artwork's.
+pub fn instance_frame_at(
+    document: &Document,
+    scene: SceneId,
+    at: SpanRef,
+    frame: u32,
+) -> Option<(Rect, DAffine2)> {
+    let timeline = scene_timeline(document, scene)?;
+    let span = timeline
+        .layers()
+        .iter()
+        .find(|l| l.id() == at.layer)?
+        .spans()
+        .iter()
+        .find(|s| s.start() == at.start)?;
+    let Content::Instance(instance) = span.element(at.element)? else {
+        return None;
+    };
+    if span.deformer().is_some() || instance.deformer().is_some() {
+        return None;
+    }
+    let shown = instance_frame(document, instance, frame.saturating_sub(span.start()));
+    let local = symbol_bounds_at(document, instance.symbol(), shown)?;
+    let inside = frame > span.start()
+        && u64::from(frame) < u64::from(span.start()) + u64::from(span.duration().get());
+    if inside && span.tween() != flare_document::Tween::None {
+        let state = flare_eval::evaluate_frame_without_camera(document, scene, frame).ok()?;
+        let placed = state.placed.iter().find(|p| p.path == [instance.id()])?;
+        return Some((local, placed.transform));
+    }
+    let link = flare_eval::link_matrix(timeline, at.layer, frame);
+    Some((local, link * instance.transform().as_affine()))
+}
+
 pub(crate) fn content_bounds(document: &Document, content: &Content) -> Option<Rect> {
     if let Some(bent) = super::bent_bounds::bent_content_bounds(document, content, None) {
         return Some(bent);

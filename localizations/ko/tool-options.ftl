@@ -224,3 +224,4 @@ opt-vertex-corner = 모서리
 opt-vertex-smooth = 부드럽게
 opt-vertex-cusp = 첨점
 opt-smooth-hint = 선택한 선과 칠을 부드럽게 합니다(수정 > 모양 > 매끄럽게)
+opt-union-hint = 선택한 그림 조각을 하나로 합칩니다

@@ -282,9 +282,14 @@ impl Workspace {
     /// The Rotation tool's controls in Properties: the angle and a way back upright.
     pub(in crate::workspace) fn rotate_view_options(&mut self, ui: &mut Ui) {
         let label = tr!(self, "view-turn-angle");
-        let mut degrees = self.stage_view.rotation_degrees();
-        if chrome::slider(ui, &label, &mut degrees, -180.0..=180.0, "\u{b0}", false).changed() {
-            self.stage_view.set_rotation_degrees(degrees);
+        let degrees = self.stage_view.rotation_degrees();
+        let mut turn = f64::from(degrees);
+        let mut changed = false;
+        chrome::row(ui, &label, |ui| {
+            changed = flare_ui::fields::angle_field(ui, &mut turn, -180.0..=180.0).changed();
+        });
+        if changed {
+            self.stage_view.set_rotation_degrees(turn as f32);
         }
         let upright = tr!(self, "view-turn-reset");
         if ui

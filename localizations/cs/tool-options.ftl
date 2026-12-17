@@ -229,3 +229,4 @@ opt-vertex-corner = Roh
 opt-vertex-smooth = Hladký
 opt-vertex-cusp = Hrot
 opt-smooth-hint = Zjemní vybrané čáry a výplně (Úpravy > Tvar > Vyhladit)
+opt-union-hint = Spojí vybrané kusy kresby v jeden

@@ -168,3 +168,4 @@ msg-parent-loop = Uma camada não pode seguir a si mesma nem uma camada que a se
 msg-parent-not-art = Uma camada de pasta, máscara, guia ou câmera não pode seguir nem ser seguida.
 msg-parent-no-instance = A camada pai precisa de um símbolo neste frame: converta o desenho dela em símbolo (F8) antes.
 msg-layer-properties = Propriedades da camada…
+msg-nothing-to-join = Selecione dois ou mais pedaços de desenho da mesma cor, ou linhas do mesmo estilo, para uni-los.

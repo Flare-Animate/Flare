@@ -8,7 +8,6 @@ use std::sync::Arc;
 
 use egui::{Pos2, Vec2};
 use flare_commands::Command;
-use flare_tools::free_transform::handles;
 use glamx::{DAffine2, DVec2};
 
 use super::*;
@@ -106,11 +105,10 @@ impl Workspace {
                 }
                 Some(DragEdit::Move(delta))
             }
-            DragMode::Scale(handle) => {
-                handles::scale_for(drag.bounds, handle, drag.current, self.uniform_scale)
-                    .filter(|scale| *scale != (1.0, 1.0))
-                    .map(|scale| DragEdit::Transform(handles::matrix(drag.bounds, handle, scale)))
-            }
+            DragMode::Scale(handle) => drag
+                .frame
+                .scale_matrix(handle, drag.current, self.uniform_scale)
+                .map(DragEdit::Transform),
             DragMode::Rotate | DragMode::Skew(_) => self.drag_matrix(drag).map(DragEdit::Transform),
         }
     }

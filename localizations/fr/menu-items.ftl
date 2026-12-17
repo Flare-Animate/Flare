@@ -176,3 +176,4 @@ menu-item-tool-warp = Déformation d’élément
 menu-item-tool-bend-line = Ligne de courbure
 menu-item-export-sprite-sheet = Exporter la planche de sprites...
 menu-item-swap-colors = Permuter remplissage et contour
+menu-item-union-shapes = Unir

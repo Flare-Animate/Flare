@@ -26,3 +26,4 @@ lipsync-done-rhubarb =
         [one] Rhubarb Lip Sync でリップシンクしました: キーフレーム { $n } 個。
        *[other] Rhubarb Lip Sync でリップシンクしました: キーフレーム { $n } 個。
     }
+lipsync-pick-graphic = 口の絵を持つグラフィックのインスタンスを選択すると、サウンドに合わせられます。

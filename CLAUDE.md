@@ -216,6 +216,18 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   > Som, `panels/sound_trim.rs`). Frame Picker do gráfico (`workspace/graphic_frames.rs`, botão
   ao lado de First no Looping).
   Falta: SWF/HTML5/`.fla` ignoram o corte do som; comando/MCP para cortar som.
+- 2026-12-17 (nona lista, branch `fix/nona-lista`): F7 num keyframe cria o vazio no quadro
+  seguinte (`layers.rs` `frame_op_target`); som vai junto com os quadros (`FrameClip::cues`,
+  `frames/sounds.rs` `copy_frames_heard`/`remove_sounds`, Delete num clique na barra do som) e é
+  escolhido em Properties > Frame > Som (`set_frame_sound`); Free Transform e caixa da Selection
+  giram com um símbolo girado (`flare_tools::free_transform::Frame`, `instance_frame_at`,
+  `turned_box`); Lip Sync virou janela aberta por botão, Color Effect acima; Smooth e Union embaixo
+  das cores; números do onion skin só nas abas da régua; `flare_ui::fields` (`action_button`,
+  `quiet_number` com X/Y/W/H, `angle_field` com disco de ângulo); símbolo arrastado da biblioteca
+  para o palco (`SymbolDrag`, `place_symbol_at`); seleção de parte de um desenho é desfeita se
+  solta sem mexer (`rejoin_untouched_cut`) e Modify > Shape > Union junta pedaços
+  (`drawing::join_shapes`).
+  Sugestão ainda não feita: campo de rotação no Object para a instância.
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:

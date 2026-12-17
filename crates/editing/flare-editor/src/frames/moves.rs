@@ -50,10 +50,22 @@ pub fn place_frames(
         )?);
     }
     placed.sort_by_key(FrameSpan::start);
-    let mut commands = Vec::with_capacity((from.spans().len() + placed.len()) * 2);
+    let mut commands = Vec::with_capacity((from.spans().len() + placed.len()) * 2 + 2);
+    // The sounds that start in the frames go with them; moved, they leave where they were.
+    let stays = |c: &&SoundCue| how == FramePlacement::Copy || !(first..=last).contains(&c.start);
+    let kept: Vec<SoundCue> = from.cues().iter().filter(stays).copied().collect();
     if !same && how == FramePlacement::Move {
         commands.extend(replace_spans(scene, from, left));
+        if kept.as_slice() != from.cues() {
+            commands.push(Command::SetCues {
+                scene,
+                layer: from.id(),
+                cues: kept.clone(),
+            });
+        }
     }
     commands.extend(replace_spans(scene, onto, placed));
+    let under = if same { &kept[..] } else { onto.cues() };
+    commands.extend(cues_placed(scene, onto, under, at, &clip));
     Some(commands)
 }

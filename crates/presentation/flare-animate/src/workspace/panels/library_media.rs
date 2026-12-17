@@ -326,28 +326,28 @@ impl Workspace {
         }
     }
 
-    /// The name of what is being dragged out of the Library, drawn beside the pointer.
+    /// The name of what is being dragged out of the Library (a picture, video or sound, or a
+    /// symbol), drawn beside the pointer.
     pub(crate) fn paint_media_drag(&self, ctx: &egui::Context) {
-        let Some(MediaDrag(id)) = egui::DragAndDrop::payload::<MediaDrag>(ctx)
+        let media = egui::DragAndDrop::payload::<MediaDrag>(ctx)
             .as_deref()
             .copied()
-        else {
-            return;
-        };
-        let (Some(pointer), Some(asset)) =
-            (ctx.pointer_latest_pos(), media::asset(self.document(), id))
-        else {
+            .and_then(|MediaDrag(id)| media::asset(self.document(), id))
+            .map(|asset| asset.name.to_string());
+        let symbol = egui::DragAndDrop::payload::<super::library::SymbolDrag>(ctx)
+            .as_deref()
+            .copied()
+            .and_then(|drag| self.document().symbol(drag.0))
+            .map(|s| s.name().to_owned());
+        let (Some(pointer), Some(name)) = (ctx.pointer_latest_pos(), media.or(symbol)) else {
             return;
         };
         let painter = ctx.layer_painter(egui::LayerId::new(
             egui::Order::Tooltip,
             egui::Id::NULL.with("media_drag"),
         ));
-        let text = painter.layout_no_wrap(
-            asset.name,
-            egui::FontId::proportional(12.0),
-            theme::text_strong(),
-        );
+        let text =
+            painter.layout_no_wrap(name, egui::FontId::proportional(12.0), theme::text_strong());
         let at = pointer + egui::vec2(14.0, 10.0);
         let chip = egui::Rect::from_min_size(at, text.size() + egui::vec2(12.0, 8.0));
         painter.rect_filled(chip, 4.0, theme::field());

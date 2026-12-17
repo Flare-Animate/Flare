@@ -314,6 +314,9 @@ pub struct Workspace {
     timeline_fit: bool,
     /// Spans selected along with `selected` (Shift-click). Move and Delete act on all of them.
     also_selected: Vec<SpanRef>,
+    /// A drawing cut only to select part of it: the document's revision right after the cut and
+    /// the pieces selected, so the cut is taken back if they are let go untouched.
+    untouched_cut: Option<(u64, u64, Vec<SpanRef>)>,
     stage_view: StageView,
     /// The stage panel's last rectangle, so menu zoom can aim at its center.
     stage_panel: Rect,

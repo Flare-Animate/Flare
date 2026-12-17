@@ -230,13 +230,30 @@ impl Workspace {
                 (same, same)
             }
         };
-        for (x, color) in [(start, early), (end, late)] {
+        // Each tab says how many frames it shows on its side.
+        for (x, color, count) in [(start, early, onion.before), (end, late, onion.after)] {
             if x < l.label_edge {
                 continue;
             }
-            let handle =
-                Rect::from_center_size(Pos2::new(x, band.bottom() - 6.0), Vec2::new(4.0, 11.0));
-            painter.rect_filled(handle, 1.5, Color32::from_rgb(color.r, color.g, color.b));
+            let fill = Color32::from_rgb(color.r, color.g, color.b);
+            let font = FontId::proportional(9.0);
+            let text = count.to_string();
+            let wide = painter
+                .layout_no_wrap(text.clone(), font.clone(), Color32::WHITE)
+                .size()
+                .x;
+            let handle = Rect::from_center_size(
+                Pos2::new(x, band.bottom() - 6.0),
+                Vec2::new((wide + 4.0).max(8.0), 11.0),
+            );
+            painter.rect_filled(handle, 2.0, fill);
+            painter.text(
+                handle.center(),
+                egui::Align2::CENTER_CENTER,
+                text,
+                font,
+                flare_ui::theme::ink_on(fill),
+            );
         }
     }
 }

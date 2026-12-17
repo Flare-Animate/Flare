@@ -3,7 +3,7 @@
 use egui::{Pos2, Rect};
 use flare_core::{Rgba8, ShapeId};
 use flare_document::{Shape, Stroke as ShapeStroke};
-use flare_tools::free_transform::{Grab, handles};
+use flare_tools::free_transform::{Frame, Grab, handles};
 use flare_tools::ops::{self};
 use glamx::DAffine2;
 
@@ -93,9 +93,9 @@ impl Workspace {
                     Some((Grab::Rotate, _)) => Some(DragMode::Rotate),
                     Some((Grab::Move, _)) | None => None,
                 };
-                if let (Some(mode), Some((_, bounds))) = (mode, grabbed) {
+                if let (Some(mode), Some((_, frame))) = (mode, grabbed) {
                     self.drag = Some(Drag {
-                        bounds,
+                        frame,
                         mode,
                         start: point,
                         current: point,
@@ -127,7 +127,7 @@ impl Workspace {
                             self.clear_selection();
                         }
                         self.drag = Some(Drag {
-                            bounds: Rect::NOTHING,
+                            frame: Frame::upright(Rect::NOTHING),
                             mode: DragMode::Marquee { additive },
                             start: point,
                             current: point,
@@ -141,7 +141,7 @@ impl Workspace {
             }
         };
         self.drag = mode.map(|mode| Drag {
-            bounds: Rect::NOTHING,
+            frame: Frame::upright(Rect::NOTHING),
             mode,
             start: point,
             current: point,
@@ -454,7 +454,7 @@ impl Workspace {
     pub(super) fn drag_matrix(&self, drag: &Drag) -> Option<DAffine2> {
         match drag.mode {
             DragMode::Rotate => {
-                let center = self.selection_pivot().unwrap_or(drag.bounds.center());
+                let center = self.selection_pivot().unwrap_or(drag.frame.center());
                 let angle = handles::rotation_between(
                     center,
                     drag.start,
@@ -463,10 +463,7 @@ impl Workspace {
                 )?;
                 (angle != 0.0).then(|| handles::rotation_matrix(center, angle))
             }
-            DragMode::Skew(handle) => {
-                let k = handles::skew_for(drag.bounds, handle, drag.current)?;
-                (k != 0.0).then(|| handles::skew_matrix(drag.bounds, handle, k))
-            }
+            DragMode::Skew(handle) => drag.frame.skew_matrix(handle, drag.current),
             DragMode::Draw | DragMode::Move | DragMode::Scale(_) | DragMode::Marquee { .. } => None,
         }
     }

@@ -228,3 +228,4 @@ opt-vertex-corner = Corner
 opt-vertex-smooth = Smooth
 opt-vertex-cusp = Cusp
 opt-smooth-hint = Softens the selected lines and fills (Modify > Shape > Smooth)
+opt-union-hint = Joins the selected pieces of drawing into one

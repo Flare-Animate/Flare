@@ -77,6 +77,8 @@ impl Workspace {
                     ui.separator();
                     ui.add_space(2.0);
                     self.color_wells(ui);
+                    ui.add_space(3.0);
+                    self.smooth_under_colors(ui);
                 });
             });
     }
@@ -262,6 +264,30 @@ impl Workspace {
         self.smooth_button(ui);
     }
 
+    /// Smooth under the colors of the tool strip, as Animate keeps its Smooth and Straighten
+    /// there: one click softens the drawing selected, dimmed with none.
+    pub(super) fn smooth_under_colors(&mut self, ui: &mut Ui) {
+        let hint = format!(
+            "{}: {}",
+            tr!(self, "menu-item-smooth-shape"),
+            tr!(self, "opt-smooth-hint")
+        );
+        let enabled = self.selection_has_shape();
+        let union_hint = format!(
+            "{}: {}",
+            tr!(self, "menu-item-union-shapes"),
+            tr!(self, "opt-union-hint")
+        );
+        let joins = self.is_enabled(MenuAction::UnionShapes);
+        // One above the other, centred under the colors, as the strip may be one tool wide.
+        if chrome::icon_button(ui, "stroke-smooth", 16.0, false, enabled, &hint).clicked() {
+            self.smooth_selection();
+        }
+        if chrome::icon_button(ui, "shapes-union", 16.0, false, joins, &union_hint).clicked() {
+            self.union_selection();
+        }
+    }
+
     /// Smooth (Modify > Shape > Smooth) as a button, dimmed with no shape selected.
     pub(super) fn smooth_button(&mut self, ui: &mut Ui) {
         let label = tr!(self, "menu-item-smooth-shape");
@@ -340,7 +366,11 @@ impl Workspace {
                 });
         });
         let label = tr!(self, "opt-angle");
-        chrome::slider(ui, &label, &mut angle, 0.0..=359.0, "\u{b0}", false);
+        let mut turn = f64::from(angle);
+        chrome::row(ui, &label, |ui| {
+            flare_ui::fields::angle_field(ui, &mut turn, 0.0..=359.0);
+        });
+        angle = turn as f32;
         let label = tr!(self, "opt-flatness");
         chrome::slider(ui, &label, &mut flatness, 1.0..=100.0, " %", false);
         let edited = Nib::new(shape, f64::from(angle), f64::from(flatness));

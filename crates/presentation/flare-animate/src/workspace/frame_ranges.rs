@@ -6,6 +6,56 @@ use super::*;
 use flare_menubar::MenuAction;
 
 impl Workspace {
+    /// Remembers the selected frames (or, with none selected, the current frame) of the active
+    /// layer for Paste Frames, with the sounds heard in them.
+    pub fn copy_frames(&mut self) {
+        let (layer, from, to) = match self.frame_range {
+            Some(r) => (r.layer, r.from, r.to),
+            None => match self.active_layer_id() {
+                Some(id) => (id, self.frame, self.frame),
+                None => return,
+            },
+        };
+        match self
+            .layer(layer)
+            .and_then(|l| frames::copy_frames_heard(self.document(), l, from, to))
+        {
+            Some(clip) => {
+                self.frame_clipboard = Some(clip);
+                self.frame_focus.frames_copied_last = true;
+            }
+            None => self.report(tr!(self, "msg-nothing-to-copy")),
+        }
+    }
+
+    /// Pastes the remembered frames onto the active layer starting at the current frame,
+    /// replacing what is there, and selects what was pasted.
+    pub fn paste_frames(&mut self) {
+        let (Some(scene), Some(layer), Some(clip)) = (
+            self.scene_id(),
+            self.active_layer(),
+            self.frame_clipboard.clone(),
+        ) else {
+            return;
+        };
+        let id = layer.id();
+        match frames::paste_frames(scene, layer, self.frame, &clip) {
+            Some(commands) => {
+                self.run_batch(commands, "paste frames");
+                if self.status.is_none() {
+                    self.select_frames(
+                        id,
+                        self.frame,
+                        self.frame.saturating_add(clip.length() - 1),
+                    );
+                    self.set_frame(self.frame);
+                    self.validate_selection();
+                }
+            }
+            None => self.report(tr!(self, "msg-cannot-paste-past-end")),
+        }
+    }
+
     /// The frames the range commands act on: the selected ones, or with none selected the current
     /// frame, of the active layer.
     pub(super) fn frames_in_play(&self) -> Option<(LayerId, u32, u32)> {
@@ -22,8 +72,10 @@ impl Workspace {
             return;
         };
         let Some(layer) = self.layer(id) else { return };
-        let cut =
-            frames::copy_frames(layer, from, to).zip(frames::remove_frames(scene, layer, from, to));
+        // A layer that holds only a sound has no frames to take out: the sound goes instead.
+        let taken = frames::remove_frames(scene, layer, from, to)
+            .or_else(|| frames::remove_sounds(self.document(), scene, layer, from, to));
+        let cut = frames::copy_frames_heard(self.document(), layer, from, to).zip(taken);
         let Some((clip, commands)) = cut else {
             self.report(tr!(self, "msg-nothing-to-cut"));
             return;

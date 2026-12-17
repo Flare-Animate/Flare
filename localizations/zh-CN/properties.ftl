@@ -67,3 +67,4 @@ msg-sound-editor-whole = 完整声音
 msg-sound-editor-remove = 移除此声音
 msg-sound-editor-hint = 拖动绿色边缘选择开始处，拖动红色边缘选择结束处；在两者之间拖动可在声音中滑动该段。剪切落在整帧上；按住 Alt 可在任意位置剪切。F3 在播放头处把声音分成两段。
 msg-sound-split-none = 此处没有在第一帧之后播放的声音：把播放头放在声音内部再剪切。
+prop-sound-name = 名称

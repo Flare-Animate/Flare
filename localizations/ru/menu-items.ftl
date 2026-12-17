@@ -176,3 +176,4 @@ menu-item-tool-warp = Деформация ресурса
 menu-item-tool-bend-line = Линия изгиба
 menu-item-export-sprite-sheet = Экспорт спрайт-листа...
 menu-item-swap-colors = Поменять заливку и обводку
+menu-item-union-shapes = Объединить

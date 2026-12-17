@@ -26,3 +26,4 @@ lipsync-done-rhubarb =
         [one] Mit Rhubarb Lip Sync synchronisiert: { $n } Schlüsselbild.
        *[other] Mit Rhubarb Lip Sync synchronisiert: { $n } Schlüsselbilder.
     }
+lipsync-pick-graphic = Wählen Sie eine Grafikinstanz mit den Mundzeichnungen, um sie mit einem Ton zu synchronisieren.

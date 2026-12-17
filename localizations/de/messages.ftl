@@ -168,3 +168,4 @@ msg-parent-loop = Eine Ebene kann nicht sich selbst oder einer Ebene folgen, die
 msg-parent-not-art = Eine Ordner-, Masken-, Führungs- oder Kameraebene kann nicht folgen oder gefolgt werden.
 msg-parent-no-instance = Die übergeordnete Ebene braucht in diesem Bild ein Symbol: Wandle ihre Zeichnung zuerst in ein Symbol um (F8).
 msg-layer-properties = Ebeneneigenschaften…
+msg-nothing-to-join = Wählen Sie zwei oder mehr Zeichnungsteile derselben Farbe oder Linien desselben Stils, um sie zu vereinigen.

@@ -21,7 +21,7 @@ pub(super) struct TempPivot {
 
 impl Workspace {
     /// The selected instance when it is the only thing selected.
-    fn lone_instance(&self) -> Option<SpanRef> {
+    pub(super) fn lone_instance(&self) -> Option<SpanRef> {
         let spans = self.selection_all();
         let ([at], Some(scene)) = (spans.as_slice(), self.scene_id()) else {
             return None;

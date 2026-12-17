@@ -9,6 +9,15 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Changed
+- A box or loop that selects part of a merged drawing no longer leaves it in pieces when the part is let go untouched: the cut is taken back, as Animate's shape never comes apart from a selection. A part that was moved or changed stays apart.
+- F7 on a frame that is already a keyframe puts the blank keyframe on the next frame, and the playhead goes there, as in Animate; before, it did nothing.
+- A sound goes with its frames as an object does: copied, cut and pasted with them, carried when its keyframe or the selected frames are dragged, and taken off by Delete after a click on its bar (the frames stay). On a layer that holds only a sound, copying any frame of its bar copies it.
+- The Free Transform frame and the selection box of a lone turned, slanted or mirrored symbol run along the symbol's own sides, as in Animate: its handles scale along its own width and height, and the frame turns with it.
+- Lip Syncing is a window opened from a button in the Object tab, under Color Effect, instead of a section always shown.
+- Smooth is a button under the colors of the tool strip, instead of in the Object tab.
+- The onion skin's frames before and after are no longer number fields in the timeline's bar: the blue and green tabs on the ruler show how many, and are dragged to change them.
+- Position and Size in the Object tab say which number is X, Y, W and H, and the number fields there and in the Frame tab look like fields, not buttons; Frame Picker, Edit Sound and Edit Symbol look like buttons, with their pictures.
+- Angles (the brush tip, the camera, a bone, the turned view, effects) have a dial beside the number, pointing the way the angle does, turned by dragging around it.
 - Modify > Shape > Smooth redraws each outline as the fewest Bézier curves that stay within a hair of it, instead of adding points: a shaky hand-drawn circle of hundreds of points becomes about six curves that still make the same circle, sharp corners stay sharp, and a brush stroke keeps its width and length.
 - Moving the paused playhead no longer plays the sound under it (no scrub), and Play from inside a sound plays the rest of it instead of waiting for the next cue.
 - The Library is one list of symbols and media, filtered All, Symbols or Media at its top (All by default), instead of two separate sections.
@@ -72,6 +81,9 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - Playing or rendering an imported `.fla` no longer fails with "cannot be tweened: its matrix has shear or reflection": motion tweens interpolate any 2D matrix (rotation, skew, signed scales, translation), and a tween that cannot be computed holds its keyframe and records a warning instead of blanking the frame.
 
 ### Added
+- Modify > Shape > Union, also a button under Smooth in the tool strip: the selected pieces of drawing of one color, and lines of one style, become one (`flare_tools::drawing::join_shapes`).
+- A symbol dragged from the Library and let go on the stage is placed there, on the active layer's keyframe at the playhead, and selected, as in Animate.
+- Properties > Frame has the frame's sound as a choice of the library's sounds or None, as Animate has it: a sound picked starts on the playhead's keyframe, and None takes it off.
 - A sound editor (Properties > Frame > Sound > Edit sound…): the whole waveform of the sound under the playhead, where the start and the end are dragged (on whole frames, or anywhere with Alt), the kept stretch slides along the sound, and the result is heard before it is kept; Whole sound and Remove this sound are beside them.
 - Split Sound (F3, Modify > Timeline and the frame menu) cuts the sound under the playhead in two at that frame; either part can then be trimmed, moved or removed on its own.
 - A sound's settings in Properties > Frame: the frame it starts on, how much is cut from its beginning and how long of it is heard, saved with the project and followed by playback, the timeline bar and exported movies.
