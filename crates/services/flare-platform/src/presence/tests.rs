@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use super::activity::{self, PresenceState};
 use super::frame::{self, Frame, FrameError, MAX_FRAME_BYTES, OP_FRAME};
+#[cfg(unix)]
 use super::socket;
 use super::throttle::{MIN_UPDATE_GAP, Throttle};
 use super::{Presence, PresenceError, configured_client_id, is_valid_client_id};
