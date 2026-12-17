@@ -213,3 +213,4 @@ opt-erase-inside = Gumovat uvnitř
 opt-erase-square = Hranatý hrot
 opt-erase-square-tip = Gumovat hranatým hrotem místo kulatého
 opt-gradient-angle = Úhel
+opt-picture-new = Vyplnit obrázkem

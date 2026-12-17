@@ -139,6 +139,7 @@ impl Workspace {
         if self.paint.gradient_enabled {
             self.gradient_controls(ui);
         }
+        self.new_shape_picture_controls(ui);
     }
 
     /// The gradient the paint controls describe: its kind, the To color and direction, its spread,

@@ -41,6 +41,7 @@ impl FlareServer {
             };
             let shape = flare_tools::polygon::polygon_shape(&corners, fill, stroke)
                 .map_err(|e| e.to_string())?;
+            let shape = args.fill.apply(state.session.document(), shape)?;
             let scene = first_scene(state)?;
             let target = match args.layer.as_deref() {
                 Some(text) => flare_tools::ops::Target::Layer(target_layer(state, Some(text))?),

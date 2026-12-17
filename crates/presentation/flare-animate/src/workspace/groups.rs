@@ -93,6 +93,8 @@ pub(super) struct Paint {
     pub(super) picture: Option<flare_core::BitmapId>,
     pub(super) picture_tiled: bool,
     pub(super) picture_smooth: bool,
+    /// Whether new shapes take the picture in hand as their fill, in place of a gradient.
+    pub(super) picture_new: bool,
     pub(super) stroke_enabled: bool,
     pub(super) stroke_color: Color32,
     pub(super) stroke_width: f32,
@@ -138,6 +140,7 @@ impl Default for Paint {
             picture: None,
             picture_tiled: false,
             picture_smooth: false,
+            picture_new: false,
             stroke_enabled: false,
             stroke_color: Color32::BLACK,
             stroke_width: 4.0,

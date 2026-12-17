@@ -153,29 +153,67 @@ impl Workspace {
         mut shape: Shape,
         (x0, y0, w, h): (f64, f64, f64, f64),
     ) -> Option<Shape> {
-        if self.paint.gradient_enabled {
-            let (from, to) = if self.paint.gradient_radial {
-                // Radial: from the middle out to the right-hand side of the box.
-                let (cx, cy) = (x0 + w / 2.0, y0 + h / 2.0);
-                ((cx, cy), (x0 + w, cy))
-            } else if self.paint.gradient_vertical {
-                ((x0, y0), (x0, y0 + h))
-            } else {
-                ((x0, y0), (x0 + w, y0))
+        if self.paint.picture_new {
+            let spec = self.new_shape_picture(x0, y0);
+            let Some(spec) = spec else {
+                let message = tr!(self, "tools-picture-needed");
+                self.report(message);
+                return None;
             };
-            let point = |(x, y): (f64, f64)| flare_core::DocumentPoint::new(x, y).ok();
-            let kind = self.paint_gradient_kind();
-            let stops = self.paint_stops();
-            let gradient = point(from).zip(point(to)).and_then(|(from, to)| {
-                flare_document::Gradient::new(kind, from, to, self.paint.gradient_spread, &stops)
-                    .ok()
-            });
-            match gradient {
-                Some(gradient) => shape = shape.with_gradient(gradient),
-                None => {
-                    let message = tr!(self, "tools-gradient-size");
-                    self.report(message);
+            match flare_tools::paint::painted_shape(self.document(), &shape, &spec) {
+                Ok(painted) => shape = painted,
+                Err(error) => {
+                    self.report(error.to_string());
                     return None;
+                }
+            }
+        } else if self.paint.gradient_enabled {
+            if !self.paint.gradient_radial && self.paint.gradient_angle != 0.0 {
+                // An angle lays the linear gradient across the box at that angle, as Apply
+                // gradient does for a selected shape.
+                let spec = flare_tools::paint::FillSpec::AngledGradient {
+                    degrees: f64::from(self.paint.gradient_angle),
+                    length_percent: 100.0,
+                    spread: self.paint.gradient_spread,
+                    stops: self.paint_stops(),
+                };
+                match flare_tools::paint::painted_shape(self.document(), &shape, &spec) {
+                    Ok(painted) => shape = painted,
+                    Err(error) => {
+                        self.report(error.to_string());
+                        return None;
+                    }
+                }
+            } else {
+                let (from, to) = if self.paint.gradient_radial {
+                    // Radial: from the middle out to the right-hand side of the box.
+                    let (cx, cy) = (x0 + w / 2.0, y0 + h / 2.0);
+                    ((cx, cy), (x0 + w, cy))
+                } else if self.paint.gradient_vertical {
+                    ((x0, y0), (x0, y0 + h))
+                } else {
+                    ((x0, y0), (x0 + w, y0))
+                };
+                let point = |(x, y): (f64, f64)| flare_core::DocumentPoint::new(x, y).ok();
+                let kind = self.paint_gradient_kind();
+                let stops = self.paint_stops();
+                let gradient = point(from).zip(point(to)).and_then(|(from, to)| {
+                    flare_document::Gradient::new(
+                        kind,
+                        from,
+                        to,
+                        self.paint.gradient_spread,
+                        &stops,
+                    )
+                    .ok()
+                });
+                match gradient {
+                    Some(gradient) => shape = shape.with_gradient(gradient),
+                    None => {
+                        let message = tr!(self, "tools-gradient-size");
+                        self.report(message);
+                        return None;
+                    }
                 }
             }
         }
@@ -189,6 +227,19 @@ impl Workspace {
             }
         }
         Some(shape)
+    }
+
+    /// The picture in hand as a fill for a new shape whose box starts at `(x, y)`, placed at its
+    /// top-left corner as Apply picture places a selected shape's; `None` when no picture is chosen.
+    fn new_shape_picture(&self, x: f64, y: f64) -> Option<flare_tools::paint::FillSpec> {
+        let bitmap = self.paint.picture?;
+        let placed = glamx::DAffine2::from_translation(glamx::DVec2::new(x, y));
+        Some(flare_tools::paint::FillSpec::Bitmap {
+            bitmap,
+            transform: flare_core::Transform2D::new(placed).ok()?,
+            tiled: self.paint.picture_tiled,
+            smooth: self.paint.picture_smooth,
+        })
     }
 
     /// Keeps what a geometry tool just committed on screen from the release until the stage

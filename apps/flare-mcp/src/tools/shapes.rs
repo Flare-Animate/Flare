@@ -62,6 +62,7 @@ fn place(
     mut report: Value,
 ) -> Result<Value, String> {
     let scene = first_scene(state)?;
+    let shape = look.fill.apply(state.session.document(), shape)?;
     let target = match look.layer.as_deref() {
         Some(text) => flare_tools::ops::Target::Layer(target_layer(state, Some(text))?),
         None => flare_tools::ops::Target::Default,

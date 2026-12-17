@@ -212,3 +212,4 @@ opt-erase-inside = Erase Inside
 opt-erase-square = Square tip
 opt-erase-square-tip = Rub with a square tip instead of a round one
 opt-gradient-angle = Angle
+opt-picture-new = Fill with picture

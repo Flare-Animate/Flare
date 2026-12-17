@@ -52,6 +52,8 @@ pub struct Look {
     /// off. Without it, a drawing object.
     #[arg(long)]
     merge: bool,
+    #[command(flatten)]
+    fill: crate::draw_fill::DrawFill,
 }
 
 #[derive(Args)]
@@ -212,6 +214,7 @@ fn paint(look: &Look, filled: bool) -> Result<Paint> {
 /// Draws `shape` as `draw-rect` draws a rectangle, and reports where it went.
 fn place(look: &Look, shape: Shape, paint: &Paint, mut report: Value) -> Result<Value> {
     let mut session = open_session(&look.path)?;
+    let shape = look.fill.apply(session.document(), shape)?;
     let (scene, target) = match look.layer {
         Some(id) => {
             let (scene, layer) = first_scene_layer(&session, Some(id))?;

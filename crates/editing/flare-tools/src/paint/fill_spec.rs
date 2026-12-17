@@ -88,6 +88,17 @@ pub fn set_fill(
     ))
 }
 
+/// `shape` as a drawing tool makes it when it is given `spec` for its fill: the same fill
+/// [`set_fill`] gives an existing shape, with the refusals it makes, and no document change. A
+/// shape drawn with a picture refers to a bitmap the document must hold.
+pub fn painted_shape(
+    document: &Document,
+    shape: &Shape,
+    spec: &FillSpec,
+) -> Result<Shape, FillError> {
+    painted_with(document, shape, spec)
+}
+
 fn painted_with(document: &Document, shape: &Shape, spec: &FillSpec) -> Result<Shape, FillError> {
     Ok(match spec {
         FillSpec::Solid(color) => shape.clone().with_fill(*color),

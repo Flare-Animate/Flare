@@ -212,3 +212,4 @@ opt-erase-inside = Innen radieren
 opt-erase-square = Eckige Spitze
 opt-erase-square-tip = Mit eckiger statt runder Spitze radieren
 opt-gradient-angle = Winkel
+opt-picture-new = Mit Bild füllen

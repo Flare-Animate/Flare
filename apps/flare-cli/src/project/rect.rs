@@ -37,6 +37,8 @@ pub struct DrawRectArgs {
     /// outline become two elements, as with Object Drawing off. Without it, a drawing object.
     #[arg(long)]
     merge: bool,
+    #[command(flatten)]
+    fill: crate::draw_fill::DrawFill,
 }
 
 /// Draws a filled rectangle into a layer of the first scene, as the desktop app does: it joins the
@@ -65,6 +67,7 @@ pub fn draw_rect(args: DrawRectArgs) -> Result<Value> {
     let Content::Shape(shape) = rect_content([x, y, w, h], style)? else {
         bail!("a rectangle is a shape");
     };
+    let shape = args.fill.apply(session.document(), shape)?;
     let target = match args.layer {
         Some(id) => Target::Layer(
             session.document().scenes()[0]

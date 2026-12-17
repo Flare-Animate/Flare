@@ -15,8 +15,8 @@ mod gap;
 mod place;
 
 pub use fill_spec::{
-    FillError, FillSpec, MAX_FILL_BITMAP_PIXELS, angled_points, parse_kind, parse_matrix,
-    parse_point, parse_spread, parse_stop, set_fill,
+    FillError, FillSpec, MAX_FILL_BITMAP_PIXELS, angled_points, painted_shape, parse_kind,
+    parse_matrix, parse_point, parse_spread, parse_stop, set_fill,
 };
 pub use gap::{GapSize, MAX_GAP};
 pub use place::{area_shape, pour_above, pour_under};

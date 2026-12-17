@@ -208,3 +208,4 @@ opt-erase-inside = 内部擦除
 opt-erase-square = 方形笔尖
 opt-erase-square-tip = 用方形笔尖代替圆形笔尖擦除
 opt-gradient-angle = 角度
+opt-picture-new = 用图片填充

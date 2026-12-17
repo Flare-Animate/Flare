@@ -380,40 +380,12 @@ impl Workspace {
                 self.apply_gradient_to_shape(at);
             }
         }
-        let pictures: Vec<(flare_core::BitmapId, String)> = self
-            .document()
-            .bitmaps()
-            .iter()
-            .map(|bitmap| (bitmap.id(), bitmap.name().to_owned()))
-            .collect();
-        let (picture, choose, none) = (
-            tr!(self, "opt-picture"),
-            tr!(self, "opt-picture-choose"),
-            tr!(self, "opt-picture-none"),
-        );
         let (tiled, smooth, apply) = (
             tr!(self, "opt-tiled"),
             tr!(self, "opt-smooth"),
             tr!(self, "opt-apply-picture"),
         );
-        chrome::row(ui, &picture, |ui| {
-            let selected = self
-                .paint
-                .picture
-                .and_then(|id| pictures.iter().find(|(known, _)| *known == id))
-                .map_or_else(|| choose.clone(), |(_, name)| name.clone());
-            egui::ComboBox::from_id_salt("shape_picture")
-                .width(120.0)
-                .selected_text(selected)
-                .show_ui(ui, |ui| {
-                    if pictures.is_empty() {
-                        ui.weak(&none);
-                    }
-                    for (id, name) in &pictures {
-                        ui.selectable_value(&mut self.paint.picture, Some(*id), name);
-                    }
-                });
-        });
+        self.picture_combo(ui, "shape_picture");
         ui.horizontal(|ui| {
             ui.checkbox(&mut self.paint.picture_tiled, &tiled);
             ui.checkbox(&mut self.paint.picture_smooth, &smooth);

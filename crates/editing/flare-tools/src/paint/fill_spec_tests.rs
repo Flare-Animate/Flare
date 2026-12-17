@@ -288,11 +288,9 @@ fn an_angled_gradient_runs_along_the_angle_through_the_middle() {
     assert!(set(&mut f, &spec).expect("sets"));
     let g = shape_at(&f).gradient().expect("a gradient");
     let (from, to) = (g.from().as_vec(), g.to().as_vec());
-    assert!(
-        (from - DVec2::new(1.4645, 1.4645)).length() < 1e-3,
-        "{from}"
-    );
-    assert!((to - DVec2::new(8.5355, 8.5355)).length() < 1e-3, "{to}");
+    // The corners themselves: the box's projection onto the 45 degree direction is its diagonal.
+    assert!((from - DVec2::new(0.0, 0.0)).length() < 1e-3, "{from}");
+    assert!((to - DVec2::new(10.0, 10.0)).length() < 1e-3, "{to}");
     // 90 is straight down, half the length is half as long.
     let (a, b) = angled_points((0.0, 0.0), (10.0, 10.0), 90.0, 50.0).expect("points");
     assert!((a.as_vec() - DVec2::new(5.0, 2.5)).length() < 1e-9);
@@ -318,5 +316,54 @@ fn a_bad_angle_or_length_or_empty_bounds_change_nothing() {
     assert_eq!(
         angled_points((1.0, 1.0), (1.0, 1.0), 0.0, 100.0),
         Err(FillError::NoBounds)
+    );
+}
+
+#[test]
+fn a_drawing_tool_paints_its_new_shape_with_a_gradient_at_an_angle_or_a_picture() {
+    let mut f = rect_fixture();
+    let id = BitmapId::new();
+    with_picture(&mut f, picture(id, 4));
+    let drawn = shape_at(&f);
+    let angled = FillSpec::AngledGradient {
+        degrees: 90.0,
+        length_percent: 100.0,
+        spread: Spread::Pad,
+        stops: vec![stop(0.0, Rgba8::opaque(0, 0, 0)), stop(1.0, BLUE)],
+    };
+    let painted = painted_shape(f.session.document(), &drawn, &angled).expect("angled");
+    assert!(painted.gradient().is_some(), "a gradient fill");
+    let picked = FillSpec::Bitmap {
+        bitmap: id,
+        transform: Transform2D::IDENTITY,
+        tiled: true,
+        smooth: false,
+    };
+    let painted = painted_shape(f.session.document(), &drawn, &picked).expect("picture");
+    assert!(painted.bitmap_fill().is_some(), "a picture fill");
+    assert_eq!(shape_at(&f), drawn, "the document itself is not changed");
+}
+
+#[test]
+fn a_drawing_tool_refuses_a_gradient_with_one_stop_or_a_picture_not_in_the_library() {
+    let f = rect_fixture();
+    let drawn = shape_at(&f);
+    let one = FillSpec::AngledGradient {
+        degrees: 0.0,
+        length_percent: 100.0,
+        spread: Spread::Pad,
+        stops: vec![stop(0.0, BLUE)],
+    };
+    assert!(painted_shape(f.session.document(), &drawn, &one).is_err());
+    let missing = BitmapId::new();
+    let picked = FillSpec::Bitmap {
+        bitmap: missing,
+        transform: Transform2D::IDENTITY,
+        tiled: false,
+        smooth: false,
+    };
+    assert_eq!(
+        painted_shape(f.session.document(), &drawn, &picked),
+        Err(FillError::MissingBitmap(missing))
     );
 }

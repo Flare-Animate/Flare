@@ -212,3 +212,4 @@ opt-erase-inside = Borrar dentro
 opt-erase-square = Punta cuadrada
 opt-erase-square-tip = Borra con una punta cuadrada en vez de redonda
 opt-gradient-angle = Ángulo
+opt-picture-new = Rellenar con imagen

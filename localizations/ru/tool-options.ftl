@@ -213,3 +213,4 @@ opt-erase-inside = Стирать внутри
 opt-erase-square = Квадратный кончик
 opt-erase-square-tip = Стирать квадратным кончиком вместо круглого
 opt-gradient-angle = Угол
+opt-picture-new = Заливка изображением

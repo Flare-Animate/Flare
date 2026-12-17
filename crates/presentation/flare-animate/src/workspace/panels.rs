@@ -46,6 +46,7 @@ pub(crate) mod library_media;
 pub(crate) mod mannequin;
 pub(crate) mod mannequin_marks;
 pub(crate) mod mannequin_view;
+mod new_shape_picture;
 mod properties;
 mod properties_interp;
 mod properties_object;

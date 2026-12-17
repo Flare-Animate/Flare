@@ -6,6 +6,7 @@ mod bitmaps;
 mod brush;
 mod color_effect;
 mod commands;
+mod draw_fill;
 mod draw_shapes;
 mod erase;
 mod fill;

@@ -15,6 +15,7 @@ mod ops;
 mod params;
 mod params_bend_edge;
 mod params_brush;
+mod params_draw_fill;
 mod params_effects;
 mod params_erase;
 mod params_export;

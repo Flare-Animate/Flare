@@ -208,3 +208,4 @@ opt-erase-inside = 内側を消去
 opt-erase-square = 四角い先端
 opt-erase-square-tip = 丸ではなく四角い先端で消します
 opt-gradient-angle = 角度
+opt-picture-new = 画像で塗る

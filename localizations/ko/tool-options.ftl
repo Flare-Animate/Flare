@@ -208,3 +208,4 @@ opt-erase-inside = 안쪽 지우기
 opt-erase-square = 사각 팁
 opt-erase-square-tip = 둥근 팁 대신 사각 팁으로 지웁니다
 opt-gradient-angle = 각도
+opt-picture-new = 그림으로 채우기

@@ -212,3 +212,4 @@ opt-erase-inside = Cancella all’interno
 opt-erase-square = Punta quadrata
 opt-erase-square-tip = Cancella con una punta quadrata invece che tonda
 opt-gradient-angle = Angolo
+opt-picture-new = Riempi con immagine

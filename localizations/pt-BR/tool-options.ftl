@@ -212,3 +212,4 @@ opt-erase-inside = Apagar dentro
 opt-erase-square = Ponta quadrada
 opt-erase-square-tip = Apaga com uma ponta quadrada em vez de redonda
 opt-gradient-angle = Ângulo
+opt-picture-new = Preencher com imagem

@@ -212,3 +212,4 @@ opt-erase-inside = Gommer à l’intérieur
 opt-erase-square = Pointe carrée
 opt-erase-square-tip = Gommer avec une pointe carrée plutôt que ronde
 opt-gradient-angle = Angle
+opt-picture-new = Remplir avec une image
