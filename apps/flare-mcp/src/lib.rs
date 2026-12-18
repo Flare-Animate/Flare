@@ -19,6 +19,7 @@ mod params_draw_fill;
 mod params_effects;
 mod params_erase;
 mod params_export;
+mod params_find;
 mod params_game;
 mod params_magnet;
 mod params_mannequin;

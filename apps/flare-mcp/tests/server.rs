@@ -33,6 +33,8 @@ async fn the_server_announces_tools_and_every_tool_has_an_object_schema() {
         "set_text",
         "break_text",
         "list_fonts",
+        "find_search",
+        "find_replace",
         "set_camera",
         "add_bone",
         "pose_bone",

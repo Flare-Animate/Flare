@@ -10,6 +10,7 @@ mod effects;
 mod erase;
 mod export;
 mod fill;
+mod find;
 mod frames;
 mod game;
 mod history;
@@ -59,6 +60,7 @@ impl FlareServer {
             + Self::stroke_tools()
             + Self::frame_tools()
             + Self::text_tools()
+            + Self::find_tools()
             + Self::timeline_tools()
             + Self::layer_op_tools()
             + Self::layer_kind_tools()
