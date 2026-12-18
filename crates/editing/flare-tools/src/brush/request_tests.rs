@@ -14,6 +14,7 @@ fn request() -> BrushRequest {
         taper: None,
         smoothing: None,
         hand: HandRequest::default(),
+        mode: None,
     }
 }
 
@@ -226,4 +227,25 @@ fn the_steadying_and_the_ruler_are_read_by_name_and_checked() {
     assert!(refused(guide("parallel", vec![(0.0, 0.0)], None)).contains("0 to 0"));
     assert!(refused(guide("perspective", vec![(f64::NAN, 0.0)], None)).contains("finite"));
     assert!(refused(guide("ellipse", vec![(0.0, 0.0)], Some(2.0))).contains("ratio"));
+}
+
+#[test]
+fn the_brush_mode_is_read_by_name_normal_when_none_and_an_unknown_one_is_refused() {
+    let (_, paint) = request().resolve().expect("valid");
+    assert_eq!(paint.mode, BrushMode::Normal);
+    let (_, paint) = BrushRequest {
+        mode: Some("Inside".to_owned()),
+        ..request()
+    }
+    .resolve()
+    .expect("valid");
+    assert_eq!(paint.mode, BrushMode::Inside);
+    assert_eq!(
+        BrushRequest {
+            mode: Some("selection".to_owned()),
+            ..request()
+        }
+        .resolve(),
+        Err(RequestError::UnknownMode("selection".to_owned()))
+    );
 }

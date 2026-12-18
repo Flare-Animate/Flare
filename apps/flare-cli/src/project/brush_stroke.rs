@@ -94,6 +94,11 @@ pub struct BrushArgs {
     /// Drawing off; a stroke of the same colour over another becomes one with it.
     #[arg(long)]
     pub merge: bool,
+    /// How the paint is laid: normal (over everything, the default), behind (only where the
+    /// layer has nothing painted, under its drawing) or inside (only within the fill each stroke
+    /// starts in, under the lines; started on the empty stage, as behind).
+    #[arg(long, value_name = "MODE")]
+    pub mode: Option<String>,
 }
 
 /// The strokes `args` give: one from `--along`, or every one in the `--strokes` file.
@@ -174,6 +179,7 @@ pub fn brush_strokes(args: &BrushArgs) -> Result<Value> {
                 ratio: args.guide_ratio,
             }),
         },
+        mode: args.mode.clone(),
     };
     let (stroke, paint) = request.resolve().map_err(|e| anyhow!(e))?;
     let strokes = strokes(args)?;

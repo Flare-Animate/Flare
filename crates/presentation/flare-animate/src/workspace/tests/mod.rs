@@ -29,6 +29,7 @@ mod bitmap_store;
 mod blend;
 mod bone;
 mod brush_import;
+mod brush_mode;
 mod brush_nib;
 mod brush_stroke;
 mod brush_textures;

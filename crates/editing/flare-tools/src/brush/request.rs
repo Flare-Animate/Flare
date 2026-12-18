@@ -8,7 +8,7 @@ use std::fmt;
 use flare_core::Rgba8;
 use flare_input::{InputSample, MAX_STABILIZER_LEVEL, PointerKind};
 
-use super::{BrushStroke, BuiltinBrushProfile, HandRequest, MAX_TAPER, Paint, Taper};
+use super::{BrushMode, BrushStroke, BuiltinBrushProfile, HandRequest, MAX_TAPER, Paint, Taper};
 
 /// The narrowest and widest brush, in stage units: the desktop's size slider.
 pub const BRUSH_SIZE_RANGE: (f64, f64) = (1.0, 200.0);
@@ -37,6 +37,8 @@ pub enum RequestError {
     UnknownSteady(String),
     /// No ruler has this name.
     UnknownGuide(String),
+    /// No brush mode has this name.
+    UnknownMode(String),
     /// A ruler was given the wrong number of points, or a point that is not a finite number.
     GuidePoints(String),
 }
@@ -70,6 +72,10 @@ impl fmt::Display for RequestError {
                 "no ruler is called {name:?}; they are off, parallel, perspective and ellipse"
             ),
             Self::GuidePoints(why) => f.write_str(why),
+            Self::UnknownMode(name) => write!(
+                f,
+                "no brush mode is called {name:?}; they are normal, behind and inside"
+            ),
         }
     }
 }
@@ -94,6 +100,8 @@ pub struct BrushRequest {
     pub smoothing: Option<f64>,
     /// How the hand is steadied and the ruler that guides it.
     pub hand: HandRequest,
+    /// `normal` (the default), `behind` or `inside`.
+    pub mode: Option<String>,
 }
 
 fn out_of_range(setting: &'static str, range: String) -> RequestError {
@@ -151,6 +159,11 @@ impl BrushRequest {
             steady,
             string_length,
             guide: self.hand.guide()?,
+            mode: match self.mode.as_deref() {
+                None => BrushMode::Normal,
+                Some(name) => BrushMode::from_key(name)
+                    .ok_or_else(|| RequestError::UnknownMode(name.to_owned()))?,
+            },
         };
         Ok((brush, paint))
     }

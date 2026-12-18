@@ -115,6 +115,9 @@ pub(super) struct Paint {
     pub(super) object_drawing: bool,
     /// The Pencil's mode: Straighten, Smooth or Ink, as in Animate.
     pub(super) pencil_mode: flare_tools::stroke_mode::PencilMode,
+    /// The Brush's mode: Normal, Behind or Inside, as Animate's Paint Normal, Paint Behind and
+    /// Paint Inside.
+    pub(super) brush_mode: flare_tools::brush::BrushMode,
     /// Shift is held, which straightens a stroke for as long as it is.
     pub(super) straight_held: bool,
     /// The stroke just committed, shown until the stage picture that has it arrives.
@@ -154,6 +157,7 @@ impl Default for Paint {
             steady: Default::default(),
             object_drawing: true,
             pencil_mode: Default::default(),
+            brush_mode: Default::default(),
             straight_held: false,
             settling: None,
             swatches: flare_core::swatches::CustomSwatches::default(),
