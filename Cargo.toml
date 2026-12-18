@@ -142,6 +142,7 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 uuid = "1"                 # v7/serde are enabled by the consuming member.
 thiserror = "2"
 anyhow = "1"               # Executable boundaries, not public library errors.
+regex = "1"                # Find and Replace: linear-time patterns, size-limited.
 
 # ---- Persistence, compression and content identity --------------------------
 rusqlite = { version = "0.43.0", default-features = false }

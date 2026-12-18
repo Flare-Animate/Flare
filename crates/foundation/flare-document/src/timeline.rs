@@ -118,6 +118,13 @@ impl Instance {
         self
     }
 
+    /// The same instance showing another symbol.
+    #[must_use]
+    pub fn with_symbol(mut self, symbol: SymbolId) -> Self {
+        self.symbol = symbol;
+        self
+    }
+
     pub fn playback(&self) -> Playback {
         self.playback
     }
