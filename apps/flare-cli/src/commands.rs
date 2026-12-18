@@ -92,8 +92,7 @@ pub(crate) enum Command {
     },
     /// Summarize a project.
     Info { path: PathBuf },
-    /// Add a symbol to the library, optionally holding one filled rectangle. A name the library
-    /// already has is refused.
+    /// Add a symbol to the library, optionally holding one filled rectangle (a name in use: refused).
     AddSymbol {
         path: PathBuf,
         name: String,
@@ -153,11 +152,12 @@ pub(crate) enum Command {
     /// mixing in the colors there (a new bitmap the size of the stage when none is under the
     /// first point); one undo step.
     RasterBrush(project::RasterBrushArgs),
-    /// Raster Erase: rub pixels out of the painting under the first point along a stroke of stage
-    /// points, as the Eraser does on a raster layer; one undo step.
+    /// Raster Erase: rub out the painting under a stroke of stage points, as the Eraser; one step.
     RasterErase(project::RasterEraseArgs),
     /// Convert to Bitmap: one keyframe's elements become one bitmap of how they look; one step.
     ConvertToBitmap(project::ToBitmapArgs),
+    /// Freeze Effects for Export (or with --unfreeze put the keyframes back); one undo step.
+    Freeze(project::FreezeArgs),
     /// Add editable text to a layer of the first scene.
     AddText {
         path: PathBuf,

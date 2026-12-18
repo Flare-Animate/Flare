@@ -3,6 +3,7 @@ name-new-scene = Scéna { $n }
 name-new-layer = Vrstva { $n }
 name-painting = Malba
 name-converted-bitmap = Bitmapa
+name-frozen-picture = Zmrazeno
 name-new-text-layer = Textová vrstva
 doc-title = Dokument
 doc-publish-settings = Nastavení publikování

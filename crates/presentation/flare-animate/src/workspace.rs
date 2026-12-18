@@ -55,6 +55,7 @@ pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
 pub use media_import::{MediaKind, media_kind};
 mod fault;
 mod floating_panels;
+mod freeze;
 mod graphic_frames;
 mod home;
 mod home_custom;
@@ -256,6 +257,8 @@ pub struct Workspace {
     bitmap_store: bitmap_store::BitmapStore,
     /// The layer conversion on the pixels worker, if one is under way.
     layer_converting: Option<u64>,
+    /// The Freeze Effects for Export job on the pixels worker, while it is out.
+    freezing: Option<u64>,
     /// The Rotation tool's drag, its dial and the Alt tap that opens it.
     rotate: tools::rotate_view::RotateView,
     springs: tools::Springs,

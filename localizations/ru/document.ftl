@@ -3,6 +3,7 @@ name-new-scene = Сцена { $n }
 name-new-layer = Слой { $n }
 name-painting = Рисунок
 name-converted-bitmap = Растровое изображение
+name-frozen-picture = Заморожено
 name-new-text-layer = Текст
 doc-title = Документ
 doc-publish-settings = Настройки публикации

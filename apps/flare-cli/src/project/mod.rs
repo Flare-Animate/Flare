@@ -16,6 +16,7 @@ mod bones;
 mod brush_stroke;
 mod camera;
 mod draw;
+mod freeze;
 mod import_into;
 mod interchange;
 mod magic_wand;
@@ -43,6 +44,7 @@ pub use camera::{CameraArgs, camera};
 #[allow(unused_imports)]
 use draw::*;
 pub use draw::{PlaceArgs, add_layer, add_symbol, eval, place, rename_scene, set_stage};
+pub use freeze::{FreezeArgs, freeze};
 pub use import_into::{ImportIntoArgs, import_into};
 #[allow(unused_imports)]
 use interchange::*;
@@ -139,7 +141,8 @@ pub fn info(path: &Path) -> Result<Value> {
                             "merged": flare_tools::drawing::merged_count(layer),
                             "armature": armature, "effects": layer.effects().is_some(),
                             "follows": layer.link().map(|l| l.layer().as_uuid().to_string()),
-                            "marks": layer_marks(layer) })
+                            "marks": layer_marks(layer),
+                            "frozen": flare_tools::freeze::frozen_starts(layer) })
                 })
                 .collect();
             let frames = scene.timeline().frame_count();

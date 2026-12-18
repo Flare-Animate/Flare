@@ -111,3 +111,21 @@ fn both_formats_name_the_layers_drawn_as_normal_instead_of_their_blend_mode() {
     let swf = publish_swf(&plain, &PublishOptions::default()).expect("swf");
     assert!(blend(&swf.diagnostics).is_none(), "nothing to say");
 }
+
+#[test]
+fn a_layer_whose_keyframes_are_frozen_with_their_effects_is_not_named() {
+    let frozen = layer("Hero", shadow());
+    let spans: Vec<FrameSpan> = frozen
+        .spans()
+        .iter()
+        .map(|s| {
+            let kept = flare_document::Frozen::first(vec![s.clone()], true).expect("frozen");
+            s.clone().with_frozen(Some(kept))
+        })
+        .collect();
+    let frozen = Layer::new(LayerId::new(), "Hero", spans)
+        .expect("layer")
+        .with_effects(shadow());
+    let swf = publish_swf(&document(vec![frozen]), &PublishOptions::default()).expect("swf");
+    assert_eq!(note(&swf.diagnostics), None);
+}

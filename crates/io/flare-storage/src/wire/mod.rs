@@ -22,6 +22,7 @@ mod origin;
 pub(crate) mod photo;
 mod settings;
 mod sound;
+mod span;
 mod timeline;
 
 pub(crate) use attachment::AttachmentWire;

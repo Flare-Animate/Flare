@@ -2,14 +2,11 @@
 
 use crate::StorageError;
 use flare_core::{DocumentPoint, LayerId, Rgba8, SoundId};
-use flare_document::{
-    Cap, FrameSpan, Join, Layer, LayerBlend, PathSegment, SoundCue, TextSource, Timeline, Tween,
-};
+use flare_document::{Cap, Join, Layer, LayerBlend, PathSegment, SoundCue, TextSource, Timeline};
 use serde::{Deserialize, Serialize};
-use std::num::NonZeroU32;
 
-use super::content::{build_content, wire_content};
 use super::fills::{BitmapFillWire, GradientWire};
+use super::span::SpanWire;
 use super::*;
 
 #[derive(Serialize, Deserialize, Default)]
@@ -179,32 +176,6 @@ pub(super) enum ContentWire {
     },
 }
 
-#[derive(Serialize, Deserialize)]
-pub(super) struct SpanWire {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) interp: Option<super::interp::InterpWire>,
-    /// An ease per part of a classic tween; absent when one serves all, and in older files.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) eases: Option<super::interp::EasesWire>,
-    #[serde(default)]
-    pub(super) tween: TweenWire,
-    /// Easing of the tween; spans saved before it have none.
-    #[serde(default)]
-    pub(super) ease: i8,
-    pub(super) start: u32,
-    pub(super) duration: u32,
-    pub(super) content: ContentWire,
-    /// More elements above `content`; absent in files written before a span could hold several.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(super) extras: Vec<ContentWire>,
-    /// The keyframe's timeline mark, RGB; absent when unmarked and in files from before marks.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) mark: Option<[u8; 3]>,
-    /// What bends the keyframe's elements; absent when nothing does.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) deformer: Option<super::deform::DeformerWire>,
-}
-
 pub(super) fn default_visible() -> bool {
     true
 }
@@ -301,31 +272,7 @@ impl TimelineWire {
                 muted: layer.is_muted(),
                 solo: layer.is_solo(),
                 cues: layer.cues().iter().map(CueWire::of).collect(),
-                spans: layer
-                    .spans()
-                    .iter()
-                    .map(|span| SpanWire {
-                        tween: match span.tween() {
-                            Tween::None => TweenWire::None,
-                            Tween::Linear => TweenWire::Linear,
-                            Tween::Shape => TweenWire::Shape,
-                        },
-                        ease: span.ease(),
-                        interp: span
-                            .interp()
-                            .as_ref()
-                            .map(super::interp::InterpWire::from_interp),
-                        eases: span
-                            .property_eases()
-                            .map(|e| super::interp::EasesWire::of(&e)),
-                        start: span.start(),
-                        duration: span.duration().get(),
-                        content: wire_content(span.content()),
-                        extras: span.extras().iter().map(wire_content).collect(),
-                        mark: span.mark().map(|c| [c.r, c.g, c.b]),
-                        deformer: super::deform::DeformerWire::of(span.deformer()),
-                    })
-                    .collect(),
+                spans: layer.spans().iter().map(SpanWire::of).collect(),
             })
             .collect();
         Self { layers }
@@ -336,39 +283,7 @@ impl TimelineWire {
         for layer in self.layers {
             let mut spans = Vec::with_capacity(layer.spans.len());
             for span in layer.spans {
-                let duration = NonZeroU32::new(span.duration)
-                    .ok_or_else(|| StorageError::Corrupt("zero-length span".into()))?;
-                let content = build_content(span.content)?;
-                let extras = span
-                    .extras
-                    .into_iter()
-                    .map(build_content)
-                    .collect::<Result<Vec<_>, _>>()?;
-                let tween = match span.tween {
-                    TweenWire::None => Tween::None,
-                    TweenWire::Linear => Tween::Linear,
-                    TweenWire::Shape => Tween::Shape,
-                };
-                spans.push(
-                    FrameSpan::new(span.start, duration, content)
-                        .with_extras(extras)?
-                        .with_tween(tween)
-                        .with_ease(span.ease)
-                        .with_interp(
-                            span.interp
-                                .as_ref()
-                                .map(super::interp::InterpWire::build)
-                                .transpose()?,
-                        )
-                        .with_property_eases(
-                            span.eases
-                                .as_ref()
-                                .map(super::interp::EasesWire::build)
-                                .transpose()?,
-                        )
-                        .with_mark(span.mark.map(|[r, g, b]| Rgba8::opaque(r, g, b)))
-                        .with_deformer(span.deformer.map(|d| d.build()).transpose()?),
-                );
+                spans.push(span.build()?);
             }
             let cues = layer
                 .cues

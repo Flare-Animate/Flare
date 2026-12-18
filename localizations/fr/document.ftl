@@ -3,6 +3,7 @@ name-new-scene = Séquence { $n }
 name-new-layer = Calque { $n }
 name-painting = Peinture
 name-converted-bitmap = Bitmap
+name-frozen-picture = Figé
 name-new-text-layer = Texte
 doc-title = Document
 doc-publish-settings = Paramètres de publication

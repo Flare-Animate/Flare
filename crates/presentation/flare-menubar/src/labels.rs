@@ -259,6 +259,8 @@ impl MenuAction {
             Self::CutFrames => "menu-item-cut-frames",
             Self::SelectAllFrames => "menu-item-select-all-frames",
             Self::ReverseFrames => "menu-item-reverse-frames",
+            Self::FreezeEffects => "menu-item-freeze-effects",
+            Self::UnfreezeEffects => "menu-item-unfreeze-effects",
             Self::SplitSound => "menu-item-split-sound",
             Self::Paste => "menu-item-paste",
             Self::PasteInPlace => "menu-item-paste-in-place",

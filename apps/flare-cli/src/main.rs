@@ -290,6 +290,7 @@ fn run() -> Result<()> {
         Command::RasterBrush(args) => project::raster_brush(&args)?,
         Command::RasterErase(args) => project::raster_erase(&args)?,
         Command::ConvertToBitmap(args) => project::convert_to_bitmap(&args)?,
+        Command::Freeze(args) => project::freeze(&args)?,
         Command::AddText {
             path,
             text,

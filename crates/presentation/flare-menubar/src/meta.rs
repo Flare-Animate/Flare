@@ -247,6 +247,8 @@ impl MenuAction {
             Self::CutFrames => "cut",
             Self::SelectAllFrames => "select-all",
             Self::ReverseFrames => "frame-reverse",
+            Self::FreezeEffects => "freeze",
+            Self::UnfreezeEffects => "unfreeze",
             Self::SplitSound => "cut",
             Self::InsertKeyframe | Self::ConvertToKeyframes => "frame-keyframe",
             Self::InsertBlankKeyframe => "frame-blank-keyframe",

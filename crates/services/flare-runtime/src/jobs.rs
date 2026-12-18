@@ -282,6 +282,13 @@ pub enum Done {
         document: Arc<Document>,
         result: Result<Vec<flare_commands::Command>, String>,
     },
+    /// The commands Freeze Effects for Export made from `document`: they apply to that document
+    /// only.
+    Frozen {
+        id: u64,
+        document: Arc<Document>,
+        result: Result<Vec<flare_commands::Command>, String>,
+    },
     /// What ffprobe said about a movie to bring in.
     VideoProbed {
         id: u64,

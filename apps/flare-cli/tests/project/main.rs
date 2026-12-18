@@ -22,6 +22,7 @@ mod flipnote;
 mod formats;
 mod frame_runs;
 mod frames;
+mod freeze;
 mod fx;
 mod game;
 mod import_into;

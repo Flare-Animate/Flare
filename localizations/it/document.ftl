@@ -3,6 +3,7 @@ name-new-scene = Scena { $n }
 name-new-layer = Livello { $n }
 name-painting = Pittura
 name-converted-bitmap = Bitmap
+name-frozen-picture = Congelato
 name-new-text-layer = Testo
 doc-title = Documento
 doc-publish-settings = Impostazioni di pubblicazione
