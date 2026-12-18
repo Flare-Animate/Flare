@@ -13,6 +13,7 @@ use glamx::DVec2;
 
 mod curve;
 mod lay;
+mod mode;
 mod nib;
 mod preset;
 mod request;
@@ -28,6 +29,7 @@ pub use lay::{
     LayPlan, LayRefusal, MAX_STROKE_SAMPLES, MAX_STROKES, MAX_TOTAL_SAMPLES, Paint, Placement,
     lay_strokes, steady, steady_and_guide, stroke_shape,
 };
+pub use mode::{BrushMode, Painted, draw_in_mode, paint_in_mode};
 pub use nib::{Nib, NibShape};
 pub use preset::{
     BrushPreset, BrushProfileFile, BuiltinBrushProfile, MAX_BRUSH_PROFILE_BYTES, MAX_BRUSHES,
@@ -271,6 +273,8 @@ fn normals(line: &[Spine]) -> Vec<DVec2> {
 mod curve_tests;
 #[cfg(test)]
 mod lay_tests;
+#[cfg(test)]
+mod mode_tests;
 #[cfg(test)]
 mod request_tests;
 #[cfg(test)]

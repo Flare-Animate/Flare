@@ -217,3 +217,26 @@ fn insert_keyframe_on_a_range_makes_every_selected_frame_a_keyframe_as_one_chang
     // Frames that are keyframes already are left alone.
     assert!(insert_keyframes(f.scene, layer(&f), 4, 4).is_none());
 }
+
+#[test]
+fn f5_on_selected_frames_reaches_the_last_one_past_the_end_and_inserts_as_many_within() {
+    // A: 0..1, B: 1..3.
+    let mut f = fixture(vec![shape_span(0, 1), shape_span(1, 2)]);
+    // Frames 1..=9 selected, past the end: the last keyframe reaches frame 9.
+    let commands = insert_frames(f.scene, layer(&f), 1, 9);
+    run(&mut f, commands);
+    assert_eq!(spans(&f), vec![(0, 1), (1, 9)]);
+    assert!(f.session.undo());
+    // Frames 0..=1 selected, inside the layer: two frames go in at frame 0.
+    let commands = insert_frames(f.scene, layer(&f), 1, 0);
+    run(&mut f, commands);
+    assert_eq!(spans(&f), vec![(0, 3), (3, 2)]);
+}
+
+#[test]
+fn f5_on_frames_selected_on_an_empty_layer_fills_it_up_to_the_last_one() {
+    let mut f = fixture(vec![]);
+    let commands = insert_frames(f.scene, layer(&f), 3, 6);
+    run(&mut f, commands);
+    assert_eq!(spans(&f), vec![(0, 7)]);
+}

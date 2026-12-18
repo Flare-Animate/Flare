@@ -11,6 +11,8 @@ use super::*;
 /// Timeline frame operations, shared with the desktop UI through `flare_editor::frames`.
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
 pub enum FrameOperation {
+    /// Lengthen the keyframe at `--at` by a frame; with `--to`, F5 on selected frames: the layer
+    /// reaches `--to` when it ends before it, otherwise as many frames as `--at` to `--to` go in.
     InsertFrame,
     RemoveFrame,
     /// Take the frames from `--at` to `--to` out, moving what follows left (Cut Frames, without
@@ -247,7 +249,10 @@ pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs<'_>) -> Result<
                     .map_err(|refusal| anyhow::anyhow!("cannot reverse those frames: {refusal}"))?,
             )
         }
-        FrameOperation::InsertFrame => frames::insert_frame(scene, layer, at),
+        FrameOperation::InsertFrame => match to {
+            Some(to) => frames::insert_frames(scene, layer, at, to),
+            None => frames::insert_frame(scene, layer, at),
+        },
         FrameOperation::RemoveFrame => frames::remove_frame(scene, layer, at),
         FrameOperation::InsertKeyframe => match to {
             Some(to) => frames::insert_keyframes(scene, layer, at, to),

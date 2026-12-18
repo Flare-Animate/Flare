@@ -1,7 +1,9 @@
 //! Putting drawn shapes into the active layer, as Animate keeps everything drawn on a layer.
 
 use flare_document::Shape;
+use flare_tools::brush::BrushMode;
 use flare_tools::ops::{self, DrawRefusal, Target};
+use glamx::DVec2;
 
 use super::*;
 
@@ -17,17 +19,27 @@ impl Workspace {
     /// cannot hold several elements, is refused with a message saying why.
     pub(super) fn draw_shapes(&mut self, shapes: Vec<Shape>, name: &str) {
         let shapes = self.in_drawing_mode(shapes);
-        self.place_drawn(shapes, name, false);
+        self.place_drawn(shapes, name, Placing::Over);
+    }
+
+    /// Brush strokes, each with the point where it started, laid in the Brush's mode
+    /// (`flare_tools::brush::draw_in_mode`), as one undo step. A mode that leaves nothing of
+    /// them to paint says so and changes nothing.
+    pub(super) fn draw_brush_strokes(&mut self, strokes: Vec<(Shape, DVec2)>, name: &str) {
+        let (shapes, starts): (Vec<Shape>, Vec<DVec2>) = strokes.into_iter().unzip();
+        let shapes = self.in_drawing_mode(shapes);
+        let mode = self.paint.brush_mode;
+        self.place_drawn(shapes, name, Placing::InMode(mode, starts));
     }
 
     /// Adds an area the Paint Bucket filled to the active layer's keyframe at the playhead, under
     /// everything there so the lines around it still show whole, as one undo step.
     pub(super) fn draw_shape_under(&mut self, shape: Shape) {
         let name = self.tr("tools-layer-fill");
-        self.place_drawn(vec![shape], &name, true);
+        self.place_drawn(vec![shape], &name, Placing::Under);
     }
 
-    fn place_drawn(&mut self, shapes: Vec<Shape>, name: &str, under: bool) {
+    fn place_drawn(&mut self, shapes: Vec<Shape>, name: &str, how: Placing) {
         if shapes.is_empty() {
             return;
         }
@@ -46,8 +58,8 @@ impl Workspace {
         let draw_label = tr!(self, "tools-draw-label", &[("name", &noun)]);
         let target = self.drawing_target();
         let new_layer = tr!(self, "name-new-layer", &[("n", "1")]);
-        let plan = match (under, shapes.as_slice()) {
-            (true, [shape]) => flare_tools::paint::pour_under(
+        let plan = match (how, shapes.as_slice()) {
+            (Placing::Under, [shape]) => flare_tools::paint::pour_under(
                 self.document(),
                 scene,
                 target,
@@ -55,6 +67,27 @@ impl Workspace {
                 shape.clone(),
                 &new_layer,
             ),
+            (Placing::InMode(mode, starts), _) => {
+                let strokes = shapes.into_iter().zip(starts).collect();
+                match flare_tools::brush::draw_in_mode(
+                    self.document(),
+                    scene,
+                    target,
+                    self.frame,
+                    None,
+                    strokes,
+                    mode,
+                    &new_layer,
+                ) {
+                    Ok(Some(plan)) => Ok(plan),
+                    Ok(None) => {
+                        let message = tr!(self, "msg-brush-mode-nothing");
+                        self.report(message);
+                        return;
+                    }
+                    Err(refusal) => Err(refusal),
+                }
+            }
             _ => ops::draw_shapes(
                 self.document(),
                 scene,
@@ -109,4 +142,14 @@ impl Workspace {
             }
         }
     }
+}
+
+/// Where drawn shapes go in the keyframe.
+enum Placing {
+    /// On top of everything, as every drawing tool draws.
+    Over,
+    /// Under everything, as the Paint Bucket pours on the empty stage.
+    Under,
+    /// As the Brush's mode lays them, each stroke with the point where it started.
+    InMode(BrushMode, Vec<DVec2>),
 }

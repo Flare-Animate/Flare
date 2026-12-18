@@ -58,6 +58,10 @@ pub struct BrushStrokes {
     /// Merge Drawing, as for `draw_rect`: strokes cut and join the layer's merged drawing.
     /// Defaults to false, drawing objects.
     pub merge: Option<bool>,
+    /// How the paint is laid: `normal` (over everything, the default), `behind` (only where the
+    /// layer has nothing painted, under its drawing) or `inside` (only within the fill each
+    /// stroke starts in, under the lines; started on the empty stage, as `behind`).
+    pub mode: Option<String>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }

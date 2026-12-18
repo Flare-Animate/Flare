@@ -96,6 +96,7 @@ async fn refusals_say_why_and_change_nothing() {
             "no brush profile",
         ),
         (json!({ "strokes": line, "steady": "rope" }), "no steadying"),
+        (json!({ "strokes": line, "mode": "fills" }), "no brush mode"),
         (
             json!({ "strokes": line, "steady": "string", "string_length": 0 }),
             "string length",
@@ -160,4 +161,67 @@ async fn a_string_and_a_ruler_are_read_from_the_arguments() {
     }
     assert!(high - low < 2.5, "{low} to {high}");
     assert!(right < 37.0, "{right}");
+}
+
+#[tokio::test]
+async fn a_stroke_inside_paints_only_the_fill_it_starts_in() {
+    let f = fixture(true, false).await;
+    f.ok(
+        "draw_rect",
+        json!({ "x": 0.0, "y": 0.0, "width": 20.0, "height": 20.0, "color": "ffdc00", "merge": true }),
+    )
+    .await;
+    let done = f
+        .ok(
+            "brush_stroke",
+            json!({
+                "strokes": [[[10.0, 10.0], [35.0, 10.0]]],
+                "size": 4,
+                "color": "0000ff",
+                "stabilizer": 0,
+                "merge": true,
+                "mode": "inside",
+            }),
+        )
+        .await;
+    assert_eq!(done["drawn"], 1);
+    f.ok("save", json!({})).await;
+    let doc = flare_storage::load(&f.path).expect("load");
+    let span = doc.scenes()[0].timeline().layers()[0]
+        .span_at(0)
+        .expect("keyframe");
+    let blue_x: Vec<f64> = (0..span.element_count())
+        .filter_map(|i| match span.element(i) {
+            Some(Content::Shape(s)) if s.fill().b == 255 && s.fill().r == 0 => {
+                Some(s.path().to_vec())
+            }
+            _ => None,
+        })
+        .flatten()
+        .filter_map(|segment| match segment {
+            PathSegment::MoveTo(p) | PathSegment::LineTo(p) => Some(p.as_vec().x),
+            _ => None,
+        })
+        .collect();
+    assert!(!blue_x.is_empty());
+    assert!(blue_x.iter().all(|x| *x <= 20.0 + 1e-6), "{blue_x:?}");
+    // Behind, wholly over the square: nothing to paint, and nothing changes.
+    let before = f.revision().await;
+    let (refused, message) = f
+        .tool(
+            "brush_stroke",
+            json!({
+                "strokes": [[[5.0, 5.0], [8.0, 5.0]]],
+                "size": 2,
+                "stabilizer": 0,
+                "merge": true,
+                "mode": "behind",
+            }),
+        )
+        .await;
+    assert!(
+        refused && message.to_string().contains("nothing of the strokes"),
+        "{message}"
+    );
+    assert_eq!(f.revision().await, before);
 }

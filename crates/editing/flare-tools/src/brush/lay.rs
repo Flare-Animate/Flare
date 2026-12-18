@@ -9,8 +9,9 @@ use std::num::NonZeroU32;
 use flare_core::{Rgba8, SceneId, ShapeId};
 use flare_document::{Document, Shape, ShapeError};
 use flare_input::{InputSample, SteadyMode, steady_all};
+use glamx::DVec2;
 
-use super::{BrushStroke, BuiltinBrushProfile};
+use super::{BrushMode, BrushStroke, BuiltinBrushProfile, draw_in_mode};
 use crate::drawing::{DrawPlan, DrawRefusal, Target, draw_shapes};
 
 /// The most strokes laid in one go.
@@ -73,6 +74,8 @@ pub struct Paint {
     pub guide: crate::guide::Guide,
     /// How far, in stage units, the centre line may be simplified.
     pub tolerance: f64,
+    /// Over everything, behind the drawing, or inside the fill each stroke starts in.
+    pub mode: BrushMode,
 }
 
 /// Why strokes were not laid.
@@ -88,6 +91,9 @@ pub enum LayRefusal {
     TooManyTotalSamples(usize),
     /// Every stroke was a click: none moved, so nothing would be drawn.
     NothingDrawn,
+    /// The mode left nothing of any stroke to paint: Paint Behind over drawing alone, or Paint
+    /// Inside over lines alone.
+    NothingPainted,
     /// Stroke `index` made an outline that is not a valid shape (too long, most likely).
     Shape {
         index: usize,
@@ -110,6 +116,10 @@ impl fmt::Display for LayRefusal {
                 "{n} points in all is more than {MAX_TOTAL_SAMPLES} at once"
             ),
             Self::NothingDrawn => f.write_str("no stroke moves, so the brush draws nothing"),
+            Self::NothingPainted => f.write_str(
+                "the brush mode leaves nothing of the strokes to paint: behind paints only where \
+                 the layer is empty, inside only within the fill a stroke starts in",
+            ),
             Self::Shape { index, error } => write!(f, "stroke {index} cannot be drawn: {error}"),
             Self::Draw(refusal) => write!(f, "cannot draw: {refusal}"),
         }
@@ -171,8 +181,11 @@ pub fn lay_strokes(
     let mut skipped = Vec::new();
     for (index, stroke) in strokes.iter().enumerate() {
         let samples = steady_and_guide(stroke, &paint);
+        let start = samples
+            .first()
+            .map_or(DVec2::ZERO, |s| DVec2::new(s.x, s.y));
         match stroke_shape(brush, &samples, paint.color, paint.flow, paint.tolerance) {
-            Ok(Some(shape)) => shapes.push(shape.merged(placement.merge)),
+            Ok(Some(shape)) => shapes.push((shape.merged(placement.merge), start)),
             Ok(None) => skipped.push(index),
             Err(error) => return Err(LayRefusal::Shape { index, error }),
         }
@@ -180,16 +193,31 @@ pub fn lay_strokes(
     if shapes.is_empty() {
         return Err(LayRefusal::NothingDrawn);
     }
-    let draw = draw_shapes(
-        document,
-        placement.scene,
-        placement.target,
-        placement.frame,
-        placement.duration,
-        shapes,
-        "Layer 1",
-    )
-    .map_err(LayRefusal::Draw)?;
+    let draw = if paint.mode == BrushMode::Normal {
+        draw_shapes(
+            document,
+            placement.scene,
+            placement.target,
+            placement.frame,
+            placement.duration,
+            shapes.into_iter().map(|(shape, _)| shape).collect(),
+            "Layer 1",
+        )
+        .map_err(LayRefusal::Draw)?
+    } else {
+        draw_in_mode(
+            document,
+            placement.scene,
+            placement.target,
+            placement.frame,
+            placement.duration,
+            shapes,
+            paint.mode,
+            "Layer 1",
+        )
+        .map_err(LayRefusal::Draw)?
+        .ok_or(LayRefusal::NothingPainted)?
+    };
     Ok(LayPlan { draw, skipped })
 }
 
