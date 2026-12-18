@@ -29,3 +29,5 @@ col-green-short = G
 col-green = Zelená
 col-blue-short = B
 col-blue = Modrá
+col-fill-solid = Plná
+col-ramp-hint = Klepnutím na značku vyberete její barvu; klepnutím na pruh přidáte novou; značku posunete tažením, tažením dolů mimo pruh ji odeberete

@@ -1,10 +1,11 @@
-//! The fifth list of the studio's fixes: K swaps the colors, a layer shown as outlines is drawn
-//! again on the stage at once, and a sound inside a symbol plays on the scene.
+//! The fifth list of the studio's fixes: a key swaps the colors (K then, X since the twelfth
+//! list), a layer shown as outlines is drawn again on the stage at once, and a sound inside a
+//! symbol plays on the scene.
 
 use super::*;
 
 #[test]
-fn k_swaps_fill_and_stroke_and_the_bucket_has_shift_k() {
+fn x_swaps_fill_and_stroke_and_the_bucket_has_w() {
     let mut ws = workspace();
     let ctx = egui::Context::default();
     run(&mut ws, &ctx, 0.0);
@@ -12,16 +13,20 @@ fn k_swaps_fill_and_stroke_and_the_bucket_has_shift_k() {
     pass(
         &mut ws,
         &ctx,
-        input(0.1, vec![key(Key::K, Modifiers::NONE)]),
+        input(0.1, vec![key(Key::X, Modifiers::NONE)]),
     );
     assert_eq!((ws.paint.fill, ws.paint.stroke_color), (stroke, fill));
-    assert_ne!(ws.tool(), Tool::Bucket, "K no longer picks the bucket");
+    assert_ne!(ws.tool(), Tool::Mirror, "X no longer picks the Mirror");
     pass(
         &mut ws,
         &ctx,
-        input(0.2, vec![key(Key::K, Modifiers::SHIFT)]),
+        input(0.2, vec![key(Key::W, Modifiers::NONE)]),
     );
     assert_eq!(ws.tool(), Tool::Bucket);
+    for (at, letter) in [(0.3, Key::K), (0.4, Key::S)] {
+        pass(&mut ws, &ctx, input(at, vec![key(letter, Modifiers::NONE)]));
+        assert_eq!(ws.tool(), Tool::Bucket, "{letter:?} picks no tool now");
+    }
 }
 
 #[test]

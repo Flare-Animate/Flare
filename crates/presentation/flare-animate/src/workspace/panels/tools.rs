@@ -120,6 +120,7 @@ impl Workspace {
             Tool::Smudge => "tool-smudge",
             Tool::Warp => "tool-warp-grid",
             Tool::BendLine => "tool-bend-line",
+            Tool::GradientTransform => "tool-gradient-transform",
         };
         let title = tr!(self, "tools-title", &[("name", &self.tr(&name_key(icon)))]);
         if !chrome::section(ui, icon, &title) {
@@ -163,6 +164,9 @@ impl Workspace {
             }
             Tool::Magnet => self.magnet_options(ui),
             Tool::Warp | Tool::BendLine => self.warp_options(ui),
+            Tool::GradientTransform => {
+                ui.weak(tr!(self, "tools-help-gradient-transform"));
+            }
             Tool::RotateView => self.rotate_view_options(ui),
             Tool::Zoom => {
                 ui.weak(tr!(self, "tools-help-zoom"));
@@ -341,6 +345,7 @@ impl Workspace {
             Tool::Smudge => "tools-status-smudge",
             Tool::Warp => "tools-status-warp",
             Tool::BendLine => "tools-status-bend-line",
+            Tool::GradientTransform => "tools-status-gradient-transform",
         };
         self.tr(key)
     }

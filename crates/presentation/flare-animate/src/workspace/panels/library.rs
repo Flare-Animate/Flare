@@ -6,7 +6,9 @@ use flare_ui::chrome;
 use flare_ui::icons;
 use flare_ui::theme;
 
+use super::library_tree::Row;
 use super::*;
+use flare_tools::library::folders;
 
 /// Height of the preview well above the list: room for a picture and the symbol's name.
 const PREVIEW_WELL: f32 = 110.0;
@@ -162,7 +164,7 @@ impl Workspace {
                         entries
                             .iter()
                             .find(|(s, _, _)| *s == id)
-                            .map(|(_, n, _)| n.clone())
+                            .map(|(_, n, _)| folders::leaf_of(n).to_owned())
                     }) {
                         Some(name) => name,
                         None => tr!(self, "lib-none-selected"),
@@ -226,24 +228,72 @@ impl Workspace {
             tr!(self, "lib-type"),
             tr!(self, "lib-delete"),
         );
+        let folder_texts = super::library_tree::FolderTexts {
+            new_folder: tr!(self, "lib-new-folder"),
+            rename: tr!(self, "lib-rename-folder"),
+            delete: tr!(self, "lib-delete-folder"),
+        };
+        let to_top = tr!(self, "lib-move-to-top");
+        let nothing = entries.is_empty() && assets.is_empty();
+        // Searching lists every match by its whole path; otherwise the folders are a tree.
+        let searching = !needle.is_empty();
+        let rows: Vec<Row> = if searching {
+            entries
+                .into_iter()
+                .map(|(id, name, kind)| Row::Symbol {
+                    id,
+                    name,
+                    kind,
+                    depth: 0,
+                })
+                .collect()
+        } else {
+            let all_folders = self.library_folders();
+            super::library_tree::rows(&entries, &all_folders, &self.library.open_folders)
+        };
         let list_height = (ui.available_height() - 34.0).max(40.0);
         egui::ScrollArea::vertical()
             .max_height(list_height)
             .auto_shrink(false)
             .show(ui, |ui| {
-                if entries.is_empty() && assets.is_empty() {
+                if nothing {
                     chrome::empty_state(ui, "panel-library", &empty);
                     ui.vertical_centered(|ui| {
                         ui.weak(&empty_hint);
                     });
                 }
-                for (id, name, kind) in entries {
+                for row in rows {
+                    let (id, name, kind, depth) = match row {
+                        Row::Folder { path, depth, open } => {
+                            self.library_folder_row(ui, &path, depth, open, &folder_texts);
+                            continue;
+                        }
+                        Row::Symbol {
+                            id,
+                            name,
+                            kind,
+                            depth,
+                        } => (id, name, kind, depth),
+                    };
+                    let folder = folders::folder_of(&name).to_owned();
+                    let shown = if searching {
+                        name.clone()
+                    } else {
+                        folders::leaf_of(&name).to_owned()
+                    };
                     let chosen = self.library.selected == Some(id);
                     if let Some((target, text)) = &mut self.library.renaming
                         && *target == id
                     {
-                        let edit =
-                            ui.add(egui::TextEdit::singleline(text).desired_width(f32::INFINITY));
+                        // Only its own name is typed; it stays in its folder.
+                        let edit = ui
+                            .horizontal(|ui| {
+                                super::library_tree::indent(ui, depth);
+                                ui.add(
+                                    egui::TextEdit::singleline(text).desired_width(f32::INFINITY),
+                                )
+                            })
+                            .inner;
                         edit.request_focus();
                         let done = edit.lost_focus();
                         let cancel = ui.input(|i| i.key_pressed(egui::Key::Escape));
@@ -251,19 +301,27 @@ impl Workspace {
                             let text = std::mem::take(text);
                             self.library.renaming = None;
                             if !cancel {
-                                self.rename_symbol(id, &text);
+                                let leaf = text.trim().replace(folders::FOLDER_SEPARATOR, " ");
+                                self.rename_symbol(id, &folders::joined(&folder, leaf.trim()));
                             }
                         }
                         continue;
                     }
                     let response = ui
                         .horizontal(|ui| {
+                            super::library_tree::indent(ui, depth);
                             ui.add(icons::image(kind_icon(kind), 16.0, theme::text_dim()))
                                 .on_hover_text(kind_name(kind));
-                            ui.selectable_label(chosen, name.clone())
+                            ui.selectable_label(chosen, shown)
                         })
                         .inner
                         .interact(egui::Sense::drag());
+                    // Another symbol let go on this one goes into its folder.
+                    if let Some(dropped) = response.dnd_release_payload::<SymbolDrag>()
+                        && dropped.0 != id
+                    {
+                        self.move_symbols_to_folder(&[dropped.0], &folder);
+                    }
                     // Dragged onto the stage, an instance of it goes where it is let go.
                     if response.drag_started() {
                         self.library.selected = Some(id);
@@ -272,7 +330,7 @@ impl Workspace {
                     }
                     response.context_menu(|ui| {
                         if ui.button(&rename).clicked() {
-                            self.library.renaming = Some((id, name.clone()));
+                            self.library.renaming = Some((id, folders::leaf_of(&name).to_owned()));
                             ui.close();
                         }
                         ui.menu_button(&type_label, |ui| {
@@ -286,6 +344,10 @@ impl Workspace {
                                 }
                             }
                         });
+                        if !folder.is_empty() && ui.button(&to_top).clicked() {
+                            self.move_symbols_to_folder(&[id], "");
+                            ui.close();
+                        }
                         if ui.button(&delete).clicked() {
                             self.delete_symbol(id);
                             ui.close();
@@ -294,6 +356,7 @@ impl Workspace {
                     if response.clicked() {
                         self.library.selected = Some(id);
                         self.library.selected_media = None;
+                        self.library.selected_folder = None;
                     }
                     if response.double_clicked() {
                         self.library.selected = Some(id);
@@ -360,7 +423,9 @@ impl Workspace {
                     self.dialog = Some(crate::workspace::DialogRequest::ImportToLibrary);
                 }
             }
-            chrome::mock_icon_button(ui, "folder", BAR_ICON, &new_folder);
+            if chrome::icon_button(ui, "folder", BAR_ICON, false, editable, &new_folder).clicked() {
+                self.new_library_folder();
+            }
             let selected = self.library.selected.filter(|_| editable);
             if chrome::icon_button(
                 ui,
@@ -374,7 +439,7 @@ impl Workspace {
                 && let Some(id) = selected
                 && let Some(symbol) = self.document().symbol(id)
             {
-                self.library.renaming = Some((id, symbol.name().to_owned()));
+                self.library.renaming = Some((id, folders::leaf_of(symbol.name()).to_owned()));
             }
             if chrome::icon_button(
                 ui,

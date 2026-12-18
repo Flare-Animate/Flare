@@ -154,6 +154,7 @@ impl Workspace {
             | MenuAction::ToolMagnet
             | MenuAction::ToolWarp
             | MenuAction::ToolBendLine
+            | MenuAction::ToolGradientTransform
             | MenuAction::PlayPause
             | MenuAction::ZoomIn
             | MenuAction::ZoomOut => true,
@@ -364,6 +365,7 @@ impl Workspace {
             MenuAction::ToolMirror => self.set_tool(Tool::Mirror),
             MenuAction::ToolMagnet => self.set_tool(Tool::Magnet),
             MenuAction::ToolWarp | MenuAction::ToolBendLine => self.set_tool(Tool::warp(action)),
+            MenuAction::ToolGradientTransform => self.set_tool(Tool::GradientTransform),
             MenuAction::MirrorCopyHorizontal => self.mirror_copy_selection(true),
             MenuAction::MirrorCopyVertical => self.mirror_copy_selection(false),
             MenuAction::InsertFrame => self.frame_edit(FrameOp::InsertFrame),
@@ -472,15 +474,11 @@ impl Workspace {
                 self.set_edit_multiple_frames(!self.editing_multiple_frames());
             }
             MenuAction::ToggleOutlineMode => self.display.outline_mode = !self.display.outline_mode,
-            MenuAction::TogglePasteboard => {
-                self.display.show_pasteboard = !self.display.show_pasteboard;
-            }
+            MenuAction::TogglePasteboard => self.display.show_pasteboard ^= true,
             MenuAction::ToggleRulers => self.display.show_rulers = !self.display.show_rulers,
             MenuAction::ToggleGrid => self.display.show_grid = !self.display.show_grid,
             MenuAction::ToggleSnap => self.display.snap_to_grid = !self.display.snap_to_grid,
-            MenuAction::ToggleObjectDrawing => {
-                self.paint.object_drawing = !self.paint.object_drawing;
-            }
+            MenuAction::ToggleObjectDrawing => self.paint.object_drawing ^= true,
             MenuAction::SwapColors => self.swap_colors(),
             MenuAction::ToggleLoop => self.looping.on = !self.looping.on,
             MenuAction::ToggleMute => {

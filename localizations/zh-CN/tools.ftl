@@ -179,3 +179,6 @@ tools-help-vector-eraser-freehand = 画出一个圈：完全位于其内的形�
 tools-status-vector-eraser = 矢量橡皮擦：在线条上拖动以移除
 tools-help-vector-eraser = 在线条上拖动：每条线被碰到的部分会被移除，直到与其他线条相交的位置；没有相交时整条线都会移除。比线条更宽的填充会保留。
 tools-help-vector-eraser-whole = 在形状上拖动，橡皮擦碰到的每个形状都会被整个移除；单击移除其下的形状。
+tools-status-gradient-transform = 渐变变形：单击带渐变的形状，再拖动手柄
+tools-help-gradient-transform = 单击用渐变填充的形状。拖动方形端点可设置渐变的起点或终点、长度和角度；拖动圆形手柄可整体移动。径向渐变边缘上的方块用于设置大小和旋转。
+tools-gradient-none = 该形状没有渐变：请先在颜色面板中设置

@@ -207,6 +207,18 @@ pub(crate) fn build_xfl(
             a("xflVersion", "2.2"),
         ],
     );
+    // A symbol's name is its path in the library: Animate lists the folders it is in first.
+    let folders = library_folders(names.library.iter().map(|(_, name, _)| name.as_str()));
+    if !folders.is_empty() {
+        main.open("folders", []);
+        for folder in &folders {
+            main.empty(
+                "DOMFolderItem",
+                [a("name", folder), a("isExpanded", "false")],
+            );
+        }
+        main.close("folders");
+    }
     if !names.library.is_empty() {
         main.open("symbols", []);
         for (_, _, file) in &names.library {
@@ -298,4 +310,19 @@ pub(crate) fn build_xfl(
         lossless: crate::lossless::Lossless::rebuilt("this project was not imported from a file"),
         diagnostics: notes,
     })
+}
+
+/// Every library folder that `names` are in, each parent before what is in it ("A", "A/B").
+fn library_folders<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<String> {
+    let mut out = std::collections::BTreeSet::new();
+    for name in names {
+        let mut rest = name;
+        while let Some((folder, _)) = rest.rsplit_once('/') {
+            if folder.is_empty() || !out.insert(folder.to_owned()) {
+                break;
+            }
+            rest = folder;
+        }
+    }
+    out.into_iter().collect()
 }

@@ -184,3 +184,6 @@ tools-help-vector-eraser-freehand = Nakreslete smyčku: odebere se každý tvar,
 tools-status-vector-eraser = Vektorová guma: táhněte přes čáry a odeberte je
 tools-help-vector-eraser = Táhněte přes čáry: každá přijde o úsek, kterého se guma dotkne, až k místům, kde ji kříží jiné čáry, nebo celá, když ji nic nekříží. Výplně širší než čára zůstanou.
 tools-help-vector-eraser-whole = Táhněte přes tvary: každý, kterého se guma dotkne, se odebere celý; kliknutí odebere ten pod ním.
+tools-status-gradient-transform = Transformace přechodu: klikněte na tvar s přechodem a táhněte úchyty
+tools-help-gradient-transform = Klikněte na tvar vyplněný přechodem. Tažením čtverečku na konci určíte, kde přechod začíná nebo končí, jeho délku a úhel; kulatým úchytem ho posunete celý. U kruhového přechodu čtvereček na okraji mění velikost a otočení.
+tools-gradient-none = Tento tvar nemá přechod: nejprve mu ho dejte v panelu Barva

@@ -171,3 +171,4 @@ msg-layer-properties = Layer Properties…
 msg-nothing-to-join = Select two or more pieces of drawing of the same color, or lines of the same style, to join them.
 msg-layer-solo = Solo
 msg-layer-mute = Mute sounds
+clip-system-note = Copied in Flare

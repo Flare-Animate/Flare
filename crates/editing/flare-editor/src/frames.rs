@@ -288,55 +288,6 @@ pub fn remove_frame(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Com
     with_cue_shift(layer, frame, -1, scene, replace_spans(scene, layer, out))
 }
 
-/// Splits the span at `frame` so a new keyframe starts there with `content` for the new
-/// part. On an empty frame, past the end of the layer or in a gap between keyframes, the span
-/// before is held up to `frame` first, and the new keyframe lasts up to the next one (one frame
-/// past the end).
-fn split_at(scene: SceneId, layer: &Layer, frame: u32, blank: bool) -> Option<Vec<Command>> {
-    let spans = layer.spans();
-    // The new part: nothing for a blank keyframe, else a copy of everything the span holds. It is
-    // a keyframe of its own, so it starts unmarked.
-    let make = |from: &FrameSpan, start: u32, duration: u32| {
-        if blank {
-            span(start, duration, Content::Empty, from)
-        } else {
-            fresh(from, start, duration)
-        }
-        .map(|s| s.with_mark(None))
-    };
-    let mut out = Vec::with_capacity(spans.len() + 1);
-    if let Some(at) = spans
-        .iter()
-        .position(|s| s.start() <= frame && u64::from(frame) < s.end())
-    {
-        let target = &spans[at];
-        if target.start() == frame {
-            return None; // already a keyframe
-        }
-        out.extend(spans[..at].iter().cloned());
-        out.push(retime(target, target.start(), frame - target.start())?);
-        let rest = u32::try_from(target.end() - u64::from(frame)).ok()?;
-        out.push(make(target, frame, rest)?);
-        out.extend(spans[at + 1..].iter().cloned());
-    } else {
-        // Nothing before the first keyframe to hold or copy.
-        let before = spans.iter().rposition(|s| s.end() <= u64::from(frame))?;
-        let held = &spans[before];
-        let length = spans
-            .get(before + 1)
-            .map_or(Some(1), |next| next.start().checked_sub(frame))?;
-        out.extend(spans[..before].iter().cloned());
-        out.push(retime(
-            held,
-            held.start(),
-            frame.checked_sub(held.start())?,
-        )?);
-        out.push(make(held, frame, length)?);
-        out.extend(spans[before + 1..].iter().cloned());
-    }
-    Some(replace_spans(scene, layer, out))
-}
-
 /// Insert Keyframe (F6): a new keyframe at `frame` holding a copy of the current content.
 pub fn insert_keyframe(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Command>> {
     split_at(scene, layer, frame, false)
@@ -478,6 +429,7 @@ mod marks;
 mod moves;
 mod ranges;
 mod sounds;
+mod split;
 pub use drop::drop_span;
 pub use keyframe_move::move_keyframe;
 pub use marks::mark_keyframes;
@@ -485,6 +437,7 @@ pub use moves::{FramePlacement, place_frames};
 pub use ranges::{ReverseRefusal, clear_keyframes, remove_frames, reverse_frames};
 pub use sounds::{copy_frames_heard, cues_heard, remove_sounds};
 use sounds::{cues_placed, with_cue_shift};
+use split::split_at;
 
 #[cfg(test)]
 mod drop_tests;

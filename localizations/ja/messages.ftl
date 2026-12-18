@@ -160,3 +160,4 @@ msg-layer-properties = レイヤープロパティ…
 msg-nothing-to-join = 同じ色の描画の部分、または同じスタイルの線を2つ以上選択すると結合できます。
 msg-layer-solo = ソロ
 msg-layer-mute = サウンドをミュート
+clip-system-note = Flare でコピーしました

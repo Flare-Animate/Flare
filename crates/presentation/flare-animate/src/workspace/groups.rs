@@ -87,6 +87,8 @@ pub(super) struct Paint {
     pub(super) gradient_spread: flare_document::Spread,
     /// The colour stops between the two ends, as (offset from 0 to 1, colour).
     pub(super) gradient_inner: Vec<(f32, Color32)>,
+    /// The stop of the gradient the Color panel's picker edits.
+    pub(super) gradient_pick: super::gradient_ramp::StopPick,
     /// The library picture the shape's Picture fill uses, and how it is placed.
     pub(super) picture: Option<flare_core::BitmapId>,
     pub(super) picture_tiled: bool,
@@ -121,6 +123,8 @@ pub(super) struct Paint {
     pub(super) swatches: flare_core::swatches::CustomSwatches,
     /// Blur and Smudge: their settings and the stroke being laid.
     pub(super) blend: super::tools::blend::BlendTools,
+    /// The colors last seen, so a change can repaint the selection.
+    pub(super) follow: super::paint_follow::PaintFollow,
 }
 
 impl Default for Paint {
@@ -133,6 +137,7 @@ impl Default for Paint {
             gradient_radial: false,
             gradient_spread: flare_document::Spread::Pad,
             gradient_inner: Vec::new(),
+            gradient_pick: Default::default(),
             picture: None,
             picture_tiled: false,
             picture_smooth: false,
@@ -153,6 +158,7 @@ impl Default for Paint {
             settling: None,
             swatches: flare_core::swatches::CustomSwatches::default(),
             blend: Default::default(),
+            follow: Default::default(),
         }
     }
 }

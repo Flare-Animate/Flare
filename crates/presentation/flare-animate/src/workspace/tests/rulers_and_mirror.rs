@@ -217,7 +217,6 @@ fn the_new_tools_are_chosen_from_the_menu_and_the_keyboard() {
     ws.perform(MenuAction::ToolMirror);
     assert_eq!(ws.tool(), Tool::Mirror);
     assert!(TOOL_KEYS.contains(&(Key::M, Tool::Ruler)));
-    assert!(TOOL_KEYS.contains(&(Key::X, Tool::Mirror)));
 }
 
 mod stroke_preview {

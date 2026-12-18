@@ -312,7 +312,6 @@ pub(super) const TOOL_KEYS: &[(Key, Tool)] = &[
     (Key::R, Tool::Rectangle),
     (Key::O, Tool::Ellipse),
     (Key::G, Tool::PolyStar),
-    (Key::S, Tool::InkBottle),
     (Key::I, Tool::Eyedropper),
     (Key::E, Tool::Eraser),
     (Key::H, Tool::Hand),
@@ -322,7 +321,6 @@ pub(super) const TOOL_KEYS: &[(Key, Tool)] = &[
     (Key::Y, Tool::Pencil),
     (Key::B, Tool::Brush),
     (Key::M, Tool::Ruler),
-    (Key::X, Tool::Mirror),
 ];
 
 /// Frames `from..=to` of one layer, selected in the timeline for copying.

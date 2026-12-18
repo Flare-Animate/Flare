@@ -6,6 +6,7 @@ use flare_ui::chrome;
 use flare_ui::theme;
 
 use super::*;
+use crate::workspace::gradient_ramp::{StopPick, ramp};
 
 /// Swatches offered by the color panel.
 const SWATCHES: [[u8; 3]; 24] = [
@@ -60,46 +61,45 @@ impl Workspace {
     }
 
     pub(crate) fn color_panel(&mut self, ui: &mut Ui) {
+        // The gradient's last colour is one of its stops now, picked on the ramp.
+        if self.color_target == ColorTarget::GradientEnd {
+            self.color_target = ColorTarget::Fill;
+            self.paint.gradient_enabled = true;
+            self.paint.gradient_pick = StopPick::End;
+        }
         ui.horizontal(|ui| {
             for (target, icon, hint) in [
                 (ColorTarget::Fill, "fill-color", "col-edit-fill"),
                 (ColorTarget::Stroke, "stroke-color", "col-edit-stroke"),
-                (ColorTarget::GradientEnd, "gradient", "col-edit-gradient"),
             ] {
                 let hint = self.tr(hint);
                 if chrome::icon_button(ui, icon, BAR_ICON, self.color_target == target, true, &hint)
                     .clicked()
                 {
                     self.color_target = target;
-                    // Choosing the gradient's color turns the gradient on.
-                    if target == ColorTarget::GradientEnd {
-                        self.paint.gradient_enabled = true;
-                    }
                 }
             }
             ui.weak(self.tr(match self.color_target {
-                ColorTarget::Fill => "col-fill",
                 ColorTarget::Stroke => "col-stroke",
-                ColorTarget::GradientEnd => "col-gradient-end",
+                _ => "col-fill",
             }));
         });
+        if self.color_target == ColorTarget::Fill {
+            self.fill_type_and_ramp(ui);
+        }
         let (hex_label, swatches) = (tr!(self, "col-hex"), tr!(self, "col-swatches"));
         let texts = self.color_texts();
-        let target = match self.color_target {
-            ColorTarget::Fill => &mut self.paint.fill,
-            ColorTarget::Stroke => &mut self.paint.stroke_color,
-            ColorTarget::GradientEnd => &mut self.paint.gradient_end,
-        };
+        let target = self.picked_color_mut();
         flare_ui::color_picker::color_picker(ui, target, &texts);
         ui.add_space(4.0);
         chrome::row(ui, &hex_label, |ui| {
-            let c = *target;
+            let c = *self.picked_color_mut();
             let current = format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b());
             let mut text = self.hex_buffer.clone().unwrap_or_else(|| current.clone());
             let response = ui.add(egui::TextEdit::singleline(&mut text).desired_width(80.0));
             if response.changed() {
                 if let Some(parsed) = parse_hex(&text) {
-                    *target =
+                    *self.picked_color_mut() =
                         Color32::from_rgba_unmultiplied(parsed.r(), parsed.g(), parsed.b(), c.a());
                 }
                 self.hex_buffer = Some(text);
@@ -139,31 +139,11 @@ impl Workspace {
             })
             .inner;
         if let Some(color) = chosen {
-            match self.color_target {
-                ColorTarget::Fill => self.paint.fill = color,
-                ColorTarget::Stroke => self.paint.stroke_color = color,
-                ColorTarget::GradientEnd => self.paint.gradient_end = color,
-            }
+            *self.picked_color_mut() = color;
         }
         ui.add_space(6.0);
-        let (gradient_hint, pick_hint, none_hint) = (
-            tr!(self, "col-gradient-new"),
-            tr!(self, "col-pick"),
-            tr!(self, "col-none"),
-        );
+        let (pick_hint, none_hint) = (tr!(self, "col-pick"), tr!(self, "col-none"));
         ui.horizontal(|ui| {
-            if chrome::icon_button(
-                ui,
-                "gradient",
-                BAR_ICON,
-                self.paint.gradient_enabled,
-                true,
-                &gradient_hint,
-            )
-            .clicked()
-            {
-                self.paint.gradient_enabled = !self.paint.gradient_enabled;
-            }
             if chrome::icon_button(
                 ui,
                 "eyedropper-small",
@@ -180,6 +160,60 @@ impl Workspace {
                 self.no_color();
             }
         });
+    }
+
+    /// The fill's type, Solid, Linear gradient or Radial gradient, as in Animate's Color panel,
+    /// and with a gradient its ramp, where a stop is picked, added, moved or taken away.
+    fn fill_type_and_ramp(&mut self, ui: &mut Ui) {
+        let labels = [
+            tr!(self, "col-fill-solid"),
+            tr!(self, "opt-linear"),
+            tr!(self, "opt-radial"),
+        ];
+        let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
+        let now = match (self.paint.gradient_enabled, self.paint.gradient_radial) {
+            (false, _) => 0,
+            (true, false) => 1,
+            (true, true) => 2,
+        };
+        if let Some(index) = chrome::segmented_some(ui, &labels, now, &[true, true, true]) {
+            self.paint.gradient_enabled = index > 0;
+            self.paint.gradient_radial = index == 2;
+        }
+        if !self.paint.gradient_enabled {
+            ui.add_space(4.0);
+            return;
+        }
+        ui.add_space(4.0);
+        let hint = tr!(self, "col-ramp-hint");
+        let paint = &mut self.paint;
+        ramp(
+            ui,
+            paint.fill,
+            &mut paint.gradient_inner,
+            paint.gradient_end,
+            &mut paint.gradient_pick,
+            &hint,
+        );
+        ui.add_space(2.0);
+    }
+
+    /// The colour the picker, the hex field and the swatches set: the stroke's, the fill's, or
+    /// with a gradient the stop picked on the ramp.
+    fn picked_color_mut(&mut self) -> &mut Color32 {
+        let paint = &mut self.paint;
+        match self.color_target {
+            ColorTarget::Stroke => &mut paint.stroke_color,
+            _ if !paint.gradient_enabled => &mut paint.fill,
+            _ => match paint.gradient_pick {
+                StopPick::Start => &mut paint.fill,
+                StopPick::End => &mut paint.gradient_end,
+                StopPick::Inner(i) => match paint.gradient_inner.get_mut(i) {
+                    Some(stop) => &mut stop.1,
+                    None => &mut paint.fill,
+                },
+            },
+        }
     }
 }
 

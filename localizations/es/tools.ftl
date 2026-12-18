@@ -183,3 +183,6 @@ tools-help-vector-eraser-freehand = Dibuja un lazo: se quita cada forma que qued
 tools-status-vector-eraser = Borrador vectorial: arrastra sobre las líneas para quitarlas
 tools-help-vector-eraser = Arrastra sobre las líneas: cada una pierde el tramo que toca el borrador, hasta donde la cruzan otras líneas, o entera si nada la cruza. Los rellenos más anchos que una línea se quedan.
 tools-help-vector-eraser-whole = Arrastra sobre las formas: se quita entera cada una que toca el borrador; un clic quita la que está debajo.
+tools-status-gradient-transform = Transformar degradado: haz clic en una forma con degradado y arrastra sus tiradores
+tools-help-gradient-transform = Haz clic en una forma rellena con degradado. Arrastra un extremo cuadrado para fijar dónde empieza o termina, su largo y su ángulo; arrastra el tirador redondo para moverlo entero. En un degradado radial el cuadrado del borde fija su tamaño y su giro.
+tools-gradient-none = Esa forma no tiene degradado: dale uno antes en el panel Color

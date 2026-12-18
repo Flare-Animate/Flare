@@ -333,8 +333,25 @@ beside it (degrees for the hue, percent for the rest), which can be dragged or t
 green and blue are numbers from 0 to 255 under them. The numbers are counted over the sRGB values,
 as Animate's and most painting programs' pickers do: pure red is 0°, 100%, 100%. egui's picker,
 used before, had tracks with no numbers on them. The letters and names are in the interface's
-language; a hue is kept through a trip to grey or black, which have none. K swaps the fill and
-stroke colors, as the swap button under the color wells does; the Paint Bucket is Shift+K.
+language; a hue is kept through a trip to grey or black, which have none. X swaps the fill and
+stroke colors, as the swap button under the color wells does; the Paint Bucket is W and S is
+Modify > Shape > Smooth (the Ink Bottle and the Mirror have no letter until one is given).
+
+Over the picker the fill has a type, Solid, Linear or Radial, as Animate's Color panel has. A
+gradient shows as a ramp with a marker under it for each colour stop (`gradient_ramp.rs`): a
+click on a marker picks the stop whose colour the picker, the hex field and the swatches set, a
+click on the ramp adds a stop in the colour shown there, and a marker between the ends drags
+along, or down off the ramp to take it away. With a drawing selected, a colour chosen here, in
+the wells or from a swatch repaints it at once (`paint_follow.rs`, `flare_tools::paint::recolor`):
+its fill takes a changed fill or gradient, keeping where the shape's own gradient lies when it is
+of the same kind, and its line a changed stroke colour; a drag in the picker is one undo step.
+
+The Gradient Transform tool (F, in the Free Transform slot) shows the selected shape's gradient
+over it: a straight one as a line with a square at each end and a round handle in the middle, a
+radial one as its circle with a round handle at the centre and a square on the rim. A square sets
+where that end is, which sets the gradient's length and angle together; the round handle moves it
+whole (`flare_tools::paint::gradient_transform`). A press away from the handles picks what is
+there. A drag is one undo step, and Escape takes it back.
 
 ## The Magnet
 
@@ -1255,6 +1272,20 @@ The instance is selected with Free Transform, so the video is lined up straight 
 scaling or turning it moves every picture, since they are one symbol. The Selection tool picks it
 again anywhere in its pictures' rectangle; lock the layer to draw over it without picking it. In
 the browser the menu item is dimmed: reading a movie needs ffmpeg, which a page does not have.
+
+## Library folders
+
+A symbol's name is its path in the library, folders and its own name joined by `/`, as in an
+Animate document, so a library brought from one keeps its folders (`flare_tools::library::folders`).
+The list is a tree (`panels/library_tree.rs`): in each folder its folders first, by name, then its
+symbols; a click on a folder opens or shuts it. New Folder, under the list, makes "Untitled Folder"
+where the library was last clicked, ready to be named; a symbol dragged onto a folder, or onto a
+symbol inside one, goes in it; a symbol's menu has Move out of the folder, and a folder's menu has
+New folder, Rename folder and Delete folder, which moves what it held up a level. Each is one undo
+step, refused with the reason when two symbols would end up with one name. Renaming a symbol types
+its own name only. While the search box holds text the list is flat, each symbol by its whole path.
+A folder with nothing in it lives only until the document is closed. XFL and `.fla` export list
+the folders (`DOMFolderItem`) for Animate.
 
 ## The Library's Media section
 

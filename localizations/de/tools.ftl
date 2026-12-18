@@ -183,3 +183,6 @@ tools-help-vector-eraser-freehand = Zeichnen Sie eine Schleife: jede Form, die g
 tools-status-vector-eraser = Vektor-Radiergummi: über Linien ziehen, um sie zu entfernen
 tools-help-vector-eraser = Ziehen Sie über Linien: jede verliert das berührte Stück bis dorthin, wo andere Linien sie kreuzen, oder ganz, wenn nichts sie kreuzt. Füllungen, die breiter als eine Linie sind, bleiben.
 tools-help-vector-eraser-whole = Ziehen Sie über Formen: jede, die der Radiergummi berührt, wird ganz entfernt; ein Klick entfernt die Form darunter.
+tools-status-gradient-transform = Farbverlauf transformieren: auf eine Form mit Verlauf klicken, dann die Griffe ziehen
+tools-help-gradient-transform = Auf eine Form mit Farbverlauf klicken. Ein quadratisches Ende ziehen, um Anfang oder Ende, Länge und Winkel festzulegen; den runden Griff ziehen, um den Verlauf ganz zu verschieben. Bei einem radialen Verlauf ändert das Quadrat am Rand Größe und Drehung.
+tools-gradient-none = Diese Form hat keinen Farbverlauf: zuerst im Farbbedienfeld einen geben

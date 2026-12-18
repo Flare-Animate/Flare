@@ -29,3 +29,5 @@ col-green-short = V
 col-green = Vert
 col-blue-short = B
 col-blue = Bleu
+col-fill-solid = Uni
+col-ramp-hint = Cliquez sur un repère pour choisir sa couleur ; sur la barre pour en ajouter un ; faites glisser un repère pour le déplacer, ou vers le bas hors de la barre pour l'enlever

@@ -29,3 +29,5 @@ col-green-short = G
 col-green = 绿
 col-blue-short = B
 col-blue = 蓝
+col-fill-solid = 纯色
+col-ramp-hint = 单击色标选择其颜色；单击色条添加色标；拖动色标可移动，向下拖出色条可删除

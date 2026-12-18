@@ -33,6 +33,7 @@ fn all_empty(layer: &Layer, from: u32, to: u32) -> bool {
 impl Workspace {
     /// Copy (Cmd/Ctrl+C): the frames after a click in the timeline, else what is selected.
     pub(super) fn copy_in_focus(&mut self) {
+        self.clip_to_system = true;
         if self.frame_focus.on_frames {
             self.copy_frames();
         } else {
@@ -42,6 +43,7 @@ impl Workspace {
 
     /// Cut (Cmd/Ctrl+X): the frames after a click in the timeline, else what is selected.
     pub(super) fn cut_in_focus(&mut self) {
+        self.clip_to_system = true;
         if self.frame_focus.on_frames {
             self.cut_frames();
         } else {

@@ -66,11 +66,22 @@ impl Workspace {
             }
             self.props_forced = None;
         }
+        // A drawing tool's settings win over the frame selected: drawing with it is what is being
+        // done (a click on a frame asks for Frame itself, until the tool or selection changes).
         if self.selection_bounds().is_some() {
             PropsContext::Object
-        } else if self.frame_range.is_some() {
+        } else if self.frame_range.is_some() && !self.tool_has_settings() {
             PropsContext::Frame
-        } else if matches!(
+        } else if self.tool_has_settings() {
+            PropsContext::Tool
+        } else {
+            PropsContext::Document
+        }
+    }
+
+    /// Whether the tool has settings of its own to show in the Tool tab: the drawing tools.
+    fn tool_has_settings(&self) -> bool {
+        matches!(
             self.tool,
             Tool::Rectangle
                 | Tool::Ellipse
@@ -88,11 +99,7 @@ impl Workspace {
                 | Tool::Bone
                 | Tool::Ruler
                 | Tool::Mirror
-        ) {
-            PropsContext::Tool
-        } else {
-            PropsContext::Document
-        }
+        )
     }
 
     fn props_key(&self) -> PropsKey {

@@ -177,3 +177,4 @@ menu-item-tool-bend-line = Curva de dobra
 menu-item-export-sprite-sheet = Exportar folha de sprites...
 menu-item-swap-colors = Trocar preenchimento e traço
 menu-item-union-shapes = Unir
+menu-item-tool-gradient-transform = Transformar degradê

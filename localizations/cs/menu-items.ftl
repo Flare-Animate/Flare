@@ -177,3 +177,4 @@ menu-item-tool-bend-line = Ohybová čára
 menu-item-export-sprite-sheet = Exportovat sprite sheet...
 menu-item-swap-colors = Prohodit barvy výplně a tahu
 menu-item-union-shapes = Sjednotit
+menu-item-tool-gradient-transform = Transformace přechodu

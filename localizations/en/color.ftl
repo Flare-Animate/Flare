@@ -29,3 +29,5 @@ col-green-short = G
 col-green = Green
 col-blue-short = B
 col-blue = Blue
+col-fill-solid = Solid
+col-ramp-hint = Click a marker to pick its color; click the bar to add one; drag a marker along to move it, or down off the bar to take it away

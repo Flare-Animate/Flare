@@ -183,3 +183,6 @@ tools-help-vector-eraser-freehand = Tracez une boucle : chaque forme entièremen
 tools-status-vector-eraser = Gomme vectorielle : faites glisser sur les lignes pour les retirer
 tools-help-vector-eraser = Faites glisser sur les lignes : chacune perd le tronçon touché, jusqu’aux endroits où d’autres lignes la croisent, ou entière si rien ne la croise. Les remplissages plus larges qu’une ligne restent.
 tools-help-vector-eraser-whole = Faites glisser sur les formes : chacune que la gomme touche est retirée entière ; un clic retire celle qui est dessous.
+tools-status-gradient-transform = Transformation de dégradé : cliquez sur une forme dégradée, puis faites glisser ses poignées
+tools-help-gradient-transform = Cliquez sur une forme remplie d'un dégradé. Faites glisser une extrémité carrée pour fixer où il commence ou finit, sa longueur et son angle ; la poignée ronde le déplace en entier. Sur un dégradé radial, le carré sur le bord règle sa taille et sa rotation.
+tools-gradient-none = Cette forme n'a pas de dégradé : donnez-lui-en un d'abord dans le panneau Couleur

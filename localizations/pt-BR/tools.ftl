@@ -183,3 +183,6 @@ tools-help-vector-eraser-freehand = Desenhe um laço: cada forma inteiramente de
 tools-status-vector-eraser = Borracha vetorial: arraste sobre as linhas para removê-las
 tools-help-vector-eraser = Arraste sobre as linhas: cada uma perde o trecho que a borracha toca, até onde outras linhas a cruzam, ou inteira quando nada a cruza. Preenchimentos mais largos que uma linha ficam.
 tools-help-vector-eraser-whole = Arraste sobre as formas: cada uma que a borracha toca é removida inteira; um clique remove a que está embaixo.
+tools-status-gradient-transform = Transformar degradê: clique num desenho com degradê e arraste as alças
+tools-help-gradient-transform = Clique num desenho preenchido com degradê. Arraste um quadradinho da ponta para mudar onde o degradê começa ou termina, o tamanho e o ângulo; arraste a alça redonda para mover o degradê inteiro. No degradê radial, o quadradinho na borda muda o tamanho e o giro.
+tools-gradient-none = Esse desenho não tem degradê: escolha um no painel Color antes

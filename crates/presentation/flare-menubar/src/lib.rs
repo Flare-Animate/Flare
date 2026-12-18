@@ -107,6 +107,8 @@ pub enum MenuAction {
     ToolRuler,
     ToolMirror,
     ToolMagnet,
+    /// The Gradient Transform tool.
+    ToolGradientTransform,
     ToolWarp,
     ToolBendLine,
     MirrorCopyHorizontal,
@@ -245,7 +247,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 174] = [
+    pub const ALL: [MenuAction; 175] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -313,6 +315,7 @@ impl MenuAction {
         Self::ToolRuler,
         Self::ToolMirror,
         Self::ToolMagnet,
+        Self::ToolGradientTransform,
         Self::ToolWarp,
         Self::ToolBendLine,
         Self::MirrorCopyHorizontal,

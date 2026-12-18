@@ -67,3 +67,33 @@ fn such_a_document_imports_again_and_keeps_what_can_be_kept() {
     );
     assert_eq!(back.document.symbols().len(), 1);
 }
+
+#[test]
+fn a_symbol_in_library_folders_lists_them_for_animate_and_keeps_its_path() {
+    let layer = Layer::new(LayerId::new(), "Layer 1", vec![]).expect("layer");
+    let scene = Scene::new(SceneId::new(), "Scene 1", Timeline::new(vec![layer]));
+    let symbol = Symbol::new(SymbolId::new(), "Hero/Parts/HEAD", Timeline::default());
+    let document = Document::new(
+        DocumentId::new(),
+        FrameRate::new(24, 1).expect("rate"),
+        vec![scene],
+        vec![symbol],
+    )
+    .expect("document");
+    let output = export_xfl(&document).expect("export");
+    let main = &output
+        .files
+        .iter()
+        .find(|(name, _)| name == "DOMDocument.xml")
+        .expect("document")
+        .1;
+    let hero = main
+        .find("<DOMFolderItem name=\"Hero\"")
+        .expect("Hero listed");
+    let parts = main
+        .find("<DOMFolderItem name=\"Hero/Parts\"")
+        .expect("Hero/Parts listed");
+    assert!(hero < parts && parts < main.find("<symbols>").expect("symbols"));
+    let back = import_fla_bytes(fla_bytes(&output).expect("bytes")).expect("import");
+    assert_eq!(back.document.symbols()[0].name(), "Hero/Parts/HEAD");
+}

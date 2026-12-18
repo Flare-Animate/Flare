@@ -67,6 +67,7 @@ pub(in crate::workspace) fn stage_pointer(tool: Tool, rubs: bool) -> StagePointe
         Tool::Magnet => marked("tool-magnet"),
         Tool::Warp => marked("tool-warp-grid"),
         Tool::BendLine => marked("tool-bend-line"),
+        Tool::GradientTransform => marked("tool-gradient-transform"),
         Tool::Hand => picture("tool-hand", 12.4, 12.0),
         // The middle of the turning arrows.
         Tool::RotateView => picture("tool-rotate-view", 12.0, 12.0),

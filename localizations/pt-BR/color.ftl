@@ -29,3 +29,5 @@ col-green-short = G
 col-green = Verde
 col-blue-short = B
 col-blue = Azul
+col-fill-solid = Sólida
+col-ramp-hint = Clique num marcador para escolher a cor dele; clique na barra para pôr outro; arraste um marcador para movê-lo, ou para baixo, para fora da barra, para tirá-lo

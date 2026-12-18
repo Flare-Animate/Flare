@@ -50,7 +50,15 @@ pub(crate) fn transform_shape_as(shape: &Shape, id: ShapeId, matrix: DAffine2) -
                 let q = matrix.transform_point2(p.as_vec());
                 DocumentPoint::new(q.x, q.y).ok()
             };
-            let mapped = Gradient::linear(map(g.from())?, map(g.to())?, g.start(), g.end()).ok()?;
+            // Its kind, spread and every stop stay: only where it lies moves.
+            let mapped = Gradient::new(
+                g.kind(),
+                map(g.from())?,
+                map(g.to())?,
+                g.spread(),
+                g.stops(),
+            )
+            .ok()?;
             moved.with_gradient(mapped)
         }
         None => moved,

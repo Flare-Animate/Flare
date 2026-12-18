@@ -305,6 +305,7 @@ impl MenuAction {
             Self::ToolRuler => "menu-item-tool-ruler",
             Self::ToolMirror => "menu-item-tool-mirror",
             Self::ToolMagnet => "menu-item-tool-magnet",
+            Self::ToolGradientTransform => "menu-item-tool-gradient-transform",
             Self::ToolWarp => "menu-item-tool-warp",
             Self::ToolBendLine => "menu-item-tool-bend-line",
             Self::MirrorCopyHorizontal => "menu-item-mirror-copy-horizontal",

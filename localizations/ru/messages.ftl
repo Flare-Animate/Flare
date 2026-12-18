@@ -170,3 +170,4 @@ msg-layer-properties = Свойства слоя…
 msg-nothing-to-join = Выберите две или больше частей рисунка одного цвета или линии одного стиля, чтобы объединить их.
 msg-layer-solo = Соло
 msg-layer-mute = Выключить звук
+clip-system-note = Скопировано во Flare

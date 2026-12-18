@@ -160,3 +160,4 @@ msg-layer-properties = 레이어 속성…
 msg-nothing-to-join = 같은 색의 그림 조각이나 같은 스타일의 선을 두 개 이상 선택하면 합칠 수 있습니다.
 msg-layer-solo = 솔로
 msg-layer-mute = 사운드 음소거
+clip-system-note = Flare에서 복사함

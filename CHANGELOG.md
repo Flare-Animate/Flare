@@ -9,6 +9,15 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Changed
+- A click on the stage that selects something also selects it in the timeline, as in Animate: its layer becomes the active one and the frame under the playhead is selected on every layer that holds something selected.
+- A thin black line marks where each keyframe begins in the timeline's rows.
+- F6 and F7 on a layer with no frames yet, or before its first keyframe, make empty frames from the start up to the playhead and the new keyframe there, as in Animate; before, they did nothing.
+- The Properties panel shows the Tool tab when a drawing tool is picked and keeps it while drawing, even when a frame was clicked before.
+- S is Modify > Shape > Smooth, X swaps the fill and stroke colors, and W picks the Paint Bucket. The Ink Bottle and the Mirror have no letter of their own now (one can be given in Keyboard Shortcuts), and K is free.
+- The Color panel's fill has a Solid, Linear or Radial type at its top, and a gradient shows as a ramp with a marker for each colour stop: a click on a marker picks the colour the picker edits, a click on the ramp adds a stop, and a marker dragged along moves, or dragged down off the ramp goes.
+- With a drawing selected, a colour picked in the Color panel, the color wells or a swatch repaints it at once (a gradient keeps where it lies on the shape); a drag in the picker is one undo step.
+- Moving or transforming a shape no longer turns a radial gradient, or one with more than two stops or a spread, into a straight two-colour one.
+- Ctrl+V pastes what was copied in Flare even when Windows' clipboard holds a picture or nothing (Windows sent no paste then, so Paste seemed to do nothing), and a copy in Flare puts a line of text on the system clipboard so the next Ctrl+V always reaches Flare.
 - Copy Frames, Cut Frames and the plain Copy and Cut keys after a click in the timeline take the frames of every layer a box selected, and Paste puts them back on as many layers from the active one down, making new layers when there are not enough. Edit > Copy, Cut and Paste act on frames after a click in the timeline, as their keys do.
 - The rest of the frame around a symbol edited in place fades as one sheet: overlapping artwork no longer shows through itself.
 - The dial of the turned view's angle in Properties > Doc is three times larger.
@@ -88,6 +97,8 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - Playing or rendering an imported `.fla` no longer fails with "cannot be tweened: its matrix has shear or reflection": motion tweens interpolate any 2D matrix (rotation, skew, signed scales, translation), and a tween that cannot be computed holds its keyframe and records a warning instead of blanking the frame.
 
 ### Added
+- Library folders, as in Animate: a symbol's name is its path ("Hero/Parts/Head"), so a library brought from an Animate document keeps its folders. The Library lists folders as a tree that opens and shuts; New Folder makes one, a symbol dragged onto a folder goes in it, and a folder's menu renames it or deletes it (its symbols move up a level), each one undo step. Exported `.fla` and XFL files list the folders for Animate.
+- The Gradient Transform tool (F): on a shape filled with a gradient, square handles at a straight gradient's ends set where it starts and ends, its length and angle, and a round handle moves it whole; a radial gradient has its centre and a square on its rim for its size and turn. A drag is one undo step.
 - Stroke stabilizer modes for the Pencil, the Brush and the rubbing Eraser (Tool tab > Stabilizer): Moving average, Average + catch up (the line reaches a pen that slows down or stops, so corners stay sharp) and Pulled string (the line follows the pen on a string of a set length, which is drawn on the stage, so wobbles shorter than the string never reach it). The Pencil and the Eraser share one strength; the Brush keeps its own with each brush. `flare brush --steady --string-length`, `brush_stroke` with `steady`, `string_length`.
 - Rulers that guide a freehand stroke (Tool tab > Ruler): parallel lines at an angle, perspective with one to three vanishing points (each stroke takes the point it first heads for) and concentric ellipses or circles about a centre. The track through the pointer is shown before a stroke, and the ruler's points are dragged on the stage while Place on stage is on. `flare brush --guide --guide-point --guide-angle --guide-ratio`, `brush_stroke` with `guide`, `guide_points`, `guide_angle`, `guide_ratio`.
 - Buttons over the layer names (solo, sound, eye, lock, outline) turn that toggle on or off for every layer at once.

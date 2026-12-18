@@ -29,3 +29,5 @@ col-green-short = G
 col-green = 초록
 col-blue-short = B
 col-blue = 파랑
+col-fill-solid = 단색
+col-ramp-hint = 마커를 클릭해 색을 고르고, 막대를 클릭해 추가하세요. 마커를 끌어 옮기고, 막대 아래로 끌어내면 지워집니다

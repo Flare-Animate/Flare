@@ -170,3 +170,4 @@ msg-layer-properties = Vlastnosti vrstvy…
 msg-nothing-to-join = Vyberte dva nebo více kusů kresby stejné barvy nebo čáry stejného stylu a spojte je.
 msg-layer-solo = Sólo
 msg-layer-mute = Ztlumit zvuky
+clip-system-note = Zkopírováno ve Flare
