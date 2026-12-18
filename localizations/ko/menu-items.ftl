@@ -105,6 +105,7 @@ menu-item-tool-subselection = 부분 선택
 menu-item-tool-free-transform = 자유 변형
 menu-item-edit-symbol = 심볼 편집
 menu-item-exit-symbol = 심볼 종료
+menu-item-find-replace = ?? ? ???...
 menu-item-tool-select = 선택 / 이동
 menu-item-tool-rectangle = 사각형
 menu-item-tool-ellipse = 타원

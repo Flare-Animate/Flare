@@ -101,6 +101,8 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
             Action(A::EditSymbol),
             Action(A::ExitSymbol),
             Separator,
+            Action(A::FindReplace),
+            Separator,
             Action(A::Preferences),
             Action(A::KeyboardShortcuts),
         ],

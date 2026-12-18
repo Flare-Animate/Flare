@@ -105,6 +105,7 @@ menu-item-tool-subselection = 部分选取
 menu-item-tool-free-transform = 任意变形
 menu-item-edit-symbol = 编辑元件
 menu-item-exit-symbol = 退出元件
+menu-item-find-replace = ?????...
 menu-item-tool-select = 选择 / 移动
 menu-item-tool-rectangle = 矩形
 menu-item-tool-ellipse = 椭圆

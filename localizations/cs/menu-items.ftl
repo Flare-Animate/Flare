@@ -105,6 +105,7 @@ menu-item-tool-subselection = Dílčí výběr
 menu-item-tool-free-transform = Volná transformace
 menu-item-edit-symbol = Upravit symbol
 menu-item-exit-symbol = Ukončit symbol
+menu-item-find-replace = Naj?t a nahradit...
 menu-item-tool-select = Výběr / přesun
 menu-item-tool-rectangle = Obdélník
 menu-item-tool-ellipse = Elipsa

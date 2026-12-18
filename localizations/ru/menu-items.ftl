@@ -105,6 +105,7 @@ menu-item-tool-subselection = Частичное выделение
 menu-item-tool-free-transform = Свободная трансформация
 menu-item-edit-symbol = Редактировать символ
 menu-item-exit-symbol = Выйти из символа
+menu-item-find-replace = ????? ? ??????...
 menu-item-tool-select = Выделение / перемещение
 menu-item-tool-rectangle = Прямоугольник
 menu-item-tool-ellipse = Эллипс

@@ -283,6 +283,7 @@ impl MenuAction {
             Self::ToolFreeTransform => "menu-item-tool-free-transform",
             Self::EditSymbol => "menu-item-edit-symbol",
             Self::ExitSymbol => "menu-item-exit-symbol",
+            Self::FindReplace => "menu-item-find-replace",
             Self::ToolSelect => "menu-item-tool-select",
             Self::ToolRectangle => "menu-item-tool-rectangle",
             Self::ToolEllipse => "menu-item-tool-ellipse",

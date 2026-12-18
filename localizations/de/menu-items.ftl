@@ -105,6 +105,7 @@ menu-item-tool-subselection = Unterauswahl
 menu-item-tool-free-transform = Frei transformieren
 menu-item-edit-symbol = Symbol bearbeiten
 menu-item-exit-symbol = Symbol verlassen
+menu-item-find-replace = Suchen und Ersetzen...
 menu-item-tool-select = Auswählen / Verschieben
 menu-item-tool-rectangle = Rechteck
 menu-item-tool-ellipse = Ellipse

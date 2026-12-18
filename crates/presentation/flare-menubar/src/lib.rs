@@ -82,6 +82,9 @@ pub enum MenuAction {
     Preferences,
     EditSymbol,
     ExitSymbol,
+    /// Edit > Find and Replace: the panel that finds and replaces text, fonts, colours and
+    /// symbols.
+    FindReplace,
     ToolSelect,
     ToolSubselection,
     ToolFreeTransform,
@@ -232,7 +235,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 167] = [
+    pub const ALL: [MenuAction; 168] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -277,6 +280,7 @@ impl MenuAction {
         Self::Preferences,
         Self::EditSymbol,
         Self::ExitSymbol,
+        Self::FindReplace,
         Self::ToolSelect,
         Self::ToolSubselection,
         Self::ToolFreeTransform,

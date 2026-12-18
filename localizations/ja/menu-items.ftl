@@ -105,6 +105,7 @@ menu-item-tool-subselection = 部分選択
 menu-item-tool-free-transform = 自由変形
 menu-item-edit-symbol = シンボルを編集
 menu-item-exit-symbol = シンボルを終了
+menu-item-find-replace = ?????...
 menu-item-tool-select = 選択 / 移動
 menu-item-tool-rectangle = 長方形
 menu-item-tool-ellipse = 楕円

@@ -127,6 +127,8 @@ impl Workspace {
             MenuAction::DocumentSettings | MenuAction::Preferences => true,
             MenuAction::EditSymbol => self.can_edit_selected_symbol(),
             MenuAction::ExitSymbol => self.in_symbol(),
+            // Library symbols are edited in the main document, not in a symbol's scratch copy.
+            MenuAction::FindReplace => !self.in_symbol(),
             MenuAction::ToolSelect
             | MenuAction::ToolSubselection
             | MenuAction::ToolFreeTransform
@@ -336,6 +338,7 @@ impl Workspace {
             MenuAction::ExitSymbol => {
                 self.exit_symbol();
             }
+            MenuAction::FindReplace => self.show_pane(Pane::FindReplace),
             MenuAction::ToolSelect => self.set_tool(Tool::Select),
             MenuAction::ToolRectangle => self.set_tool(Tool::Rectangle),
             MenuAction::ToolEllipse => self.set_tool(Tool::Ellipse),
