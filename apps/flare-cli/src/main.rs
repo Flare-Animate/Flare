@@ -10,6 +10,7 @@ mod draw_fill;
 mod draw_shapes;
 mod erase;
 mod fill;
+mod find;
 mod frames;
 mod fx;
 mod game;
@@ -255,6 +256,7 @@ fn run() -> Result<()> {
             name.as_deref(),
             project::LayerPlace { before, folder },
         )?,
+        Command::Find(args) => find::run(args)?,
         Command::Info { path } => project::info(&path)?,
         Command::AddSymbol {
             path,

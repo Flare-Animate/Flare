@@ -75,7 +75,7 @@ fn fonts(files: &[std::path::PathBuf]) -> Result<flare_runtime::ExtraFonts> {
 
 /// The fonts `files` holds, and, when `google` allows, the Google Fonts families the family list
 /// `family` needs, downloaded (or read from where they were kept) so the text is set in them.
-fn fonts_for(
+pub(crate) fn fonts_for(
     family: &str,
     files: &[std::path::PathBuf],
     google: bool,

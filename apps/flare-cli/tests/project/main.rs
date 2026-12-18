@@ -19,6 +19,7 @@ mod editing;
 mod elements;
 mod erase;
 mod fills;
+mod find;
 mod flipnote;
 mod formats;
 mod frame_runs;

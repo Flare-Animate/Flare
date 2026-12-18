@@ -63,6 +63,7 @@ pub use rect::{DrawRectArgs, draw_rect};
 use render::*;
 pub use render::{ExportFormat, export, export_frames};
 pub use sound::{SoundImportArgs, sound_import, sound_waveform};
+pub(crate) use text::fonts_for;
 #[allow(unused_imports)]
 use text::*;
 pub use text::{TextChanges, TextOptions, add_text, break_text, font_families, set_text};

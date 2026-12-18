@@ -87,6 +87,10 @@ pub(crate) enum Command {
         #[arg(long)]
         sound: Option<String>,
     },
+    /// Find and replace text, fonts, colors and symbols in a project, as Animate's Edit > Find
+    /// and Replace does. Without --replace prints the hits; with it replaces every hit (or the
+    /// one --only names) as one undo step and writes the project.
+    Find(crate::find::FindArgs),
     /// Summarize a project.
     Info { path: PathBuf },
     /// Add a symbol to the library, optionally holding one filled rectangle. A name the library
