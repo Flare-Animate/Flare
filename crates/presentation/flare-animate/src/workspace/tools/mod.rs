@@ -22,6 +22,7 @@ pub(super) mod preview_mesh;
 pub(super) mod raster_swatch;
 pub(super) mod rotate_view;
 pub(super) mod stage_pointer;
+pub(super) mod steady_stroke;
 pub(super) mod stroke_preview;
 pub(super) mod text;
 pub(super) mod text_fonts;

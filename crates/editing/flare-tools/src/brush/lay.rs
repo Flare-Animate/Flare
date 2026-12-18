@@ -8,7 +8,7 @@ use std::num::NonZeroU32;
 
 use flare_core::{Rgba8, SceneId, ShapeId};
 use flare_document::{Document, Shape, ShapeError};
-use flare_input::{InputSample, Stabilizer};
+use flare_input::{InputSample, SteadyMode, steady_all};
 
 use super::{BrushStroke, BuiltinBrushProfile};
 use crate::drawing::{DrawPlan, DrawRefusal, Target, draw_shapes};
@@ -47,14 +47,14 @@ pub fn stroke_shape(
 /// `samples` as a hand steadied by a stabilizer at `level` draws them, ending where the pen
 /// lifted. Level 0 or 1 hands them through unchanged.
 pub fn steady(samples: &[InputSample], level: u8) -> Vec<InputSample> {
-    if level <= 1 {
-        return samples.to_vec();
-    }
     // A stroke handed over whole has no screen behind it, so a stage unit counts as a pixel.
-    let mut stabilizer = Stabilizer::new(level, true, 1.0);
-    let mut out: Vec<InputSample> = samples.iter().map(|s| stabilizer.push(*s)).collect();
-    out.extend(stabilizer.finish());
-    out
+    steady_all(samples, SteadyMode::Average, level, 0.0)
+}
+
+/// `samples` steadied and guided as `paint` asks, as a hand at 100% zoom draws them.
+pub fn steady_and_guide(samples: &[InputSample], paint: &Paint) -> Vec<InputSample> {
+    let steadied = steady_all(samples, paint.steady, paint.stabilizer, paint.string_length);
+    crate::guide::guide_all(&steadied, paint.guide)
 }
 
 /// What the strokes are painted with besides the brush's shape.
@@ -65,6 +65,12 @@ pub struct Paint {
     pub flow: f32,
     /// Samples averaged to steady the hand, 0 (off) to [`flare_input::MAX_STABILIZER_LEVEL`].
     pub stabilizer: u8,
+    /// How the hand is steadied: averaged over `stabilizer` samples, or pulled on a string.
+    pub steady: SteadyMode,
+    /// The string's length in stage units, when the hand is pulled on one.
+    pub string_length: f64,
+    /// The ruler that guides each stroke.
+    pub guide: crate::guide::Guide,
     /// How far, in stage units, the centre line may be simplified.
     pub tolerance: f64,
 }
@@ -164,7 +170,7 @@ pub fn lay_strokes(
     let mut shapes = Vec::with_capacity(strokes.len());
     let mut skipped = Vec::new();
     for (index, stroke) in strokes.iter().enumerate() {
-        let samples = steady(stroke, paint.stabilizer);
+        let samples = steady_and_guide(stroke, &paint);
         match stroke_shape(brush, &samples, paint.color, paint.flow, paint.tolerance) {
             Ok(Some(shape)) => shapes.push(shape.merged(placement.merge)),
             Ok(None) => skipped.push(index),

@@ -254,8 +254,8 @@ pub struct Workspace {
     springs: tools::Springs,
     /// The points of the pencil or brush stroke being drawn, in stage coordinates.
     freehand: Vec<InputSample>,
-    /// The Brush's stabilizer for the stroke being drawn, if it has one.
-    stabilizer: Option<flare_input::Stabilizer>,
+    /// How the stroke being drawn is steadied and guided, for the tools that are.
+    steady_stroke: Option<tools::steady_stroke::SteadyStroke>,
     /// A pen's pressure from a native source, for windowing that passes the pen as a mouse.
     pen_feed: PenFeed,
     brush_size: f32,

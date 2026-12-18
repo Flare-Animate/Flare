@@ -241,6 +241,14 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   área minúscula ao minimizar).
   Falta: SWF/HTML5/`.fla` ignoram o esticado; Hear do editor de som toca sem esticar; ease nas chaves
   de efeito.
+- 2026-12-18 (traço estabilizado, branch `claude/project-thread-gm8n3x`, a partir do Lazy Nezumi):
+  modos do estabilizador para Pencil, Brush e Borracha (`flare_input::Steady`, `SteadyMode`: Média
+  móvel, Média + alcançar com `tick` a cada frame, Fio puxado com o fio desenhado no palco) e réguas
+  (`flare_tools::guide`: paralelas, perspectiva com 1 a 3 pontos de fuga escolhidos pela direção
+  inicial, elipses concêntricas), ligados em `workspace/tools/steady_stroke.rs` e
+  `panels/steady_options.rs`; "Posicionar no palco" arrasta os pontos da régua. Linha de comando e
+  MCP pelo `HandRequest` do Brush (`--steady`, `--guide`...). Falta: simetria radial (N cópias),
+  régua de grade/ângulo fixo, pressão suavizada à parte, os pontos da régua não são salvos.
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:

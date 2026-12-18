@@ -393,8 +393,9 @@ impl Workspace {
             .set_pressure_curve(self.brush_light, self.brush_pressure_gamma);
     }
 
-    /// The straight edge and symmetry options the Pencil and Brush share.
+    /// The steadying, ruler, straight edge and symmetry options the Pencil and Brush share.
     fn stroke_assists(&mut self, ui: &mut Ui) {
+        self.steady_options(ui);
         let always = tr!(self, "opt-straight-always");
         chrome::row(ui, &tr!(self, "opt-straight"), |ui| {
             ui.checkbox(&mut self.paint.straight_edge, always);

@@ -166,35 +166,6 @@ impl Workspace {
         }
     }
 
-    /// `sample` steadied by the Brush's stabilizer, which starts afresh with each stroke. Other
-    /// tools, and a brush with the stabilizer off, take the sample as it is.
-    pub(in crate::workspace) fn steady_freehand(
-        &mut self,
-        sample: InputSample,
-        scale: f32,
-    ) -> InputSample {
-        let level = self.brush_shelf.stabilizer();
-        if self.tool != Tool::Brush || level == 0 {
-            self.stabilizer = None;
-            return sample;
-        }
-        if self.freehand.is_empty() {
-            self.stabilizer = None;
-        }
-        self.stabilizer
-            .get_or_insert_with(|| flare_input::Stabilizer::new(level, true, f64::from(scale)))
-            .push(sample)
-    }
-
-    /// Brings a steadied stroke, which trails the pointer, to where the pointer was let go.
-    pub(in crate::workspace) fn catch_up_freehand(&mut self, scale: f32) {
-        if let Some(mut stabilizer) = self.stabilizer.take() {
-            for sample in stabilizer.finish() {
-                self.push_freehand(sample, scale);
-            }
-        }
-    }
-
     /// `samples` as the strokes that will be committed: straightened if that is asked for, then
     /// with its mirror images. The preview and the commit both start here.
     pub(in crate::workspace) fn stroke_set(

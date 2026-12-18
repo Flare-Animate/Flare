@@ -722,7 +722,7 @@ tween made Frame (where the tween is set: it is not in Object), and a click on e
 document's settings (Doc, which has no tab). The layer's settings open from its menu in the timeline
 (Layer Properties…). The tab it chose is raised; a click on another shows that one until the
 selection or the tool changes, and Object is dimmed with nothing selected. A tool's amounts (brush
-size, smoothing, stabilization, tapers, angle, flatness, pressure response, light touch, stroke
+size, smoothing, stabilization, string length, tapers, angle, flatness, pressure response, light touch, stroke
 width, corner radius, sides and depth) are Animate's slider rows: the name at the left and the value
 at the right on one line, a slider the panel's width below it; the value is also a number field to
 type or drag, and sizes slide on a logarithmic track so the small ones get most of it. Every row
@@ -861,7 +861,22 @@ frame alone and on the chosen layer in the same way (looking past shapes on othe
 over it), which is what the Eraser did before it could rub. With the Eraser in
 hand, Properties shows the Tool tab with its Size and Faucet, and rubbing out does not move it to
 another tab. Symmetry and Straight (Shift) apply as they do to the
-Brush. Symbols, bitmaps and text are left whole.
+Brush, and so do the Stabilizer and the Ruler below. Symbols, bitmaps and text are left whole.
+
+The Pencil, the Brush and the rubbing Eraser share how the hand is steadied and guided, set in
+their Tool tab. **Stabilizer** is Off, Moving average (the line trails the pen by an average of its
+last positions and runs on to it when the pen lifts), Average + catch up (the same, but a pen that
+slows down or stops is reached in a moment, so corners stay sharp) or Pulled string (the line
+follows the pen on a string, drawn on the stage as a line and a ring at the pen, so a wobble
+shorter than the string never reaches it, and the stroke ends where the line is). The averages
+take **Stabilization** (the Brush's is kept with each brush; the Pencil and the Eraser share one),
+the string its length in screen pixels. **Ruler** is None, Parallel lines (at an angle),
+Perspective (one to three vanishing points; each stroke takes the point it first heads for) or
+Ellipses (concentric about a centre, turned by an angle, as round as Roundness). Before a stroke,
+the track the ruler would give through the pointer is drawn faintly, and its points as orange
+rings; **Place on stage** turns drags on the stage into moving those points until it is clicked
+again. The ruler's points start placed on the stage the first time a ruler is chosen and are not
+kept between sessions; the stabilizer is.
 
 Like the Brush, the Eraser is several erasers, picked from the **Eraser** list at the top of its
 options in Properties, each with its picture and, when pointed at, what it does. The first is the

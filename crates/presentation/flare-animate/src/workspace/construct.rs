@@ -67,7 +67,7 @@ impl Workspace {
             rotate: Default::default(),
             springs: Default::default(),
             freehand: Vec::new(),
-            stabilizer: None,
+            steady_stroke: None,
             pen_feed: PenFeed::default(),
             brush_size: 12.0,
             eraser_size: 20.0,

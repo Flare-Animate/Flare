@@ -122,7 +122,7 @@ fn refusals_name_the_problem_and_change_nothing() {
     let before = std::fs::read(&file).expect("read");
     let strokes = dir.path().join("strokes.json");
     std::fs::write(&strokes, "[[[10, 10], [90]]]").expect("write");
-    let cases: [(&[&str], &str); 6] = [
+    let cases: [(&[&str], &str); 8] = [
         (&["--along", "5", "5", "--along", "5", "5"], "draws nothing"),
         (
             &[
@@ -150,6 +150,16 @@ fn refusals_name_the_problem_and_change_nothing() {
             "point 1 of stroke 0",
         ),
         (&[], "--along"),
+        (
+            &["--along", "1", "1", "--along", "9", "9", "--steady", "rope"],
+            "no steadying is called",
+        ),
+        (
+            &[
+                "--along", "1", "1", "--along", "9", "9", "--guide", "ellipse",
+            ],
+            "takes 1 to 1 points",
+        ),
     ];
     for (extra, message) in cases {
         let mut args = vec!["brush", file.as_str()];
@@ -160,4 +170,40 @@ fn refusals_name_the_problem_and_change_nothing() {
         assert!(stderr.contains(message), "{extra:?}: {stderr}");
     }
     assert_eq!(std::fs::read(&file).expect("read"), before);
+}
+
+#[test]
+fn a_ruler_lays_a_wobbly_stroke_on_its_line() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    stage(&file);
+    let along = [(10, 30), (30, 36), (50, 24), (70, 33), (90, 27)];
+    let mut args = vec!["brush".to_owned(), file.clone()];
+    for (x, y) in along {
+        args.extend(["--along".to_owned(), x.to_string(), y.to_string()]);
+    }
+    args.extend(
+        [
+            "--size",
+            "4",
+            "--color",
+            "ff0000",
+            "--steady",
+            "off",
+            "--guide",
+            "parallel",
+            "--guide-angle",
+            "0",
+        ]
+        .map(str::to_owned),
+    );
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    assert_eq!(json(&args)["drawn"], 1);
+    let png = dir.path().join("t.png").to_string_lossy().into_owned();
+    json(&["export", &file, &png]);
+    let image = read_png(&png);
+    // Level through where it started, however the points wandered.
+    assert_eq!(pixel(&image, 70, 30), [255, 0, 0, 255]);
+    assert_eq!(pixel(&image, 50, 24), [255, 255, 255, 255]);
+    assert_eq!(pixel(&image, 70, 34), [255, 255, 255, 255]);
 }

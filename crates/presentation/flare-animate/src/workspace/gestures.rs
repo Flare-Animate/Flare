@@ -434,7 +434,7 @@ impl Workspace {
         self.bone_drag = None;
         self.lasso.clear();
         self.freehand.clear();
-        self.stabilizer = None;
+        self.steady_stroke = None;
         self.cancel_erase();
         self.cancel_blend();
         if self.anchor_drag.take().is_some()

@@ -50,6 +50,29 @@ pub struct BrushArgs {
     /// far-apart points is pulled straight: give points a few units apart, or 0.
     #[arg(long)]
     pub stabilizer: Option<u8>,
+    /// How the hand is steadied: average (the default, over --stabilizer points), string (the
+    /// line pulled behind the points on a string of --string-length), or off. catch-up draws as
+    /// average, since points handed over have no pauses.
+    #[arg(long, value_name = "MODE")]
+    pub steady: Option<String>,
+    /// The string's length in stage units for --steady string, 1 to 400 (40 when omitted).
+    #[arg(long, value_name = "UNITS")]
+    pub string_length: Option<f64>,
+    /// A ruler that guides each stroke: parallel (lines at --guide-angle), perspective (lines
+    /// to the --guide-point vanishing points, 1 to 3; each stroke takes the one it first heads
+    /// for) or ellipse (concentric about one --guide-point, turned by --guide-angle, as round as
+    /// --guide-ratio).
+    #[arg(long, value_name = "RULER")]
+    pub guide: Option<String>,
+    /// A vanishing point, or the ellipses' centre; repeat for each.
+    #[arg(long, num_args = 2, value_names = ["X", "Y"], allow_negative_numbers = true, action = clap::ArgAction::Append, requires = "guide")]
+    pub guide_point: Vec<f64>,
+    /// Degrees, up positive: the parallel lines' angle, or the ellipses' turn.
+    #[arg(long, allow_negative_numbers = true, requires = "guide")]
+    pub guide_angle: Option<f64>,
+    /// The ellipses' short axis over their long one, 0.05 to 1 (1 is circles; 0.5 when omitted).
+    #[arg(long, requires = "guide")]
+    pub guide_ratio: Option<f64>,
     /// How long the start and the end of each stroke taper, in stage units.
     #[arg(long, num_args = 2, value_names = ["START", "END"])]
     pub taper: Option<Vec<f64>>,
@@ -135,6 +158,22 @@ pub fn brush_strokes(args: &BrushArgs) -> Result<Value> {
         stabilizer: args.stabilizer,
         taper: args.taper.as_ref().map(|t| (t[0], t[1])),
         smoothing: args.smoothing,
+        hand: brush::HandRequest {
+            steady: args.steady.clone(),
+            string_length: args.string_length,
+            guide: args.guide.as_ref().map(|kind| brush::GuideRequest {
+                kind: kind.clone(),
+                points: args
+                    .guide_point
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|&[x, y]| (x, y))
+                    .collect(),
+                angle: args.guide_angle,
+                ratio: args.guide_ratio,
+            }),
+        },
     };
     let (stroke, paint) = request.resolve().map_err(|e| anyhow!(e))?;
     let strokes = strokes(args)?;

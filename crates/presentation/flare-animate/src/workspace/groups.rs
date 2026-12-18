@@ -105,6 +105,8 @@ pub(super) struct Paint {
     pub(super) symmetry_center: Option<Pos2>,
     /// Pencil and brush strokes are straightened to a line between their ends.
     pub(super) straight_edge: bool,
+    /// How the Pencil, Brush and Eraser steady the hand, and the ruler that guides them.
+    pub(super) steady: super::tools::steady_stroke::SteadySettings,
     /// Object Drawing: each shape drawn is a drawing object of its own. Off is Merge Drawing,
     /// where shapes on a layer cut and join each other, Animate's default and the preferences'
     /// (`Preferences::object_drawing`); a bare workspace, as tests make, starts on.
@@ -144,6 +146,7 @@ impl Default for Paint {
             symmetry: Symmetry::Off,
             symmetry_center: None,
             straight_edge: false,
+            steady: Default::default(),
             object_drawing: true,
             pencil_mode: Default::default(),
             straight_held: false,

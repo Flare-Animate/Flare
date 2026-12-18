@@ -147,6 +147,7 @@ mod stage_pointer;
 mod stage_rulers;
 mod stage_zoom;
 mod status_bar;
+mod steady_stroke;
 mod stop_motion_panel;
 mod stroke_style;
 mod studio_feedback;

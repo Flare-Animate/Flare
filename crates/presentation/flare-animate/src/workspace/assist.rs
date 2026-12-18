@@ -168,6 +168,7 @@ impl Workspace {
         let to_screen = |p: Pos2| image.min + p.to_vec2() * scale;
         self.retire_settled();
         self.draw_settling(painter, to_screen, scale);
+        self.draw_steadying(painter, to_screen);
         if let Some(outline) = self.brush_cursor() {
             let points: Vec<Pos2> = outline.into_iter().map(to_screen).collect();
             // A dark line under a light one reads on any color, and neither covers the artwork.

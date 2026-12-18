@@ -65,6 +65,12 @@ pub struct Preferences {
     /// Whether the Pencil follows a pen's pressure, and its lightest touch.
     pub pencil_pressure: bool,
     pub pencil_light: f32,
+    /// How the Pencil, Brush and Eraser steady the hand (`off`, `average`, `catch-up` or
+    /// `string`; anything else reads as `average`), the level the Pencil and Eraser average, and
+    /// the string's length in screen pixels. The ruler is not kept: its points belong to a stage.
+    pub steady_mode: String,
+    pub steady_level: u8,
+    pub string_length: f32,
     pub brush_builtin_profile: Option<flare_tools::brush::BuiltinBrushProfile>,
     /// Custom brushes, and the one in hand.
     pub brushes: Vec<BrushPreset>,
@@ -159,6 +165,9 @@ impl Default for Preferences {
             pencil_mode: "smooth".to_owned(),
             pencil_pressure: true,
             pencil_light: flare_tools::pencil::DEFAULT_PENCIL_LIGHT,
+            steady_mode: "average".to_owned(),
+            steady_level: 0,
+            string_length: 40.0,
             brush_builtin_profile: None,
             brushes: Vec::new(),
             brush_selected: None,

@@ -72,6 +72,24 @@ impl FlareServer {
                 stabilizer: args.stabilizer,
                 taper,
                 smoothing: args.smoothing,
+                hand: flare_tools::brush::HandRequest {
+                    steady: args.steady.clone(),
+                    string_length: args.string_length,
+                    guide: args
+                        .guide
+                        .as_ref()
+                        .map(|kind| flare_tools::brush::GuideRequest {
+                            kind: kind.clone(),
+                            points: args
+                                .guide_points
+                                .iter()
+                                .flatten()
+                                .map(|p| (p[0], p[1]))
+                                .collect(),
+                            angle: args.guide_angle,
+                            ratio: args.guide_ratio,
+                        }),
+                },
             };
             let (stroke, paint) = request.resolve().map_err(|e| format!("Brush: {e}"))?;
             let strokes = args

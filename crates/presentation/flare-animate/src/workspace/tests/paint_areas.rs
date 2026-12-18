@@ -184,8 +184,9 @@ fn brush_loop(profile: BuiltinBrushProfile, size: f32) -> Workspace {
             200.0 + 80.0 * a.sin(),
         );
         let sample = InputSample::new(x, y, pressure, PointerKind::Pen).expect("sample");
-        let steady = ws.steady_freehand(sample, 1.0);
-        ws.push_freehand(steady, 1.0);
+        if let Some(steady) = ws.steady_freehand(sample, 1.0) {
+            ws.push_freehand(steady, 1.0);
+        }
     }
     ws.finish_freehand(1.0);
     ws

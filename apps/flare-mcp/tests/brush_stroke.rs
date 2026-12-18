@@ -6,7 +6,7 @@
 mod common;
 
 use common::{Fixture, fixture};
-use flare_document::Content;
+use flare_document::{Content, PathSegment};
 use serde_json::json;
 
 /// The fills of the shapes on the first layer's keyframe at frame 0 in the saved project.
@@ -95,6 +95,15 @@ async fn refusals_say_why_and_change_nothing() {
             json!({ "strokes": line, "profile": "airbrush" }),
             "no brush profile",
         ),
+        (json!({ "strokes": line, "steady": "rope" }), "no steadying"),
+        (
+            json!({ "strokes": line, "steady": "string", "string_length": 0 }),
+            "string length",
+        ),
+        (
+            json!({ "strokes": line, "guide": "perspective" }),
+            "takes 1 to 3 points",
+        ),
         (json!({ "strokes": line, "color": "green" }), "color"),
         (json!({ "strokes": line, "duration": 0 }), "duration"),
         (
@@ -111,4 +120,44 @@ async fn refusals_say_why_and_change_nothing() {
         assert!(message.to_string().contains(says), "{arguments}: {message}");
     }
     assert_eq!(f.revision().await, before);
+}
+
+#[tokio::test]
+async fn a_string_and_a_ruler_are_read_from_the_arguments() {
+    let f = fixture(true, false).await;
+    let done = f
+        .ok(
+            "brush_stroke",
+            json!({
+                "strokes": [[[2.0, 5.0], [20.0, 9.0], [38.0, 1.0]]],
+                "size": 2,
+                "steady": "string",
+                "string_length": 5,
+                "guide": "perspective",
+                "guide_points": [[100.0, 5.0]],
+            }),
+        )
+        .await;
+    assert_eq!(done["drawn"], 1);
+    f.ok("save", json!({})).await;
+    let doc = flare_storage::load(&f.path).expect("load");
+    let layer = &doc.scenes()[0].timeline().layers()[0];
+    let Some(Content::Shape(shape)) = layer.span_at(0).and_then(|s| s.element(0)) else {
+        panic!("a shape");
+    };
+    // On the level line to the vanishing point, ending a string short of the last point.
+    let (mut low, mut high, mut right) = (f64::MAX, f64::MIN, f64::MIN);
+    for segment in shape.path() {
+        let points = match segment {
+            PathSegment::MoveTo(p) | PathSegment::LineTo(p) => vec![p],
+            PathSegment::CubicTo(a, c, p) => vec![a, c, p],
+            PathSegment::Close => vec![],
+        };
+        for p in points {
+            let v = p.as_vec();
+            (low, high, right) = (low.min(v.y), high.max(v.y), right.max(v.x));
+        }
+    }
+    assert!(high - low < 2.5, "{low} to {high}");
+    assert!(right < 37.0, "{right}");
 }

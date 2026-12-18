@@ -13,6 +13,7 @@ fn request() -> BrushRequest {
         stabilizer: None,
         taper: None,
         smoothing: None,
+        hand: HandRequest::default(),
     }
 }
 
@@ -164,4 +165,65 @@ fn bad_points_are_named() {
             point: 0
         })
     );
+}
+
+#[test]
+fn the_steadying_and_the_ruler_are_read_by_name_and_checked() {
+    let (_, paint) = BrushRequest {
+        hand: HandRequest {
+            steady: Some("string".to_owned()),
+            string_length: Some(25.0),
+            guide: Some(GuideRequest {
+                kind: "perspective".to_owned(),
+                points: vec![(10.0, 20.0), (300.0, 20.0)],
+                angle: None,
+                ratio: None,
+            }),
+        },
+        ..request()
+    }
+    .resolve()
+    .expect("valid");
+    assert_eq!(paint.steady, flare_input::SteadyMode::String);
+    assert_eq!(paint.string_length, 25.0);
+    assert_eq!(paint.guide.kind, crate::guide::GuideKind::Perspective);
+    assert_eq!(paint.guide.vanishing, 2);
+    assert_eq!(paint.guide.points[1], glamx::DVec2::new(300.0, 20.0));
+    let (_, plain) = request().resolve().expect("valid");
+    assert_eq!(plain.steady, flare_input::SteadyMode::Average);
+    assert_eq!(plain.guide.kind, crate::guide::GuideKind::Off);
+    let refused = |hand: HandRequest| {
+        BrushRequest { hand, ..request() }
+            .resolve()
+            .expect_err("refused")
+            .to_string()
+    };
+    assert!(
+        refused(HandRequest {
+            steady: Some("rope".to_owned()),
+            ..HandRequest::default()
+        })
+        .contains("rope")
+    );
+    assert!(
+        refused(HandRequest {
+            string_length: Some(0.0),
+            ..HandRequest::default()
+        })
+        .contains("string length")
+    );
+    let guide = |kind: &str, points: Vec<(f64, f64)>, ratio: Option<f64>| HandRequest {
+        guide: Some(GuideRequest {
+            kind: kind.to_owned(),
+            points,
+            angle: None,
+            ratio,
+        }),
+        ..HandRequest::default()
+    };
+    assert!(refused(guide("grid", vec![], None)).contains("grid"));
+    assert!(refused(guide("ellipse", vec![], None)).contains("1 to 1 points"));
+    assert!(refused(guide("parallel", vec![(0.0, 0.0)], None)).contains("0 to 0"));
+    assert!(refused(guide("perspective", vec![(f64::NAN, 0.0)], None)).contains("finite"));
+    assert!(refused(guide("ellipse", vec![(0.0, 0.0)], Some(2.0))).contains("ratio"));
 }

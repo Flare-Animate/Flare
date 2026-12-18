@@ -201,6 +201,7 @@ impl Workspace {
         }
         if self.camera_stage(&response, painter, scale, &to_screen)
             || self.bone_stage(&response, painter, &to_screen, &to_doc)
+            || self.guide_stage(ui, &response, to_doc, scale)
         {
             return;
         }
@@ -252,12 +253,13 @@ impl Workspace {
                 for at in origin.into_iter().chain([at]) {
                     if let Some(sample) =
                         InputSample::new(f64::from(at.x), f64::from(at.y), pressure, kind)
+                            .and_then(|s| self.steady_freehand(s, scale))
                     {
-                        let sample = self.steady_freehand(sample, scale);
-                        self.push_freehand(sample, scale);
-                        self.erase_as_dragged();
-                        self.blend_as_dragged();
+                        self.lay_freehand(sample, scale);
                     }
+                }
+                if self.tick_freehand(ui.input(|i| i.unstable_dt), scale) {
+                    ui.ctx().request_repaint();
                 }
             }
             if response.drag_stopped_by(primary) {

@@ -16,6 +16,7 @@ mod lay;
 mod nib;
 mod preset;
 mod request;
+mod request_hand;
 mod shelf;
 mod stroke;
 mod swatch;
@@ -25,7 +26,7 @@ mod thin;
 pub use flare_input::{InputSample, PointerKind};
 pub use lay::{
     LayPlan, LayRefusal, MAX_STROKE_SAMPLES, MAX_STROKES, MAX_TOTAL_SAMPLES, Paint, Placement,
-    lay_strokes, steady, stroke_shape,
+    lay_strokes, steady, steady_and_guide, stroke_shape,
 };
 pub use nib::{Nib, NibShape};
 pub use preset::{
@@ -34,6 +35,7 @@ pub use preset::{
 pub use request::{
     BRUSH_SIZE_RANGE, BrushRequest, DEFAULT_SMOOTHING, MAX_SMOOTHING, RequestError, stroke_samples,
 };
+pub use request_hand::{DEFAULT_STRING_LENGTH, GuideRequest, HandRequest};
 pub use shelf::{BrushShelf, ShelfFull};
 pub use stroke::{BrushStroke, MAX_TAPER, Taper};
 pub use swatch::{swatch, swatch_samples};

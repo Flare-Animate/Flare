@@ -58,6 +58,7 @@ pub(crate) mod shader_editor;
 pub(crate) mod shader_layout;
 pub(crate) mod shaders;
 mod stage_bar;
+mod steady_options;
 pub mod stop_motion;
 mod swatches;
 #[cfg(test)]

@@ -13,8 +13,9 @@ fn mouse(x: f64, y: f64) -> InputSample {
 /// Drags the tool in hand along `points` the way the stage does, steadying each sample.
 fn drag(ws: &mut Workspace, points: impl IntoIterator<Item = (f64, f64)>) {
     for (x, y) in points {
-        let steady = ws.steady_freehand(mouse(x, y), 1.0);
-        ws.push_freehand(steady, 1.0);
+        if let Some(steady) = ws.steady_freehand(mouse(x, y), 1.0) {
+            ws.push_freehand(steady, 1.0);
+        }
     }
 }
 
@@ -55,7 +56,7 @@ fn a_steadied_stroke_trails_while_drawn_and_ends_where_the_pointer_was_let_go() 
     let trailing = ws.freehand.last().expect("drawn").x;
     assert!(trailing < 219.0, "the line trails the pointer: {trailing}");
     ws.finish_freehand(1.0);
-    assert!(ws.freehand.is_empty() && ws.stabilizer.is_none());
+    assert!(ws.freehand.is_empty() && ws.steady_stroke.is_none());
     let (left, right, top, bottom) = last_bounds(&ws);
     // The G-pen tapers to nothing at both ends, so no round end reaches past the line.
     assert!((left - 20.0).abs() < 0.5, "{left} {right} {top} {bottom}");
@@ -96,7 +97,7 @@ fn a_shaky_hand_is_steadied_only_by_a_brush_that_asks_for_it() {
     assert!(spread(&plain) > 7.0 && spread(&pencil) > 7.0);
     // Letting go of a gesture some other way drops what the stabilizer held.
     steady.cancel_drag();
-    assert!(steady.stabilizer.is_none() && steady.freehand.is_empty());
+    assert!(steady.steady_stroke.is_none() && steady.freehand.is_empty());
 }
 
 #[test]

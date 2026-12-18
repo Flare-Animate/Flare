@@ -35,6 +35,9 @@ fn paint() -> Paint {
         flow: 1.0,
         stabilizer: 0,
         tolerance: 0.5,
+        steady: flare_input::SteadyMode::Average,
+        string_length: 40.0,
+        guide: crate::guide::Guide::default(),
     }
 }
 

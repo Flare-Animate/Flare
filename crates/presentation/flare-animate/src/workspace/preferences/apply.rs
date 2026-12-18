@@ -52,6 +52,9 @@ impl Workspace {
             pencil_mode: self.paint.pencil_mode.name().to_owned(),
             pencil_pressure: self.pencil_pressure.is_on(),
             pencil_light: self.pencil_pressure.light(),
+            steady_mode: self.paint.steady.mode.key().to_owned(),
+            steady_level: self.paint.steady.level,
+            string_length: self.paint.steady.string_length,
             brush_builtin_profile: self.brush_shelf.builtin(),
             brushes: self.brush_shelf.presets().to_vec(),
             brush_selected: self.brush_shelf.selected(),
@@ -184,6 +187,14 @@ impl Workspace {
         self.paint.pencil_mode =
             flare_tools::stroke_mode::PencilMode::parse(&preferences.pencil_mode)
                 .unwrap_or_default();
+        self.paint.steady.mode =
+            flare_input::SteadyMode::from_key(&preferences.steady_mode).unwrap_or_default();
+        self.paint.steady.level = preferences
+            .steady_level
+            .min(flare_input::MAX_STABILIZER_LEVEL);
+        let longest = flare_input::MAX_STRING_LENGTH as f32;
+        self.paint.steady.string_length = finite(f64::from(preferences.string_length), 40.0)
+            .clamp(1.0, f64::from(longest)) as f32;
         self.pencil_pressure = flare_tools::pencil::PencilPressure::new(
             preferences.pencil_pressure,
             preferences.pencil_light,
