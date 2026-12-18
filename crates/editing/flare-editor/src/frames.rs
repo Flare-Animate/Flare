@@ -109,6 +109,21 @@ impl FrameClip {
     pub fn cues(&self) -> &[SoundCue] {
         &self.cues
     }
+
+    /// The clip with each picture `same` names drawn from its other copy ([`crate::carry`]).
+    pub fn rebound(
+        &self,
+        same: &std::collections::HashMap<flare_core::BitmapId, flare_core::BitmapId>,
+    ) -> Self {
+        Self {
+            spans: self
+                .spans
+                .iter()
+                .map(|s| crate::carry::rebind_span(s, same))
+                .collect(),
+            ..self.clone()
+        }
+    }
 }
 
 /// Copies frames `start..=end` of `layer`, with the sounds that start in them. Spans the range

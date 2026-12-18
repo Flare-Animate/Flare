@@ -72,11 +72,15 @@ impl Workspace {
         else {
             return self.paste_in_place();
         };
+        let pasting = match self.clipboard_here() {
+            Ok(pasting) => pasting,
+            Err(reason) => return self.report(format!("Cannot paste: {reason}")),
+        };
         let plan = flare_tools::ops::paste_into_frames(
-            self.document(),
+            pasting.staged.as_ref().unwrap_or(self.document()),
             scene,
             flare_tools::drawing::Target::Layer(layer),
-            &self.clipboard,
+            &pasting.items,
             (from, to),
             glamx::DVec2::ZERO,
             &tr!(self, "name-new-layer", &[("n", "1")]),
@@ -100,7 +104,8 @@ impl Workspace {
         if plan.commands.is_empty() {
             return;
         }
-        self.run_batch(plan.commands, "paste");
+        let commands = pasting.carried.into_iter().chain(plan.commands).collect();
+        self.run_batch(commands, "paste");
         if self.status.is_none() {
             // Every copy is chosen; the ones on the stage at the playhead stay so.
             self.selected = plan.placed.first().copied();

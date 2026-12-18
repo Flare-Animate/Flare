@@ -14,17 +14,17 @@ use egui::layers::ShapeIdx;
 use egui::{Pos2, Rect, Vec2};
 use flare_core::{InstanceId, LayerId, SymbolId, Transform2D};
 use flare_document::{
-    ColorEffect, Content, Document, FrameSpan, Instance, Layer, PlayMode, Playback, Scene, Symbol,
-    SymbolKind,
+    Content, Document, FrameSpan, Instance, Layer, PlayMode, Playback, Scene, Symbol, SymbolKind,
 };
 use flare_ui::view::warp::{Linear, warp_painted};
 use glamx::{DAffine2, DVec2};
 
 use super::*;
 
-/// How strongly the parent's frame shows under a symbol edited in place: faded, as Animate has
-/// it, so the symbol's own artwork stands out.
-pub(super) const BACKDROP_ALPHA: f32 = 0.35;
+/// How strongly the parent's frame shows under a symbol edited in place, in percent: faded, as
+/// Animate has it, so the symbol's own artwork stands out. It is the faded layer's view opacity,
+/// so the frame fades as one sheet: what overlaps in it does not show through itself.
+pub(super) const BACKDROP_OPACITY: u8 = 35;
 
 /// Where a symbol edited in place sits on the stage, and what shows around it.
 #[derive(Clone)]
@@ -103,9 +103,7 @@ impl InPlace {
         .with_playback(Playback {
             mode: PlayMode::SingleFrame,
             first_frame: self.frame,
-        })
-        .with_color_effect(ColorEffect::Alpha(BACKDROP_ALPHA))
-        .ok()?;
+        });
         let span = FrameSpan::new(
             0,
             NonZeroU32::new(frames.max(1))?,
@@ -113,9 +111,11 @@ impl InPlace {
         );
         let mut timeline = scene.timeline().clone();
         // Layers paint from the last up, so the faded frame goes last, under everything.
-        timeline
-            .layers_mut()
-            .push(Layer::new(LayerId::new(), "", vec![span]).ok()?);
+        timeline.layers_mut().push(
+            Layer::new(LayerId::new(), "", vec![span])
+                .ok()?
+                .with_view_opacity(BACKDROP_OPACITY),
+        );
         let mut symbols = scratch.symbols().to_vec();
         for symbol in std::iter::once(&self.backdrop).chain(&self.extra) {
             if scratch.symbol(symbol.id()).is_none() {

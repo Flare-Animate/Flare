@@ -49,6 +49,11 @@ impl Workspace {
         self.apply_preferences(&from.preferences());
         self.panels = std::mem::take(&mut from.panels);
         self.onion = from.onion;
+        // What was copied belongs to the window: it is pasted into whichever document is shown.
+        self.clipboard = std::mem::take(&mut from.clipboard);
+        self.clip_library = from.clip_library.take();
+        self.frame_clipboard = from.frame_clipboard.take();
+        self.frame_focus.frames_copied_last = from.frame_focus.frames_copied_last;
         // Whatever was playing belonged to the old project.
         self.audio.events = std::mem::take(&mut from.audio.events);
         self.audio.events.push(AudioEvent::Stop);

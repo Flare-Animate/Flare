@@ -221,6 +221,7 @@ impl Workspace {
             .collect();
         if !items.is_empty() {
             self.clipboard = items;
+            self.clip_library = Some(self.active().snapshot());
             self.frame_focus.frames_copied_last = false;
         }
     }
@@ -271,14 +272,20 @@ impl Workspace {
         let Some(scene) = self.scene_id() else {
             return;
         };
+        // Copied in another document, the art brings what it needs from that one's library.
+        let pasting = match self.clipboard_here() {
+            Ok(pasting) => pasting,
+            Err(reason) => return self.report(format!("Cannot paste: {reason}")),
+        };
+        let here = pasting.staged.as_ref().unwrap_or(self.document());
         // The same move for every item, so a group keeps its arrangement.
         let delta = if centered {
-            let bounds = self
-                .clipboard
+            let bounds = pasting
+                .items
                 .iter()
-                .filter_map(|item| ops::clip_bounds(self.document(), item))
+                .filter_map(|item| ops::clip_bounds(here, item))
                 .reduce(|a, b| a.union(b));
-            let stage = self.document().stage();
+            let stage = here.stage();
             bounds.map_or(glamx::DVec2::ZERO, |b| {
                 glamx::DVec2::new(
                     f64::from(stage.width()) / 2.0 - f64::from(b.center().x),
@@ -295,10 +302,10 @@ impl Workspace {
             .filter(|id| self.layer(*id).is_some())
             .map_or(ops::Target::Default, ops::Target::Layer);
         let plan = ops::paste_into(
-            self.document(),
+            here,
             scene,
             target,
-            &self.clipboard,
+            &pasting.items,
             self.frame,
             delta,
             &tr!(self, "name-new-layer", &[("n", "1")]),
@@ -326,7 +333,8 @@ impl Workspace {
         if plan.commands.is_empty() {
             return;
         }
-        self.run_batch(plan.commands, "paste");
+        let commands = pasting.carried.into_iter().chain(plan.commands).collect();
+        self.run_batch(commands, "paste");
         if self.status.is_none() {
             self.selected = plan.placed.first().copied();
             self.also_selected = plan.placed.iter().skip(1).copied().collect();

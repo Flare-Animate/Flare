@@ -7,7 +7,6 @@ use flare_commands::Command;
 use flare_core::{DocumentId, FrameRate, LayerId, SceneId, SymbolId};
 use flare_dock::{self, Pane};
 use flare_document::{Document, Layer, Scene, Timeline};
-use flare_editor::frames;
 use flare_history::EditorSession;
 use flare_runtime::{Mode, Runtime};
 use flare_tools::ops::{self, SpanRef};
@@ -23,6 +22,7 @@ mod background_work;
 mod bitmap_store;
 mod brush_import;
 mod chords;
+mod clip_library;
 mod close_prompt;
 mod command_labels;
 mod command_palette;
@@ -60,6 +60,7 @@ mod home_custom;
 mod home_list;
 mod home_widgets;
 mod language;
+mod layer_header;
 mod layer_kind;
 mod layer_names;
 mod layer_parent;
@@ -282,8 +283,8 @@ pub struct Workspace {
     /// The other layers whose frames `frame_range` takes in, the same frames on each, when a box
     /// was dragged across several rows. Only read while `frame_range` is set.
     frame_range_more: Vec<LayerId>,
-    /// What Copy Frames remembered, for Paste Frames.
-    frame_clipboard: Option<frames::FrameClip>,
+    /// What Copy Frames remembered, for Paste Frames. It goes along to another tab.
+    frame_clipboard: Option<clip_library::FrameClips>,
     /// Whether Copy, Paste and Delete act on the timeline's frames or on the stage.
     frame_focus: frame_focus::FrameFocus,
     /// Whether the Space bar is held over the stage, which lends it the Hand until it is let go.
@@ -302,8 +303,11 @@ pub struct Workspace {
     uniform_scale: bool,
     /// Alt is held: an edge handle skews instead of scaling.
     skew_modifier: bool,
-    /// What Copy remembered, for Paste.
+    /// What Copy remembered, for Paste. It goes along to another tab.
     clipboard: Vec<ops::ClipItem>,
+    /// The document `clipboard` was copied from, whose library lends what it needs to the
+    /// document it is pasted into.
+    clip_library: Option<std::sync::Arc<flare_document::Document>>,
     /// Timeline zoom: 1.0 fits the whole scene in the panel.
     timeline_zoom: f32,
     /// Where the timeline's parts were drawn on the last pass, for pointing at a frame.

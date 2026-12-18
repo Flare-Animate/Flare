@@ -209,6 +209,7 @@ impl Workspace {
                 self.free_drag_cursor(&response, &layout, &rows);
                 self.clip_edge_cursor(&response, &layout, &rows);
                 self.timeline_ruler(&painter, &layout, shown);
+                self.layer_header(ui, &painter, &layout);
                 self.layer_name_editor(
                     ui,
                     &rows,
@@ -269,6 +270,13 @@ impl Workspace {
         rows: &[(usize, usize)],
         shown: u32,
     ) {
+        // The buttons over the layer toggles turn one toggle of every layer on or off.
+        if response.clicked()
+            && let Some(p) = response.interact_pointer_pos()
+            && self.layer_header_click(l, p)
+        {
+            return;
+        }
         // The loop bar and the onion-skin markers on the ruler come first: a press on one sets
         // its range, not the playhead.
         if self.loop_bar_input(ui, response, l)

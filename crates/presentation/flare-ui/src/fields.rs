@@ -9,6 +9,9 @@ use crate::{icons, theme};
 
 /// How wide the dial of an angle is.
 const DIAL: f32 = 18.0;
+/// A dial three times the usual size, for an angle that is a panel's main control (the turn
+/// of the view), so it can be set by eye.
+pub const LARGE_DIAL: f32 = DIAL * 3.0;
 /// An angle dragged on the dial with Shift held snaps to multiples of this, in degrees.
 const SNAP_DEGREES: f64 = 15.0;
 
@@ -90,7 +93,17 @@ pub fn angle_dial(
     degrees: &mut f64,
     range: std::ops::RangeInclusive<f64>,
 ) -> Response {
-    let (rect, mut response) = ui.allocate_exact_size(Vec2::splat(DIAL), Sense::click_and_drag());
+    angle_dial_sized(ui, degrees, range, DIAL)
+}
+
+/// [`angle_dial`] `size` points across, for a dial that is the main control of its row.
+pub fn angle_dial_sized(
+    ui: &mut Ui,
+    degrees: &mut f64,
+    range: std::ops::RangeInclusive<f64>,
+    size: f32,
+) -> Response {
+    let (rect, mut response) = ui.allocate_exact_size(Vec2::splat(size), Sense::click_and_drag());
     if (response.dragged() || response.clicked())
         && let Some(at) = response.interact_pointer_pos()
         && let Some(angle) = angle_toward(rect.center(), at, ui.input(|i| i.modifiers.shift))
@@ -103,7 +116,7 @@ pub fn angle_dial(
     }
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
-        let radius = DIAL / 2.0 - 1.0;
+        let radius = size / 2.0 - 1.0;
         let hot = response.hovered() || response.dragged();
         painter.circle(
             rect.center(),
@@ -122,9 +135,9 @@ pub fn angle_dial(
         let hand = Vec2::new(turn.cos() as f32, turn.sin() as f32) * (radius - 2.0);
         painter.line_segment(
             [rect.center(), rect.center() + hand],
-            Stroke::new(1.5, theme::accent()),
+            Stroke::new((size / 18.0).max(1.5), theme::accent()),
         );
-        painter.circle_filled(rect.center(), 1.5, theme::text());
+        painter.circle_filled(rect.center(), (size / 18.0).max(1.5), theme::text());
     }
     if response.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
@@ -139,7 +152,17 @@ pub fn angle_field(
     degrees: &mut f64,
     range: std::ops::RangeInclusive<f64>,
 ) -> Response {
-    let dial = angle_dial(ui, degrees, range.clone());
+    angle_field_sized(ui, degrees, range, DIAL)
+}
+
+/// [`angle_field`] with a dial `size` points across.
+pub fn angle_field_sized(
+    ui: &mut Ui,
+    degrees: &mut f64,
+    range: std::ops::RangeInclusive<f64>,
+    size: f32,
+) -> Response {
+    let dial = angle_dial_sized(ui, degrees, range.clone(), size);
     let number = quiet_number(
         ui,
         None,

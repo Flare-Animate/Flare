@@ -80,7 +80,8 @@ impl Workspace {
             | MenuAction::ExportSpriteSheet => !self.document().scenes().is_empty(),
             MenuAction::Undo => self.active().can_undo(),
             MenuAction::Redo => self.active().can_redo(),
-            MenuAction::Paste | MenuAction::PasteInPlace => !self.clipboard.is_empty(),
+            MenuAction::Paste | MenuAction::Copy | MenuAction::Cut => self.clip_key_enabled(action),
+            MenuAction::PasteInPlace => !self.clipboard.is_empty(),
             MenuAction::SelectAll => self.scene_id().is_some_and(|scene| {
                 !ops::spans_at_frame(self.document(), scene, self.frame).is_empty()
             }),
@@ -102,8 +103,6 @@ impl Workspace {
                 self.has_selection() || self.wand_has_pixels()
             }
             MenuAction::Duplicate
-            | MenuAction::Copy
-            | MenuAction::Cut
             | MenuAction::FlipHorizontal
             | MenuAction::FlipVertical
             | MenuAction::MirrorCopyHorizontal
@@ -275,8 +274,8 @@ impl Workspace {
                 }
             }
             MenuAction::Duplicate => self.duplicate_selection(),
-            MenuAction::Copy => self.copy_selection(),
-            MenuAction::Cut => self.cut_selection(),
+            MenuAction::Copy => self.copy_in_focus(),
+            MenuAction::Cut => self.cut_in_focus(),
             MenuAction::SelectAll => self.select_all(),
             MenuAction::DeselectAll => {
                 self.clear_selection();
@@ -293,7 +292,7 @@ impl Workspace {
             MenuAction::SelectAllFrames => self.select_all_frames(),
             MenuAction::ReverseFrames => self.reverse_frames(),
             MenuAction::SplitSound => self.split_sound(),
-            MenuAction::Paste => self.paste(),
+            MenuAction::Paste => self.paste_in_focus(),
             // Onto every frame selected in the timeline, when there are some and the timeline was
             // clicked last; a range left selected by an earlier frame paste or drag does not count.
             MenuAction::PasteInPlace

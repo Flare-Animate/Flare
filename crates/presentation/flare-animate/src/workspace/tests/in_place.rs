@@ -81,13 +81,16 @@ fn the_rest_of_the_frame_shows_faded_under_a_symbol_edited_in_place() {
         own + 1,
         "one more layer, under the symbol's own"
     );
-    let under = layers.last().expect("layer").span_at(0).expect("span");
+    let faded = layers.last().expect("layer");
+    let under = faded.span_at(0).expect("span");
     let Some(Content::Instance(frame)) = under.element(0) else {
         panic!("the parent's frame is placed as an instance");
     };
+    // The layer is faded, not each thing in it, so the frame fades as one sheet.
+    assert_eq!(frame.color_effect(), flare_document::ColorEffect::None);
     assert_eq!(
-        frame.color_effect(),
-        flare_document::ColorEffect::Alpha(crate::workspace::in_place::BACKDROP_ALPHA)
+        faded.view_opacity(),
+        crate::workspace::in_place::BACKDROP_OPACITY
     );
     // The same document is given back while nothing changes, so the stage's pictures are reused.
     let again = ws.stage_document(edited);

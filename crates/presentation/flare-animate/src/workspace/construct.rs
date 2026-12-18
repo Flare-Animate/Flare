@@ -93,6 +93,7 @@ impl Workspace {
             uniform_scale: false,
             skew_modifier: false,
             clipboard: Vec::new(),
+            clip_library: None,
             timeline_zoom: 1.0,
             timeline_layout: None,
             timeline_grab: None,

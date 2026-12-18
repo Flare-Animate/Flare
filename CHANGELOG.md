@@ -9,6 +9,9 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Changed
+- Copy Frames, Cut Frames and the plain Copy and Cut keys after a click in the timeline take the frames of every layer a box selected, and Paste puts them back on as many layers from the active one down, making new layers when there are not enough. Edit > Copy, Cut and Paste act on frames after a click in the timeline, as their keys do.
+- The rest of the frame around a symbol edited in place fades as one sheet: overlapping artwork no longer shows through itself.
+- The dial of the turned view's angle in Properties > Doc is three times larger.
 - Every section inside a panel folds: a click on its title hides or shows what is under it (the arrow at its right end says which). Publish settings in Properties > Doc starts folded.
 - Properties > Doc starts with the stage size and the frame rate, in larger type, and always shows the turned view's angle and Upright, whichever tool is picked; scenes, sounds and pictures follow under Details.
 - Properties > Object no longer shows the Display and Filters rows, which did nothing; the layer's Effects are there instead, and Lip Syncing and Edit Symbol sit in the second column as the other rows' controls do.
@@ -85,6 +88,8 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - Playing or rendering an imported `.fla` no longer fails with "cannot be tweened: its matrix has shear or reflection": motion tweens interpolate any 2D matrix (rotation, skew, signed scales, translation), and a tween that cannot be computed holds its keyframe and records a warning instead of blanking the frame.
 
 ### Added
+- Buttons over the layer names (solo, sound, eye, lock, outline) turn that toggle on or off for every layer at once.
+- Copy and Paste between open documents: the clipboard goes along when another tab is chosen, and a symbol, picture or sound the pasted art or frames need comes from the document they were copied from, in the same undo step.
 - Sound stretch: a sound plays longer or shorter at the same pitch, 25% to 400% of how long it was recorded (Properties > Frame > Sound > Duration, `flare sound-stretch`, `stretch_sound`). Its bar grows with it, and playback and exported movies play it so.
 - Mute and Solo on each layer (buttons beside the layer's name and the layer menu; `flare layer mute`, `unmute`, `solo`, `unsolo`; `set_layer_sound_and_solo`): a muted layer plays none of its sounds nor those inside its symbols, and while any layer is solo only solo layers show on the stage.
 - A layer's effect settings can be keyed: a key button beside each setting keys it on the playhead's frame, and between keys the setting moves in a straight line (`flare fx key`, `unkey`; `set_effect_keys`, `remove_effect_key`).

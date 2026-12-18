@@ -293,7 +293,13 @@ impl Workspace {
         let mut turn = f64::from(degrees);
         let mut changed = false;
         chrome::row(ui, &label, |ui| {
-            changed = flare_ui::fields::angle_field(ui, &mut turn, -180.0..=180.0).changed();
+            changed = flare_ui::fields::angle_field_sized(
+                ui,
+                &mut turn,
+                -180.0..=180.0,
+                flare_ui::fields::LARGE_DIAL,
+            )
+            .changed();
         });
         if changed {
             self.stage_view.set_rotation_degrees(turn as f32);

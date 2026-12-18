@@ -102,6 +102,21 @@ pub struct ClipItem {
     content: Content,
 }
 
+impl ClipItem {
+    /// What was copied: a drawing, an instance, a picture.
+    pub fn content(&self) -> &Content {
+        &self.content
+    }
+
+    /// The same item holding `content` instead, as when a picture it draws is swapped for the
+    /// copy a document it is pasted into already has.
+    #[must_use]
+    pub fn with_content(mut self, content: Content) -> Self {
+        self.content = content;
+        self
+    }
+}
+
 /// Remembers an element for pasting. `None` when it is missing or empty.
 pub fn copy_span(document: &Document, scene: SceneId, at: SpanRef) -> Option<ClipItem> {
     let timeline = scene_timeline(document, scene)?;
