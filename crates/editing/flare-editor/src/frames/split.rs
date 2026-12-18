@@ -16,7 +16,32 @@ pub(super) fn split_at(
     frame: u32,
     blank: bool,
 ) -> Option<Vec<Command>> {
-    let spans = layer.spans();
+    let out = split_spans(layer.spans(), frame, blank)?;
+    Some(replace_spans(scene, layer, out))
+}
+
+/// The most frames one Insert Keyframe on a selection turns into keyframes; the selection is far
+/// shorter in practice, and this keeps one key press from building a runaway batch.
+pub const MAX_KEYFRAMES_AT_ONCE: u32 = 10_000;
+
+/// Insert Keyframe (F6) on frames `from..=to` of `layer`: each of them that is not a keyframe yet
+/// becomes one, a copy of what it showed, as Animate does with frames selected. `None` when every
+/// one is a keyframe already.
+pub fn insert_keyframes(scene: SceneId, layer: &Layer, from: u32, to: u32) -> Option<Vec<Command>> {
+    let to = to.min(from.saturating_add(MAX_KEYFRAMES_AT_ONCE - 1));
+    let mut spans = layer.spans().to_vec();
+    let mut changed = false;
+    for frame in from..=to {
+        if let Some(split) = split_spans(&spans, frame, false) {
+            spans = split;
+            changed = true;
+        }
+    }
+    changed.then(|| replace_spans(scene, layer, spans))
+}
+
+/// [`split_at`] on a list of spans in order, so several frames can be split in one batch.
+fn split_spans(spans: &[FrameSpan], frame: u32, blank: bool) -> Option<Vec<FrameSpan>> {
     // The new part: nothing for a blank keyframe, else a copy of everything the span holds. It is
     // a keyframe of its own, so it starts unmarked.
     let make = |from: &FrameSpan, start: u32, duration: u32| {
@@ -71,5 +96,5 @@ pub(super) fn split_at(
         out.push(make(held, frame, length)?);
         out.extend(spans[before + 1..].iter().cloned());
     }
-    Some(replace_spans(scene, layer, out))
+    Some(out)
 }

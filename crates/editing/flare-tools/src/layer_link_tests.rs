@@ -109,3 +109,49 @@ fn a_loop_and_a_layer_with_no_instance_are_refused() {
             .is_empty()
     );
 }
+
+/// Makes `layer` follow `to` as it is stored, past the checks `follow` makes, as a document
+/// written elsewhere could.
+fn link(f: &mut Fixture, layer: LayerId, to: LayerId) {
+    f.session
+        .apply([Command::UpdateLayer {
+            scene: f.scene,
+            layer,
+            change: LayerChange::Link(Some(LayerLink::new(to, Transform2D::IDENTITY))),
+        }])
+        .expect("link");
+}
+
+#[test]
+fn the_hierarchy_lists_each_layer_once_under_the_one_it_follows() {
+    let (mut f, hand) = arm_and_hand();
+    let finger = add_on_new_layer(&mut f, rect_span(0, 1, 0.0, 0.0, 1.0, 1.0)).layer;
+    let lone = add_on_new_layer(&mut f, rect_span(0, 1, 0.0, 0.0, 1.0, 1.0)).layer;
+    let arm = f.layer;
+    link(&mut f, hand, arm);
+    link(&mut f, finger, hand);
+    let rows = hierarchy(f.session.document(), f.scene);
+    let find = |id| {
+        rows.iter()
+            .find(|r| r.layer == id)
+            .copied()
+            .expect("listed")
+    };
+    assert_eq!(rows.len(), 3 + 1, "every art layer once");
+    assert_eq!((find(arm).depth, find(arm).parent), (0, None));
+    assert_eq!((find(hand).depth, find(hand).parent), (1, Some(arm)));
+    assert_eq!((find(finger).depth, find(finger).parent), (2, Some(hand)));
+    assert_eq!((find(lone).depth, find(lone).parent), (0, None));
+    // Each follower comes right under what it follows.
+    let at = |id| rows.iter().position(|r| r.layer == id).expect("listed");
+    assert_eq!(at(hand), at(arm) + 1);
+    assert_eq!(at(finger), at(hand) + 1);
+
+    // A loop, as a hand-written document could hold: both still listed, once each.
+    link(&mut f, arm, finger);
+    let rows = hierarchy(f.session.document(), f.scene);
+    assert_eq!(rows.len(), 4);
+    for id in [arm, hand, finger, lone] {
+        assert_eq!(rows.iter().filter(|r| r.layer == id).count(), 1);
+    }
+}

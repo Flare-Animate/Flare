@@ -33,6 +33,7 @@ ease-overshoot = Superamento
 ease-amplitude = Molla
 ease-period = Periodo
 ease-drag-hint = Trascina una maniglia per un’accelerazione personalizzata.
+ease-preview = Anteprima
 ease-no-tween = Seleziona un fotogramma di un’interpolazione classica o di forma per modificarne l’accelerazione.
 ease-edit-hint = Modifica l’accelerazione: predefiniti, curva personalizzata, molla
 ease-one-for-all = Una curva per tutte le proprietà

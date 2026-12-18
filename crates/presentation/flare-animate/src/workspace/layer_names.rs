@@ -155,6 +155,10 @@ impl Workspace {
             ui.close();
         }
         self.parent_menu(ui, layer);
+        if ui.button(tr!(self, "timeline-parent-map")).clicked() {
+            self.parent_map.open = true;
+            ui.close();
+        }
         // The layer's kind, blend mode, parent and transparency, in the Properties panel.
         if ui.button(tr!(self, "msg-layer-properties")).clicked() {
             self.select_layer(layer);

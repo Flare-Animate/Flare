@@ -171,20 +171,23 @@ impl Workspace {
         {
             *chosen = Some(custom(working));
         }
-        // A ball that runs as the tween will, then rests at its end.
-        let (track, painter) = ui.allocate_painter(vec2(GRAPH, 22.0), Sense::hover());
-        let track = track.rect;
-        painter.line_segment(
-            [
-                pos2(track.left() + 8.0, track.center().y),
-                pos2(track.right() - 8.0, track.center().y),
-            ],
-            Stroke::new(1.0, theme::border()),
-        );
-        let clock = ui.input(|i| i.time) % (RUN + REST);
-        let along = shown.fraction((clock / RUN).min(1.0)) as f32;
-        let x = track.left() + 8.0 + (track.width() - 16.0) * along;
-        painter.circle_filled(pos2(x, track.center().y), 6.0, theme::accent());
+        // A ball that runs as the tween will, then rests at its end; off until Preview is ticked.
+        ui.checkbox(&mut self.ease_editor.preview, &words.preview);
+        if self.ease_editor.preview {
+            let (track, painter) = ui.allocate_painter(vec2(GRAPH, 22.0), Sense::hover());
+            let track = track.rect;
+            painter.line_segment(
+                [
+                    pos2(track.left() + 8.0, track.center().y),
+                    pos2(track.right() - 8.0, track.center().y),
+                ],
+                Stroke::new(1.0, theme::border()),
+            );
+            let clock = ui.input(|i| i.time) % (RUN + REST);
+            let along = shown.fraction((clock / RUN).min(1.0)) as f32;
+            let x = track.left() + 8.0 + (track.width() - 16.0) * along;
+            painter.circle_filled(pos2(x, track.center().y), 6.0, theme::accent());
+        }
         ui.weak(&words.drag_hint);
         ui.spacing_mut().slider_width = GRAPH - 90.0;
         // The classic slider, or Back's overshoot and Elastic's spring.

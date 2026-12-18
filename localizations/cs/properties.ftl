@@ -33,6 +33,7 @@ ease-overshoot = Přešvih
 ease-amplitude = Pružina
 ease-period = Perioda
 ease-drag-hint = Táhněte úchyt pro vlastní zpomalení.
+ease-preview = Náhled
 ease-no-tween = Vyberte snímek klasického nebo tvarového doplnění a upravte jeho zpomalení.
 ease-edit-hint = Upravit zpomalení: předvolby, vlastní křivka, pružina
 ease-one-for-all = Jedna křivka pro všechny vlastnosti

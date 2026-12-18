@@ -33,6 +33,7 @@ ease-overshoot = Überschwingen
 ease-amplitude = Feder
 ease-period = Periode
 ease-drag-hint = Ziehen Sie einen Griff für eine eigene Beschleunigung.
+ease-preview = Vorschau
 ease-no-tween = Wählen Sie ein Bild eines klassischen oder Form-Tweens, um seine Beschleunigung zu bearbeiten.
 ease-edit-hint = Beschleunigung bearbeiten: Vorgaben, eigene Kurve, Feder
 ease-one-for-all = Eine Kurve für alle Eigenschaften

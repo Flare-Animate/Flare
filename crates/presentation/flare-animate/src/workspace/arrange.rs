@@ -341,12 +341,20 @@ impl Workspace {
 
     /// Whether any selected span is a symbol instance.
     /// Whether anything selected can be broken apart: a symbol instance, or text.
+    /// Break Apart has something to do: an instance or a text to take apart, or a drawing object
+    /// to turn into simple drawing.
     pub(super) fn selection_can_break_apart(&self) -> bool {
+        let Some(scene) = self.scene_id() else {
+            return false;
+        };
         self.selection_has_instance()
-            || self
-                .selection_all()
-                .into_iter()
-                .any(|at| self.text_at(at).is_some())
+            || self.selection_all().into_iter().any(|at| {
+                self.text_at(at).is_some()
+                    || matches!(
+                        ops::find_element(self.document(), scene, at),
+                        Some(Content::Shape(shape)) if !shape.is_merged()
+                    )
+            })
     }
 
     pub(super) fn selection_has_instance(&self) -> bool {
@@ -403,8 +411,8 @@ impl Workspace {
         })
     }
 
-    /// Replaces each selected instance with the artwork of its symbol, as one undo step, and
-    /// selects the parts.
+    /// Replaces each selected instance with the artwork of its symbol and turns each selected
+    /// drawing object into simple drawing, as one undo step, and selects the parts.
     pub(super) fn break_apart_selection(&mut self) {
         let Some(scene) = self.scene_id() else { return };
         // Text becomes plain outlines in the same place, still selected.

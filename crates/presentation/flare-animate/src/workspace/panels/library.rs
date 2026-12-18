@@ -286,21 +286,17 @@ impl Workspace {
                         && *target == id
                     {
                         // Only its own name is typed; it stays in its folder.
-                        let edit = ui
-                            .horizontal(|ui| {
-                                super::library_tree::indent(ui, depth);
-                                ui.add(
-                                    egui::TextEdit::singleline(text).desired_width(f32::INFINITY),
-                                )
-                            })
-                            .inner;
-                        edit.request_focus();
-                        let done = edit.lost_focus();
-                        let cancel = ui.input(|i| i.key_pressed(egui::Key::Escape));
-                        if done || cancel {
-                            let text = std::mem::take(text);
-                            self.library.renaming = None;
-                            if !cancel {
+                        let indent = if depth > 0 {
+                            depth as f32 * super::library_tree::INDENT + 12.0
+                        } else {
+                            0.0
+                        };
+                        match super::library_tree::name_field(ui, indent, text) {
+                            super::library_tree::Naming::Typing => {}
+                            super::library_tree::Naming::Cancelled => self.library.renaming = None,
+                            super::library_tree::Naming::Done => {
+                                let text = std::mem::take(text);
+                                self.library.renaming = None;
                                 let leaf = text.trim().replace(folders::FOLDER_SEPARATOR, " ");
                                 self.rename_symbol(id, &folders::joined(&folder, leaf.trim()));
                             }
@@ -427,32 +423,46 @@ impl Workspace {
                 self.new_library_folder();
             }
             let selected = self.library.selected.filter(|_| editable);
+            // With a folder clicked last and no symbol chosen, Rename and Delete are the folder's.
+            let folder = self
+                .library
+                .selected_folder
+                .clone()
+                .filter(|_| editable && selected.is_none());
             if chrome::icon_button(
                 ui,
                 "settings",
                 BAR_ICON,
                 false,
-                selected.is_some(),
+                selected.is_some() || folder.is_some(),
                 &rename_symbol,
             )
             .clicked()
-                && let Some(id) = selected
-                && let Some(symbol) = self.document().symbol(id)
             {
-                self.library.renaming = Some((id, folders::leaf_of(symbol.name()).to_owned()));
+                if let Some(id) = selected
+                    && let Some(symbol) = self.document().symbol(id)
+                {
+                    self.library.renaming = Some((id, folders::leaf_of(symbol.name()).to_owned()));
+                } else if let Some(path) = folder.clone() {
+                    let leaf = folders::leaf_of(&path).to_owned();
+                    self.library.renaming_folder = Some((path, leaf));
+                }
             }
             if chrome::icon_button(
                 ui,
                 "delete",
                 BAR_ICON,
                 false,
-                selected.is_some(),
+                selected.is_some() || folder.is_some(),
                 &delete_symbol,
             )
             .clicked()
-                && let Some(id) = selected
             {
-                self.delete_symbol(id);
+                if let Some(id) = selected {
+                    self.delete_symbol(id);
+                } else if let Some(path) = folder {
+                    self.remove_library_folder(&path);
+                }
             }
         });
     }

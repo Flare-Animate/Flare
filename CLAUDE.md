@@ -265,6 +265,18 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   texto, então copiar no Flare põe uma linha de texto nela (`clip_to_system`) e `PasteImage` e
   Ctrl+V solto também colam (`furniture.rs` `is_paste`).
   Falta: CLI/MCP para pastas (não há `symbol rename`); pasta vazia não é salva no arquivo.
+- 2026-12-18 (décima terceira lista, branch `claude/project-thread-h2l1d8`): pasta da biblioteca
+  renomeia (o campo pedia o foco a cada frame e o Enter não fechava; `library_tree::name_field`
+  pede uma vez e fecha com Enter ou clique fora; o clique no nome da pasta caía no rótulo, que fica
+  por cima, e não na resposta refeita com `interact`); duplo clique e botões Rename/Delete da barra
+  valem para a pasta; escolher ferramenta traz a aba do Properties para a frente
+  (`flare_dock::Layout::bring_forward`); desenho solto selecionado mostra pontinhos brancos
+  (`workspace/selection_look.rs`, máscara de `flare_render::ink_mask` em cache); Delete deixa o
+  keyframe vazio (`eraser::delete_many`); Break Apart em objeto de desenho vira desenho solto e
+  grupo/símbolo devolve desenho solto (`grouping::merge_drawing_object`); bolinha do Edit Ease só
+  com Preview; F6 em vários quadros (`frames::insert_keyframes`, `--to` no CLI/MCP); mapa de
+  camadas pai (`workspace/parent_map.rs`, `layer_link::hierarchy`): arrastar nome sobre nome liga,
+  clique seleciona no palco.
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:

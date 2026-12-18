@@ -33,6 +33,7 @@ ease-overshoot = オーバーシュート
 ease-amplitude = バネ
 ease-period = 周期
 ease-drag-hint = ハンドルをドラッグするとカスタムイーズになります。
+ease-preview = プレビュー
 ease-no-tween = イーズを編集するには、クラシックトゥイーンまたはシェイプトゥイーンのフレームを選択してください。
 ease-edit-hint = イーズを編集：プリセット、カスタムカーブ、バネ
 ease-one-for-all = すべてのプロパティに同じカーブ

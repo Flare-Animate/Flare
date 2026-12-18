@@ -321,6 +321,18 @@ impl Workspace {
         }
         if chrome::icon_button(
             ui,
+            "layer-link",
+            BAR_ICON,
+            self.parent_map.open,
+            true,
+            &tr!(self, "timeline-parent-map"),
+        )
+        .clicked()
+        {
+            self.toggle_parent_map();
+        }
+        if chrome::icon_button(
+            ui,
             "layer-delete",
             BAR_ICON,
             false,

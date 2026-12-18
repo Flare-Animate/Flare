@@ -81,6 +81,7 @@ mod outlines;
 mod paint_follow;
 mod palette;
 mod panels;
+mod parent_map;
 mod pen_overlay;
 mod phone;
 mod pivot;
@@ -97,6 +98,7 @@ mod render;
 mod scene_name;
 mod selection;
 mod selection_check;
+mod selection_look;
 mod shell;
 mod shortcut_editor;
 mod sound;
@@ -212,6 +214,8 @@ pub struct Workspace {
     motion: panels::MotionEditor,
     /// The Edit Ease window of a classic tween.
     ease_editor: panels::EaseEditor,
+    /// The map of which layer follows which.
+    parent_map: parent_map::ParentMap,
     anchor_drag: Option<anchors::AnchorDrag>,
     /// A bone being drawn, or an armature being posed.
     bone_drag: Option<tools::bone::BoneDrag>,
@@ -299,6 +303,8 @@ pub struct Workspace {
     selection_checked: Option<selection_check::SelectionStamp>,
     /// Bounds of the selected spans, for the document state and selection they were made for.
     selection_rects_cache: std::cell::RefCell<Option<SelectionRects>>,
+    /// The boxes and the dots the stage draws for the selection, for what they were made for.
+    selection_look_cache: std::cell::RefCell<Option<selection_look::CachedLook>>,
     /// How close, in stage units, a press must be to a scale handle to grab it.
     handle_radius: f32,
     /// Shift is held: corner scaling keeps the proportions, rotation goes in steps, and a line

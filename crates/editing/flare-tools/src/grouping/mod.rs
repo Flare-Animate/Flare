@@ -201,7 +201,9 @@ fn into_instance(
 }
 
 /// Replaces an instance with what its symbol shows on its first frame: every element of every
-/// layer's artwork, with fresh identities, placed where the instance had it. The parts go into
+/// layer's artwork, with fresh identities, placed where the instance had it. Its drawings come out
+/// as simple drawing (merged), so a group broken apart is a drawing to edit with the Selection, as
+/// the studio asked; instances and bitmaps in it stay as they are. The parts go into
 /// the instance's own keyframe in the stacking order the symbol had, in place of the instance.
 /// `None` when the element is not an instance or its symbol shows nothing. When the keyframe
 /// cannot hold several elements (it tweens), each part goes on a new layer.
@@ -224,7 +226,7 @@ pub fn break_apart(
         };
         for element in inner.elements() {
             if let Some(content) = fresh_content(element, matrix) {
-                parts.push((layer.name(), content));
+                parts.push((layer.name(), as_simple_drawing(content)));
             }
         }
     }
@@ -268,8 +270,39 @@ pub fn break_apart(
     Some((commands, placed))
 }
 
-/// Breaks apart every instance of `refs`, and takes apart every text of `refs` that is not one,
-/// as one list of commands. Returns where the parts are afterwards: an instance's parts take its
+/// A drawing as part of the layer's simple drawing (Animate's Merge Drawing); anything else as it
+/// is.
+fn as_simple_drawing(content: Content) -> Content {
+    match content {
+        Content::Shape(shape) => Content::Shape(shape.merged(true)),
+        other => other,
+    }
+}
+
+/// Break Apart on a drawing object: it becomes part of the layer's simple drawing, in the same
+/// place in the stack. `None` when the element is not a drawing object (a shape already merged,
+/// or not a shape at all).
+pub fn merge_drawing_object(
+    document: &Document,
+    scene: SceneId,
+    at: SpanRef,
+) -> Option<Vec<Command>> {
+    let Content::Shape(shape) = find_span(document, scene, at)?.element(at.element)? else {
+        return None;
+    };
+    if shape.is_merged() {
+        return None;
+    }
+    replace_element(
+        document,
+        scene,
+        at,
+        Content::Shape(shape.clone().merged(true)),
+    )
+}
+
+/// Breaks apart every instance of `refs`, turns every drawing object of `refs` into simple
+/// drawing, and takes apart every text of `refs` that is neither, as one list of commands. Returns where the parts are afterwards: an instance's parts take its
 /// place in the stack, so the elements above it move up by one less than the parts it made.
 /// `None` when nothing could be broken apart.
 pub fn break_apart_many(
@@ -281,8 +314,10 @@ pub fn break_apart_many(
         if let Some((commands, parts)) = break_apart(doc, scene, at) {
             return Some((commands, (at, parts)));
         }
-        // Text becomes plain outlines in the same place.
-        let commands = crate::text::break_text_apart(doc, scene, at)?;
+        // Text becomes plain outlines in the same place (a second Break Apart makes them simple
+        // drawing).
+        let commands = crate::text::break_text_apart(doc, scene, at)
+            .or_else(|| merge_drawing_object(doc, scene, at))?;
         Some((commands, (at, vec![at])))
     })?;
     // Elements went from the highest index of a span to the lowest, so each break shifted

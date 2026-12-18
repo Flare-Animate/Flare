@@ -95,6 +95,30 @@ impl Layout {
         true
     }
 
+    /// Puts a docked panel's tab in front of its stack, as picking a tool does for Properties;
+    /// unlike [`Layout::reveal`] it opens nothing: a panel closed, floating, in the strip or in a
+    /// hidden stack is left as it is. Returns whether it is in front now.
+    pub fn bring_forward(&mut self, pane: Pane) -> bool {
+        if self.in_strip(pane) || self.is_floating(pane) || self.is_closed(pane) {
+            return false;
+        }
+        let Some(tile) = arrange::find(&self.tree, pane) else {
+            return false;
+        };
+        if !self.reachable(tile) || !self.tree.tiles.is_visible(tile) {
+            return false;
+        }
+        let Some(parent) = self.tree.tiles.parent_of(tile) else {
+            return true;
+        };
+        if let Some(egui_tiles::Tile::Container(egui_tiles::Container::Tabs(tabs))) =
+            self.tree.tiles.get_mut(parent)
+        {
+            tabs.set_active(tile);
+        }
+        true
+    }
+
     /// Whether `tile` hangs from the tree's root.
     fn reachable(&self, tile: egui_tiles::TileId) -> bool {
         let mut at = tile;

@@ -199,3 +199,21 @@ fn clearing_the_keyframes_of_a_range_folds_each_into_the_one_before_as_one_chang
     // No keyframe starts in frames 1..=2.
     assert!(clear_keyframes(f.scene, layer(&f), 1, 2).is_none());
 }
+
+#[test]
+fn insert_keyframe_on_a_range_makes_every_selected_frame_a_keyframe_as_one_change() {
+    // A: 0..4, B: 4..6.
+    let mut f = fixture(vec![shape_span(0, 4), shape_span(4, 2)]);
+    // Frames 1..=4: 1, 2 and 3 become keyframes; 4 is one already.
+    let commands = insert_keyframes(f.scene, layer(&f), 1, 4);
+    assert!(commands.is_some(), "keyframes made");
+    run(&mut f, commands);
+    assert_eq!(spans(&f), vec![(0, 1), (1, 1), (2, 1), (3, 1), (4, 2)]);
+    // Each is a copy with its own identities.
+    let ids = first_ids(layer(&f));
+    assert!(ids[0] != ids[1] && ids[1] != ids[2]);
+    assert!(f.session.undo());
+    assert_eq!(spans(&f), vec![(0, 4), (4, 2)], "one undo step");
+    // Frames that are keyframes already are left alone.
+    assert!(insert_keyframes(f.scene, layer(&f), 4, 4).is_none());
+}

@@ -54,13 +54,13 @@ fn grouping_shapes_makes_one_symbol_instance_and_breaking_it_apart_restores_the_
     assert_eq!(parts.len(), 2);
     f.session.apply(commands).expect("apply");
     let document = f.session.document();
-    // The parts take the instance's place in its keyframe: it holds shapes now.
+    // The parts take the instance's place in its keyframe: it holds simple drawing now.
     assert!(
         find_span(document, f.scene, first)
             .expect("keyframe")
             .elements()
-            .all(|c| matches!(c, Content::Shape(_))),
-        "the instance is gone"
+            .all(|c| matches!(c, Content::Shape(s) if s.is_merged())),
+        "the instance is gone, its drawings merged"
     );
     let mut lefts: Vec<f32> = parts
         .iter()
@@ -72,4 +72,27 @@ fn grouping_shapes_makes_one_symbol_instance_and_breaking_it_apart_restores_the_
         break_apart(document, f.scene, parts[0]).is_none(),
         "a shape cannot be broken apart"
     );
+}
+
+#[test]
+fn break_apart_turns_a_drawing_object_into_simple_drawing_and_leaves_simple_drawing_alone() {
+    let mut f = fixture();
+    add(&mut f, rect_span(0, 5, 0.0, 0.0, 5.0, 5.0));
+    let at = at(&f, 0);
+    let shape = |f: &Fixture| match find_element(f.session.document(), f.scene, at) {
+        Some(Content::Shape(shape)) => shape.clone(),
+        other => panic!("a shape, not {other:?}"),
+    };
+    assert!(!shape(&f).is_merged(), "drawn as an object");
+    let (commands, parts) =
+        break_apart_many(f.session.document(), f.scene, &[at]).expect("broken apart");
+    f.session.apply(commands).expect("apply");
+    assert_eq!(parts, vec![at]);
+    assert!(shape(&f).is_merged(), "simple drawing now");
+    assert!(
+        break_apart_many(f.session.document(), f.scene, &[at]).is_none(),
+        "nothing left to break apart"
+    );
+    assert!(f.session.undo());
+    assert!(!shape(&f).is_merged(), "one undo step");
 }

@@ -8,7 +8,7 @@ use flare_input::{InputSample, PressureCurve};
 use glamx::DVec2;
 
 use crate::brush::{BrushStroke, StrokeSides};
-use crate::common::{SpanRef, by_span, find_span, remove_element, replace_span, scene_timeline};
+use crate::common::{SpanRef, by_span, find_span, replace_span, scene_timeline};
 
 mod frame;
 mod segment;
@@ -194,10 +194,17 @@ fn hidden(layers: &[Layer], index: usize) -> bool {
     false
 }
 
-/// Takes the element `at` names out of its span: the span goes when it was the only element, and
-/// stays with the others when not. Empty when the element is not there.
+/// Takes the element `at` names out of its span, which stays with the others; when it was the
+/// only element the keyframe stays, empty, as Delete leaves it in Animate. Empty when the element
+/// is not there.
 pub fn delete(document: &Document, scene: SceneId, at: SpanRef) -> Vec<Command> {
-    remove_element(document, scene, at).unwrap_or_default()
+    delete_many(document, scene, &[at])
+}
+
+/// `span` with nothing in it: the keyframe and its length, label and sounds stay, its tween goes.
+fn emptied(span: &FrameSpan) -> Option<FrameSpan> {
+    let empty = span.with_elements(vec![Content::Empty]).ok().flatten()?;
+    Some(empty.with_tween(Tween::None).with_ease(0))
 }
 
 /// [`delete`] as the Eraser's Faucet does it, on `frame` only: on a frame held from an earlier
@@ -225,7 +232,7 @@ pub fn delete_on_frame(
 }
 
 /// [`delete`] for every element of `refs` as one list of commands: the elements of one span leave
-/// together, and a span left with nothing goes.
+/// together, and a span left with nothing stays as an empty keyframe.
 pub fn delete_many(document: &Document, scene: SceneId, refs: &[SpanRef]) -> Vec<Command> {
     let mut out = Vec::new();
     for group in by_span(refs) {
@@ -235,6 +242,9 @@ pub fn delete_many(document: &Document, scene: SceneId, refs: &[SpanRef]) -> Vec
         let Some(span) = find_span(document, scene, *first) else {
             continue;
         };
+        if span.content() == &Content::Empty {
+            continue;
+        }
         let kept: Vec<_> = span
             .elements()
             .enumerate()
@@ -246,11 +256,11 @@ pub fn delete_many(document: &Document, scene: SceneId, refs: &[SpanRef]) -> Vec
         }
         match span.with_elements(kept) {
             Ok(Some(rest)) => out.extend(replace_span(scene, *first, rest)),
-            Ok(None) => out.push(Command::RemoveSpan {
-                scene,
-                layer: first.layer,
-                start: first.start,
-            }),
+            Ok(None) => {
+                if let Some(empty) = emptied(span) {
+                    out.extend(replace_span(scene, *first, empty));
+                }
+            }
             Err(_) => {}
         }
     }
