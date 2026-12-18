@@ -46,10 +46,12 @@ pub(crate) fn text_loop(
         // Only the newest text matters, but a list of families is a different question and is
         // answered however many texts came after it, and fonts that arrived are all added, in
         // order and before the text that may be waiting for them.
-        let (mut fonts_in, mut set, mut preview, mut families) = (Vec::new(), None, None, false);
+        let (mut fonts_in, mut set, mut find, mut preview, mut families) =
+            (Vec::new(), None, None, None, false);
         let mut take = |job: TextJob| match job {
             TextJob::Families => families = true,
             job @ TextJob::Set { .. } => set = Some(job),
+            job @ TextJob::FindReplace { .. } => find = Some(job),
             job @ TextJob::Preview { .. } => preview = Some(job),
             job @ TextJob::AddFonts { .. } => fonts_in.push(job),
         };
@@ -61,6 +63,7 @@ pub(crate) fn text_loop(
             .into_iter()
             .chain(families.then_some(TextJob::Families))
             .chain(set)
+            .chain(find)
             .chain(preview);
         for job in answers {
             for answer in run_text(job, fonts) {

@@ -96,6 +96,17 @@ pub enum TextJob {
         family: String,
         fonts: Result<Vec<Vec<u8>>, String>,
     },
+    /// Find and replace in `document`, searching from scene `scene`: the commands that make the
+    /// replacement, or why it could not be made. Text is laid out again in the worker's font
+    /// database, and a Google Fonts family the replacement needs waits as [`TextJob::Set`] does.
+    FindReplace {
+        id: u64,
+        document: Arc<Document>,
+        scene: usize,
+        query: flare_editor::find::Query,
+        with: flare_editor::find::With,
+        which: flare_editor::find::ReplaceWhich,
+    },
 }
 
 pub enum IoJob {
@@ -174,6 +185,12 @@ pub enum Done {
     /// (`flare_text::GoogleFamily::urls`) and answers with [`TextJob::AddFonts`]. Text to set
     /// waits for them; it is asked again for a family until that answer comes.
     FontsWanted(Vec<String>),
+    /// The commands a find and replace in `document` makes; they apply to that document only.
+    FindReplaced {
+        id: u64,
+        document: Arc<Document>,
+        result: Result<flare_editor::find::Replacement, String>,
+    },
     /// A family from [`TextJob::AddFonts`] was added, or why not (then text falls back).
     FontsAdded {
         family: String,

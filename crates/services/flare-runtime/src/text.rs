@@ -11,6 +11,8 @@
 
 use std::collections::HashSet;
 
+use flare_document::Document;
+
 use crate::jobs::{Done, TextJob};
 
 /// Fonts a front end wants known by name in addition to the system's (tests use this so they do
@@ -24,6 +26,8 @@ struct TextState {
     given_up: HashSet<String>,
     /// The newest text to set that waits for fonts.
     waiting_set: Option<TextJob>,
+    /// The newest find and replace that waits for fonts.
+    waiting_find: Option<TextJob>,
 }
 
 thread_local! {
@@ -44,6 +48,7 @@ fn with_state<T>(fonts: &ExtraFonts, work: impl FnOnce(&mut TextState) -> T) -> 
                 engine,
                 given_up: HashSet::new(),
                 waiting_set: None,
+                waiting_find: None,
             }
         });
         work(state)
@@ -117,9 +122,114 @@ impl TextState {
                 if let Some(waiting) = self.waiting_set.take() {
                     done.extend(self.run(waiting));
                 }
+                if let Some(waiting) = self.waiting_find.take() {
+                    done.extend(self.run(waiting));
+                }
                 done
             }
+            TextJob::FindReplace {
+                id,
+                document,
+                scene,
+                query,
+                with,
+                which,
+            } => {
+                // A newer replacement replaces one still waiting, as the newest request wins.
+                self.waiting_find = None;
+                let wanted = self.find_wanted(&document, scene, &query, &with);
+                if !wanted.is_empty() {
+                    self.waiting_find = Some(TextJob::FindReplace {
+                        id,
+                        document,
+                        scene,
+                        query,
+                        with,
+                        which,
+                    });
+                    return vec![Done::FontsWanted(wanted)];
+                }
+                let engine = &mut self.engine;
+                let result = flare_editor::find::replace(
+                    &document,
+                    scene,
+                    &query,
+                    &with,
+                    which,
+                    &mut |source, old| {
+                        engine
+                            .shape(source, old.id(), old.fill())
+                            .map_err(|e| e.to_string())
+                    },
+                )
+                .map_err(|e| e.to_string());
+                vec![Done::FindReplaced {
+                    id,
+                    document,
+                    result,
+                }]
+            }
         }
+    }
+
+    /// The Google Fonts families a find and replace needs: the replacement font, and the fonts
+    /// of the text objects it will reshape.
+    fn find_wanted(
+        &mut self,
+        document: &Document,
+        scene: usize,
+        query: &flare_editor::find::Query,
+        with: &flare_editor::find::With,
+    ) -> Vec<String> {
+        let mut families: Vec<String> = Vec::new();
+        match with {
+            flare_editor::find::With::Font(family) => families.push(family.clone()),
+            flare_editor::find::With::Text(_) => {
+                let hits = flare_editor::find::search(document, scene, query);
+                for hit in hits
+                    .hits
+                    .iter()
+                    .filter(|hit| hit.field == flare_editor::find::Field::Text)
+                {
+                    let Some(timeline) = flare_editor::find::timeline_of(document, hit.at) else {
+                        continue;
+                    };
+                    let Some(layer) = timeline
+                        .layers()
+                        .iter()
+                        .find(|layer| layer.id() == hit.layer)
+                    else {
+                        continue;
+                    };
+                    let (Some(frame), Some(index)) = (hit.frame, hit.element) else {
+                        continue;
+                    };
+                    let Some(span) = layer.spans().iter().find(|span| span.start() == frame) else {
+                        continue;
+                    };
+                    let Some(flare_document::Content::Shape(shape)) = span.elements().nth(index)
+                    else {
+                        continue;
+                    };
+                    let Some(source) = shape.text() else {
+                        continue;
+                    };
+                    if !families.iter().any(|family| family == source.family()) {
+                        families.push(source.family().to_owned());
+                    }
+                }
+            }
+            flare_editor::find::With::Color(_) | flare_editor::find::With::Symbol(_) => {}
+        }
+        let mut wanted: Vec<String> = Vec::new();
+        for family in families {
+            for name in self.wanted(&family) {
+                if !wanted.contains(&name) {
+                    wanted.push(name);
+                }
+            }
+        }
+        wanted
     }
 
     fn add(&mut self, family: &str, fonts: Result<Vec<Vec<u8>>, String>) -> Result<(), String> {

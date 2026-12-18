@@ -2759,6 +2759,7 @@ dependencies = [
  "flare-commands",
  "flare-core",
  "flare-document",
+ "flare-editor",
  "flare-eval",
  "flare-export",
  "flare-ffmpeg",
