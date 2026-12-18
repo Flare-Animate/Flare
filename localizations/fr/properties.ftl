@@ -33,6 +33,7 @@ ease-overshoot = Dépassement
 ease-amplitude = Ressort
 ease-period = Période
 ease-drag-hint = Faites glisser une poignée pour une accélération personnalisée.
+ease-preview = Aperçu
 ease-no-tween = Sélectionnez une image d’une interpolation classique ou de forme pour en modifier l’accélération.
 ease-edit-hint = Modifier l’accélération : préréglages, courbe personnalisée, ressort
 ease-one-for-all = Une courbe pour toutes les propriétés

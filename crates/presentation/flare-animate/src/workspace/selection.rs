@@ -35,6 +35,11 @@ impl Workspace {
             }
             // A tool just picked shows its settings, until the selection changes.
             self.show_props_context(PropsContext::Tool);
+            // Its tab comes to the front of its stack, as in Animate; a closed or loose Properties
+            // panel is not opened for it.
+            self.panels
+                .layout
+                .bring_forward(flare_dock::Pane::Properties);
         }
     }
 
@@ -181,21 +186,8 @@ impl Workspace {
     /// The bounds of every selected span. Kept until the document or the selection changes, so
     /// painting a big selection each frame costs nothing after the first.
     pub(super) fn selection_rects(&self) -> Vec<Rect> {
-        use std::hash::{Hash, Hasher};
         let spans = self.selection_all();
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        for span in &spans {
-            span.layer.hash(&mut hasher);
-            span.start.hash(&mut hasher);
-            span.element.hash(&mut hasher);
-        }
-        // Mid-tween the box follows the playhead.
-        self.frame.hash(&mut hasher);
-        let stamp = (
-            self.context_serial,
-            self.active().revision(),
-            hasher.finish(),
-        );
+        let stamp = self.spans_stamp(&spans);
         if let Some((cached, rects)) = &*self.selection_rects_cache.borrow()
             && *cached == stamp
         {
@@ -207,6 +199,25 @@ impl Workspace {
             .unwrap_or_default();
         *self.selection_rects_cache.borrow_mut() = Some((stamp, rects.clone()));
         rects
+    }
+
+    /// What a picture of `spans` at the playhead is made from: the document as it is, the
+    /// symbol edited, the spans and the frame, hashed, for the caches of what is drawn for it.
+    pub(super) fn spans_stamp(&self, spans: &[SpanRef]) -> (u64, u64, u64) {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        for span in spans {
+            span.layer.hash(&mut hasher);
+            span.start.hash(&mut hasher);
+            span.element.hash(&mut hasher);
+        }
+        // Mid-tween the box follows the playhead.
+        self.frame.hash(&mut hasher);
+        (
+            self.context_serial,
+            self.active().revision(),
+            hasher.finish(),
+        )
     }
 
     /// Remembers every selected span for Paste.
@@ -351,6 +362,10 @@ impl Workspace {
             return;
         }
         self.run_batch(commands, "delete");
+        // What was deleted is gone, even where its keyframe stays, empty.
+        if self.status.is_none() {
+            self.clear_selection();
+        }
         self.validate_selection();
     }
 

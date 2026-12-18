@@ -18,6 +18,8 @@ pub enum FrameOperation {
     RemoveFrames,
     /// Reverse the keyframes from `--at` to `--to`; they must lie wholly inside it.
     ReverseFrames,
+    /// Make `--at` a keyframe; with `--to`, every frame from `--at` to `--to` (F6 on selected
+    /// frames).
     InsertKeyframe,
     InsertBlankKeyframe,
     /// Clear the keyframe at `--at`; with `--to`, every keyframe that starts from `--at` to `--to`
@@ -247,7 +249,10 @@ pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs<'_>) -> Result<
         }
         FrameOperation::InsertFrame => frames::insert_frame(scene, layer, at),
         FrameOperation::RemoveFrame => frames::remove_frame(scene, layer, at),
-        FrameOperation::InsertKeyframe => frames::insert_keyframe(scene, layer, at),
+        FrameOperation::InsertKeyframe => match to {
+            Some(to) => frames::insert_keyframes(scene, layer, at, to),
+            None => frames::insert_keyframe(scene, layer, at),
+        },
         FrameOperation::InsertBlankKeyframe => frames::insert_blank_keyframe(scene, layer, at),
         FrameOperation::ClearKeyframe => match to {
             Some(to) => frames::clear_keyframes(scene, layer, at, to),

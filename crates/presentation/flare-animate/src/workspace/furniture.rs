@@ -134,6 +134,7 @@ impl Workspace {
         self.video_import_window(&ctx);
         self.movie_scripts_window(&ctx);
         self.ease_editor_window(&ctx);
+        self.parent_map_window(&ctx);
         self.palette_window(&ctx);
         self.ensure_language_font(&ctx);
         self.file_windows(&ctx);

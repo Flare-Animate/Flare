@@ -60,9 +60,9 @@ impl Workspace {
         }
     }
 
-    /// Remove Frames (Shift+F5) and Clear Keyframe (Shift+F6) on the selected frames: every
-    /// selected frame goes, or every keyframe that starts in them is cleared, on each selected
-    /// layer, as one undo step.
+    /// Remove Frames (Shift+F5), Clear Keyframe (Shift+F6) and Insert Keyframe (F6) on the
+    /// selected frames: every selected frame goes, every keyframe that starts in them is cleared,
+    /// or every one becomes a keyframe, on each selected layer, as one undo step.
     pub(super) fn frame_range_edit(&mut self, op: FrameOp, from: u32, to: u32) {
         let Some(scene) = self.scene_id() else {
             return;
@@ -73,6 +73,7 @@ impl Workspace {
             .filter_map(|id| self.layer(*id))
             .filter_map(|layer| match op {
                 FrameOp::ClearKeyframe => frames::clear_keyframes(scene, layer, from, to),
+                FrameOp::InsertKeyframe => frames::insert_keyframes(scene, layer, from, to),
                 _ => frames::remove_frames(scene, layer, from, to),
             })
             .flatten()

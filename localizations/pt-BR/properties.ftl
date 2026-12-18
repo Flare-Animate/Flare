@@ -33,6 +33,7 @@ ease-overshoot = Ultrapassagem
 ease-amplitude = Mola
 ease-period = Período
 ease-drag-hint = Arraste uma alça para uma atenuação personalizada.
+ease-preview = Prévia
 ease-no-tween = Selecione um frame de uma interpolação clássica ou de forma para editar a atenuação.
 ease-edit-hint = Editar a atenuação: predefinições, curva personalizada, mola
 ease-one-for-all = Uma curva para todas as propriedades

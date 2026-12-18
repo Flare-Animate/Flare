@@ -462,12 +462,14 @@ impl Workspace {
             let corners = frame.corners().map(|p| to_screen(p + moving));
             painter.add(egui::Shape::closed_line(corners.to_vec(), outline));
         }
-        let boxes = if self.text.edit.is_some() || turned.is_some() {
-            Vec::new()
+        // Simple drawing shows dots on its ink; everything else its box.
+        let look = if self.text.edit.is_some() || turned.is_some() {
+            selection_look::SelectionLook::default()
         } else {
-            self.selection_rects()
+            self.selection_look(scale)
         };
-        for bounds in boxes {
+        selection_look::paint_dots(painter, &look.dots, moving, to_screen);
+        for bounds in look.boxes {
             let shown = bounds.translate(moving);
             let rect = Rect::from_min_max(to_screen(shown.min), to_screen(shown.max));
             painter.rect_stroke(rect, 0.0, outline, StrokeKind::Outside);

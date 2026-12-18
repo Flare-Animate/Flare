@@ -57,7 +57,7 @@ fn a_lasso_picks_elements_by_their_own_centres() {
 }
 
 #[test]
-fn deleting_an_element_leaves_the_others_and_the_last_one_takes_the_span() {
+fn deleting_an_element_leaves_the_others_and_the_last_one_leaves_an_empty_keyframe() {
     let mut f = fixture();
     add_three(&mut f);
     let commands = delete(f.session.document(), f.scene, element(&f, 0, 1));
@@ -73,7 +73,9 @@ fn deleting_an_element_leaves_the_others_and_the_last_one_takes_the_span() {
     assert_eq!(lefts(&f), vec![40.0]);
     let last = delete(f.session.document(), f.scene, element(&f, 0, 0));
     f.session.apply(last).expect("delete last");
-    assert!(find_span(f.session.document(), f.scene, at(&f, 0)).is_none());
+    // The keyframe stays, empty, as in Animate.
+    let kept = find_span(f.session.document(), f.scene, at(&f, 0)).expect("the keyframe stays");
+    assert_eq!(kept.content(), &flare_document::Content::Empty);
     assert!(delete(f.session.document(), f.scene, element(&f, 0, 0)).is_empty());
 }
 
@@ -130,7 +132,8 @@ fn a_command_for_each_selected_element_applies_in_order() {
     })
     .expect("delete each");
     f.session.apply(gone).expect("apply");
-    assert!(find_span(f.session.document(), f.scene, at(&f, 0)).is_none());
+    let left = find_span(f.session.document(), f.scene, at(&f, 0)).expect("the keyframe stays");
+    assert_eq!(left.content(), &Content::Empty, "with nothing in it");
 }
 
 #[test]

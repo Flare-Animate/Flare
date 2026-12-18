@@ -12,6 +12,7 @@ pub enum FrameOperation {
     RemoveFrames,
     /// Reverses the keyframes from `at` to `to`, which must lie wholly inside the range.
     ReverseFrames,
+    /// Makes `at` a keyframe; with `to`, every frame from `at` to `to` (F6 on selected frames).
     InsertKeyframe,
     InsertBlankKeyframe,
     /// Clears the keyframe at `at`; with `to`, every keyframe that starts from `at` to `to`

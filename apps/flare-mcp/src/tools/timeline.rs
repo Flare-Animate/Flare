@@ -112,7 +112,10 @@ impl FlareServer {
                 }
                 FrameOperation::InsertFrame => frames::insert_frame(scene, layer, at),
                 FrameOperation::RemoveFrame => frames::remove_frame(scene, layer, at),
-                FrameOperation::InsertKeyframe => frames::insert_keyframe(scene, layer, at),
+                FrameOperation::InsertKeyframe => match args.to {
+                    Some(to) => frames::insert_keyframes(scene, layer, at, to),
+                    None => frames::insert_keyframe(scene, layer, at),
+                },
                 FrameOperation::InsertBlankKeyframe => {
                     frames::insert_blank_keyframe(scene, layer, at)
                 }

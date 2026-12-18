@@ -33,6 +33,7 @@ ease-overshoot = Exceso
 ease-amplitude = Resorte
 ease-period = Periodo
 ease-drag-hint = Arrastra un tirador para una aceleración personalizada.
+ease-preview = Vista previa
 ease-no-tween = Selecciona un fotograma de una interpolación clásica o de forma para editar su aceleración.
 ease-edit-hint = Editar la aceleración: valores predefinidos, curva personalizada, resorte
 ease-one-for-all = Una curva para todas las propiedades

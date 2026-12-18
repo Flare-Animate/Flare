@@ -33,6 +33,7 @@ ease-overshoot = Overshoot
 ease-amplitude = Spring
 ease-period = Period
 ease-drag-hint = Drag a handle for a custom ease.
+ease-preview = Preview
 ease-no-tween = Select a frame of a classic or shape tween to edit its ease.
 ease-edit-hint = Edit the ease: presets, a custom curve, the spring
 ease-one-for-all = One curve for all properties

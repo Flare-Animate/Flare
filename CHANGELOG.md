@@ -9,6 +9,12 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Changed
+- Delete on every drawing of a keyframe leaves the keyframe in the timeline, empty, as in Animate; before, the keyframe went too. The Eraser's faucet and emptied text do the same.
+- F6 with several frames selected makes every one of them a keyframe, on every selected layer, as in Animate; before, only the frame under the playhead became one. `flare frame insert-keyframe --to` and the MCP's `insert_keyframe` with `to` do the same.
+- Break Apart works on a drawing object, which becomes simple drawing (merged), and a group or symbol broken apart gives its drawings back as simple drawing, ready to bend with the Selection. Text broken apart becomes outlines first, then simple drawing on a second Break Apart.
+- Selected simple drawing is covered with fine white dots where it has ink, as in Animate, instead of the blue box a group, a drawing object or a symbol has.
+- Picking a tool brings the Properties panel's tab to the front of its stack, so the Tool tab shows even when the Library was in front.
+- The ball that runs under Edit Ease's curve is off until Preview under the curve is ticked.
 - A click on the stage that selects something also selects it in the timeline, as in Animate: its layer becomes the active one and the frame under the playhead is selected on every layer that holds something selected.
 - A thin black line marks where each keyframe begins in the timeline's rows.
 - F6 and F7 on a layer with no frames yet, or before its first keyframe, make empty frames from the start up to the playhead and the new keyframe there, as in Animate; before, they did nothing.
@@ -59,6 +65,7 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - A more compact interface in every panel: smaller text (12 pt), tighter rows and spacing, thinner corners, smaller tool, bar and rail icons and a lower top bar and tab bar, so panels show more and look lighter. It is drawn at 100% by default; a preferences file still on the old default of 115% is read as 100%, while a size chosen by hand is kept. The tool strip no longer shows a dim button for Asset Warp, which does not exist yet.
 
 ### Fixed
+- A folder in the Library takes the name typed for it: Enter and a click elsewhere now keep it (before, only Escape ended the naming, and kept the old name), a click on a folder's name chooses it, a double click names it again, and the bar's Rename and Delete act on the folder chosen. The same goes for a symbol's name.
 - Coming back to Flare after using another program, or from a minimized window, no longer leaves the Properties panel, the timeline and the other panels squeezed thin: the panels keep their sizes while the window is minimized or too small to hold them.
 - The selection box of a Graphic of several frames follows the frame the instance shows at the playhead, instead of always the box of its first frame.
 - Picking the Subselection tool on a long freehand drawing no longer closes the program: its points are drawn lightly (only those in view, as one mesh), and a frame bigger than the graphics card takes is drawn cut short instead of making the card refuse it.
@@ -97,6 +104,7 @@ The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.
 - Playing or rendering an imported `.fla` no longer fails with "cannot be tweened: its matrix has shear or reflection": motion tweens interpolate any 2D matrix (rotation, skew, signed scales, translation), and a tween that cannot be computed holds its keyframe and records a warning instead of blanking the frame.
 
 ### Added
+- The map of layer parents (the link button in the timeline's bar, or the layer menu): every layer as a tree under the layer it follows, with an arrow up to it. Dragging a name onto another makes that layer follow it, dropping it on No parent frees it, and a click on a name selects the layer and what it shows on the stage.
 - Library folders, as in Animate: a symbol's name is its path ("Hero/Parts/Head"), so a library brought from an Animate document keeps its folders. The Library lists folders as a tree that opens and shuts; New Folder makes one, a symbol dragged onto a folder goes in it, and a folder's menu renames it or deletes it (its symbols move up a level), each one undo step. Exported `.fla` and XFL files list the folders for Animate.
 - The Gradient Transform tool (F): on a shape filled with a gradient, square handles at a straight gradient's ends set where it starts and ends, its length and angle, and a round handle moves it whole; a radial gradient has its centre and a square on its rim for its size and turn. A drag is one undo step.
 - Stroke stabilizer modes for the Pencil, the Brush and the rubbing Eraser (Tool tab > Stabilizer): Moving average, Average + catch up (the line reaches a pen that slows down or stops, so corners stay sharp) and Pulled string (the line follows the pen on a string of a set length, which is drawn on the stage, so wobbles shorter than the string never reach it). The Pencil and the Eraser share one strength; the Brush keeps its own with each brush. `flare brush --steady --string-length`, `brush_stroke` with `steady`, `string_length`.

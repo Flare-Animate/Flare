@@ -14,7 +14,7 @@ use super::library::SymbolDrag;
 use crate::workspace::{SymbolId, Workspace};
 
 /// How far each level of folders is set in.
-const INDENT: f32 = 14.0;
+pub(crate) const INDENT: f32 = 14.0;
 
 /// One line of the list.
 #[derive(Debug, Clone, PartialEq)]
@@ -101,19 +101,12 @@ impl Workspace {
         if let Some((target, text)) = &mut self.library.renaming_folder
             && target == path
         {
-            let edit = ui
-                .horizontal(|ui| {
-                    ui.add_space(depth as f32 * INDENT + 16.0);
-                    ui.add(egui::TextEdit::singleline(text).desired_width(f32::INFINITY))
-                })
-                .inner;
-            edit.request_focus();
-            let done = edit.lost_focus();
-            let cancel = ui.input(|i| i.key_pressed(egui::Key::Escape));
-            if done || cancel {
-                let text = std::mem::take(text);
-                self.library.renaming_folder = None;
-                if !cancel {
+            match name_field(ui, depth as f32 * INDENT + 16.0, text) {
+                Naming::Typing => {}
+                Naming::Cancelled => self.library.renaming_folder = None,
+                Naming::Done => {
+                    let text = std::mem::take(text);
+                    self.library.renaming_folder = None;
                     self.rename_library_folder(path, &text);
                 }
             }
@@ -129,9 +122,11 @@ impl Workspace {
             };
             ui.add(icons::image(arrow, 12.0, theme::text_dim()));
             ui.add(icons::image("folder", 16.0, theme::text_dim()));
-            ui.selectable_label(chosen, leaf)
+            ui.selectable_label(chosen, &leaf)
         });
-        let response = row.response.union(row.inner).interact(Sense::click());
+        // The name's own response joins the row's: it is on top, so the clicks on the name land on
+        // it, and a response made again with `interact` would not hear them.
+        let response = row.response.interact(Sense::click()).union(row.inner);
         if let Some(dropped) = response.dnd_release_payload::<SymbolDrag>() {
             self.move_symbols_to_folder(&[dropped.0], path);
         } else if response.dnd_hover_payload::<SymbolDrag>().is_some() {
@@ -141,8 +136,13 @@ impl Workspace {
                 egui::Stroke::new(1.0, theme::accent()),
                 egui::StrokeKind::Inside,
             );
+        } else if response.double_clicked() {
+            // A double click names it again, as in Animate (its two clicks opened and shut it).
+            self.library.renaming_folder = Some((path.to_owned(), leaf.clone()));
         } else if response.clicked() {
+            // The folder is what the bar's Rename and Delete act on now.
             self.library.selected_folder = Some(path.to_owned());
+            self.library.selected = None;
             if !self.library.open_folders.remove(path) {
                 self.library.open_folders.insert(path.to_owned());
             }
@@ -165,6 +165,48 @@ impl Workspace {
             }
         });
     }
+}
+
+/// How naming a folder or a symbol in the list goes this pass.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Naming {
+    Typing,
+    Done,
+    Cancelled,
+}
+
+/// The field a name is typed in, set in by `indent`. It takes the keyboard once, when it first
+/// shows, rather than every pass, so a click elsewhere can end the naming; Enter or a click
+/// elsewhere keeps the name, Escape keeps the old one.
+pub(crate) fn name_field(ui: &mut Ui, indent: f32, text: &mut String) -> Naming {
+    let edit = ui
+        .horizontal(|ui| {
+            ui.add_space(indent);
+            ui.add(egui::TextEdit::singleline(text).desired_width(f32::INFINITY))
+        })
+        .inner;
+    let asked = edit.id.with("focus-asked");
+    if !ui.data(|d| d.get_temp::<bool>(asked).unwrap_or(false)) {
+        edit.request_focus();
+        ui.data_mut(|d| d.insert_temp(asked, true));
+    }
+    let (enter, escape) = ui.input(|i| {
+        (
+            i.key_pressed(egui::Key::Enter),
+            i.key_pressed(egui::Key::Escape),
+        )
+    });
+    let outcome = if escape {
+        Naming::Cancelled
+    } else if enter || edit.lost_focus() || edit.clicked_elsewhere() {
+        Naming::Done
+    } else {
+        Naming::Typing
+    };
+    if outcome != Naming::Typing {
+        ui.data_mut(|d| d.remove::<bool>(asked));
+    }
+    outcome
 }
 
 /// Where a symbol's line starts, set in by its folder's depth.

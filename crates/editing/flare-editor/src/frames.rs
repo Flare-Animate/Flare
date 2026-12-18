@@ -438,6 +438,7 @@ pub use ranges::{ReverseRefusal, clear_keyframes, remove_frames, reverse_frames}
 pub use sounds::{copy_frames_heard, cues_heard, remove_sounds};
 use sounds::{cues_placed, with_cue_shift};
 use split::split_at;
+pub use split::{MAX_KEYFRAMES_AT_ONCE, insert_keyframes};
 
 #[cfg(test)]
 mod drop_tests;

@@ -95,3 +95,18 @@ fn parting_the_eases_gives_each_part_the_curve_they_shared_and_one_part_changes_
         "undo parts them again"
     );
 }
+
+#[test]
+fn the_preview_ball_is_off_until_preview_is_ticked() {
+    let mut ws = tweened_instance(0);
+    let ctx = egui::Context::default();
+    flare_ui::icons::install(&ctx);
+    ws.ease_editor.open = true;
+    let mut time = 1.0;
+    texts(&mut ws, &ctx, time, vec![]);
+    assert!(!ws.ease_editor.preview, "off at first");
+    click_text(&mut ws, &ctx, &mut time, "Preview");
+    assert!(ws.ease_editor.preview, "ticked");
+    click_text(&mut ws, &ctx, &mut time, "Preview");
+    assert!(!ws.ease_editor.preview, "and off again");
+}

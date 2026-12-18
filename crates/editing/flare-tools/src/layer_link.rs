@@ -102,6 +102,70 @@ pub fn followers(document: &Document, scene: SceneId, layer: LayerId) -> Vec<Lay
     })
 }
 
+/// One line of the map of who follows whom: a layer, how deep it hangs under the layers it
+/// follows (0 for one that follows nothing), and the layer it follows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LinkRow {
+    pub layer: LayerId,
+    pub depth: usize,
+    pub parent: Option<LayerId>,
+}
+
+/// Every layer that may follow or be followed, as a tree: each layer that follows nothing in the
+/// timeline's order, and under it the layers that follow it, deeper each time, each in the
+/// timeline's order. A layer whose followed layer is gone or cannot be followed stands at the top.
+/// Each layer is listed once, so a document that links in a loop still ends.
+pub fn hierarchy(document: &Document, scene: SceneId) -> Vec<LinkRow> {
+    let Some(timeline) = scene_timeline(document, scene) else {
+        return Vec::new();
+    };
+    let art: Vec<&flare_document::Layer> = timeline
+        .layers()
+        .iter()
+        .filter(|l| !(l.is_folder() || l.is_mask() || l.is_guide() || l.is_camera()))
+        .collect();
+    let parent_of = |layer: &flare_document::Layer| {
+        layer
+            .link()
+            .map(|link| link.layer())
+            .filter(|to| *to != layer.id() && art.iter().any(|l| l.id() == *to))
+    };
+    let mut out: Vec<LinkRow> = Vec::with_capacity(art.len());
+    let mut stack: Vec<(LayerId, usize, Option<LayerId>)> = art
+        .iter()
+        .rev()
+        .filter(|l| parent_of(l).is_none())
+        .map(|l| (l.id(), 0, None))
+        .collect();
+    let walk = |stack: &mut Vec<(LayerId, usize, Option<LayerId>)>, out: &mut Vec<LinkRow>| {
+        while let Some((layer, depth, parent)) = stack.pop() {
+            if out.iter().any(|row| row.layer == layer) {
+                continue;
+            }
+            out.push(LinkRow {
+                layer,
+                depth,
+                parent,
+            });
+            stack.extend(
+                art.iter()
+                    .rev()
+                    .filter(|l| parent_of(l) == Some(layer))
+                    .map(|l| (l.id(), depth + 1, Some(layer))),
+            );
+        }
+    };
+    walk(&mut stack, &mut out);
+    // Layers in a loop have no top to hang from: each starts a tree of its own.
+    for layer in &art {
+        if !out.iter().any(|row| row.layer == layer.id()) {
+            stack.push((layer.id(), 0, parent_of(layer)));
+            walk(&mut stack, &mut out);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 #[path = "layer_link_tests.rs"]
 mod tests;

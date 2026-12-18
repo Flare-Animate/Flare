@@ -33,6 +33,7 @@ ease-overshoot = 过冲
 ease-amplitude = 弹簧
 ease-period = 周期
 ease-drag-hint = 拖动手柄即可得到自定义缓动。
+ease-preview = 预览
 ease-no-tween = 选择传统补间或形状补间中的一帧来编辑其缓动。
 ease-edit-hint = 编辑缓动：预设、自定义曲线、弹簧
 ease-one-for-all = 所有属性使用同一曲线

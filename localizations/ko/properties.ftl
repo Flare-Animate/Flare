@@ -33,6 +33,7 @@ ease-overshoot = 오버슈트
 ease-amplitude = 스프링
 ease-period = 주기
 ease-drag-hint = 핸들을 드래그하면 사용자 정의 이징이 됩니다.
+ease-preview = 미리 보기
 ease-no-tween = 이징을 편집하려면 클래식 트윈이나 모양 트윈의 프레임을 선택하세요.
 ease-edit-hint = 이징 편집: 사전 설정, 사용자 정의 곡선, 스프링
 ease-one-for-all = 모든 속성에 같은 곡선

@@ -1,7 +1,7 @@
 //! The Edit Ease window of a classic tween, as Animate's: presets drawn as their curves (Classic,
 //! Linear, Hold, and Sine to Elastic, each In, Out and In-Out), a large curve whose two handles are
-//! dragged to make a custom ease, the overshoot of Back and the spring of Elastic, and a ball that
-//! moves as the tween will.
+//! dragged to make a custom ease, the overshoot of Back and the spring of Elastic, and, when Preview
+//! is ticked, a ball that moves as the tween will.
 //!
 //! Everything goes through the selected span's ease and interpolation (`set_selection_ease`,
 //! `set_selection_interp`), so each pick and each finished drag is one undo step and the command
@@ -56,6 +56,9 @@ pub(crate) struct EaseEditor {
     pub(super) params: Option<Params>,
     /// The part whose curve is edited, when the parts ease separately.
     pub(super) property: Option<TweenProperty>,
+    /// Whether the ball runs under the curve: off until asked for, as it keeps the window
+    /// redrawing and draws the eye.
+    pub(crate) preview: bool,
 }
 
 /// What a tween eases by.
@@ -173,7 +176,11 @@ impl Workspace {
             .collapsible(false)
             .show(ctx, |ui| self.ease_editor_contents(ui, false));
         if !open {
-            self.ease_editor = EaseEditor::default();
+            // The preview stays as it was asked for, for the next tween.
+            self.ease_editor = EaseEditor {
+                preview: self.ease_editor.preview,
+                ..EaseEditor::default()
+            };
         }
     }
 
@@ -229,8 +236,10 @@ impl Workspace {
             });
         }
         // The ball runs along the curve: a few times a second is enough to read it.
-        ui.ctx()
-            .request_repaint_after(std::time::Duration::from_millis(33));
+        if self.ease_editor.preview {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(33));
+        }
         match (chosen, part) {
             (Some(interp), Some(part)) => self.set_selection_property_ease(part, interp),
             (Some(interp), None) => self.set_selection_interp(interp),
@@ -299,6 +308,7 @@ pub(super) struct Words {
     pub(super) drag_hint: String,
     pub(super) no_tween: String,
     pub(super) one_for_all: String,
+    pub(super) preview: String,
     /// Position, Rotation, Scale and Color, in `TweenProperty::ALL`'s order.
     pub(super) parts: [String; 4],
 }
@@ -315,6 +325,7 @@ impl Words {
             drag_hint: tr!(ws, "ease-drag-hint"),
             no_tween: tr!(ws, "ease-no-tween"),
             one_for_all: tr!(ws, "ease-one-for-all"),
+            preview: tr!(ws, "ease-preview"),
             parts: [
                 tr!(ws, "ease-position"),
                 tr!(ws, "ease-rotation"),
