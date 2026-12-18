@@ -244,6 +244,8 @@ pub struct FrameSpan {
     pub(crate) mark: Option<Rgba8>,
     /// What bends everything the keyframe holds, in the layer's space.
     pub(crate) deformer: Option<Box<Deformer>>,
+    /// The keyframes this one replaced when it was frozen for export; see `freeze`.
+    pub(crate) frozen: Option<Box<crate::Frozen>>,
 }
 
 impl FrameSpan {
@@ -259,6 +261,7 @@ impl FrameSpan {
             eases: None,
             mark: None,
             deformer: None,
+            frozen: None,
         }
     }
 
@@ -287,7 +290,7 @@ impl FrameSpan {
         self
     }
 
-    /// The same span taking the tween, easing, mark and deformer of `other`, for a span rebuilt
+    /// The same span taking the tween, easing, mark, deformer and freeze of `other`, for a span rebuilt
     /// around new content or a new time range.
     #[must_use]
     pub fn with_motion_of(self, other: &FrameSpan) -> Self {
@@ -297,6 +300,7 @@ impl FrameSpan {
             .with_property_eases(other.property_eases())
             .with_mark(other.mark)
             .with_deformer(other.deformer().cloned())
+            .with_frozen(other.frozen().cloned())
     }
 
     /// The same span marked with `mark` in the timeline (`None` takes the mark off). The mark is

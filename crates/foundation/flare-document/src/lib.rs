@@ -15,6 +15,7 @@ mod camera;
 mod clip_sound;
 mod color_effect;
 pub mod deform;
+mod freeze;
 mod game;
 mod gradient;
 mod interp;
@@ -57,6 +58,7 @@ pub use deform::{
     Bend, BendPreset, BendVertex, Deformer, DeformerError, Grid, GridHandles, GridPreset,
     VertexKind,
 };
+pub use freeze::{FreezeError, Frozen, MAX_FROZEN_ORIGINALS};
 pub use gradient::{MAX_GRADIENT_STOPS, MIN_GRADIENT_STOPS};
 pub use interp::{SpanInterp, SpanInterpError};
 pub use mark::{KEYFRAME_MARKS, keyframe_mark_name, parse_keyframe_mark};
@@ -411,6 +413,8 @@ mod bitmap_tests;
 mod blend_tests;
 #[cfg(test)]
 mod effects_tests;
+#[cfg(test)]
+mod freeze_tests;
 #[cfg(test)]
 mod mark_tests;
 #[cfg(test)]

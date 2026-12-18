@@ -11,6 +11,7 @@ mod effects;
 mod export;
 mod fill;
 mod frames;
+mod freeze;
 mod game;
 mod history;
 mod import_into;
@@ -78,6 +79,7 @@ impl FlareServer {
             + Self::color_effect_tools()
             + Self::deform_tools()
             + Self::layer_link_tools()
+            + Self::freeze_tools()
             + Self::fill_tools()
             + Self::game_tools()
             + Self::tour_tools()

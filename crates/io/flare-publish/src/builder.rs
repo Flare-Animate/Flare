@@ -142,8 +142,22 @@ impl<'d> Builder<'d> {
                     0,
                     swf::ColorTransform::IDENTITY,
                 ),
-                LevelContent::Bitmap { .. } => {
-                    return Err(PublishError::BitmapsUnsupported { frame });
+                LevelContent::Bitmap {
+                    bitmap,
+                    transform,
+                    opacity,
+                } => {
+                    let Some(found) = self.document.bitmap(*bitmap) else {
+                        continue;
+                    };
+                    let mut color = swf::ColorTransform::IDENTITY;
+                    color.a_multiply = swf::Fixed8::from_f32(opacity.clamp(0.0, 1.0));
+                    (
+                        self.characters.picture(&mut self.defs, found)?,
+                        matrix(level.view * *transform),
+                        0,
+                        color,
+                    )
                 }
                 LevelContent::Instance {
                     id,

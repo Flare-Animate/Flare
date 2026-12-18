@@ -71,7 +71,12 @@ pub(super) fn span_marks(painter: &Painter, bar: Rect, span: &FrameSpan, per_fra
     }
     let middle = bar.center().y;
     let dot = Pos2::new(bar.min.x + per_frame.min(14.0) / 2.0, middle);
-    if let Some(mark) = span.mark() {
+    if span.frozen().is_some() {
+        // Frozen for export: an icy wash over the span and a snowflake for its dot, so what was
+        // frozen (and can be unfrozen) reads at a glance.
+        painter.rect_filled(bar, 0.0, Color32::from_rgba_unmultiplied(120, 200, 255, 70));
+        snowflake(painter, dot, 4.0);
+    } else if let Some(mark) = span.mark() {
         // A marked keyframe: a band of its color along the foot of the span, and its dot in that
         // color ringed in black, so the mark reads on any layer color and at any zoom.
         let color = mark_color(mark);
@@ -96,6 +101,16 @@ pub(super) fn span_marks(painter: &Painter, bar: Rect, span: &FrameSpan, per_fra
             Stroke::new(1.0, Color32::BLACK),
             StrokeKind::Inside,
         );
+    }
+}
+
+/// A six-armed snowflake of radius `r` at `at`: the mark of a keyframe frozen for export.
+fn snowflake(painter: &Painter, at: Pos2, r: f32) {
+    let ink = Stroke::new(1.2, Color32::from_rgb(0, 60, 140));
+    for k in 0..3 {
+        let turn = std::f32::consts::FRAC_PI_3 * k as f32 + std::f32::consts::FRAC_PI_2;
+        let arm = Vec2::angled(turn) * r;
+        painter.line_segment([at - arm, at + arm], ink);
     }
 }
 

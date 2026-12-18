@@ -277,6 +277,17 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   com Preview; F6 em vários quadros (`frames::insert_keyframes`, `--to` no CLI/MCP); mapa de
   camadas pai (`workspace/parent_map.rs`, `layer_link::hierarchy`): arrastar nome sobre nome liga,
   clique seleciona no palco.
+- 2026-12-18 (congelar efeitos, branch `claude/project-thread-cd7dw7`): Modify > Timeline > Freeze
+  Effects for Export / Unfreeze Effects. Camada com efeitos vira imagem por quadro (efeitos
+  desenhados dentro; `effects::record` pula efeitos de keyframe `effects_drawn`); keyframe com
+  deformador vira formas já dobradas (vetor). Tween vira um keyframe por quadro diferente
+  (`Frame::signature`), tween que leva a um congelado também congela. Os originais ficam no
+  primeiro keyframe da corrida (`flare_document::Frozen`, gravado em `wire/span.rs`);
+  `flare_tools::freeze` (plano, `flatten`, `unfreeze`), `flare_runtime::freeze_effects` (worker de
+  pixels), floco de neve em `timeline_cells.rs`, `flare freeze`, MCP `freeze_effects`/
+  `unfreeze_effects`. O SWF agora grava bitmaps (`flare-publish` `bitmaps.rs`,
+  `DefineBitsLossless2`). Falta: HTML5 ainda recusa bitmaps; máscara dentro de símbolo some no
+  congelado vetorial.
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:

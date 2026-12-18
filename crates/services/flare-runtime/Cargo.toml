@@ -35,6 +35,7 @@ rayon.workspace = true
 
 [dev-dependencies]
 psd.workspace = true
+flare-fx.workspace = true
 flare-history.workspace = true
 proptest.workspace = true
 tempfile.workspace = true

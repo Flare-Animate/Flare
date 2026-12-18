@@ -127,6 +127,10 @@ pub enum MenuAction {
     CutFrames,
     SelectAllFrames,
     ReverseFrames,
+    /// Freeze the selected keyframes' effects and deformers into what a SWF can hold.
+    FreezeEffects,
+    /// Put back the keyframes a freeze replaced.
+    UnfreezeEffects,
     /// Splits the sound under the playhead in two at that frame (F3).
     SplitSound,
     RemoveFrame,
@@ -247,7 +251,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 175] = [
+    pub const ALL: [MenuAction; 177] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -334,6 +338,8 @@ impl MenuAction {
         Self::CutFrames,
         Self::SelectAllFrames,
         Self::ReverseFrames,
+        Self::FreezeEffects,
+        Self::UnfreezeEffects,
         Self::SplitSound,
         Self::RemoveFrame,
         Self::InsertKeyframe,

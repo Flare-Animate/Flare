@@ -27,6 +27,7 @@ mod deformers;
 mod effects;
 mod failures;
 mod fills;
+mod frozen;
 mod game;
 mod instance_settings;
 mod keyframe_marks;

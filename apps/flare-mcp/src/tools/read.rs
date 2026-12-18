@@ -37,7 +37,8 @@ impl FlareServer {
                                     "armature": flare_tools::bones::is_armature_layer(l),
                                     "effects": l.effects().is_some(),
                                     "follows": l.link().map(|k| k.layer().as_uuid().to_string()),
-                                    "marks": marks(l) })
+                                    "marks": marks(l),
+                                    "frozen": flare_tools::freeze::frozen_starts(l) })
                         })
                         .collect();
                     let frames = scene.timeline().frame_count();

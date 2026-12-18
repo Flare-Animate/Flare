@@ -14,7 +14,7 @@ pub(crate) use bounds::content_bounds;
 pub use bounds::{
     instance_frame_at, shape_bounds, span_bounds, spans_bounds, spans_bounds_at, symbol_bounds,
 };
-pub(crate) use content::{fresh_content, new_layer_with, transform_shape};
+pub(crate) use content::{fresh_content, new_layer_with, transform_shape, transform_shape_as};
 pub(crate) use many::by_span;
 pub use many::{each_element, each_element_with};
 pub(crate) use span::scene_timeline;
