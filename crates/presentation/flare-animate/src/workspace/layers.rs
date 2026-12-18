@@ -148,12 +148,12 @@ impl Workspace {
     pub fn frame_edit(&mut self, op: FrameOp) {
         // On the selected frames, while the playhead is among them: a selection left behind
         // elsewhere does not take the key from the frame at the playhead. F6 makes every selected
-        // frame a keyframe, as in Animate.
+        // frame a keyframe, and F5 reaches the last selected frame, as in Animate.
         if let Some(range) = self.frame_range
             && (range.from..=range.to).contains(&self.frame)
             && match op {
                 FrameOp::RemoveFrame | FrameOp::ClearKeyframe => true,
-                FrameOp::InsertKeyframe => range.from < range.to,
+                FrameOp::InsertKeyframe | FrameOp::InsertFrame => range.from < range.to,
                 _ => false,
             }
         {

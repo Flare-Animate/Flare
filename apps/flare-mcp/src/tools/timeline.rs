@@ -110,7 +110,10 @@ impl FlareServer {
                             .map_err(|refusal| format!("cannot reverse those frames: {refusal}"))?,
                     )
                 }
-                FrameOperation::InsertFrame => frames::insert_frame(scene, layer, at),
+                FrameOperation::InsertFrame => match args.to {
+                    Some(to) => frames::insert_frames(scene, layer, at, to),
+                    None => frames::insert_frame(scene, layer, at),
+                },
                 FrameOperation::RemoveFrame => frames::remove_frame(scene, layer, at),
                 FrameOperation::InsertKeyframe => match args.to {
                     Some(to) => frames::insert_keyframes(scene, layer, at, to),

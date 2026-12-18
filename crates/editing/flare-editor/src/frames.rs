@@ -226,6 +226,29 @@ pub(crate) fn cleared(spans: &[FrameSpan], at: u32, stop: u64) -> Option<Vec<Fra
 /// Insert Frame (F5): lengthens the span at `frame` by one and shifts later spans right.
 /// Past the end of the layer it extends the last span to cover `frame`.
 pub fn insert_frame(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Command>> {
+    insert_frame_count(scene, layer, frame, 1)
+}
+
+/// Insert Frame (F5) on the frames selected from `from` to `to`, as Animate does it: when the
+/// selection reaches past the end of the layer, the layer's last span is extended to its last
+/// frame; when it lies within the layer, as many frames as are selected go in at its first frame
+/// (the span there lengthened, later spans shifted right).
+pub fn insert_frames(scene: SceneId, layer: &Layer, from: u32, to: u32) -> Option<Vec<Command>> {
+    let (from, to) = (from.min(to), from.max(to));
+    let end = layer.spans().last().map_or(0, FrameSpan::end);
+    if u64::from(to) >= end {
+        return insert_frame(scene, layer, to);
+    }
+    insert_frame_count(scene, layer, from, to - from + 1)
+}
+
+/// [`insert_frame`] with `count` frames at once.
+fn insert_frame_count(
+    scene: SceneId,
+    layer: &Layer,
+    frame: u32,
+    count: u32,
+) -> Option<Vec<Command>> {
     let spans = layer.spans();
     let mut out = Vec::with_capacity(spans.len());
     if let Some(at) = spans
@@ -236,9 +259,9 @@ pub fn insert_frame(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Com
             out.push(match i.cmp(&at) {
                 std::cmp::Ordering::Less => s.clone(),
                 std::cmp::Ordering::Equal => {
-                    retime(s, s.start(), s.duration().get().checked_add(1)?)?
+                    retime(s, s.start(), s.duration().get().checked_add(count)?)?
                 }
-                std::cmp::Ordering::Greater => shifted(s, s.start().checked_add(1)?)?,
+                std::cmp::Ordering::Greater => shifted(s, s.start().checked_add(count)?)?,
             });
         }
     } else {
@@ -259,7 +282,13 @@ pub fn insert_frame(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Com
         out.extend(spans[..spans.len() - 1].iter().cloned());
         out.push(retime(last, last.start(), grown)?);
     }
-    with_cue_shift(layer, frame, 1, scene, replace_spans(scene, layer, out))
+    with_cue_shift(
+        layer,
+        frame,
+        i64::from(count),
+        scene,
+        replace_spans(scene, layer, out),
+    )
 }
 
 /// Remove Frame (Shift+F5): shortens the span at `frame` by one and shifts later spans

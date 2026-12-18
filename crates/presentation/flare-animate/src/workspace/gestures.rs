@@ -3,9 +3,10 @@
 use egui::{Pos2, Rect};
 use flare_core::{Rgba8, ShapeId};
 use flare_document::{Shape, Stroke as ShapeStroke};
+use flare_tools::brush::BrushMode;
 use flare_tools::free_transform::{Frame, Grab, handles};
 use flare_tools::ops::{self};
-use glamx::DAffine2;
+use glamx::{DAffine2, DVec2};
 
 use flare_input::{InputSample, PointerKind};
 
@@ -214,13 +215,17 @@ impl Workspace {
         let strokes = self.stroke_set(samples);
         let tolerance = self.smoothing / scale.max(f32::EPSILON);
         let mut shapes = Vec::new();
+        let mut starts = Vec::new();
         for stroke in &strokes {
             let shape = match self.tool {
                 Tool::Brush => self.brush_shape(stroke, f64::from(tolerance)),
                 _ => self.pencil_shape(stroke, tolerance),
             };
             match shape {
-                Ok(Some(shape)) => shapes.push(shape),
+                Ok(Some(shape)) => {
+                    shapes.push(shape);
+                    starts.push(stroke.first().map_or(DVec2::ZERO, |s| DVec2::new(s.x, s.y)));
+                }
                 Ok(None) => {} // a click, not a drag
                 Err(error) => return self.report(error),
             }
@@ -235,6 +240,12 @@ impl Workspace {
         } else {
             self.previews_of(&strokes, scale)
         };
+        // Behind and Inside lay less than the stroke, so its preview is not held over the stage.
+        let in_mode = self.tool == Tool::Brush && self.paint.brush_mode != BrushMode::Normal;
+        if in_mode {
+            let strokes = shapes.into_iter().zip(starts).collect();
+            return self.draw_brush_strokes(strokes, &name);
+        }
         self.draw_shapes(shapes, &name);
         if self.status.is_none() && !preview.is_empty() {
             self.settle(preview);
