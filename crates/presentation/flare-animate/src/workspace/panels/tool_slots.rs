@@ -63,7 +63,12 @@ pub(crate) static SLOT_GROUPS: &[&[Slot]] = &[
         ],
         &[
             real("tool-transform", "Free Transform", "Q", Tool::FreeTransform),
-            mock("tool-gradient-transform", "Gradient Transform"),
+            real(
+                "tool-gradient-transform",
+                "Gradient Transform",
+                "F",
+                Tool::GradientTransform,
+            ),
         ],
         &[
             real("tool-lasso", "Lasso", "L", Tool::Lasso),
@@ -107,8 +112,8 @@ pub(crate) static SLOT_GROUPS: &[&[Slot]] = &[
         ],
         &[real("tool-text", "Text", "T", Tool::Text)],
         &[
-            real("tool-bucket", "Paint Bucket", "K", Tool::Bucket),
-            real("tool-ink-bottle", "Ink Bottle", "S", Tool::InkBottle),
+            real("tool-bucket", "Paint Bucket", "W", Tool::Bucket),
+            real("tool-ink-bottle", "Ink Bottle", "", Tool::InkBottle),
         ],
         &[real("tool-eyedropper", "Eyedropper", "I", Tool::Eyedropper)],
         &[
@@ -131,7 +136,7 @@ pub(crate) static SLOT_GROUPS: &[&[Slot]] = &[
 /// the strip itself. Its list holds Flare's own Mirror and Ruler, and the tools Animate has that
 /// Flare has not built.
 pub(crate) static EXTRA: Slot = &[
-    real("tool-mirror", "Mirror", "X", Tool::Mirror),
+    real("tool-mirror", "Mirror", "", Tool::Mirror),
     real("tool-ruler", "Ruler", "M", Tool::Ruler),
     real("tool-smudge", "Smudge", "", Tool::Smudge),
     real("tool-blur", "Blur", "", Tool::Blur),

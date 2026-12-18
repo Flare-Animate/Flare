@@ -177,3 +177,4 @@ menu-item-tool-bend-line = Línea de curvatura
 menu-item-export-sprite-sheet = Exportar hoja de sprites...
 menu-item-swap-colors = Intercambiar relleno y trazo
 menu-item-union-shapes = Unir
+menu-item-tool-gradient-transform = Transformar degradado

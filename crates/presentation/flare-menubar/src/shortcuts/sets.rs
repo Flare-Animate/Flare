@@ -207,6 +207,13 @@ pub fn set_bindings(id: &str) -> Vec<(MenuAction, &'static str)> {
         .into_iter()
         .filter_map(|a| a.shortcut().or_else(|| a.tool_key()).map(|k| (a, k)))
         .collect();
+    // A key a set moves somewhere is taken from the Flare command that had it, whichever comes
+    // first in the menu (OpenToonz's Selection on S leaves Smooth without a key).
+    out.retain(|(action, key)| {
+        moves
+            .iter()
+            .all(|(moved, taken)| moved == action || !taken.eq_ignore_ascii_case(key))
+    });
     for (action, key) in moves {
         match out.iter_mut().find(|(a, _)| a == action) {
             Some(slot) => slot.1 = key,

@@ -44,7 +44,11 @@ impl Workspace {
         let turned_from = flare_ui::view::turn::painted_so_far(ui.ctx(), layer);
         // The Space bar lends the Hand for this pass; the picked tool comes back after it.
         let picked = self.lend_space_hand();
+        let chosen_before = self.selection_all();
         self.stage_body(ui, &response, &painter, extent);
+        if self.selection_all() != chosen_before {
+            self.timeline_follows_selection();
+        }
         self.warp_content_paint(ui.ctx(), layer);
         flare_ui::view::turn::turn_painted(
             ui.ctx(),
@@ -367,6 +371,7 @@ impl Workspace {
             (p.primary_down(), p.primary_released(), p.interact_pos())
         });
         let held = self.drag.is_some()
+            || self.gradient_held()
             || self.anchor_drag.is_some()
             || self.magnet_held()
             || self.edge_bend_held()

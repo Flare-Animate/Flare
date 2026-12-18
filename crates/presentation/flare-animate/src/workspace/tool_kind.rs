@@ -68,6 +68,9 @@ pub enum Tool {
     /// Click artwork to put a bend line through it, then drag the line's points: it follows like
     /// a rubber hose.
     BendLine,
+    /// Gradient Transform: click a shape with a gradient, then drag the handles over it to move
+    /// the gradient, turn it and size it.
+    GradientTransform,
 }
 
 impl Tool {

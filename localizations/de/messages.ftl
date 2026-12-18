@@ -171,3 +171,4 @@ msg-layer-properties = Ebeneneigenschaften…
 msg-nothing-to-join = Wählen Sie zwei oder mehr Zeichnungsteile derselben Farbe oder Linien desselben Stils, um sie zu vereinigen.
 msg-layer-solo = Solo
 msg-layer-mute = Töne stummschalten
+clip-system-note = In Flare kopiert

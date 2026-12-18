@@ -29,3 +29,5 @@ col-green-short = G
 col-green = Verde
 col-blue-short = B
 col-blue = Blu
+col-fill-solid = Pieno
+col-ramp-hint = Fai clic su un indicatore per sceglierne il colore; sulla barra per aggiungerne uno; trascina un indicatore per spostarlo, o in basso fuori dalla barra per toglierlo

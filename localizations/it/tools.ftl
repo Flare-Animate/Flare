@@ -183,3 +183,6 @@ tools-help-vector-eraser-freehand = Disegna un cappio: ogni forma che sta tutta 
 tools-status-vector-eraser = Gomma vettoriale: trascina sulle linee per toglierle
 tools-help-vector-eraser = Trascina sulle linee: ognuna perde il tratto toccato, fino a dove altre linee la incrociano, o tutta se nulla la incrocia. I riempimenti più larghi di una linea restano.
 tools-help-vector-eraser-whole = Trascina sulle forme: ogni forma che la gomma tocca viene tolta intera; un clic toglie quella sotto.
+tools-status-gradient-transform = Trasforma sfumatura: fai clic su una forma con sfumatura e trascina le maniglie
+tools-help-gradient-transform = Fai clic su una forma riempita con una sfumatura. Trascina un estremo quadrato per stabilire dove inizia o finisce, la lunghezza e l'angolo; trascina la maniglia tonda per spostarla tutta. In una sfumatura radiale il quadrato sul bordo ne regola dimensione e rotazione.
+tools-gradient-none = Quella forma non ha una sfumatura: dagliene una prima nel pannello Colore

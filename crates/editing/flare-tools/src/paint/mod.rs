@@ -12,7 +12,9 @@ use crate::common::*;
 pub mod area;
 mod fill_spec;
 mod gap;
+pub mod gradient_transform;
 mod place;
+mod recolor;
 
 pub use fill_spec::{
     FillError, FillSpec, MAX_FILL_BITMAP_PIXELS, parse_kind, parse_matrix, parse_point,
@@ -20,6 +22,7 @@ pub use fill_spec::{
 };
 pub use gap::{GapSize, MAX_GAP};
 pub use place::{area_shape, pour_above, pour_under};
+pub use recolor::recolor;
 
 /// The span's shape repainted: `fill` replaces the solid fill (dropping a gradient) and `stroke`
 /// replaces the outline (`Some(None)` removes it). `None` when the span holds no shape or the

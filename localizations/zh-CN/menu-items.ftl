@@ -177,3 +177,4 @@ menu-item-tool-bend-line = 弯曲线
 menu-item-export-sprite-sheet = 导出精灵图...
 menu-item-swap-colors = 交换填充和笔触
 menu-item-union-shapes = 联合
+menu-item-tool-gradient-transform = 渐变变形

@@ -29,6 +29,14 @@ pub(super) struct LibraryState {
     pub(super) selected_media: Option<flare_editor::media::AssetId>,
     /// The chosen asset's picture, made once per asset.
     pub(super) media_preview: Option<(flare_editor::media::AssetId, egui::TextureHandle)>,
+    /// The library's folders shown open, by path.
+    pub(super) open_folders: std::collections::HashSet<String>,
+    /// Folders made here that nothing is in yet; a folder with a symbol in it is in its name.
+    pub(super) made_folders: Vec<String>,
+    /// The folder last clicked, where a new folder goes.
+    pub(super) selected_folder: Option<String>,
+    /// The folder being renamed, by path, and the text so far.
+    pub(super) renaming_folder: Option<(String, String)>,
 }
 
 /// The parts of the Library panel.
@@ -52,6 +60,10 @@ impl Default for LibraryState {
             section: LibrarySection::default(),
             selected_media: None,
             media_preview: None,
+            open_folders: std::collections::HashSet::new(),
+            made_folders: Vec::new(),
+            selected_folder: None,
+            renaming_folder: None,
         }
     }
 }

@@ -177,3 +177,4 @@ menu-item-tool-bend-line = Biegelinie
 menu-item-export-sprite-sheet = Sprite-Sheet exportieren...
 menu-item-swap-colors = Füll- und Strichfarbe tauschen
 menu-item-union-shapes = Vereinigen
+menu-item-tool-gradient-transform = Farbverlauf transformieren

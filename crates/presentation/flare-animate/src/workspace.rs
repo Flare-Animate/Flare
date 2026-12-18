@@ -39,6 +39,7 @@ mod frame_focus;
 mod frame_ranges;
 mod furniture;
 mod gestures;
+mod gradient_ramp;
 mod graphic_playback;
 mod groups;
 mod guides;
@@ -67,6 +68,7 @@ mod layer_parent;
 mod layer_pick;
 mod layers;
 mod learn;
+mod library_folders;
 mod lip_sync;
 mod mannequin;
 mod mannequin_model;
@@ -76,6 +78,7 @@ mod merged_select;
 mod motion_tween;
 mod open_any;
 mod outlines;
+mod paint_follow;
 mod palette;
 mod panels;
 mod pen_overlay;
@@ -305,6 +308,9 @@ pub struct Workspace {
     skew_modifier: bool,
     /// What Copy remembered, for Paste. It goes along to another tab.
     clipboard: Vec<ops::ClipItem>,
+    /// Something was just copied or cut here: the system's clipboard is told so on the next pass,
+    /// because on Windows Ctrl+V reaches the window only while it holds text.
+    clip_to_system: bool,
     /// The document `clipboard` was copied from, whose library lends what it needs to the
     /// document it is pasted into.
     clip_library: Option<std::sync::Arc<flare_document::Document>>,

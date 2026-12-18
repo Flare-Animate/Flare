@@ -74,6 +74,10 @@ impl Workspace {
                 self.begin_warp(point);
                 None
             }
+            Tool::GradientTransform => {
+                self.begin_gradient_drag(point);
+                None
+            }
             // These two act on a click; see `anchor_click`.
             Tool::AddAnchor | Tool::DeleteAnchor => None,
             Tool::Select | Tool::FreeTransform => {
@@ -357,6 +361,7 @@ impl Workspace {
         self.update_magnet(point);
         self.update_edge_bend(point);
         self.update_warp(point);
+        self.update_gradient_drag(point);
         if let Some(drag) = &mut self.drag {
             drag.current = point;
         }
@@ -369,6 +374,7 @@ impl Workspace {
         self.end_magnet(cancelled);
         self.end_edge_bend(cancelled);
         self.end_warp(cancelled);
+        self.end_gradient_drag(cancelled);
         if let Some(drag) = self.drag.take()
             && !cancelled
         {
@@ -442,6 +448,7 @@ impl Workspace {
             || self.cancel_magnet()
             || self.cancel_edge_bend()
             || self.cancel_warp()
+            || self.cancel_gradient_drag()
         {
             self.drag_cancelled = true;
         }

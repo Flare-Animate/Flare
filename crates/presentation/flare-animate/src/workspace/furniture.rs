@@ -121,6 +121,9 @@ impl Workspace {
             self.panel_flyout(&ctx);
             self.floating_panels(&ctx);
         }
+        if !self.windows.home {
+            self.paint_follows_selection(&ctx);
+        }
         self.preferences_window(&ctx);
         self.graphic_frames_window(&ctx);
         self.lip_sync_window(&ctx);
@@ -142,6 +145,12 @@ impl Workspace {
         self.tour_window(&ctx);
         if self.playing {
             ctx.request_repaint();
+        }
+        // What Flare copies stays in Flare, but the system's clipboard gets a line of text saying
+        // so: on Windows a Ctrl+V reaches the window only while the clipboard holds text, so after
+        // copying a picture elsewhere (or nothing) Flare's own Paste would never come.
+        if std::mem::take(&mut self.clip_to_system) {
+            ctx.copy_text(tr!(self, "clip-system-note"));
         }
     }
 
@@ -189,7 +198,7 @@ impl Workspace {
             (
                 i.events.iter().any(|e| matches!(e, egui::Event::Copy)),
                 i.events.iter().any(|e| matches!(e, egui::Event::Cut)),
-                i.events.iter().any(|e| matches!(e, egui::Event::Paste(_))),
+                i.events.iter().any(is_paste),
             )
         });
         if !typing {
@@ -343,5 +352,21 @@ impl Workspace {
             self.perform(MenuAction::TestMovie);
             ui.close();
         }
+    }
+}
+
+/// Whether `event` asks for a paste: the clipboard's text, a picture on it (no text on the system's
+/// clipboard, so Flare's own clipboard is what is meant), or Cmd/Ctrl+V as a bare key, which some
+/// windowing sends when the clipboard holds nothing at all.
+fn is_paste(event: &egui::Event) -> bool {
+    match event {
+        egui::Event::Paste(_) | egui::Event::PasteImage(_) => true,
+        egui::Event::Key {
+            key: Key::V,
+            pressed: true,
+            modifiers,
+            ..
+        } => modifiers.command_only(),
+        _ => false,
     }
 }

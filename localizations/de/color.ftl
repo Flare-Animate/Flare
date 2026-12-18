@@ -29,3 +29,5 @@ col-green-short = G
 col-green = Grün
 col-blue-short = B
 col-blue = Blau
+col-fill-solid = Einfarbig
+col-ramp-hint = Auf eine Marke klicken, um ihre Farbe zu wählen; auf den Balken klicken, um eine hinzuzufügen; eine Marke ziehen, um sie zu verschieben, oder nach unten vom Balken, um sie zu entfernen

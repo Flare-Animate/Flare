@@ -153,3 +153,47 @@ fn many_span_bounds_match_the_one_at_a_time_answers_and_skip_missing_spans() {
     assert_eq!(many, vec![one]);
     assert!(spans_bounds(f.session.document(), SceneId::new(), &[present]).is_empty());
 }
+
+#[test]
+fn a_radial_gradient_stays_radial_with_its_stops_when_the_shape_moves() {
+    use flare_document::{Gradient, GradientKind, GradientStop, Spread};
+    let mut f = fixture();
+    let point = |x, y| flare_core::DocumentPoint::new(x, y).expect("point");
+    let stops = [
+        GradientStop::new(0.0, RED).expect("stop"),
+        GradientStop::new(0.4, Rgba8::new(0, 255, 0, 255)).expect("stop"),
+        GradientStop::new(1.0, Rgba8::new(0, 0, 255, 255)).expect("stop"),
+    ];
+    let radial = Gradient::new(
+        GradientKind::Radial,
+        point(20.0, 20.0),
+        point(30.0, 20.0),
+        Spread::Reflect,
+        &stops,
+    )
+    .expect("gradient");
+    let shape = Shape::rect(ShapeId::new(), 10.0, 10.0, 20.0, 20.0, RED)
+        .expect("rect")
+        .with_gradient(radial);
+    add(
+        &mut f,
+        FrameSpan::new(0, NonZeroU32::MIN, Content::Shape(shape)),
+    );
+    let commands = translate(
+        f.session.document(),
+        f.scene,
+        at(&f, 0),
+        DVec2::new(5.0, 0.0),
+    )
+    .expect("move");
+    f.session.apply(commands).expect("apply");
+    let moved = find_span(f.session.document(), f.scene, at(&f, 0)).expect("span");
+    let Content::Shape(shape) = moved.content() else {
+        panic!("shape expected")
+    };
+    let gradient = shape.gradient().expect("still a gradient");
+    assert_eq!(gradient.kind(), GradientKind::Radial);
+    assert_eq!(gradient.spread(), Spread::Reflect);
+    assert_eq!(gradient.stops(), &stops);
+    assert_eq!(gradient.from(), point(25.0, 20.0), "the centre moves along");
+}

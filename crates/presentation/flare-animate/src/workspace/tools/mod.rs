@@ -8,6 +8,7 @@ pub(super) mod brush;
 pub(super) mod camera;
 pub(super) mod edge_bend;
 pub(super) mod eraser;
+pub(super) mod gradient_transform;
 pub(super) mod hand;
 pub(super) mod lasso;
 pub(super) mod magic_wand;
@@ -39,5 +40,6 @@ pub(in crate::workspace) struct Springs {
     pub(in crate::workspace) magnet: magnet::MagnetState,
     pub(in crate::workspace) edge_bend: edge_bend::EdgeBendState,
     pub(in crate::workspace) warp: warp::WarpState,
+    pub(in crate::workspace) gradient: gradient_transform::GradientDrag,
     pub(in crate::workspace) pen_button: Option<super::Tool>,
 }

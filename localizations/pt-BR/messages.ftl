@@ -171,3 +171,4 @@ msg-layer-properties = Propriedades da camada…
 msg-nothing-to-join = Selecione dois ou mais pedaços de desenho da mesma cor, ou linhas do mesmo estilo, para uni-los.
 msg-layer-solo = Solo
 msg-layer-mute = Silenciar sons
+clip-system-note = Copiado no Flare

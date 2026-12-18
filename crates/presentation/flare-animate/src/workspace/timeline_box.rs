@@ -81,6 +81,26 @@ impl Workspace {
         self.also_selected.extend(all);
     }
 
+    /// What was just selected on the stage is shown in the timeline too, as in Animate: the layer
+    /// of the first thing selected becomes the active one, and the frame under the playhead is
+    /// selected on every layer that holds something selected. A selection let go leaves the
+    /// timeline as it was.
+    pub(super) fn timeline_follows_selection(&mut self) {
+        let spans = self.selection_all();
+        let Some(first) = spans.first() else {
+            return;
+        };
+        let mut layers: Vec<LayerId> = Vec::new();
+        for span in &spans {
+            if !layers.contains(&span.layer) {
+                layers.push(span.layer);
+            }
+        }
+        self.current_layer = Some(first.layer);
+        self.select_frames(first.layer, self.frame, self.frame);
+        self.frame_range_more = layers.split_off(1);
+    }
+
     /// A plain click on frame `frame` of `layer`: the frame is selected (so a keyframe can then be
     /// dragged), what the layer shows there is selected on the stage, and Properties shows that
     /// object, or the frame when the frame shows nothing.

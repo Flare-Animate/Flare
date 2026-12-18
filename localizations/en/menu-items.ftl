@@ -177,3 +177,4 @@ menu-item-tool-bend-line = Bend Line
 menu-item-export-sprite-sheet = Export Sprite Sheet...
 menu-item-swap-colors = Swap Fill and Stroke
 menu-item-union-shapes = Union
+menu-item-tool-gradient-transform = Gradient Transform

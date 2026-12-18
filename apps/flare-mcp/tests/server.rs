@@ -227,7 +227,7 @@ async fn invalid_arguments_are_errors_that_change_nothing() {
         ("set_stage", json!({ "height": 99999 })),
         (
             "frame_operation",
-            json!({ "operation": "insert_keyframe", "at": 0 }),
+            json!({ "operation": "insert_keyframe", "at": 0, "layer": "not-a-uuid" }),
         ),
         (
             "frame_operation",

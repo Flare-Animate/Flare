@@ -249,6 +249,22 @@ profundidade e luzes: estude o comportamento dele como referência, sem copiar c
   `panels/steady_options.rs`; "Posicionar no palco" arrasta os pontos da régua. Linha de comando e
   MCP pelo `HandRequest` do Brush (`--steady`, `--guide`...). Falta: simetria radial (N cópias),
   régua de grade/ângulo fixo, pressão suavizada à parte, os pontos da régua não são salvos.
+- 2026-12-18 (décima segunda lista, branch `claude/project-thread-b11bpv`): clique no palco seleciona
+  camada e quadro na timeline (`timeline_box.rs` `timeline_follows_selection`, chamado em `stage.rs`);
+  pastas na biblioteca pelo nome com `/`, como no Animate (`flare_tools::library::folders`,
+  `library_folders.rs`, `panels/library_tree.rs`; o XFL exportado lista `DOMFolderItem`); Tool tab
+  ganha do Frame com ferramenta de desenho (`props_context`); S = Smooth, X = trocar cores, W = balde
+  (Ink Bottle e Mirror sem letra; sets de atalho tiram a tecla de quem a tinha, `set_bindings`);
+  traço preto no começo de cada keyframe (`timeline_cells::span_marks`); F6/F7 em camada sem quadros
+  ou antes do primeiro keyframe (`frames/split.rs`); painel Color com Solid/Linear/Radial e rampa de
+  stops (`gradient_ramp.rs`, `Paint::gradient_pick`); cor escolhida repinta o desenho selecionado
+  (`paint_follow.rs`, `flare_tools::paint::recolor`, um passo de undo por arraste); ferramenta
+  Gradient Transform, tecla F (`flare_tools::paint::gradient_transform`,
+  `tools/gradient_transform.rs`); mover um desenho não vira mais o degradê radial em linear
+  (`common/content.rs`); Ctrl+V: no Windows o egui-winit só manda Paste se a área de transferência tem
+  texto, então copiar no Flare põe uma linha de texto nela (`clip_to_system`) e `PasteImage` e
+  Ctrl+V solto também colam (`furniture.rs` `is_paste`).
+  Falta: CLI/MCP para pastas (não há `symbol rename`); pasta vazia não é salva no arquivo.
 - Ideias oferecidas e ainda não pedidas: giro horário/anti-horário no classic tween e ease com
   vários pontos.
 - Detalhes que custaram tempo nesses lotes:

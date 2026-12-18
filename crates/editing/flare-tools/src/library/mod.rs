@@ -19,6 +19,7 @@ mod compression;
 pub use compression::{
     Compressed, Compression, CompressionError, bitmap_summary, set_bitmap_compression, stored_bytes,
 };
+pub mod folders;
 mod symbols;
 pub use crate::grouping::convert_many_to_symbol;
 pub use symbols::{

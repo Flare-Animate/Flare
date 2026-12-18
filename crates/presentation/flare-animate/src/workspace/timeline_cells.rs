@@ -50,8 +50,9 @@ pub(super) fn grid_lines(
     }
 }
 
-/// The marks on a span's bar: a tick at the foot of each frame, a dot on its first frame (hollow
-/// when the keyframe holds nothing) and a box on its last when it holds more than one.
+/// The marks on a span's bar: a line down its left edge, a tick at the foot of each frame, a dot
+/// on its first frame (hollow when the keyframe holds nothing) and a box on its last when it holds
+/// more than one.
 pub(super) fn span_marks(painter: &Painter, bar: Rect, span: &FrameSpan, per_frame: f32) {
     let line = Color32::from_black_alpha(60);
     let frames = span.duration().get();
@@ -62,6 +63,11 @@ pub(super) fn span_marks(painter: &Painter, bar: Rect, span: &FrameSpan, per_fra
         if f > 0 && per_frame >= MIN_CELL {
             painter.vline(x, bar.max.y - TICK..=bar.max.y, Stroke::new(1.0, line));
         }
+    }
+    // A thin black line where the keyframe begins, as in Animate, so where one drawing gives
+    // way to the next reads at a glance along the row.
+    if clip.x_range().contains(bar.min.x) {
+        painter.vline(bar.min.x, bar.y_range(), Stroke::new(1.0, Color32::BLACK));
     }
     let middle = bar.center().y;
     let dot = Pos2::new(bar.min.x + per_frame.min(14.0) / 2.0, middle);

@@ -183,3 +183,6 @@ tools-help-vector-eraser-freehand = Draw a loop: every shape wholly inside it is
 tools-status-vector-eraser = Vector Eraser: drag over lines to take them away
 tools-help-vector-eraser = Drag over lines: each loses the stretch the eraser touches, out to where other lines cross it, or all of it when nothing crosses it. Fills wider than a line are left alone.
 tools-help-vector-eraser-whole = Drag over shapes: every one the eraser touches is taken away whole; a click takes the one under it.
+tools-status-gradient-transform = Gradient Transform: click a shape with a gradient, then drag its handles
+tools-help-gradient-transform = Click a shape filled with a gradient. Drag a square end to set where the gradient starts or ends, how long it is and its angle; drag the round handle to move it whole. On a radial gradient the square on the rim sets its size and turn.
+tools-gradient-none = That shape has no gradient: give it one in the Color panel first

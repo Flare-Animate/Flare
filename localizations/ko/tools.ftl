@@ -179,3 +179,6 @@ tools-help-vector-eraser-freehand = 고리를 그리기: 완전히 안에 있는
 tools-status-vector-eraser = 벡터 지우개: 선 위로 드래그하여 제거
 tools-help-vector-eraser = 선 위로 드래그하면 지우개가 닿은 구간이 다른 선과 교차하는 곳까지 제거됩니다. 교차하는 선이 없으면 선 전체가 제거됩니다. 선보다 넓은 채우기는 남습니다.
 tools-help-vector-eraser-whole = 모양 위로 드래그하면 지우개가 닿은 모양이 각각 통째로 제거됩니다. 클릭하면 그 아래 모양을 제거합니다.
+tools-status-gradient-transform = 그레이디언트 변형: 그레이디언트가 있는 도형을 클릭하고 핸들을 드래그하세요
+tools-help-gradient-transform = 그레이디언트로 채워진 도형을 클릭하세요. 네모난 끝을 드래그하면 시작이나 끝, 길이, 각도가 바뀌고, 둥근 핸들은 전체를 옮깁니다. 방사형 그레이디언트에서는 가장자리의 네모가 크기와 회전을 정합니다.
+tools-gradient-none = 이 도형에는 그레이디언트가 없습니다. 먼저 색상 패널에서 지정하세요
