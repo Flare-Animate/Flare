@@ -9,6 +9,7 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Changed
+- The Paint Bucket sees only the layer it pours on, as in Animate: the drawings of other layers no longer close the area it fills, nor take its paint. Before, lines of the layer below cut the fill short.
 - Delete on every drawing of a keyframe leaves the keyframe in the timeline, empty, as in Animate; before, the keyframe went too. The Eraser's faucet and emptied text do the same.
 - F6 with several frames selected makes every one of them a keyframe, on every selected layer, as in Animate; before, only the frame under the playhead became one. `flare frame insert-keyframe --to` and the MCP's `insert_keyframe` with `to` do the same.
 - Break Apart works on a drawing object, which becomes simple drawing (merged), and a group or symbol broken apart gives its drawings back as simple drawing, ready to bend with the Selection. Text broken apart becomes outlines first, then simple drawing on a second Break Apart.

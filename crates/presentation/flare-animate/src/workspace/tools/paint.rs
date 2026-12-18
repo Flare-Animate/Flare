@@ -111,8 +111,10 @@ impl Workspace {
 
     /// What a click at `point` on frame `number` lands on: for the bucket, a fill or an area to
     /// fill; for the ink bottle, any shape there. Shapes on locked layers, and with `only` on
-    /// other layers than that one, are looked through, as selection looks through them, but
-    /// their lines still close an area, looked for in at most `budget` pixels.
+    /// other layers than that one, are looked through, as selection looks through them. The
+    /// bucket sees only the layer it pours on (`only`, or else the active layer), as in Animate:
+    /// the drawings of other layers neither take its paint nor close its areas, which are looked
+    /// for in at most `budget` pixels.
     pub(super) fn pour_target(
         &self,
         point: Pos2,
@@ -129,6 +131,12 @@ impl Workspace {
         };
         let at = stage_point(point);
         let gap = self.paint_gap();
+        let bucket = self.tool == Tool::Bucket;
+        let poured_on = bucket
+            .then(|| only.or_else(|| self.active_layer_id()))
+            .flatten();
+        let only = only.or(poured_on);
+        let sheet = poured_on.and_then(|id| self.drawn_layer_number(id));
         let top = flare_render::paint_hits(&frame, at, gap)
             .into_iter()
             .find_map(|hit| {
@@ -144,7 +152,7 @@ impl Workspace {
         let Some((hit, span, inside)) = top else {
             return match self.tool {
                 Tool::Bucket => self
-                    .area_at(&frame, 0, at, gap, budget)
+                    .area_at(&frame, 0, sheet, at, gap, budget)
                     .map_or(Pour::Nothing, |shape| Pour::Area(Box::new(shape), None)),
                 _ => Pour::Nothing,
             };
@@ -162,23 +170,52 @@ impl Workspace {
             return Pour::Nothing;
         }
         // On a fill: an area the lines over it close off, or else the fill itself.
-        match self.area_at(&frame, hit.index + 1, at, gap, budget) {
+        match self.area_at(&frame, hit.index + 1, sheet, at, gap, budget) {
             Some(shape) => Pour::Area(Box::new(shape), Some(span)),
             None => own,
         }
     }
 
-    /// A shape filling the area around `at` that the shapes `frame.shapes[from..]` close off,
-    /// looked for at the detail the stage is shown at, in at most `budget` pixels (and never more
-    /// than [`MAX_AREA_PIXELS`]). `None` when they leave it open.
+    /// The number the evaluated frame gives what scene layer `id` drew (`DrawnShape::layer`):
+    /// its place in the timeline, counted from 1 at the top.
+    fn drawn_layer_number(&self, id: LayerId) -> Option<u32> {
+        let layers = self.document().scenes().first()?.timeline().layers();
+        let index = layers.iter().position(|layer| layer.id() == id)?;
+        u32::try_from(index + 1).ok()
+    }
+
+    /// A shape filling the area around `at` that the shapes `frame.shapes[from..]` close off
+    /// (with `layer`, only those that scene layer drew), looked for at the detail the stage is
+    /// shown at, in at most `budget` pixels (and never more than [`MAX_AREA_PIXELS`]). `None`
+    /// when they leave it open.
     fn area_at(
         &self,
         frame: &Frame<'_>,
         from: usize,
+        layer: Option<u32>,
         at: DVec2,
         gap: f64,
         budget: usize,
     ) -> Option<Shape> {
+        let own;
+        let (frame, from) = match layer {
+            Some(number) => {
+                own = Frame {
+                    placed: frame.placed.clone(),
+                    shapes: frame
+                        .shapes
+                        .get(from..)?
+                        .iter()
+                        .filter(|drawn| drawn.layer == number)
+                        .cloned()
+                        .collect(),
+                    clips: frame.clips.clone(),
+                    ..Frame::default()
+                };
+                (&own, 0)
+            }
+            None => (frame, from),
+        };
         let bounds = flare_render::ink_bounds(frame, from)?;
         let inside = (bounds.x..=bounds.x + bounds.width).contains(&at.x)
             && (bounds.y..=bounds.y + bounds.height).contains(&at.y);
