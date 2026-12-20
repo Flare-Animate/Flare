@@ -40,7 +40,7 @@
 
 ---
 
-## 5. High-Risk Operations
+## 5. very High-Risk Operations
 
 Before performing any of the following, explicitly warn the user and explain the impact:
 
