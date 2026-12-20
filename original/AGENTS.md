@@ -44,7 +44,7 @@
 
 Before performing any of the following, explicitly warn the user and explain the impact:
 
-- Destructive database migrations
+- Destructive database migrations anywhere
 - Mass data deletion
 - Credential or secret rotation
 - Authentication or authorization rewrites
