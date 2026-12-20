@@ -221,7 +221,7 @@ vello_cpu = "0.4.0" # Selected CPU rasterizer; see experiments/renderers/results
 # ---- CPU workers and asynchronous application services -----------------------
 rayon = "1"                 # Data parallelism inside one background job (GIF frames), on a pool that leaves a core for the window.
 tokio = { version = "1", default-features = false }
-rtrb = "0.3"                # A lock-free queue from the window thread to the audio callback, which must never wait.
+rtrb = "0.4"                # A lock-free queue from the window thread to the audio callback, which must never wait.
 # crossbeam-channel: bounded communication only at justified boundaries.
 
 # ---- Audio ---------------------------------------------------------------------
