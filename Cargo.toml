@@ -145,7 +145,7 @@ anyhow = "1"               # Executable boundaries, not public library errors.
 regex = "1"                # Find and Replace: linear-time patterns, size-limited.
 
 # ---- Persistence, compression and content identity --------------------------
-rusqlite = { version = "0.43.0", default-features = false }
+rusqlite = { version = "0.44.0", default-features = false }
 # flare-storage adds bundled/backup/blob/limits/hooks at its dependency site.
 blake3 = "1"
 tempfile = "3"
