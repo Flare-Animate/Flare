@@ -24,6 +24,7 @@ mod mannequin_models;
 mod media;
 mod move_corner;
 mod multi_frame;
+mod outline;
 mod pixels;
 mod polygon;
 mod read;
@@ -97,5 +98,6 @@ impl FlareServer {
             + Self::script_tools()
             + Self::warp_tools()
             + Self::combine_tools()
+            + Self::outline_tools()
     }
 }

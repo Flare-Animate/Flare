@@ -1,0 +1,13 @@
+explorer-search = ムービーを検索
+explorer-hint = キーフレームをダブルクリックするとそこへ移動します。
+explorer-none = ムービーに一致するものはありません。
+explorer-frame = フレーム { $number }
+explorer-symbols = ライブラリのシンボル
+explorer-uses = 使用数: { $count }
+explorer-kind-shape = シェイプ
+explorer-kind-bitmap = ビットマップ
+explorer-kind-camera = カメラ
+explorer-kind-armature = ボーン
+explorer-kind-empty = 空
+explorer-kind-instance = シンボル: { $name }
+menu-item-show-movie-explorer = ムービーエクスプローラー

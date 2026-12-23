@@ -180,6 +180,7 @@ impl Workspace {
             Pane::Output => inset.show(ui, |ui| self.output_panel(ui)).inner,
             Pane::MotionEditor => inset.show(ui, |ui| self.motion_editor_panel(ui)).inner,
             Pane::FindReplace => scrolling(ui, &mut |ui| self.find_replace_panel(ui)),
+            Pane::MovieExplorer => scrolling(ui, &mut |ui| self.movie_explorer_panel(ui)),
             Pane::Assets => scrolling(ui, &mut |ui| self.assets_panel(ui)),
             Pane::Swatches => inset.show(ui, |ui| self.swatches_panel(ui)).inner,
             Pane::Mannequin => inset.show(ui, |ui| self.mannequin_panel(ui)).inner,

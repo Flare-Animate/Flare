@@ -1,0 +1,13 @@
+explorer-search = 搜索影片
+explorer-hint = 双击关键帧即可转到该处。
+explorer-none = 影片中没有与搜索匹配的内容。
+explorer-frame = 帧 { $number }
+explorer-symbols = 库中的元件
+explorer-uses = 使用次数：{ $count }
+explorer-kind-shape = 图形
+explorer-kind-bitmap = 位图
+explorer-kind-camera = 摄像机
+explorer-kind-armature = 骨骼
+explorer-kind-empty = 空
+explorer-kind-instance = 元件：{ $name }
+menu-item-show-movie-explorer = 影片浏览器

@@ -133,6 +133,7 @@ impl Workspace {
             color_effect_edit: None,
             lip_sync: Default::default(),
             find: Default::default(),
+            explorer: Default::default(),
             status: None,
             dialog: None,
             window_request: None,

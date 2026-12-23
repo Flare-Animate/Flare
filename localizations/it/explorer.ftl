@@ -1,0 +1,13 @@
+explorer-search = Cerca nel filmato
+explorer-hint = Fai doppio clic su un fotogramma chiave per andarci.
+explorer-none = Nulla nel filmato corrisponde alla ricerca.
+explorer-frame = Fotogramma { $number }
+explorer-symbols = Simboli della libreria
+explorer-uses = Usi: { $count }
+explorer-kind-shape = Forma
+explorer-kind-bitmap = Bitmap
+explorer-kind-camera = Camera
+explorer-kind-armature = Ossa
+explorer-kind-empty = Vuoto
+explorer-kind-instance = Simbolo: { $name }
+menu-item-show-movie-explorer = Esplora filmato

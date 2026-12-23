@@ -350,6 +350,7 @@ impl MenuAction {
             Self::ShowRigs => "menu-item-show-rigs",
             Self::ShowStopMotion => "menu-item-show-stop-motion",
             Self::ShowGame => "menu-item-show-game",
+            Self::ShowMovieExplorer => "menu-item-show-movie-explorer",
             Self::ClearGuides => "menu-item-clear-guides",
             Self::About => "menu-item-about",
             Self::Learn => "menu-item-learn",

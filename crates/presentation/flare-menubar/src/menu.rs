@@ -308,6 +308,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
             Action(A::ShowRigs),
             Action(A::ShowStopMotion),
             Action(A::ShowGame),
+            Action(A::ShowMovieExplorer),
             Action(A::ShowOutput),
             Separator,
             Submenu(

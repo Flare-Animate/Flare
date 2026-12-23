@@ -179,6 +179,7 @@ impl MenuAction {
             Self::ShowRigs => "panel-rigs",
             Self::ShowStopMotion => "panel-stop-motion",
             Self::ShowGame => "panel-game",
+            Self::ShowMovieExplorer => "panel-explorer",
             Self::EditSymbol | Self::ExitSymbol => "symbol-graphic",
             Self::FindReplace => "panel-find",
             Self::ToolSelect => "tool-selection",

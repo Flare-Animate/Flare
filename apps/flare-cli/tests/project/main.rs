@@ -19,6 +19,7 @@ mod draw_shapes;
 mod editing;
 mod elements;
 mod erase;
+mod explorer;
 mod fills;
 mod find;
 mod flipnote;

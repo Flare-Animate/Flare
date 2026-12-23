@@ -49,6 +49,7 @@ mod import_into;
 mod instance_color;
 mod keyframe_marks;
 mod menu_enabled;
+mod movie_explorer;
 mod rig_overlay;
 pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
 pub use media_import::{MediaKind, media_kind};
@@ -357,6 +358,7 @@ pub struct Workspace {
     /// The Lip Syncing section's settings and the reading in progress.
     lip_sync: lip_sync::LipSyncPanel,
     find: find_panel::FindPanel,
+    explorer: movie_explorer::ExplorerPanel,
     object_edit: Option<[f32; 4]>,
     status: Option<String>,
     dialog: Option<DialogRequest>,

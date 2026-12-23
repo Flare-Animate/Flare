@@ -1,0 +1,13 @@
+explorer-search = Поиск в фильме
+explorer-hint = Дважды щёлкните ключевой кадр, чтобы перейти к нему.
+explorer-none = В фильме ничего не подходит под поиск.
+explorer-frame = Кадр { $number }
+explorer-symbols = Символы библиотеки
+explorer-uses = Использований: { $count }
+explorer-kind-shape = Фигура
+explorer-kind-bitmap = Растровое изображение
+explorer-kind-camera = Камера
+explorer-kind-armature = Кости
+explorer-kind-empty = Пусто
+explorer-kind-instance = Символ: { $name }
+menu-item-show-movie-explorer = Обозреватель фильма

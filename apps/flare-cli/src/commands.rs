@@ -54,9 +54,8 @@ pub(crate) enum Command {
     RenameScene { path: PathBuf, name: String },
     /// Add a sound file (WAV, MP3, Ogg Vorbis or FLAC) on a new layer.
     SoundImport(crate::project::SoundImportArgs),
-    /// Bring a video in to draw over: its pictures (at --fps, one a frame from --frame) in a
-    /// Graphic symbol on a new bottom layer, its sound in step ("sound" says if it was kept).
-    /// Prints what it makes; refuses one too large, saying what would fit. Needs ffmpeg.
+    /// Bring a video in to draw over, as pictures in a Graphic on a new bottom layer, with its
+    /// sound in step. Needs ffmpeg; refuses one too large, saying what would fit.
     VideoImport(crate::video::VideoImportArgs),
     /// Store the library's bitmaps as photos (JPEG, about a ninth of the room for video frames)
     /// or lossless, as Animate's Bitmap Properties do; every bitmap unless `--bitmap` names some.
@@ -65,10 +64,8 @@ pub(crate) enum Command {
     ImportInto(crate::project::ImportIntoArgs),
     /// Key a mouth Graphic to a voice, as Single Frame keyframes of its drawings.
     LipSync(crate::lipsync::LipSyncArgs),
-    /// Read another art tool's pen profiles (Photoshop `.abr`, Krita `.kpp` or `.bundle`) and
-    /// print them as Flare's brush presets, with notes of what the file held that does not map.
-    /// The same reading the desktop app's File > Import > Import Brush Presets uses. With
-    /// `--out` also writes them as Flare's portable brush-profile file.
+    /// Read another art tool's pen profiles (`.abr`, `.kpp`, `.bundle`) as Flare's brush presets;
+    /// with `--out` also write them as Flare's portable brush-profile file.
     BrushImport(crate::brush::BrushImportArgs),
     /// The Library's pictures and videos: list, import, place as clips, trim, remove.
     Media {
@@ -87,12 +84,14 @@ pub(crate) enum Command {
         #[arg(long)]
         sound: Option<String>,
     },
-    /// Find and replace text, fonts, colors and symbols in a project, as Animate's Edit > Find
-    /// and Replace does. Without --replace prints the hits; with it replaces every hit (or the
-    /// one --only names) as one undo step and writes the project.
+    /// Find and replace text, fonts, colors and symbols in a project; without --replace, the hits.
     Find(crate::find::FindArgs),
-    /// Summarize a project.
-    Info { path: PathBuf },
+    /// Summarize a project (--tree: its outline).
+    Info {
+        path: PathBuf,
+        #[arg(long)]
+        tree: bool,
+    },
     /// Add a symbol to the library, optionally holding one filled rectangle. A name the library
     /// already has is refused.
     AddSymbol {
@@ -131,14 +130,14 @@ pub(crate) enum Command {
     MoveCorner(crate::move_corner::MoveCornerArgs),
     /// Magnet: pull the lines and shapes near a stage point (first scene) toward another.
     Magnet(crate::magnet::MagnetArgs),
-    /// Combine Objects: union, intersect, punch or crop filled shapes of a keyframe.
+    /// Combine Objects: union, intersect, punch or crop the filled shapes of a keyframe.
     Combine(crate::combine::CombineArgs),
     /// Asset Warp: place, drag or remove the pins that bend a shape or bitmap.
     Warp {
         #[command(subcommand)]
         op: crate::warp::WarpCommand,
     },
-    /// Vector Eraser: take what a tip touches from the lines and shapes (first scene).
+    /// Vector Eraser: take what a tip touches from the lines and shapes.
     VectorErase(crate::vector_erase::VectorEraseArgs),
     /// Erase along a path: Animate's Eraser modes, a square tip, Faucet.
     Erase(crate::erase::EraseArgs),

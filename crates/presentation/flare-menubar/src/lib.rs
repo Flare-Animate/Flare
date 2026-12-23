@@ -237,10 +237,11 @@ pub enum MenuAction {
     /// Window > Stop Motion: the project's capture session.
     ShowStopMotion,
     ShowGame,
+    ShowMovieExplorer,
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 173] = [
+    pub const ALL: [MenuAction; 174] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -414,6 +415,7 @@ impl MenuAction {
         Self::ShowRigs,
         Self::ShowStopMotion,
         Self::ShowGame,
+        Self::ShowMovieExplorer,
     ];
 
     /// A stable identifier for native menu items (the variant name).

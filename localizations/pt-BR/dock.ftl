@@ -13,6 +13,7 @@ pane-info = Informações
 pane-output = Saída
 pane-motion-editor = Editor de movimento
 pane-find-replace = Localizar e substituir
+pane-movie-explorer = Explorador do filme
 pane-assets = Recursos
 strip-collapse-to-icon = Recolher para ícone
 strip-dock = Encaixar com os painéis

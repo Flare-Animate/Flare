@@ -209,6 +209,7 @@ impl Workspace {
             | MenuAction::ShowRigs
             | MenuAction::ShowStopMotion
             | MenuAction::ShowGame
+            | MenuAction::ShowMovieExplorer
             | MenuAction::ShowHome => true,
             MenuAction::ToggleOnionSkin
             | MenuAction::ToggleEditMultipleFrames

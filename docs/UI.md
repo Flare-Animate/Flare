@@ -315,6 +315,15 @@ as Animate's and most painting programs' pickers do: pure red is 0°, 100%, 100%
 used before, had tracks with no numbers on them. The letters and names are in the interface's
 language; a hue is kept through a trip to grey or black, which have none.
 
+## Movie Explorer
+
+Window > Movie Explorer opens a panel that can be docked like the others: the movie as a tree of its
+scenes, the layers of each, and the keyframes of each layer with what each holds (a shape, a symbol
+by its name, a bitmap, a camera, the bones of an armature). The library's symbols are listed below
+with their kind and how many instances use each. The search at the top keeps the rows that lead to
+a match. A double-click on a keyframe makes its layer the one drawn on and goes to its first frame.
+The tree is `flare_editor::explorer`; `flare info --tree` and the MCP `movie_outline` tool print it.
+
 ## Lasso Fill
 
 The Lasso tool's option Fill the loop changes what a finished loop does: with it on, the area the

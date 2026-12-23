@@ -4,6 +4,7 @@
 
 mod camera;
 mod context;
+pub mod explorer;
 pub mod find;
 pub mod frame_picker;
 pub mod frames;

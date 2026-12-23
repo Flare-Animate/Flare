@@ -13,6 +13,7 @@ pane-info = Info
 pane-output = Output
 pane-motion-editor = Motion Editor
 pane-find-replace = Find and Replace
+pane-movie-explorer = Movie Explorer
 pane-assets = Assets
 strip-collapse-to-icon = Collapse to icon
 strip-dock = Dock with the panels

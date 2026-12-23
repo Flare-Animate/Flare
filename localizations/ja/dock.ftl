@@ -13,6 +13,7 @@ pane-info = 情報
 pane-output = 出力
 pane-motion-editor = モーションエディタ
 pane-find-replace = 検索と置換
+pane-movie-explorer = ムービーエクスプローラー
 pane-assets = アセット
 strip-collapse-to-icon = アイコンに折りたたむ
 strip-dock = パネルにドッキング

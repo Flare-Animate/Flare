@@ -116,8 +116,11 @@ pub fn new(path: &Path, numerator: u32, denominator: u32, stage: Stage) -> Resul
     Ok(json!({ "created": path.to_string_lossy(), "id": document.id().as_uuid() }))
 }
 
-pub fn info(path: &Path) -> Result<Value> {
+pub fn info(path: &Path, tree: bool) -> Result<Value> {
     let session = open(path)?;
+    if tree {
+        return Ok(json!({ "outline": flare_editor::explorer::outline_json(session.document()) }));
+    }
     let format = if path.is_dir() {
         Some(flare_runtime::FileFormat::Xfl)
     } else {

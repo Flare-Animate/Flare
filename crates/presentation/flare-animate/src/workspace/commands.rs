@@ -131,6 +131,7 @@ impl Workspace {
                 self.exit_symbol();
             }
             MenuAction::FindReplace => self.show_pane(Pane::FindReplace),
+            MenuAction::ShowMovieExplorer => self.show_pane(Pane::MovieExplorer),
             MenuAction::ToolSelect => self.set_tool(Tool::Select),
             MenuAction::ToolRectangle => self.set_tool(Tool::Rectangle),
             MenuAction::ToolEllipse => self.set_tool(Tool::Ellipse),

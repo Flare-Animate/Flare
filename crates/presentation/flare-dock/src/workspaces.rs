@@ -121,6 +121,7 @@ impl Preset {
                     P::History,
                     P::MotionEditor,
                     P::FindReplace,
+                    P::MovieExplorer,
                     P::Mannequin,
                     P::Effects,
                     P::Shaders,

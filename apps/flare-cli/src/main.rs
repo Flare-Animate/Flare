@@ -259,7 +259,7 @@ fn run() -> Result<()> {
             project::LayerPlace { before, folder },
         )?,
         Command::Find(args) => find::run(args)?,
-        Command::Info { path } => project::info(&path)?,
+        Command::Info { path, tree } => project::info(&path, tree)?,
         Command::AddSymbol {
             path,
             name,

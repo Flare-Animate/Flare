@@ -46,6 +46,8 @@ pub enum Pane {
     MotionEditor,
     /// Find and Replace across text, fonts, colors and symbols.
     FindReplace,
+    /// The movie as a tree: scenes, layers, keyframes and what they hold, and the symbols.
+    MovieExplorer,
     /// Shared and external libraries.
     Assets,
     /// The web-safe colors, greys and the person's own swatches.
@@ -65,7 +67,7 @@ pub enum Pane {
 }
 
 impl Pane {
-    pub const ALL: [Pane; 22] = [
+    pub const ALL: [Pane; 23] = [
         Pane::Tools,
         Pane::Stage,
         Pane::Library,
@@ -80,6 +82,7 @@ impl Pane {
         Pane::Output,
         Pane::MotionEditor,
         Pane::FindReplace,
+        Pane::MovieExplorer,
         Pane::Assets,
         Pane::Swatches,
         Pane::Mannequin,
@@ -104,6 +107,7 @@ impl Pane {
             Self::Info => "panel-info",
             Self::MotionEditor => "panel-motion-editor",
             Self::FindReplace => "panel-find",
+            Self::MovieExplorer => "panel-explorer",
             Self::Assets => "panel-assets",
             Self::Swatches => "panel-swatches",
             Self::Mannequin => "panel-mannequin",
@@ -146,6 +150,7 @@ impl Pane {
             Self::Output => "pane-output",
             Self::MotionEditor => "pane-motion-editor",
             Self::FindReplace => "pane-find-replace",
+            Self::MovieExplorer => "pane-movie-explorer",
             Self::Assets => "pane-assets",
             Self::Swatches => "pane-swatches",
             Self::Mannequin => "pane-mannequin",
@@ -174,6 +179,7 @@ impl Pane {
             Self::Output => "Output",
             Self::MotionEditor => "Motion Editor",
             Self::FindReplace => "Find and Replace",
+            Self::MovieExplorer => "Movie Explorer",
             Self::Assets => "Assets",
             Self::Swatches => "Swatches",
             Self::Mannequin => "Mannequin",
