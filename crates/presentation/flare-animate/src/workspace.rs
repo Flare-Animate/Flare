@@ -230,6 +230,8 @@ pub struct Workspace {
     poly_inner: f32,
     /// The loop being drawn with the lasso, in stage coordinates.
     lasso: Vec<Pos2>,
+    /// Lasso Fill: a finished loop is filled with the fill colour instead of selecting what it holds.
+    lasso_fill: bool,
     /// The Magic Wand's settings and the pixels it has picked.
     wand: tools::magic_wand::WandTool,
     /// The Convert to Bitmap job on the pixels worker, while it is out.

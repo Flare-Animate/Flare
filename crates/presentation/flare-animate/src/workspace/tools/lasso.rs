@@ -2,11 +2,52 @@
 //! corners are kept in `lasso`, the list the freehand lasso fills while dragging.
 
 use egui::{Pos2, Stroke};
+use flare_core::Rgba8;
+use flare_tools::drawing::Target;
+use flare_tools::lasso::fill::{LassoFillError, fill_loop};
 use flare_tools::lasso::polygon::{self, Click};
 
 use crate::workspace::*;
 
 impl Workspace {
+    /// Fills the area of a finished freehand loop with the fill colour, as one new shape on the
+    /// layer drawn on; a loop with no area, or one the layer refuses, says so.
+    pub(in crate::workspace) fn fill_lasso(&mut self, loop_points: &[Pos2]) {
+        let Some(scene) = self.scene_id() else {
+            return;
+        };
+        let Some(layer) = self.active_layer_id() else {
+            return;
+        };
+        let points: Vec<(f64, f64)> = loop_points
+            .iter()
+            .map(|p| (f64::from(p.x), f64::from(p.y)))
+            .collect();
+        let c = self.paint.fill;
+        let colour = Rgba8::new(c.r(), c.g(), c.b(), c.a());
+        match fill_loop(
+            self.document(),
+            scene,
+            Target::Layer(layer),
+            self.frame,
+            &points,
+            colour,
+        ) {
+            Ok(commands) => self.run_batch(commands, "lasso fill"),
+            Err(error) => {
+                let text = match error {
+                    LassoFillError::NoArea | LassoFillError::NotFinite => {
+                        tr!(self, "lasso-fill-no-area")
+                    }
+                    LassoFillError::Refused(reason) => {
+                        tr!(self, "lasso-fill-refused", &[("reason", &reason)])
+                    }
+                };
+                self.report(text);
+            }
+        }
+    }
+
     /// A click with the polygon lasso: a corner, or the end of the loop when it lands on the
     /// first corner of one that already encloses an area.
     pub(in crate::workspace) fn polygon_lasso_click(

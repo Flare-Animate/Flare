@@ -59,6 +59,7 @@ impl Workspace {
             poly_star: false,
             poly_inner: 0.5,
             lasso: Vec::new(),
+            lasso_fill: false,
             wand: Default::default(),
             to_bitmap: None,
             bitmap_store: Default::default(),

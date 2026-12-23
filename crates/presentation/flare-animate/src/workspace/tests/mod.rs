@@ -67,6 +67,7 @@ mod instance_color;
 mod interface_size;
 mod keyframe_marks;
 mod language;
+mod lasso_fill;
 mod layer_drag;
 mod layer_names;
 mod layer_ops;

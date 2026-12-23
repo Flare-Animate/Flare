@@ -315,6 +315,14 @@ as Animate's and most painting programs' pickers do: pure red is 0°, 100%, 100%
 used before, had tracks with no numbers on them. The letters and names are in the interface's
 language; a hue is kept through a trip to grey or black, which have none.
 
+## Lasso Fill
+
+The Lasso tool's option Fill the loop changes what a finished loop does: with it on, the area the
+loop encloses is filled with the fill colour as one new shape on the layer being drawn on, and
+nothing is selected; with it off, the loop selects what it holds, as before. A loop that encloses no
+area says so and changes nothing. The fill is `flare_tools::lasso::fill`, which draws the loop's
+points as the Polygon tool draws its corners.
+
 ## Gradient Transform
 
 The Gradient Transform tool (F) has a cell of its own. Press on one of the handles of the selected

@@ -312,6 +312,10 @@ impl Workspace {
     /// Selects what the finished lasso loop encloses; with `additive` it adds to the selection.
     pub(super) fn finish_lasso(&mut self, additive: bool) {
         let polygon = std::mem::take(&mut self.lasso);
+        if self.lasso_fill && self.tool == Tool::Lasso {
+            self.fill_lasso(&polygon);
+            return;
+        }
         let Some(scene) = self.scene_id() else { return };
         let found = match self.multi_frame_range() {
             Some(r) => flare_tools::multi_frame::spans_in_polygon_range(

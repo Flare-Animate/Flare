@@ -217,6 +217,8 @@ impl Workspace {
                 ui.weak(tr!(self, "tools-help-mirror"));
             }
             Tool::Lasso => {
+                let mode = tr!(self, "lasso-fill-mode");
+                ui.checkbox(&mut self.lasso_fill, mode);
                 ui.weak(tr!(self, "tools-help-lasso"));
             }
             Tool::Camera => self.camera_options(ui),
