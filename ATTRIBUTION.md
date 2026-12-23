@@ -1,0 +1,35 @@
+# Attribution
+
+Flare takes features from related projects. Where code is copied or closely followed, the licence
+asks for a notice, which is kept here. Where a feature was only read about (its documentation, its
+decision records and its interface), and rebuilt in Flare's own code, the source is named so the
+lineage is known.
+
+## AniCraft
+
+Copyright (c) 2026 ArtCraft Team and the AniCraft contributors, MIT OR Apache-2.0.
+Source: <https://github.com/storytold/anicraft> (its `docs/parity.md`, its decision records under
+`docs/adr/`, and the behaviour its interface documents).
+
+Rebuilt in Flare's own code, following the behaviour those documents describe (no source file was
+copied; the Flare code is new and fitted to Flare's document model):
+
+- Find and Replace panel (its ADR 0058, the Find window): `crates/presentation/flare-animate/src/workspace/find_panel.rs`
+  on the engine `crates/editing/flare-editor/src/find`.
+- Combine Objects, Union, Intersect, Punch and Crop (its ADR 0073, groups and combine objects):
+  `crates/editing/flare-tools/src/combine`.
+- Gradient Transform, the handles of a gradient's ends and a picture fill's origin (its ADR 0074):
+  `crates/editing/flare-tools/src/gradient_transform`.
+- Lasso Fill, the freehand loop filled with the fill colour (its lasso modes, ADR 0142):
+  `crates/editing/flare-tools/src/lasso/fill.rs`.
+- Movie Explorer, the movie as a tree with a search (its ADR 0058): `crates/editing/flare-editor/src/explorer`.
+
+If a future change copies a file from AniCraft, this file gets its licence text and the copied file's
+path, and the licence text is kept in the repository next to it.
+
+## Other sources
+
+- Asset Warp's moving-least-squares deformation is from Schaefer, McPhee and Warren, "Image Deformation
+  Using Moving Least Squares" (SIGGRAPH 2006), implemented from the paper.
+- The original Flare archive under `original/` is re-implemented from, never linked or copied; see
+  [AGENTS.md](AGENTS.md).
