@@ -242,11 +242,12 @@ mod native {
 
         /// Routes menu clicks to `send` (called on whichever thread AppKit uses).
         pub fn on_action(send: impl Fn(MenuAction) + Send + Sync + 'static) {
-            MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+            // muda 0.22 keeps its handler behind an `Arc`, so the closure is shared, not boxed.
+            MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |event: MenuEvent| {
                 if let Some(action) = MenuAction::from_id(event.id().as_ref()) {
                     send(action);
                 }
-            }));
+            })));
         }
 
         /// Makes enabled state and labels match the workspace. Cheap; call after each pass.
