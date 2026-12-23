@@ -174,3 +174,5 @@ msg-nothing-to-join = Vyberte dva nebo více kusů kresby stejné barvy nebo č�
 msg-layer-solo = Sólo
 msg-layer-mute = Ztlumit zvuky
 clip-system-note = Zkopírováno ve Flare
+msg-nothing-to-grow = Vyber tvary s výplní nebo čárou, které chceš změnit.
+msg-grow-too-intricate = Tvar je na změnu najednou příliš složitý; vyber jich méně.

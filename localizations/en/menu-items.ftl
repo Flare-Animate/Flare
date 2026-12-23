@@ -186,3 +186,6 @@ menu-item-export-sprite-sheet = Export Sprite Sheet...
 menu-item-swap-colors = Swap Fill and Stroke
 menu-item-union-shapes = Union
 menu-item-tool-gradient-transform = Gradient Transform
+menu-item-expand-fill = Expand Fill
+menu-item-soften-fill-edges = Soften Fill Edges
+menu-item-convert-lines-to-fills = Convert Lines to Fills

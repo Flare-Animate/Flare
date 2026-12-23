@@ -121,6 +121,9 @@ impl Workspace {
             MenuAction::BakeTransform => self.bake_selection_transform(),
             MenuAction::RemoveTransform => self.remove_selection_transform(),
             MenuAction::SmoothShape | MenuAction::UnionShapes => self.reshape(action),
+            MenuAction::ExpandFill
+            | MenuAction::SoftenFillEdges
+            | MenuAction::ConvertLinesToFills => self.grow_selection_action(action),
             MenuAction::Publish => self.windows.publish = true,
             MenuAction::DocumentSettings => {
                 self.show_props_context(PropsContext::Document);

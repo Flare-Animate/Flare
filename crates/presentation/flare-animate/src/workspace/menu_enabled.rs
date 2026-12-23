@@ -228,6 +228,9 @@ impl Workspace {
             MenuAction::SplitSound => self.can_split_sound(),
             MenuAction::RemoveTransform => self.selection_has_transform(),
             MenuAction::SmoothShape | MenuAction::UnionShapes => self.can_reshape(action),
+            MenuAction::ExpandFill
+            | MenuAction::SoftenFillEdges
+            | MenuAction::ConvertLinesToFills => self.can_grow(),
             MenuAction::SwapColors => true,
         }
     }

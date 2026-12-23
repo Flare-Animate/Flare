@@ -186,3 +186,6 @@ menu-item-export-sprite-sheet = 导出精灵图...
 menu-item-swap-colors = 交换填充和笔触
 menu-item-union-shapes = 联合
 menu-item-tool-gradient-transform = 渐变变形
+menu-item-expand-fill = 扩展填充
+menu-item-soften-fill-edges = 柔化填充边缘
+menu-item-convert-lines-to-fills = 将线条转换为填充

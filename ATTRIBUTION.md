@@ -23,6 +23,10 @@ copied; the Flare code is new and fitted to Flare's document model):
 - Lasso Fill, the freehand loop filled with the fill colour (its lasso modes, ADR 0142):
   `crates/editing/flare-tools/src/lasso/fill.rs`.
 - Movie Explorer, the movie as a tree with a search (its ADR 0058): `crates/editing/flare-editor/src/explorer`.
+- Expand Fill, Soften Fill Edges and Convert Lines to Fills (its Modify > Shape commands, as its
+  documentation and interface describe them): `crates/editing/flare-tools/src/grow`. The
+  geometry is Flare's own: the boundary band is the union of capsules on `i_overlay`, not
+  AniCraft's planar outline code.
 
 Read for the file format only, and written again in Flare's code (no source file copied): the
 `.anicraft` importer in `crates/io/flare-import/src/anicraft/`, from the envelope and document

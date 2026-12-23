@@ -186,3 +186,6 @@ menu-item-export-sprite-sheet = Exportar folha de sprites...
 menu-item-swap-colors = Trocar preenchimento e traço
 menu-item-union-shapes = Unir
 menu-item-tool-gradient-transform = Transformar degradê
+menu-item-expand-fill = Expandir preenchimento
+menu-item-soften-fill-edges = Suavizar bordas do preenchimento
+menu-item-convert-lines-to-fills = Converter linhas em preenchimentos

@@ -44,6 +44,7 @@ mod gestures_freehand;
 mod gradient_ramp;
 mod graphic_playback;
 mod groups;
+mod grow_shapes;
 mod guides;
 mod help;
 mod helpers;

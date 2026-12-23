@@ -32,6 +32,7 @@ pub mod freeze;
 pub mod game;
 pub mod gradient_transform;
 pub mod grouping;
+pub mod grow;
 pub mod guide;
 pub mod lasso;
 pub mod layer_link;

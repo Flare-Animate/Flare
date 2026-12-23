@@ -180,6 +180,8 @@ impl MenuAction {
             Self::BakeTransform | Self::RemoveTransform => "tool-transform",
             Self::SmoothShape => "stroke-smooth",
             Self::UnionShapes => "shapes-union",
+            // Text only: no icon is drawn for these yet.
+            Self::ExpandFill | Self::SoftenFillEdges | Self::ConvertLinesToFills => return None,
             Self::SwapColors => "swap-colors",
             Self::WorkspaceEssentials
             | Self::WorkspaceAnimator

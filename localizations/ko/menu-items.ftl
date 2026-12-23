@@ -186,3 +186,6 @@ menu-item-export-sprite-sheet = 스프라이트 시트 내보내기...
 menu-item-swap-colors = 칠과 선 바꾸기
 menu-item-union-shapes = 합치기
 menu-item-tool-gradient-transform = 그레이디언트 변형
+menu-item-expand-fill = 채우기 확장
+menu-item-soften-fill-edges = 채우기 가장자리 부드럽게
+menu-item-convert-lines-to-fills = 선을 채우기로 변환

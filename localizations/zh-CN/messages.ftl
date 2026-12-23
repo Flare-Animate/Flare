@@ -164,3 +164,5 @@ msg-nothing-to-join = 选择两个或更多相同颜色的绘画部分，或相�
 msg-layer-solo = 独显
 msg-layer-mute = 静音
 clip-system-note = 已在 Flare 中复制
+msg-nothing-to-grow = 选择带填充或线条的形状进行修改。
+msg-grow-too-intricate = 图形过于复杂，无法一次修改；请少选几个。

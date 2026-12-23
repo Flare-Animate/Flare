@@ -60,6 +60,7 @@ mod game_editor;
 mod game_panel;
 mod gradient_transform;
 mod graphic_playback;
+mod grow_shapes;
 mod hand_pan;
 mod held_move;
 mod home;

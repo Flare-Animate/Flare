@@ -164,3 +164,5 @@ msg-nothing-to-join = 같은 색의 그림 조각이나 같은 스타일의 선�
 msg-layer-solo = 솔로
 msg-layer-mute = 사운드 음소거
 clip-system-note = Flare에서 복사함
+msg-nothing-to-grow = 바꿀 채우기나 선이 있는 도형을 선택하세요.
+msg-grow-too-intricate = 도형이 너무 복잡해서 한 번에 바꿀 수 없습니다. 더 적게 선택하세요.

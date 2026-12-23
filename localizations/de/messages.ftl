@@ -175,3 +175,5 @@ msg-nothing-to-join = Wählen Sie zwei oder mehr Zeichnungsteile derselben Farbe
 msg-layer-solo = Solo
 msg-layer-mute = Töne stummschalten
 clip-system-note = In Flare kopiert
+msg-nothing-to-grow = Wähle Formen mit einer Füllung oder einer Linie zum Ändern.
+msg-grow-too-intricate = Eine Form ist zu komplex, um sie auf einmal zu ändern; wähle weniger.

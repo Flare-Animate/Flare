@@ -186,3 +186,6 @@ menu-item-export-sprite-sheet = Exporter la planche de sprites...
 menu-item-swap-colors = Permuter remplissage et contour
 menu-item-union-shapes = Unir
 menu-item-tool-gradient-transform = Transformation de dégradé
+menu-item-expand-fill = Agrandir le remplissage
+menu-item-soften-fill-edges = Adoucir les bords du remplissage
+menu-item-convert-lines-to-fills = Convertir les traits en remplissages

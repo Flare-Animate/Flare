@@ -175,3 +175,5 @@ msg-nothing-to-join = Select two or more pieces of drawing of the same color, or
 msg-layer-solo = Solo
 msg-layer-mute = Mute sounds
 clip-system-note = Copied in Flare
+msg-nothing-to-grow = Select shapes with a fill or a line to change them.
+msg-grow-too-intricate = A shape is too intricate to change at once; do fewer at a time.

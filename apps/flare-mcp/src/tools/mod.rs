@@ -16,6 +16,7 @@ mod find;
 mod frames;
 mod freeze;
 mod game;
+mod grow;
 mod history;
 mod import_into;
 mod layer_kind;
@@ -104,6 +105,7 @@ impl FlareServer {
             + Self::script_tools()
             + Self::warp_tools()
             + Self::combine_tools()
+            + Self::grow_tools()
             + Self::outline_tools()
     }
 }

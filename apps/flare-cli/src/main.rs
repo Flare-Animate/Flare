@@ -17,6 +17,7 @@ mod find;
 mod frames;
 mod fx;
 mod game;
+mod grow;
 mod lipsync;
 mod magic_wand;
 mod magnet;
@@ -283,6 +284,7 @@ fn run() -> Result<()> {
         Command::Magnet(args) => magnet::run(args)?,
         Command::Warp { op } => warp::run(op)?,
         Command::Combine(args) => combine::run(args)?,
+        Command::Grow(args) => grow::run(args)?,
         Command::VectorErase(args) => vector_erase::run(args)?,
         Command::Erase(args) => erase::run(args)?,
         Command::Brush(args) => project::brush_strokes(&args)?,

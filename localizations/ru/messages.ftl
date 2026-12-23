@@ -174,3 +174,5 @@ msg-nothing-to-join = Выберите две или больше частей �
 msg-layer-solo = Соло
 msg-layer-mute = Выключить звук
 clip-system-note = Скопировано во Flare
+msg-nothing-to-grow = Выделите фигуры с заливкой или линией, чтобы их изменить.
+msg-grow-too-intricate = Фигура слишком сложна, чтобы изменить её сразу; выделите меньше.

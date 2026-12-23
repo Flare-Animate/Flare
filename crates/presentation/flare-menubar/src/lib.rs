@@ -222,6 +222,12 @@ pub enum MenuAction {
     /// Modify > Shape > Union: the selected pieces of drawing joined into one, as Animate's
     /// Combine Objects > Union does.
     UnionShapes,
+    /// Modify > Shape > Expand Fill: the selected fills grow by a distance.
+    ExpandFill,
+    /// Modify > Shape > Soften Fill Edges: the selected fills get a soft edge in bands.
+    SoftenFillEdges,
+    /// Modify > Shape > Convert Lines to Fills: each selected line becomes a filled outline.
+    ConvertLinesToFills,
     /// The fill and stroke colors swapped, as the button under the color wells does.
     SwapColors,
     /// Window > Workspaces: switch to a built-in workspace (Animate's names).
@@ -259,7 +265,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 184] = [
+    pub const ALL: [MenuAction; 187] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -423,6 +429,9 @@ impl MenuAction {
         Self::RemoveTransform,
         Self::SmoothShape,
         Self::UnionShapes,
+        Self::ExpandFill,
+        Self::SoftenFillEdges,
+        Self::ConvertLinesToFills,
         Self::SwapColors,
         Self::WorkspaceEssentials,
         Self::WorkspaceAnimator,

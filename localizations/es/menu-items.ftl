@@ -186,3 +186,6 @@ menu-item-export-sprite-sheet = Exportar hoja de sprites...
 menu-item-swap-colors = Intercambiar relleno y trazo
 menu-item-union-shapes = Unir
 menu-item-tool-gradient-transform = Transformar degradado
+menu-item-expand-fill = Expandir relleno
+menu-item-soften-fill-edges = Suavizar bordes del relleno
+menu-item-convert-lines-to-fills = Convertir líneas en rellenos

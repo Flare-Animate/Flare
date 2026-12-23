@@ -112,6 +112,8 @@ pub(crate) enum Command {
     Magnet(crate::magnet::MagnetArgs),
     /// Combine Objects: union, intersect, punch or crop the filled shapes of a keyframe.
     Combine(crate::combine::CombineArgs),
+    /// Expand Fill, Soften Fill Edges and Convert Lines to Fills on a keyframe's shapes.
+    Grow(crate::grow::GrowArgs),
     /// Asset Warp: place, drag or remove the pins that bend a shape or bitmap.
     Warp {
         #[command(subcommand)]

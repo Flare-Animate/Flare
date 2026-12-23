@@ -164,3 +164,5 @@ msg-nothing-to-join = 同じ色の描画の部分、または同じスタイル�
 msg-layer-solo = ソロ
 msg-layer-mute = サウンドをミュート
 clip-system-note = Flare でコピーしました
+msg-nothing-to-grow = 変更する塗りまたは線のある図形を選択してください。
+msg-grow-too-intricate = 図形が複雑すぎて一度には変更できません。少なく選択してください。

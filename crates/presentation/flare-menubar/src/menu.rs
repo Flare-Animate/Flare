@@ -184,7 +184,16 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
                 ],
             ),
             Separator,
-            Submenu("Shape", &[Action(A::SmoothShape), Action(A::UnionShapes)]),
+            Submenu(
+                "Shape",
+                &[
+                    Action(A::SmoothShape),
+                    Action(A::UnionShapes),
+                    Action(A::ExpandFill),
+                    Action(A::SoftenFillEdges),
+                    Action(A::ConvertLinesToFills),
+                ],
+            ),
             Submenu(
                 "Timeline",
                 &[

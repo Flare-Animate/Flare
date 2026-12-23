@@ -186,3 +186,6 @@ menu-item-export-sprite-sheet = Экспорт спрайт-листа...
 menu-item-swap-colors = Поменять заливку и обводку
 menu-item-union-shapes = Объединить
 menu-item-tool-gradient-transform = Трансформация градиента
+menu-item-expand-fill = Расширить заливку
+menu-item-soften-fill-edges = Смягчить края заливки
+menu-item-convert-lines-to-fills = Преобразовать линии в заливки

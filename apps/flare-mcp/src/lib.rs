@@ -22,6 +22,7 @@ mod params_erase;
 mod params_export;
 mod params_find;
 mod params_game;
+mod params_grow;
 mod params_magnet;
 mod params_mannequin;
 mod params_move_corner;

@@ -186,3 +186,6 @@ menu-item-export-sprite-sheet = Esporta sprite sheet...
 menu-item-swap-colors = Scambia riempimento e tratto
 menu-item-union-shapes = Unisci
 menu-item-tool-gradient-transform = Trasforma sfumatura
+menu-item-expand-fill = Espandi riempimento
+menu-item-soften-fill-edges = Ammorbidisci i bordi del riempimento
+menu-item-convert-lines-to-fills = Converti linee in riempimenti
