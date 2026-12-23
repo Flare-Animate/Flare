@@ -84,6 +84,7 @@ impl Workspace {
             Tool::Subselection => "tool-subselection",
             Tool::Magnet => "tool-magnet",
             Tool::AssetWarp => "tool-asset-warp",
+            Tool::GradientTransform => "tool-gradient-transform",
             Tool::AddAnchor => "tool-anchor-add",
             Tool::DeleteAnchor => "tool-anchor-delete",
             Tool::ConvertAnchor => "tool-anchor-convert",
@@ -154,6 +155,7 @@ impl Workspace {
             }
             Tool::Magnet => self.magnet_options(ui),
             Tool::AssetWarp => self.asset_warp_options(ui),
+            Tool::GradientTransform => self.gradient_transform_options(ui),
             Tool::RotateView => self.rotate_view_options(ui),
             Tool::Zoom => {
                 ui.weak(tr!(self, "tools-help-zoom"));
@@ -253,6 +255,7 @@ impl Workspace {
             Tool::Subselection => "tools-status-subselection",
             Tool::Magnet => "tools-status-magnet",
             Tool::AssetWarp => "tools-status-asset-warp",
+            Tool::GradientTransform => "tools-status-gradient-transform",
             Tool::AddAnchor => "tools-status-add-anchor",
             Tool::DeleteAnchor => "tools-status-delete-anchor",
             Tool::ConvertAnchor => "tools-status-convert-anchor",

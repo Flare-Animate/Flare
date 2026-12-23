@@ -215,7 +215,7 @@ found), **Not planned** (ROADMAP or PARITY says so).
 | Lip sync (mouth-shape workflow) | AnimationCraft, `original/` (`ac_audio` heuristic, Rhubarb adapter) | Partial | `flare_audio::lipsync`, `flare_tools::lipsync`, `flare_runtime::lip_sync`: ten shapes, Rhubarb or the built-in analysis, every surface; the mapping is not saved in the project (SURFACES) |
 | Shape hints | AnimationCraft | Partial | `flare-eval/src/morph.rs` mentions shape hints; ROADMAP says not done |
 | Free Transform Distort and Envelope | AnimationCraft | Gap | no match for Distort or Envelope in the code |
-| Gradient Transform tool | AnimationCraft, nflare | Partial | gradient fills exist (50 files); the tool is ROADMAP lower priority |
+| Gradient Transform tool | AnimationCraft, nflare | Built | the handles of a gradient's ends and a picture fill's origin (`flare_tools::gradient_transform`); Animate's width, height, skew and rotate handles are not |
 | Find and Replace | AnimationCraft (not checked), ROADMAP lower priority | Gap | dock pane `Pane::FindReplace` (`flare-dock/src/lib.rs`) and an empty `find_replace_panel` stub (`flare-animate/src/workspace/panels/info.rs`); no behaviour |
 | Stop motion camera capture | OpenToonz `stopmotion`, `flare-stopmotion` | Partial | `NoCamera` refuses by name (SURFACES) |
 | Toonz import (`.tnz`, `.pli`, `.tlv`) | OpenToonz | Partial | `flare-toonz` reads headers; levels not decoded (ROADMAP) |

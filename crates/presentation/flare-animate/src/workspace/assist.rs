@@ -268,6 +268,7 @@ impl Workspace {
     ) {
         self.draw_magnet(painter, &to_screen, scale);
         self.draw_asset_warp(painter, &to_screen);
+        self.draw_gradient_transform(painter, &to_screen);
         for joint in self.line_joint_rings() {
             let at = to_screen(joint);
             painter.circle_stroke(

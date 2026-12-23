@@ -26,7 +26,7 @@ fn extents(f: &Fixture) -> Vec<(f32, f32)> {
     span.elements()
         .map(|content| match content {
             Content::Shape(shape) => {
-                let b = crate::common::shape_bounds(&shape).expect("bounds");
+                let b = crate::common::shape_bounds(shape).expect("bounds");
                 (b.min.x, b.max.x)
             }
             other => panic!("a shape expected, got {other:?}"),

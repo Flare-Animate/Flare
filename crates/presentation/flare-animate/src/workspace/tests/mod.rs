@@ -55,6 +55,7 @@ mod frames_text_and_sound;
 mod free_drag;
 mod game_editor;
 mod game_panel;
+mod gradient_transform;
 mod graphic_playback;
 mod hand_pan;
 mod held_move;

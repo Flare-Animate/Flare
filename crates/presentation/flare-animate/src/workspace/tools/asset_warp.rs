@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use egui::{Color32, Painter, Pos2, Stroke, Ui};
 use flare_core::DocumentPoint;
+use flare_document::WarpError;
 use flare_document::{Content, Document};
 use flare_tools::warp::{self, WarpToolError};
 
@@ -34,9 +35,17 @@ fn stage(p: Pos2) -> Option<DocumentPoint> {
     DocumentPoint::new(f64::from(p.x), f64::from(p.y)).ok()
 }
 
-/// A message for a refused pin edit, in words a person can act on.
-fn refusal(error: &WarpToolError) -> String {
-    format!("Asset Warp: {error}")
+/// A message for a refused pin edit, in the interface's words.
+fn refusal(workspace: &Workspace, error: &WarpToolError) -> String {
+    match error {
+        WarpToolError::NothingSelected => tr!(workspace, "warp-err-nothing"),
+        WarpToolError::NotWarpable => tr!(workspace, "warp-err-not-warpable"),
+        WarpToolError::NoBounds => tr!(workspace, "warp-err-no-bounds"),
+        WarpToolError::OutsideElement { .. } => tr!(workspace, "warp-err-outside"),
+        WarpToolError::Warp(WarpError::TooManyPins(_)) => tr!(workspace, "warp-err-too-many-pins"),
+        WarpToolError::Warp(WarpError::NoSuchPin(_)) => tr!(workspace, "warp-err-no-pin"),
+        WarpToolError::Warp(_) => tr!(workspace, "warp-err-too-many-points"),
+    }
 }
 
 impl Workspace {
@@ -81,7 +90,10 @@ impl Workspace {
                 }
             }
             Ok(None) => {}
-            Err(error) => self.report(refusal(&error)),
+            Err(error) => {
+                let text = refusal(self, &error);
+                self.report(text);
+            }
         }
     }
 
@@ -182,7 +194,10 @@ impl Workspace {
         };
         match warp::remove_pin(self.document(), scene, &[at], index) {
             Ok(commands) => self.run_batch(commands, "remove the pin"),
-            Err(error) => self.report(refusal(&error)),
+            Err(error) => {
+                let text = refusal(self, &error);
+                self.report(text);
+            }
         }
         true
     }

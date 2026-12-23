@@ -315,6 +315,14 @@ as Animate's and most painting programs' pickers do: pure red is 0°, 100%, 100%
 used before, had tracks with no numbers on them. The letters and names are in the interface's
 language; a hue is kept through a trip to grey or black, which have none.
 
+## Gradient Transform
+
+The Gradient Transform tool (F) has a cell of its own. Press on one of the handles of the selected
+shape's gradient, or of its picture fill, and drag it: a gradient's two ends move (a radial one's
+centre and the point on its edge), and a picture's origin moves with it. The fill is drawn with the
+move as the drag goes, and the release is one undo step. A press on another filled shape selects it.
+The colours, stops, spread and picture are kept. The geometry is `flare_tools::gradient_transform`.
+
 ## Combine Objects
 
 Modify > Combine Objects has four operations on the selected filled shapes of one keyframe: Union
@@ -592,7 +600,7 @@ The tools are in two columns, in the order Animate's toolbar has them, divided b
 categories: Selection, Free Transform, Lasso; Pencil, Brush, Eraser, Rectangle, Line; Pen, Text,
 Paint Bucket, Eyedropper, Asset Warp; Hand, Zoom and the "…" button. As in Animate a cell is a slot
 that holds related tools and shows the one in use, with a small triangle in its corner: Selection
-holds Subselection and the Magnet (see The Magnet below), Asset Warp is a cell of its own (see Asset Warp below), Free Transform holds Gradient Transform, Lasso holds Polygon (click the corners of a loop; a double click, Enter or a click on the first corner closes it and selects what it encloses) and Magic Wand (see Magic Wand above),
+holds Subselection and the Magnet (see The Magnet below), Asset Warp is a cell of its own (see Asset Warp below), Gradient Transform has a cell of its own (see Gradient Transform below), Lasso holds Polygon (click the corners of a loop; a double click, Enter or a click on the first corner closes it and selects what it encloses) and Magic Wand (see Magic Wand above),
 Rectangle holds Oval, Rectangle Primitive, Oval Primitive, PolyStar and Polygon (click each corner of an outline; a double click, Enter or a click on the first corner closes it into one shape in the fill and stroke in hand, and Escape drops it), Pen holds Add, Delete and
 Convert Anchor Point, Pencil holds Paint Brush, Paint Bucket holds Ink Bottle, and Hand holds Rotation and Time scrub. Press and hold a
 slot, or right-click it, to open its list; picking a tool from the list makes it the one the cell

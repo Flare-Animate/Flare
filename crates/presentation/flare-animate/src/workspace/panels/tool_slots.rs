@@ -63,7 +63,12 @@ pub(crate) static SLOT_GROUPS: &[&[Slot]] = &[
         ],
         &[
             real("tool-transform", "Free Transform", "Q", Tool::FreeTransform),
-            mock("tool-gradient-transform", "Gradient Transform"),
+            real(
+                "tool-gradient-transform",
+                "Gradient Transform",
+                "F",
+                Tool::GradientTransform,
+            ),
         ],
         &[
             real("tool-lasso", "Lasso", "L", Tool::Lasso),
