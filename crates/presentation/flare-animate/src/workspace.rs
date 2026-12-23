@@ -47,6 +47,7 @@ mod helpers;
 mod import_into;
 mod instance_color;
 mod keyframe_marks;
+mod menu_enabled;
 mod rig_overlay;
 pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
 pub use media_import::{MediaKind, media_kind};

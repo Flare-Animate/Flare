@@ -111,7 +111,7 @@ pub(crate) static SLOT_GROUPS: &[&[Slot]] = &[
             real("tool-ink-bottle", "Ink Bottle", "S", Tool::InkBottle),
         ],
         &[real("tool-eyedropper", "Eyedropper", "I", Tool::Eyedropper)],
-        &[mock("tool-asset-warp", "Asset Warp")],
+        &[real("tool-asset-warp", "Asset Warp", "", Tool::AssetWarp)],
     ],
     &[
         &[

@@ -31,6 +31,7 @@ mod text;
 mod timeline;
 mod to_bitmap;
 mod vector_erase;
+mod warp;
 
 pub use bend_edge::{BendEdgeRequest, bend_edge};
 pub use blend::{
@@ -75,6 +76,7 @@ pub use timeline::{
 };
 pub use to_bitmap::{ToBitmapArgs, convert_to_bitmap};
 pub use vector_erase::{VectorEraseRequest, vector_erase};
+pub use warp::{WarpAction, WarpTarget, warp_edit};
 
 /// Opens a project: a `.flare`, or an Animate `.fla`, `.xfl` or XFL folder (a movie is read too,
 /// to inspect or convert, but never written back).

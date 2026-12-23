@@ -117,7 +117,11 @@ impl MenuAction {
     /// letter of its own, and those that have none until a person gives them one (the Magnet's
     /// letters are all taken in one built-in set or another, and Polygon has none in Animate).
     pub fn is_tool(self) -> bool {
-        self.tool_key().is_some() || matches!(self, Self::ToolMagnet | Self::ToolPolygon)
+        self.tool_key().is_some()
+            || matches!(
+                self,
+                Self::ToolMagnet | Self::ToolPolygon | Self::ToolAssetWarp
+            )
     }
 
     /// The icon drawn beside the menu item, if it has one.
@@ -211,6 +215,7 @@ impl MenuAction {
             Self::ToolBrush => "tool-brush",
             Self::ToolRuler => "tool-ruler",
             Self::ToolMagnet => "tool-magnet",
+            Self::ToolAssetWarp => "tool-asset-warp",
             Self::ToolMirror | Self::MirrorCopyHorizontal | Self::MirrorCopyVertical => {
                 "tool-mirror"
             }

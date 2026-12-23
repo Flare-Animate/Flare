@@ -305,6 +305,7 @@ impl MenuAction {
             Self::ToolRuler => "menu-item-tool-ruler",
             Self::ToolMirror => "menu-item-tool-mirror",
             Self::ToolMagnet => "menu-item-tool-magnet",
+            Self::ToolAssetWarp => "menu-item-tool-asset-warp",
             Self::MirrorCopyHorizontal => "menu-item-mirror-copy-horizontal",
             Self::MirrorCopyVertical => "menu-item-mirror-copy-vertical",
             Self::ZoomIn => "menu-item-zoom-in",

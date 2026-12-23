@@ -37,6 +37,7 @@ mod tour;
 mod tween;
 mod vector_erase;
 mod video;
+mod warp;
 
 use std::fs::File;
 use std::io::{Read, Write};
@@ -278,6 +279,7 @@ fn run() -> Result<()> {
         Command::BendEdge(args) => bend_edge::run(args)?,
         Command::MoveCorner(args) => move_corner::run(args)?,
         Command::Magnet(args) => magnet::run(args)?,
+        Command::Warp { op } => warp::run(op)?,
         Command::VectorErase(args) => vector_erase::run(args)?,
         Command::Erase(args) => erase::run(args)?,
         Command::Brush(args) => project::brush_strokes(&args)?,

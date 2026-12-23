@@ -2,6 +2,7 @@
 //! computes in `flare-tools`. The folders there and the files here go by the same names.
 
 pub(super) mod anchors;
+pub(super) mod asset_warp;
 pub(super) mod blend;
 pub(super) mod bone;
 pub(super) mod brush;
@@ -33,6 +34,7 @@ pub(super) mod vector_eraser;
 #[derive(Default)]
 pub(in crate::workspace) struct Springs {
     pub(in crate::workspace) magnet: magnet::MagnetState,
+    pub(in crate::workspace) asset_warp: asset_warp::WarpState,
     pub(in crate::workspace) edge_bend: edge_bend::EdgeBendState,
     pub(in crate::workspace) pen_button: Option<super::Tool>,
 }

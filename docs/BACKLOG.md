@@ -60,7 +60,7 @@ calls it "AnimationCraft"; its README title is "Flare (Rust)"). The largest feat
 Its README, the part read in this session, lists:
 
 - Tools: Free Transform with skew, Distort and Envelope; 3D Rotation and Translation; Bone with
-  inverse kinematics; Asset Warp; Width; Magic Wand and Break Apart; Paint Brush modes; Fluid
+  inverse kinematics; Width; Magic Wand and Break Apart; Paint Brush modes; Fluid
   Brush; Gradient Transform; Camera and a free camera (VCam) that follows a named object.
 - Files: `.acx` (a ZIP of JSON parts and PNG), XFL and `.fla` import and export with custom eases,
   PNG, SVG, animated GIF, PNG sequence, video through ffmpeg, Publish Settings, HTML5 Canvas,
@@ -113,7 +113,7 @@ renders GIF, PNG and video (ffmpeg). Its model covers folders, masks, guides and
 motion and shape tweens (`motion.rs`, `shape_tween.rs`), buttons (`button.rs`), gradients,
 bitmaps, filters and blend modes (`filters.rs`), sound (`sound.rs`), layer tree (`layer_tree.rs`),
 and a frame-script subset (`script.rs`: stop, play, goto, next and previous frame, trace,
-navigateToURL). Not yet, by its README: bones, 3D, Asset Warp, input text, several documents, custom
+navigateToURL). Not yet, by its README: bones, 3D, input text, several documents, custom
 workspaces. Its layout follows Animate 2024's Essentials workspace.
 
 ### 6. OpenToonz (`opentoonz/opentoonz`)

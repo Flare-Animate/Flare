@@ -44,6 +44,7 @@ mod tour;
 mod tween;
 mod vector_erase;
 mod video;
+mod warp;
 
 use rmcp::handler::server::router::tool::ToolRouter;
 
@@ -93,5 +94,6 @@ impl FlareServer {
             + Self::video_tools()
             + Self::media_tools()
             + Self::script_tools()
+            + Self::warp_tools()
     }
 }

@@ -1,62 +1,74 @@
 # Decision: Asset Warp
 
-Status: the deformation is built and tested (`flare_tools::warp`: the rigid moving-least-squares
-warp, its pin and point bounds, refusals for bad numbers). Not built yet: the document field and
-its schema bump, the pin commands, the renderer and export, the tool (it stays a dimmed mock in the
-tool strip, `tool-asset-warp`), the `flare warp` command line and the `warp_*` MCP tools, and the
-bitmap mesh. Each is recorded in [SURFACES.md](../SURFACES.md).
+Status: built. A shape or a bitmap instance carries pins (`flare_document::Warp`), a project that holds
+one is written at schema version 11 (older builds refuse it by name), the pins tween between keyframes,
+the renderer draws a bent outline or a bent picture, SVG, SWF and XFL export write what they can and
+report the rest, the Asset Warp tool is in the tool strip on desktop and browser (`flare-animate`), and
+`flare warp add-pin|move-pin|remove-pin` and the `warp_add_pin`, `warp_move_pin`, `warp_remove_pin` MCP
+tools make the same edits. What is not built is listed in [SURFACES.md](../SURFACES.md).
 
-## Why not yet
+## Why a model first
 
-Animate's Asset Warp pins a shape or bitmap and drags the pins to bend it. A usable one needs three
-things that do not exist yet: a document field that holds pins and their poses (and tweens them),
-a renderer that draws a bitmap through a deformed mesh, and a path warp that keeps a shape's curves
-smooth. None is a small change, and a stub that only moved points would not survive the first
-undo, save or tween. It is better to settle the model here and build it in one go.
+Animate's Asset Warp pins a shape or bitmap and drags the pins to bend it. A usable one needs a document
+field that holds pins and their poses (and tweens them), a renderer that draws a bitmap through a bent
+mesh, and an outline that stays smooth. A stub that only moved points would not survive the first undo,
+save or tween, so the model was settled first and built in one go.
 
 ## Data model
 
-- `Warp` (new, `flare-document`): `pins: Vec<Pin>` (at most 64), `grid: u8` (mesh cells along the
-  longer side, 4 to 48, default 16). A `Pin` is `rest: DocumentPoint` (where it was placed, in the
-  element's own coordinates, never changes) and `at: DocumentPoint` (where it is now).
-- Carried by `Shape` and by `Instance` of a bitmap, as an `Option<Warp>`, so it follows the element
-  through `merged`, copies and the project file (a new schema version, older readers refuse the
-  newer file rather than lose pins).
-- A pin's `at` is what a keyframe stores, so a tween between two keyframes with pins moves them,
-  which is how Animate animates a warp.
+- `Warp` (`flare_document::warp`): `pins: Vec<WarpPin>` (at most 64) and `grid: u8` (mesh cells along the
+  longer side, 4 to 48, default 16). A `WarpPin` is `rest` (where it was placed, in the element's own
+  coordinates, never changed) and `at` (where it is now).
+- Carried as `Option<Box<Warp>>` by `Shape` and by `BitmapInstance` (`Content::Bitmap`). An empty warp
+  is stored as none, so a straight element is exactly as it was before warps existed.
+- The element's own points are never changed. The warp is applied when the element is drawn, so an edit,
+  an undo or a tween always starts from the artwork as it was drawn.
+- A keyframe stores `at`, so a shape tween moves the pins: pins match by index, each `at` moves between its
+  two places, the rests and the mesh stay those of the first keyframe. Warps that do not match hold the
+  nearer keyframe's.
+- Storage: `wire::warp` stores each pin as `[rest x, rest y, at x, at y]` and the grid. Files with a warp
+  are written at `WARP_SCHEMA_VERSION` (11); files without one keep the version older builds read.
 
 ## Algorithm
 
-Moving least squares, rigid variant (Schaefer, McPhee and Warren 2006): for a point `v`, weights
-`w_i = 1 / |v - rest_i|^2`, the weighted centroids of the rest and current pins, and the best
-rotation plus translation; the result is `v`'s new place. Rigid keeps a shape from shearing and
-needs no matrix inversion, only a 2x2 sum per point. It is written from the paper, not from
-`original/`, which has no warp.
+Moving least squares, rigid variant (Schaefer, McPhee and Warren, 2006): for a point `v`, weights
+`w_i = 1 / |v - rest_i|^2`, the weighted centroids of the rest and current pins, and the best rotation
+plus translation. Rigid keeps a shape from shearing and needs no matrix inversion, only a 2 by 2 sum per
+point. It is written from the paper; `original/` has no warp.
 
-- Vector shapes: flatten each subpath into points at most `0.5` units apart (bounded to 20,000
-  points a shape), warp every point, keep the result as polylines. Curves lose their control
-  points: the warp is applied when the pins move, from the unwarped path kept on the shape, so
-  nothing degrades with repeated edits.
-- Bitmaps: a regular grid of `grid` x `grid` vertices over the picture, each warped; the renderer
-  draws the quads as triangles with the picture sampled at the vertex's rest position.
+- Shapes: each subpath is flattened into points (a sample at most one unit apart on a curve, at most 256 a
+  curve), every point warped, and the result drawn as polylines (`flare_document::warp_path`,
+  `Shape::drawn_path`). An outline above 20,000 points is drawn unwarped and the export says so.
+- Bitmaps: a regular mesh of the grid's vertices over the picture (`flare_document::mesh`). Each cell is
+  the affine map through its three corners, and the cell is drawn half a pixel large so no seam shows.
+
+## Edits
+
+Pin edits are validated command batches built by `flare_tools::warp` (`add_pin`, `move_pin`,
+`remove_pin`, and `drag_pin`, which places and moves a pin as one batch). They are built as the element's
+span is replaced, as the Magnet's are, so they reuse the span commands and undo as one step. A batch is
+refused whole when a pin lands further than one element's size outside the element, names a pin that is
+not there, would be the 65th, or reaches an element that is neither a shape nor a bitmap (a symbol instance
+is not warped).
 
 ## Bounds
 
-At most 64 pins, a mesh of 48 x 48 vertices (2,304), 20,000 flattened points a shape. A drag
-recomputes only the moved pin's influence on a worker (`PERFORMANCE.md`: nothing slow on the UI
-thread) and previews at a coarser grid, committing the full grid on release as one undo step.
-Pins are placed and moved by validated command batches (`AddPin`, `MovePin`, `RemovePin`); a batch
-with a pin outside the element's bounds by more than its size, a non-finite point or a 65th pin
-fails whole.
+At most 64 pins, a mesh of 48 by 48 cells (2,304), 20,000 flattened points a shape. Pins are placed and
+dragged on the stage with the preview made from the same batch the release commits (`drag_preview`), so
+what is let go is what was shown.
 
 ## Surfaces
 
-- Desktop and browser: the Asset Warp tool places a pin on click, drags it, deletes one with
-  Delete; pins show as dots over the element.
-- `flare-cli`: `flare warp add-pin|move-pin|remove-pin FILE --at F --layer ID --element N --point X Y`.
+- Desktop and browser: the Asset Warp tool, in its own cell of the tool strip. A click
+  places a pin on the selected shape or bitmap, or on the bottom element of the layer drawn on; a drag
+  from a pin moves it, a drag from elsewhere places one and moves it; Delete takes the chosen pin away.
+  Pins show as dots over the element, the chosen one ringed.
+- `flare-cli`: `flare warp add-pin|move-pin|remove-pin FILE --at FRAME [--layer ID] [--element N]`.
 - `flare-mcp`: `warp_add_pin`, `warp_move_pin`, `warp_remove_pin`.
-- Rendering, SVG and PNG export draw the warp; SWF and XFL export write the warped outline as an
-  ordinary shape and report it, since neither has the feature as Animate keeps it.
+- Rendering and PNG export draw the warp. SVG export writes a bent outline as its warped points and a bent
+  picture as one image with its mesh cells clipped. SWF and XFL export write the bent outline as an
+  ordinary shape and say the pins were not kept; a bent picture is not written by those formats at all
+  (XFL bitmaps are not built, SWF publishing does not write pictures).
 
 ## The Eraser
 

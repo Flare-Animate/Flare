@@ -26,6 +26,7 @@ fn every_tool_is_in_exactly_one_slot_and_the_strip_has_categories() {
         Tool::Bone,
         Tool::Subselection,
         Tool::Magnet,
+        Tool::AssetWarp,
         Tool::AddAnchor,
         Tool::DeleteAnchor,
         Tool::ConvertAnchor,
@@ -84,7 +85,7 @@ fn a_slot_shows_the_tool_in_hand_then_the_one_picked_then_the_first_built() {
     // A slot with nothing built shows its first and cannot be picked.
     let warp = SLOT_GROUPS[2][4];
     assert_eq!(warp[0].name, "Asset Warp");
-    assert!(front(warp, Tool::Pen, None).tool.is_none());
+    assert_eq!(front(warp, Tool::Pen, None).tool, Some(Tool::AssetWarp));
 }
 
 #[test]
@@ -200,7 +201,7 @@ fn subselection_is_in_the_selection_slot_and_the_strip_has_animates_other_tools(
     // Those not built are marked so, never selectable.
     for slot in &slots {
         for v in slot.iter() {
-            if ["Asset Warp", "Time scrub", "Paint Brush", "Width"].contains(&v.name) {
+            if ["Time scrub", "Paint Brush", "Width"].contains(&v.name) {
                 assert!(v.tool.is_none(), "{} is not built", v.name);
             }
         }

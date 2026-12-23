@@ -42,6 +42,8 @@ pub enum Tool {
     Subselection,
     /// Drag near a line or shape and it bends to follow, most where the drag started.
     Magnet,
+    /// Click a shape or bitmap to pin it, drag a pin to bend the element, Delete takes a pin away.
+    AssetWarp,
     /// Click an outline to put a point there.
     AddAnchor,
     /// Click a point to take it out of the outline.

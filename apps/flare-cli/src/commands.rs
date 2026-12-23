@@ -123,26 +123,21 @@ pub(crate) enum Command {
         #[command(subcommand)]
         op: crate::draw_shapes::DrawCommand,
     },
-    /// Magic Wand: pick the pixels of a bitmap whose color is like the one at each point (stage
-    /// coordinates, in the first scene) and clear them, or with --keep clear all the others.
+    /// Magic Wand: clear the bitmap pixels like the color at each stage point (first scene).
     MagicWand(crate::magic_wand::MagicWandArgs),
-    /// Bend Edge: take hold of the merged line or shape edge nearest a stage point (first scene)
-    /// and drag it to another, as the Selection tool does on the desktop: the edge curves through
-    /// the drop and its ends stay; one undo step. No edge near the point is an error.
+    /// Bend Edge: drag the merged edge nearest a stage point (first scene); one undo step.
     BendEdge(crate::bend_edge::BendEdgeArgs),
-    /// Move Corner: take hold of the end or corner of merged drawing nearest a stage point (first
-    /// scene) and move it to another, as the Selection tool does on the desktop; every merged
-    /// line that meets it there moves with it, so joined lines stay joined; one undo step. No end
-    /// or corner near the point is an error.
+    /// Move Corner: move the merged end or corner nearest a stage point (first scene) to another.
     MoveCorner(crate::move_corner::MoveCornerArgs),
-    /// Magnet: pull the lines and shapes near a stage point (first scene) toward another, most
-    /// at the point and not at all at the edge of the circle, adding points where a line has too
-    /// few to bend; one undo step. Nothing in reach is an error.
+    /// Magnet: pull the lines and shapes near a stage point (first scene) toward another.
     Magnet(crate::magnet::MagnetArgs),
-    /// Vector Eraser: take from the lines (first scene) a round tip along the points touches the
-    /// stretch out to where other lines cross them (segment, the default), the shapes it touches
-    /// whole, or those wholly inside a box or loop, at one frame; one undo step. Taking nothing
-    /// is an error.
+    /// Asset Warp: place, drag or remove the pins that bend a shape or bitmap.
+    Warp {
+        #[command(subcommand)]
+        op: crate::warp::WarpCommand,
+    },
+    /// Vector Eraser: take from the lines and shapes (first scene) what a tip or loop touches, at
+    /// one frame; one undo step. Taking nothing is an error.
     VectorErase(crate::vector_erase::VectorEraseArgs),
     /// Erase along a path: Animate's Eraser modes, a square tip, Faucet.
     Erase(crate::erase::EraseArgs),

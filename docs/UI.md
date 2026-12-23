@@ -315,6 +315,18 @@ as Animate's and most painting programs' pickers do: pure red is 0°, 100%, 100%
 used before, had tracks with no numbers on them. The letters and names are in the interface's
 language; a hue is kept through a trip to grey or black, which have none.
 
+## Asset Warp
+
+The Asset Warp tool has a cell of its own in the strip (its icon is the house-style drawing in
+`assets/ui/icons/tool-asset-warp.svg`). A click on the stage pins the selected shape or bitmap, or else
+the bottom element of the keyframe on the layer being drawn on, at the place clicked: the pin is
+placed where it stands, so nothing moves yet. A press on a pin (within a few stage units) and a drag
+moves that pin, and the element bends toward it while the button is held, drawn from the same edit
+the release commits. A press elsewhere places a new pin there and moves it, as one undo step. The
+pins show as small white dots over the element, the one last chosen ringed in orange; Delete takes the
+chosen pin away (with no pin chosen, Delete deletes the selection as usual). The geometry and the
+edits are `flare_tools::warp`; the bend is `flare_document::warp`.
+
 ## The Magnet
 
 The Magnet (in the Selection cell, under Subselection) bends line art by pulling it, after
@@ -561,7 +573,7 @@ The tools are in two columns, in the order Animate's toolbar has them, divided b
 categories: Selection, Free Transform, Lasso; Pencil, Brush, Eraser, Rectangle, Line; Pen, Text,
 Paint Bucket, Eyedropper, Asset Warp; Hand, Zoom and the "…" button. As in Animate a cell is a slot
 that holds related tools and shows the one in use, with a small triangle in its corner: Selection
-holds Subselection and the Magnet (see The Magnet below), Free Transform holds Gradient Transform, Lasso holds Polygon (click the corners of a loop; a double click, Enter or a click on the first corner closes it and selects what it encloses) and Magic Wand (see Magic Wand above),
+holds Subselection and the Magnet (see The Magnet below), Asset Warp is a cell of its own (see Asset Warp below), Free Transform holds Gradient Transform, Lasso holds Polygon (click the corners of a loop; a double click, Enter or a click on the first corner closes it and selects what it encloses) and Magic Wand (see Magic Wand above),
 Rectangle holds Oval, Rectangle Primitive, Oval Primitive, PolyStar and Polygon (click each corner of an outline; a double click, Enter or a click on the first corner closes it into one shape in the fill and stroke in hand, and Escape drops it), Pen holds Add, Delete and
 Convert Anchor Point, Pencil holds Paint Brush, Paint Bucket holds Ink Bottle, and Hand holds Rotation and Time scrub. Press and hold a
 slot, or right-click it, to open its list; picking a tool from the list makes it the one the cell
@@ -569,7 +581,7 @@ shows, and keys that pick a tool (A for Subselection, O for Oval) change what it
 The "…" button (More tools) opens a list of the tools that are not in the strip:
 Flare's own Mirror and Ruler, Smudge and Blur (see Blur and Smudge above), the Camera and the Bone tool, and 3D Rotation, 3D Translation, Deco, Bind and
 Width, which are not built. Tools that are not built are dimmed with a note, like the menu's planned commands,
-and so is Asset Warp, a whole cell. Escape, a pick or a click elsewhere closes a list. The strip scrolls
+Escape, a pick or a click elsewhere closes a list. The strip scrolls
 when it is taller than its panel.
 Any tool in the dots list can be dragged out of it onto the strip, where it becomes a cell of its own just above the dots (the tools not built too, dimmed); a right click on it offers Remove from toolbar, and it is in the list again. The tools put there are kept with the preferences, and Restore defaults empties them. Escape, or letting go away from the strip, drops the tool being dragged.
 Below them the fill and stroke colors are two overlapping squares, the stroke in front as a frame

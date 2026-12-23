@@ -34,6 +34,7 @@ mod params_strokes;
 mod params_timeline;
 mod params_vector_erase;
 mod params_video;
+mod params_warp;
 mod server;
 mod tools;
 

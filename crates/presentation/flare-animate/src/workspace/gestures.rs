@@ -70,6 +70,10 @@ impl Workspace {
                 self.begin_magnet(point);
                 None
             }
+            Tool::AssetWarp => {
+                self.begin_asset_warp(point);
+                None
+            }
             // These two act on a click; see `anchor_click`.
             Tool::AddAnchor | Tool::DeleteAnchor => None,
             Tool::Select | Tool::FreeTransform => {
@@ -325,6 +329,7 @@ impl Workspace {
     pub(super) fn update_drag(&mut self, point: Pos2) {
         self.update_anchor_drag(point);
         self.update_magnet(point);
+        self.update_asset_warp(point);
         self.update_edge_bend(point);
         if let Some(drag) = &mut self.drag {
             drag.current = point;
@@ -335,6 +340,7 @@ impl Workspace {
         let cancelled = std::mem::take(&mut self.drag_cancelled);
         self.end_anchor_drag(cancelled);
         self.end_magnet(cancelled);
+        self.end_asset_warp(cancelled);
         self.end_edge_bend(cancelled);
         if let Some(drag) = self.drag.take()
             && !cancelled
@@ -402,7 +408,11 @@ impl Workspace {
         self.stabilizer = None;
         self.cancel_erase();
         self.cancel_blend();
-        if self.anchor_drag.take().is_some() || self.cancel_magnet() || self.cancel_edge_bend() {
+        if self.anchor_drag.take().is_some()
+            || self.cancel_magnet()
+            || self.cancel_asset_warp()
+            || self.cancel_edge_bend()
+        {
             self.drag_cancelled = true;
         }
         if self.drag.take().is_some() {

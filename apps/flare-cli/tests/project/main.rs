@@ -67,6 +67,7 @@ mod tween;
 mod vector_erase;
 mod video_import;
 mod video_sound;
+mod warp;
 mod wick;
 
 fn run(args: &[&str]) -> Output {
