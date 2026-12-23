@@ -123,7 +123,7 @@ pub(crate) enum Command {
         #[command(subcommand)]
         op: crate::draw_shapes::DrawCommand,
     },
-    /// Magic Wand: clear the bitmap pixels like the color at each stage point (first scene).
+    /// Magic Wand: clear bitmap pixels like the color at each stage point (first scene).
     MagicWand(crate::magic_wand::MagicWandArgs),
     /// Bend Edge: drag the merged edge nearest a stage point (first scene); one undo step.
     BendEdge(crate::bend_edge::BendEdgeArgs),
@@ -131,13 +131,14 @@ pub(crate) enum Command {
     MoveCorner(crate::move_corner::MoveCornerArgs),
     /// Magnet: pull the lines and shapes near a stage point (first scene) toward another.
     Magnet(crate::magnet::MagnetArgs),
+    /// Combine Objects: union, intersect, punch or crop filled shapes of a keyframe.
+    Combine(crate::combine::CombineArgs),
     /// Asset Warp: place, drag or remove the pins that bend a shape or bitmap.
     Warp {
         #[command(subcommand)]
         op: crate::warp::WarpCommand,
     },
-    /// Vector Eraser: take from the lines and shapes (first scene) what a tip or loop touches, at
-    /// one frame; one undo step. Taking nothing is an error.
+    /// Vector Eraser: take what a tip touches from the lines and shapes (first scene).
     VectorErase(crate::vector_erase::VectorEraseArgs),
     /// Erase along a path: Animate's Eraser modes, a square tip, Faucet.
     Erase(crate::erase::EraseArgs),

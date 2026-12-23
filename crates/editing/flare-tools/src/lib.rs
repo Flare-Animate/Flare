@@ -17,6 +17,7 @@ pub mod bones;
 pub mod brush;
 pub mod clipboard;
 pub mod color_effect;
+pub mod combine;
 mod common;
 pub mod convert_anchor;
 pub mod delete_anchor;

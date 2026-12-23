@@ -4,6 +4,7 @@ use super::mannequin::PlaceInto;
 use flare_dock::Preset;
 use flare_document::Tween;
 use flare_menubar::MenuAction;
+use flare_tools::combine::CombineOp;
 use flare_tools::ops::Stack;
 use flare_ui::view::{self};
 use glamx::{DAffine2, DVec2};
@@ -110,6 +111,10 @@ impl Workspace {
             MenuAction::SendToBack => self.stack_selection(Stack::Back),
             MenuAction::Group => self.group_selection(),
             MenuAction::Ungroup | MenuAction::BreakApart => self.break_apart_selection(),
+            MenuAction::CombineUnion => self.combine_selection(CombineOp::Union),
+            MenuAction::CombineIntersect => self.combine_selection(CombineOp::Intersect),
+            MenuAction::CombinePunch => self.combine_selection(CombineOp::Punch),
+            MenuAction::CombineCrop => self.combine_selection(CombineOp::Crop),
             MenuAction::IncrementInstances => self.show_increment_instances(),
             MenuAction::AddInstanceToSymbol => self.add_selection_to_symbol(),
             MenuAction::BakeTransform => self.bake_selection_transform(),

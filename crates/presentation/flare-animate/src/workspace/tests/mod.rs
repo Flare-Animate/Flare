@@ -37,6 +37,7 @@ mod camera;
 mod chord_dispatch;
 mod close_prompt;
 mod color_section;
+mod combine_objects;
 mod command_palette;
 mod discord_presence;
 mod drawing_alone;

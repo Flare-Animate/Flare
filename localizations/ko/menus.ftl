@@ -11,6 +11,7 @@ menu-title-help = 도움말
 menu-submenu-import = 가져오기
 menu-submenu-export = 내보내기
 menu-submenu-timeline = 타임라인
+menu-submenu-combine-objects = 개체 결합
 menu-submenu-transform = 변형
 menu-mock-scene = 장면
 menu-submenu-arrange = 배열

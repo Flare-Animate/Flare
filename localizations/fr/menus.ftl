@@ -11,6 +11,7 @@ menu-title-help = Aide
 menu-submenu-import = Importer
 menu-submenu-export = Exporter
 menu-submenu-timeline = Scénario
+menu-submenu-combine-objects = Combiner les objets
 menu-submenu-transform = Transformer
 menu-mock-scene = Séquence
 menu-submenu-arrange = Réorganiser

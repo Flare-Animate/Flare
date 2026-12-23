@@ -315,6 +315,15 @@ as Animate's and most painting programs' pickers do: pure red is 0°, 100%, 100%
 used before, had tracks with no numbers on them. The letters and names are in the interface's
 language; a hue is kept through a trip to grey or black, which have none.
 
+## Combine Objects
+
+Modify > Combine Objects has four operations on the selected filled shapes of one keyframe: Union
+makes one shape covering every area, Intersect the area they all share, Punch cuts the top shape out
+of the shapes under it and removes the top, and Crop keeps, of the shapes under the top one, only what
+lies inside it, and removes the top. The top is the shape highest in its keyframe. The result keeps
+the paint of the shape it is made from and loses its line. Each operation is one undo step; a
+selection it cannot combine says why in the status line. The geometry is `flare_tools::combine`.
+
 ## Find and Replace
 
 Edit > Find and Replace opens a panel (the Find and Replace pane, which can dock like the others).

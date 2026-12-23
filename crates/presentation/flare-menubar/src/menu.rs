@@ -174,6 +174,15 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
             Action(A::ConvertToSymbol),
             Action(A::ConvertToBitmap),
             Action(A::BreakApart),
+            Submenu(
+                "Combine Objects",
+                &[
+                    Action(A::CombineUnion),
+                    Action(A::CombineIntersect),
+                    Action(A::CombinePunch),
+                    Action(A::CombineCrop),
+                ],
+            ),
             Separator,
             Submenu(
                 "Timeline",

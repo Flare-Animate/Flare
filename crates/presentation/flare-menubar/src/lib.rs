@@ -77,6 +77,10 @@ pub enum MenuAction {
     SendToBack,
     Ungroup,
     BreakApart,
+    CombineUnion,
+    CombineIntersect,
+    CombinePunch,
+    CombineCrop,
     Publish,
     DocumentSettings,
     Preferences,
@@ -236,7 +240,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 169] = [
+    pub const ALL: [MenuAction; 173] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -276,6 +280,10 @@ impl MenuAction {
         Self::SendToBack,
         Self::Ungroup,
         Self::BreakApart,
+        Self::CombineUnion,
+        Self::CombineIntersect,
+        Self::CombinePunch,
+        Self::CombineCrop,
         Self::Publish,
         Self::DocumentSettings,
         Self::Preferences,

@@ -11,6 +11,7 @@ menu-title-help = Nápověda
 menu-submenu-import = Zavést
 menu-submenu-export = Vyvést
 menu-submenu-timeline = Časová osa
+menu-submenu-combine-objects = Spojit tvary
 menu-submenu-transform = Transformace
 menu-mock-scene = Scéna
 menu-submenu-arrange = Uspořádat

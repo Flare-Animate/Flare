@@ -5,6 +5,7 @@ mod bend_edge;
 mod bones;
 mod brushes;
 mod color_effect;
+mod combine;
 mod draw;
 mod effects;
 mod erase;
@@ -95,5 +96,6 @@ impl FlareServer {
             + Self::media_tools()
             + Self::script_tools()
             + Self::warp_tools()
+            + Self::combine_tools()
     }
 }

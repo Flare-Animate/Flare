@@ -114,6 +114,10 @@ impl Workspace {
             MenuAction::Group => self.selection_all().len() >= 2,
             MenuAction::Ungroup => self.selection_has_instance(),
             MenuAction::BreakApart => self.selection_can_break_apart(),
+            MenuAction::CombineUnion
+            | MenuAction::CombineIntersect
+            | MenuAction::CombinePunch
+            | MenuAction::CombineCrop => self.selection_can_combine(),
             MenuAction::IncrementInstances => self.selected_instance_symbol().is_some(),
             MenuAction::AddInstanceToSymbol => self.in_symbol() && self.has_selection(),
             MenuAction::BakeTransform => self.selection_has_instance(),

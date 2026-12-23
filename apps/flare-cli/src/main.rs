@@ -5,6 +5,7 @@ mod bend_edge;
 mod bitmaps;
 mod brush;
 mod color_effect;
+mod combine;
 mod commands;
 mod draw_fill;
 mod draw_shapes;
@@ -280,6 +281,7 @@ fn run() -> Result<()> {
         Command::MoveCorner(args) => move_corner::run(args)?,
         Command::Magnet(args) => magnet::run(args)?,
         Command::Warp { op } => warp::run(op)?,
+        Command::Combine(args) => combine::run(args)?,
         Command::VectorErase(args) => vector_erase::run(args)?,
         Command::Erase(args) => erase::run(args)?,
         Command::Brush(args) => project::brush_strokes(&args)?,

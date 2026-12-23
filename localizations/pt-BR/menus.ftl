@@ -11,6 +11,7 @@ menu-title-help = Ajuda
 menu-submenu-import = Importar
 menu-submenu-export = Exportar
 menu-submenu-timeline = Linha do tempo
+menu-submenu-combine-objects = Combinar objetos
 menu-submenu-transform = Transformar
 menu-mock-scene = Cena
 menu-submenu-arrange = Organizar

@@ -11,6 +11,7 @@ menu-title-help = Справка
 menu-submenu-import = Импорт
 menu-submenu-export = Экспорт
 menu-submenu-timeline = Таймлайн
+menu-submenu-combine-objects = Объединить объекты
 menu-submenu-transform = Трансформация
 menu-mock-scene = Сцена
 menu-submenu-arrange = Расположить

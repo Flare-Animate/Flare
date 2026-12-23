@@ -24,6 +24,7 @@ mod bitmap_store;
 mod brush_import;
 mod chords;
 mod close_prompt;
+mod combine_objects;
 mod command_labels;
 mod command_palette;
 mod commands;

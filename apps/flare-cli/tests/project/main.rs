@@ -13,6 +13,7 @@ mod brush;
 mod brush_stroke;
 mod camera;
 mod color_effects;
+mod combine;
 mod draw_fill;
 mod draw_shapes;
 mod editing;

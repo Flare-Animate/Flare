@@ -189,6 +189,12 @@ impl MenuAction {
             Self::SendBackward | Self::SendToBack => "send-back",
             Self::Ungroup => "ungroup",
             Self::BreakApart => "break-apart",
+            Self::CombineUnion
+            | Self::CombineIntersect
+            | Self::CombinePunch
+            | Self::CombineCrop => {
+                return None;
+            }
             Self::Publish => "publish",
             Self::DocumentSettings => "settings",
             Self::Preferences => "gear",

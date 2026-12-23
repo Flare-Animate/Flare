@@ -11,6 +11,7 @@ menu-title-help = ヘルプ
 menu-submenu-import = 読み込み
 menu-submenu-export = 書き出し
 menu-submenu-timeline = タイムライン
+menu-submenu-combine-objects = オブジェクトを結合
 menu-submenu-transform = 変形
 menu-mock-scene = シーン
 menu-submenu-arrange = 重ね順

@@ -11,6 +11,7 @@ menu-title-help = 帮助
 menu-submenu-import = 导入
 menu-submenu-export = 导出
 menu-submenu-timeline = 时间轴
+menu-submenu-combine-objects = 组合对象
 menu-submenu-transform = 变形
 menu-mock-scene = 场景
 menu-submenu-arrange = 排列
