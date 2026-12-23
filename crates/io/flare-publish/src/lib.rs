@@ -187,6 +187,8 @@ struct Characters {
     approximated: bool,
     /// A shape filled with a picture, which SWF publishing writes as its flat colour.
     pictures_flattened: bool,
+    /// A shape bent by Asset Warp, written as its bent outline without its pins.
+    bent: bool,
 }
 
 impl Characters {
@@ -218,6 +220,7 @@ impl Characters {
         }
         let defined = self.next;
         self.pictures_flattened |= shape.bitmap_fill().is_some();
+        self.bent |= shape.warp().is_some();
         let made = shapes::define_shape(defined, shape, &mut self.approximated);
         let assigned = made.is_some().then_some(defined);
         if let Some(shape) = made {
@@ -358,6 +361,7 @@ pub fn publish_swf(
         known: HashMap::new(),
         next: next_character,
         approximated: false,
+        bent: false,
         pictures_flattened: false,
     };
     let mut builder = builder::Builder::new(document, characters);
@@ -404,6 +408,12 @@ pub fn publish_swf(
         diagnostics.push(Diagnostic {
             severity: Severity::Info,
             message: "SWF shapes hold only lines and quadratic curves, so cubic curves were approximated within 0.05 px".into(),
+        });
+    }
+    if characters.bent {
+        diagnostics.push(Diagnostic {
+            severity: Severity::Info,
+            message: "an Asset Warp was written as its bent outline; its pins are not kept".into(),
         });
     }
     if characters.pictures_flattened {

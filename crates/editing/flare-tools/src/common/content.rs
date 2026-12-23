@@ -38,6 +38,11 @@ pub(crate) fn transform_shape_as(shape: &Shape, id: ShapeId, matrix: DAffine2) -
     // Rebuilding must not drop the stroke or the gradient, and the gradient moves with the
     // artwork.
     let moved = moved.painted_like(shape);
+    // Asset Warp's pins are in the outline's own coordinates, so they move with it.
+    let moved = match shape.warp() {
+        Some(warp) => moved.with_warp(warp.mapped(matrix)),
+        None => moved,
+    };
     // Text stays text through a move and an even scale, where the source can follow; a turn, a
     // shear or a stretch makes the letters something a font cannot set, so they become outlines.
     let moved = match text_after(shape, matrix) {

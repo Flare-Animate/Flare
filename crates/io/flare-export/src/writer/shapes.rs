@@ -32,7 +32,7 @@ pub(super) fn encode_edges(shape: &Shape, approximated: &mut bool) -> Vec<Subpat
             out.push(Subpath { edges });
         }
     };
-    for segment in shape.path() {
+    for segment in shape.drawn_path().iter() {
         match segment {
             PathSegment::MoveTo(p) => {
                 flush(&mut current, &mut out);
@@ -98,6 +98,13 @@ pub(super) fn write_shape(
             severity: Severity::Warning,
             location: place.to_owned(),
             message: "a bitmap fill was written as a flat color".into(),
+        });
+    }
+    if shape.warp().is_some() {
+        notes.push(Diagnostic {
+            severity: Severity::Info,
+            location: place.to_owned(),
+            message: "an Asset Warp was written as its bent outline; its pins are not kept".into(),
         });
     }
     let stroke = shape.stroke();

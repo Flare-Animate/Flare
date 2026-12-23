@@ -52,18 +52,27 @@ fn shape_between(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
             }
             path
         }
-        _ => return crate::morph(a, b, t).and_then(|m| renewed(&m, m.path().to_vec())),
+        _ => {
+            let morphed = crate::morph(a, b, t)?;
+            return renewed(&morphed, morphed.path().to_vec(), morphed.warp().cloned());
+        }
     };
-    renewed(a, path)
+    renewed(a, path, crate::morph::warp_between(a, b, t))
 }
 
-/// `like`'s paint on `path`, under a new identity.
-fn renewed(like: &Shape, path: Vec<PathSegment>) -> Option<Shape> {
-    Some(
-        Shape::new(ShapeId::new(), path, like.fill())
-            .ok()?
-            .painted_like(like),
-    )
+/// `like`'s paint on `path`, under a new identity, bent by `warp` when it has one.
+fn renewed(
+    like: &Shape,
+    path: Vec<PathSegment>,
+    warp: Option<flare_document::Warp>,
+) -> Option<Shape> {
+    let shape = Shape::new(ShapeId::new(), path, like.fill())
+        .ok()?
+        .painted_like(like);
+    Some(match warp {
+        Some(warp) => shape.with_warp(warp),
+        None => shape,
+    })
 }
 
 pub fn inbetween_content(a: &Content, b: &Content, t: f64) -> Option<Content> {

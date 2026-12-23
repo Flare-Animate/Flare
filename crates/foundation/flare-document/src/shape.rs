@@ -1,9 +1,11 @@
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use flare_core::{DocumentPoint, Rgba8, ShapeId};
 use thiserror::Error;
 
 use crate::text::TextSource;
+use crate::warp::{Warp, warp_path};
 
 /// Upper bound on segments per shape; imports and edits cannot exceed it.
 pub const MAX_SEGMENTS: usize = 1_000_000;
@@ -57,6 +59,9 @@ pub struct Shape {
     /// that way cut and join, rather than a drawing object of its own. Off for everything made
     /// before Merge Drawing existed.
     merged: bool,
+    /// Asset Warp's pins over this outline, when it is bent. The path stays as drawn; the warp is
+    /// applied when the shape is drawn.
+    warp: Option<Box<Warp>>,
 }
 
 impl Shape {
@@ -91,7 +96,29 @@ impl Shape {
             stroke: None,
             text: None,
             merged: false,
+            warp: None,
         })
+    }
+
+    /// This shape bent by `warp`, or straight again with an empty one.
+    #[must_use]
+    pub fn with_warp(mut self, warp: Warp) -> Self {
+        self.warp = (!warp.is_empty()).then(|| Box::new(warp));
+        self
+    }
+
+    /// The pins over this shape, when Asset Warp has bent it.
+    pub fn warp(&self) -> Option<&Warp> {
+        self.warp.as_deref()
+    }
+
+    /// The outline as it is drawn: bent through the Asset Warp pins when it has them and can be
+    /// bent, otherwise the path as it was made.
+    pub fn drawn_path(&self) -> Cow<'_, [PathSegment]> {
+        match self.warp().and_then(|warp| warp_path(warp, &self.path[..])) {
+            Some(bent) => Cow::Owned(bent),
+            None => Cow::Borrowed(&self.path[..]),
+        }
     }
 
     /// This shape as part of the layer's merged drawing, or as a drawing object of its own.

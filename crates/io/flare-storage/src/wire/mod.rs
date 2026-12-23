@@ -20,6 +20,7 @@ pub(crate) mod photo;
 mod settings;
 mod sound;
 mod timeline;
+mod warp;
 
 pub(crate) use attachment::AttachmentWire;
 #[allow(unused_imports)]

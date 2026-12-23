@@ -137,6 +137,9 @@ pub(super) enum ContentWire {
         /// Painted with a library picture instead of the gradient or solid fill; absent otherwise.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         bitmap_fill: Option<Box<BitmapFillWire>>,
+        /// Asset Warp's pins over the outline; absent when the shape is straight.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        warp: Option<Box<super::warp::WarpWire>>,
     },
     Instance {
         id: String,
@@ -157,6 +160,9 @@ pub(super) enum ContentWire {
         bitmap: String,
         matrix: [f64; 6],
         opacity: f32,
+        /// Asset Warp's pins over the picture; absent when it is straight.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        warp: Option<Box<super::warp::WarpWire>>,
     },
     /// Absent in files written before cameras existed. The angle is in radians.
     Camera {

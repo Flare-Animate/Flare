@@ -16,6 +16,7 @@ use crate::image::unpremultiply_in_place;
 #[allow(unused_imports)]
 use crate::paint::{bez_path, clip_path, color, gradient_paint, stroke_style};
 use crate::pattern::pattern;
+use crate::warp::mesh_cells;
 #[allow(unused_imports)]
 use crate::{Image, MAX_DIMENSION, MAX_PIXELS, PremultipliedImage, RenderError, Viewport};
 
@@ -304,7 +305,7 @@ fn draw_shape(
     }
     let [a, b, c, d, e, f] = drawn.transform.to_cols_array();
     ctx.set_transform(base * Affine::new([a, b, c, d, e, f]));
-    let path = bez_path(drawn.shape.path());
+    let path = bez_path(&drawn.shape.drawn_path());
     match (drawn.shape.bitmap_fill(), drawn.fill_bitmap) {
         // A bitmap fill whose picture is missing keeps the solid fill, as a missing picture does.
         (Some(fill), Some(bitmap)) => fill_with_bitmap(ctx, &path, &fill, bitmap),
@@ -353,8 +354,8 @@ fn draw_bitmap(
         }
     }
     let [a, b, c, d, e, f] = drawn.transform.to_cols_array();
-    ctx.set_transform(base * Affine::new([a, b, c, d, e, f]));
-    ctx.set_paint(ImageBrush {
+    let placed = base * Affine::new([a, b, c, d, e, f]);
+    let brush = ImageBrush {
         image: ImageSource::Pixmap(std::sync::Arc::new(pixmap)),
         sampler: ImageSampler {
             x_extend: Extend::Pad,
@@ -362,8 +363,22 @@ fn draw_bitmap(
             quality: ImageQuality::Low,
             alpha: drawn.opacity,
         },
-    });
-    ctx.fill_rect(&Rect::new(0.0, 0.0, f64::from(w), f64::from(h)));
+    };
+    match drawn.warp.filter(|warp| !warp.is_empty()) {
+        // A bent picture is drawn cell by cell, each cell mapped to where the warp put it.
+        Some(warp) => {
+            for (cell, rect) in mesh_cells(drawn.bitmap, warp) {
+                ctx.set_transform(placed * cell);
+                ctx.set_paint(brush.clone());
+                ctx.fill_rect(&rect);
+            }
+        }
+        None => {
+            ctx.set_transform(placed);
+            ctx.set_paint(brush);
+            ctx.fill_rect(&Rect::new(0.0, 0.0, f64::from(w), f64::from(h)));
+        }
+    }
     for _ in 0..pushed {
         ctx.pop_layer();
     }

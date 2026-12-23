@@ -308,6 +308,7 @@ fn walk_layer<'a>(
                         clips: clips.to_vec(),
                         view_alpha: 1.0,
                         sheet: 0,
+                        warp: placed.warp(),
                     });
                 }
             }

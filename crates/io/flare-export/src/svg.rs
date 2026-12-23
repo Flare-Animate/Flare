@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 use crate::svg_fill::gradient_def;
 use base64::Engine as _;
 use flare_core::{BitmapId, Rgba8};
-use flare_document::{Bitmap, ColorTransform, PathSegment, Shape, StrokeStyle};
+use flare_document::{Bitmap, ColorTransform, PathSegment, Shape, StrokeStyle, warp_mesh};
 use flare_eval::{DrawnBitmap, DrawnShape, Frame};
 
 /// An SVG file's text, and what the file leaves out of the frame.
@@ -65,7 +65,7 @@ pub fn frame_svg(
             if picture.after_shapes > index {
                 break;
             }
-            picture_element(picture, &mut body, &mut pictures)?;
+            picture_element(picture, &mut body, &mut defs, &mut ids, &mut pictures)?;
             next_picture += 1;
         }
         let mut shape = ShapeOut {
@@ -78,7 +78,7 @@ pub fn frame_svg(
         shape_element(drawn, &mut shape)?;
     }
     for picture in &frame.bitmaps[next_picture..] {
-        picture_element(picture, &mut body, &mut pictures)?;
+        picture_element(picture, &mut body, &mut defs, &mut ids, &mut pictures)?;
     }
 
     let mut text = format!(
@@ -108,6 +108,7 @@ struct Ids {
     gradients: usize,
     patterns: usize,
     fill_clips: usize,
+    pictures: usize,
 }
 
 /// Where a shape writes: its drawing, its definitions, and what the file leaves out.
@@ -153,7 +154,7 @@ fn shape_element(drawn: &DrawnShape<'_>, out: &mut ShapeOut<'_>) -> Result<(), S
                 writeln!(
                     out.defs,
                     r#"<clipPath id="{clip}"><path d="{}" transform="{}"/></clipPath>"#,
-                    path_data(shape.path()),
+                    outline_data(shape),
                     matrix(&drawn.transform.to_cols_array())
                 )
                 .ok();
@@ -206,7 +207,7 @@ fn shape_element(drawn: &DrawnShape<'_>, out: &mut ShapeOut<'_>) -> Result<(), S
     };
     let element = format!(
         r#"<path d="{}" {fill}{stroke} transform="{}"/>"#,
-        path_data(shape.path()),
+        outline_data(shape),
         matrix(&drawn.transform.to_cols_array())
     );
     out.body.push_str(&before);
@@ -239,9 +240,16 @@ fn rendering(smooth: bool) -> &'static str {
     }
 }
 
+/// The data of a shape's outline, bent through its Asset Warp pins when it has them.
+fn outline_data(shape: &Shape) -> String {
+    path_data(&shape.drawn_path())
+}
+
 fn picture_element(
     picture: &DrawnBitmap<'_>,
     body: &mut String,
+    defs: &mut String,
+    ids: &mut Ids,
     pictures: &mut HashMap<(BitmapId, u64), String>,
 ) -> Result<(), SvgError> {
     // A picture inside an instance with a color effect is written recolored, once per color.
@@ -255,15 +263,51 @@ fn picture_element(
             href
         }
     };
-    let element = format!(
-        r#"<image width="{}" height="{}" xlink:href="{href}" opacity="{}" transform="{}"/>"#,
-        picture.bitmap.width(),
-        picture.bitmap.height(),
-        picture.opacity,
-        matrix(&picture.transform.to_cols_array())
-    );
-    body.push_str(&wrap_in_masks(&element, &picture.clips));
-    body.push('\n');
+    let (width, height) = (picture.bitmap.width(), picture.bitmap.height());
+    match picture.warp.filter(|warp| !warp.is_empty()) {
+        // A bent picture is its mesh: the picture once in the definitions, and each cell of it
+        // shown under the transform the warp gives it, clipped to the cell.
+        Some(warp) => {
+            let id = format!("pic{}", ids.pictures);
+            ids.pictures += 1;
+            writeln!(
+                defs,
+                r##"<image id="{id}" width="{width}" height="{height}" xlink:href="{href}"/>"##
+            )
+            .ok();
+            for (index, cell) in warp_mesh(warp, f64::from(width), f64::from(height))
+                .into_iter()
+                .enumerate()
+            {
+                let [x0, y0, x1, y1] = cell.rest;
+                let clip = format!("{id}cell{index}");
+                writeln!(
+                    defs,
+                    r##"<clipPath id="{clip}"><rect x="{x0}" y="{y0}" width="{}" height="{}"/></clipPath>"##,
+                    x1 - x0,
+                    y1 - y0
+                )
+                .ok();
+                let placed = picture.transform * cell.map;
+                let element = format!(
+                    r##"<use xlink:href="#{id}" opacity="{}" transform="{}" clip-path="url(#{clip})"/>"##,
+                    picture.opacity,
+                    matrix(&placed.to_cols_array())
+                );
+                body.push_str(&wrap_in_masks(&element, &picture.clips));
+                body.push('\n');
+            }
+        }
+        None => {
+            let element = format!(
+                r#"<image width="{width}" height="{height}" xlink:href="{href}" opacity="{}" transform="{}"/>"#,
+                picture.opacity,
+                matrix(&picture.transform.to_cols_array())
+            );
+            body.push_str(&wrap_in_masks(&element, &picture.clips));
+            body.push('\n');
+        }
+    }
     Ok(())
 }
 

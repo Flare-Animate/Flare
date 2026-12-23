@@ -421,6 +421,21 @@ impl Document {
     /// Whether a shape here has a fill an older build would misread or drop: a radial gradient,
     /// more than two stops, a spread other than pad, or a bitmap fill. The project file is written
     /// at a newer version when it does, so an older build refuses it by name.
+    /// Whether a shape or a bitmap is bent by Asset Warp, which needs a newer file.
+    pub fn uses_warp(&self) -> bool {
+        timelines(self).any(|timeline| {
+            timeline.layers().iter().any(|layer| {
+                layer.spans().iter().any(|span| {
+                    span.elements().any(|content| match content {
+                        Content::Shape(shape) => shape.warp().is_some(),
+                        Content::Bitmap(picture) => picture.warp().is_some(),
+                        _ => false,
+                    })
+                })
+            })
+        })
+    }
+
     pub fn uses_newer_fills(&self) -> bool {
         timelines(self).any(|timeline| {
             timeline.layers().iter().any(|layer| {

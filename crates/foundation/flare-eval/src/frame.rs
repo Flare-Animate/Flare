@@ -186,4 +186,6 @@ pub struct DrawnBitmap<'a> {
     pub view_alpha: f32,
     /// As [`DrawnShape::sheet`].
     pub sheet: u32,
+    /// Asset Warp's pins over the picture, when it is bent: drawn as a mesh of the warp's grid.
+    pub warp: Option<&'a flare_document::Warp>,
 }

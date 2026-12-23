@@ -39,7 +39,7 @@ fn px(p: &flare_core::DocumentPoint) -> Point {
 fn contours(shape: &Shape, approximated: &mut bool) -> Vec<Contour> {
     let mut out: Vec<Contour> = Vec::new();
     let mut at = (0.0, 0.0);
-    for segment in shape.path() {
+    for segment in shape.drawn_path().iter() {
         match segment {
             PathSegment::MoveTo(p) => {
                 at = px(p);

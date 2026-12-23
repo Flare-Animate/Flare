@@ -9,7 +9,7 @@
 //! choose which points match, are not supported.
 
 use flare_core::{DocumentPoint, Rgba8};
-use flare_document::{Gradient, GradientStop, MAX_EASE, PathSegment, Shape, Stroke};
+use flare_document::{Gradient, GradientStop, MAX_EASE, PathSegment, Shape, Stroke, Warp};
 use glamx::DVec2;
 
 /// The most contours and the most segments in a contour a morph will take, so a huge shape cannot
@@ -356,5 +356,22 @@ pub fn morph(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
     if let Some(stroke) = stroke {
         made = made.with_stroke(stroke);
     }
+    if let Some(warp) = warp_between(a, b, t) {
+        made = made.with_warp(warp);
+    }
     Some(made)
+}
+
+/// The Asset Warp pins `t` of the way from `a`'s to `b`'s: each pin's place moves between its two
+/// places, so a warp tweens with its shape. `None` when neither is warped.
+pub(crate) fn warp_between(a: &Shape, b: &Shape, t: f64) -> Option<Warp> {
+    if a.warp().is_none() && b.warp().is_none() {
+        return None;
+    }
+    let empty = Warp::empty();
+    Some(Warp::tween(
+        a.warp().unwrap_or(&empty),
+        b.warp().unwrap_or(&empty),
+        t,
+    ))
 }

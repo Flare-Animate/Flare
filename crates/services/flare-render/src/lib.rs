@@ -21,6 +21,7 @@ mod render;
 mod shader;
 mod view_alpha;
 mod viewport;
+mod warp;
 
 pub use backdrop::{Backdrop, no_transparency};
 pub use hit::{PaintHit, hit_test, hit_test_all, hit_test_near, paint_hits};

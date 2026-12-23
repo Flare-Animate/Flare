@@ -36,6 +36,7 @@ mod timeline;
 mod validate;
 mod validate_layers;
 mod video_source;
+mod warp;
 
 pub use armature::{Armature, ArmatureError, Joint, JointPose, MAX_JOINTS, RigEdit};
 pub use attachment::{
@@ -89,6 +90,11 @@ pub use timeline::{
 };
 pub use validate::Diagnostic;
 pub use video_source::{MAX_VIDEO_FILE_CHARS, VideoSource, VideoSourceError};
+pub use warp::{
+    DEFAULT_WARP_GRID, MAX_WARP_GRID, MAX_WARP_PINS, MAX_WARP_POINTS, MIN_WARP_GRID, MeshCell,
+    Polyline, Warp, WarpError, WarpPin, flatten as flatten_outline, mesh as warp_mesh, warp_path,
+    warp_point, warp_points,
+};
 
 use flare_core::{DocumentId, FrameRate, SceneId, SymbolId};
 

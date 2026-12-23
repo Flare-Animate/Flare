@@ -14,6 +14,7 @@ use super::timeline::{
     ContentWire, SegmentWire, StrokeWire, TextWire, cap_from, cap_name, join_from, join_name,
 };
 use super::uuid;
+use super::warp::{build_warp, wire_warp};
 
 pub(super) fn wire_content(content: &Content) -> ContentWire {
     match content {
@@ -41,6 +42,7 @@ pub(super) fn wire_content(content: &Content) -> ContentWire {
                     smooth: fill.smooth(),
                 })
             }),
+            warp: shape.warp().map(|warp| Box::new(wire_warp(warp))),
         },
         Content::Instance(instance) => ContentWire::Instance {
             id: instance.id().as_uuid().to_string(),
@@ -55,6 +57,7 @@ pub(super) fn wire_content(content: &Content) -> ContentWire {
             bitmap: bitmap.bitmap().as_uuid().to_string(),
             matrix: bitmap.transform().as_affine().to_cols_array(),
             opacity: bitmap.opacity(),
+            warp: bitmap.warp().map(|warp| Box::new(wire_warp(warp))),
         },
         Content::Camera(camera) => ContentWire::Camera {
             center: camera.center().as_vec().to_array(),
@@ -144,6 +147,7 @@ pub(super) fn build_content(content: ContentWire) -> Result<Content, StorageErro
             text,
             merged,
             bitmap_fill,
+            warp,
         } => {
             let path = path
                 .iter()
@@ -189,6 +193,9 @@ pub(super) fn build_content(content: ContentWire) -> Result<Content, StorageErro
             if let Some(text) = text {
                 shape = shape.with_text(text.build()?);
             }
+            if let Some(warp) = warp {
+                shape = shape.with_warp(build_warp(*warp)?);
+            }
             Content::Shape(shape.merged(merged))
         }
         ContentWire::Instance {
@@ -212,17 +219,20 @@ pub(super) fn build_content(content: ContentWire) -> Result<Content, StorageErro
             bitmap,
             matrix,
             opacity,
+            warp,
         } => {
             let transform = Transform2D::new(DAffine2::from_cols_array(&matrix))
                 .map_err(|_| StorageError::Corrupt("non-finite transform".into()))?;
-            Content::Bitmap(
-                flare_document::BitmapInstance::new(
-                    InstanceId::from_uuid(uuid(&id)?),
-                    flare_core::BitmapId::from_uuid(uuid(&bitmap)?),
-                    transform,
-                )
-                .with_opacity(opacity),
+            let picture = flare_document::BitmapInstance::new(
+                InstanceId::from_uuid(uuid(&id)?),
+                flare_core::BitmapId::from_uuid(uuid(&bitmap)?),
+                transform,
             )
+            .with_opacity(opacity);
+            Content::Bitmap(match warp {
+                Some(warp) => picture.with_warp(build_warp(*warp)?),
+                None => picture,
+            })
         }
         ContentWire::Camera {
             center,

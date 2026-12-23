@@ -36,6 +36,9 @@ pub const MODEL_SCHEMA_VERSION: i64 = 9;
 /// Written by a project whose shapes have fills an older build would misread: a radial gradient,
 /// more than two stops, a spread other than pad, or a bitmap fill. Older readers refuse it by name.
 pub const FILL_SCHEMA_VERSION: i64 = 10;
+/// Written by a project with a shape or a bitmap bent by Asset Warp: older readers refuse it by
+/// name rather than drop the pins.
+pub const WARP_SCHEMA_VERSION: i64 = 11;
 
 /// The tables of a project file, the same for the desktop app and the browser (which gets them
 /// from here, so the two cannot drift apart).
@@ -70,7 +73,8 @@ pub fn check_schema_version(version: i64) -> Result<(), StorageError> {
         | STOP_MOTION_SCHEMA_VERSION
         | PHOTO_SCHEMA_VERSION
         | MODEL_SCHEMA_VERSION
-        | FILL_SCHEMA_VERSION => Ok(()),
+        | FILL_SCHEMA_VERSION
+        | WARP_SCHEMA_VERSION => Ok(()),
         other => Err(StorageError::UnsupportedVersion(other)),
     }
 }
@@ -78,7 +82,9 @@ pub fn check_schema_version(version: i64) -> Result<(), StorageError> {
 impl Parts {
     /// The schema version these rows need to be read.
     pub fn schema_version(&self) -> i64 {
-        if self.newer_fills {
+        if self.newer_warp {
+            WARP_SCHEMA_VERSION
+        } else if self.newer_fills {
             FILL_SCHEMA_VERSION
         } else if self.records.iter().any(|r| r.kind == "model") {
             MODEL_SCHEMA_VERSION
@@ -138,6 +144,8 @@ pub struct Parts {
     /// Whether the document has fills that need [`FILL_SCHEMA_VERSION`] (see
     /// `Document::uses_newer_fills`). Set when the rows are made; read back, it is `false`.
     pub newer_fills: bool,
+    /// Whether the document has a warp, which needs [`WARP_SCHEMA_VERSION`]. Set like `newer_fills`.
+    pub newer_warp: bool,
 }
 
 /// The most a record of `kind` may hold once unpacked. Loading refuses a bigger one, so saving
@@ -282,6 +290,7 @@ pub(crate) fn to_parts_within(
         settings,
         records,
         newer_fills: document.uses_newer_fills(),
+        newer_warp: document.uses_warp(),
     })
 }
 

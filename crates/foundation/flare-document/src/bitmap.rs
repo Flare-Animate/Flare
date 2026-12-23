@@ -7,6 +7,8 @@
 use std::sync::Arc;
 
 use flare_core::{BitmapId, InstanceId, Transform2D};
+
+use crate::warp::Warp;
 use thiserror::Error;
 
 /// Longest side of a bitmap, in pixels.
@@ -141,6 +143,8 @@ pub struct BitmapInstance {
     bitmap: BitmapId,
     transform: Transform2D,
     opacity: f32,
+    /// Asset Warp's pins over the picture, when it is bent: drawn as a mesh of the warp's grid.
+    warp: Option<Box<Warp>>,
 }
 
 impl BitmapInstance {
@@ -150,7 +154,20 @@ impl BitmapInstance {
             bitmap,
             transform,
             opacity: 1.0,
+            warp: None,
         }
+    }
+
+    /// The same instance bent by `warp`, or straight again with an empty one.
+    #[must_use]
+    pub fn with_warp(mut self, warp: Warp) -> Self {
+        self.warp = (!warp.is_empty()).then(|| Box::new(warp));
+        self
+    }
+
+    /// The pins over this picture, when Asset Warp has bent it.
+    pub fn warp(&self) -> Option<&Warp> {
+        self.warp.as_deref()
     }
 
     /// The same instance with opacity from 0 (clear) to 1 (opaque); a NaN counts as opaque.
