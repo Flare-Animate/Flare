@@ -106,8 +106,11 @@ impl Workspace {
                 // The stored letters are back in charge, or the new ones are.
                 self.clear_text_preview();
             }
-            // The desktop Find panel does not ask the text worker yet, so no reply is waited for.
-            Done::FindReplaced { .. } => {}
+            Done::FindReplaced {
+                id,
+                document,
+                result,
+            } => self.find_replaced(id, document, result),
             Done::Families(families) => self.families_arrived(families),
             Done::FontsWanted(families) => self.fonts_wanted(families),
             Done::FontsAdded { family, result } => self.fonts_added(family, result),

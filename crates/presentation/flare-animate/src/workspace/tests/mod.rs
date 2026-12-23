@@ -45,6 +45,7 @@ mod edge_bend;
 mod effects;
 mod eraser;
 mod fill_apply;
+mod find_replace_panel;
 mod frame_focus;
 mod frame_menu;
 mod frame_picker;

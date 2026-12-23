@@ -131,6 +131,7 @@ impl Workspace {
             playback_first_edit: None,
             color_effect_edit: None,
             lip_sync: Default::default(),
+            find: Default::default(),
             status: None,
             dialog: None,
             window_request: None,

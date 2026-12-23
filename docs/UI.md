@@ -315,6 +315,16 @@ as Animate's and most painting programs' pickers do: pure red is 0°, 100%, 100%
 used before, had tracks with no numbers on them. The letters and names are in the interface's
 language; a hue is kept through a trip to grey or black, which have none.
 
+## Find and Replace
+
+Edit > Find and Replace opens a panel (the Find and Replace pane, which can dock like the others).
+Choose what to find (text, a font, a colour as RRGGBB or RRGGBBAA, or a symbol by its name or id),
+the replacement, and where to look (the current scene and the symbols it uses, or the whole
+document). Find lists the matches with the text round each; Replace This changes the match picked,
+and Replace All changes every match, each as one undo step. A replacement is laid out again on the
+text worker, so a font that is not on the machine waits for it as text does elsewhere. The engine is
+`flare_editor::find`, the same one `flare find` and the MCP tools use.
+
 ## Asset Warp
 
 The Asset Warp tool has a cell of its own in the strip (its icon is the house-style drawing in

@@ -51,6 +51,7 @@ mod menu_enabled;
 mod rig_overlay;
 pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
 pub use media_import::{MediaKind, media_kind};
+mod find_panel;
 mod home;
 mod home_custom;
 mod home_list;
@@ -352,6 +353,7 @@ pub struct Workspace {
     color_effect_edit: Option<(SpanRef, flare_document::ColorEffect)>,
     /// The Lip Syncing section's settings and the reading in progress.
     lip_sync: lip_sync::LipSyncPanel,
+    find: find_panel::FindPanel,
     object_edit: Option<[f32; 4]>,
     status: Option<String>,
     dialog: Option<DialogRequest>,
