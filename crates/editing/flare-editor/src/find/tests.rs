@@ -16,6 +16,7 @@ use flare_history::EditorSession;
 use super::*;
 
 mod replace;
+mod replace_kinds;
 
 pub(super) const RED: Rgba8 = Rgba8::opaque(0xFF, 0x00, 0x00);
 pub(super) const BLUE: Rgba8 = Rgba8::opaque(0x00, 0x00, 0xFF);

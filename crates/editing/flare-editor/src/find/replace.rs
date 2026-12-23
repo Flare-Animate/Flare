@@ -7,13 +7,13 @@ use std::collections::HashSet;
 use flare_commands::{Command, LayerChange};
 use flare_core::{LayerId, SymbolId};
 use flare_document::{
-    Content, Document, FrameSpan, Gradient, GradientStop, Instance, Shape, TextSource,
-    TextSourceError, Timeline,
+    Content, Document, FrameSpan, Instance, Shape, TextSource, TextSourceError, Timeline,
 };
 
 use super::query::{
     Field, FindError, Needle, Query, Where, With, clip, replace_text, rgb8, with_rgb,
 };
+use super::replace_fill::recolour_fill;
 use super::search::{Hit, Target, search, timeline_of};
 
 /// Longest layer name replacement (characters); longer results are skipped with a note.
@@ -473,43 +473,5 @@ impl Planner<'_> {
         };
         self.tally.replaced += 1;
         Some(Content::Instance(instance.clone().with_symbol(*to)))
-    }
-}
-
-/// `shape` with every fill colour matching `from` changed to `to`, keeping each place's alpha;
-/// `None` when it no longer has a matching fill.
-fn recolour_fill(shape: &Shape, from: [u8; 3], to: [u8; 3]) -> Result<Option<Shape>, ()> {
-    if let Some(gradient) = shape.gradient() {
-        let mut matched = false;
-        let mut stops = Vec::with_capacity(gradient.stops().len());
-        for stop in gradient.stops() {
-            let color = if rgb8(stop.color()) == from {
-                matched = true;
-                with_rgb(stop.color(), to)
-            } else {
-                stop.color()
-            };
-            stops.push(GradientStop::new(stop.offset(), color).map_err(|_| ())?);
-        }
-        if !matched {
-            return Ok(None);
-        }
-        let rebuilt = Gradient::new(
-            gradient.kind(),
-            gradient.from(),
-            gradient.to(),
-            gradient.spread(),
-            &stops,
-        )
-        .map_err(|_| ())?;
-        return Ok(Some(shape.clone().with_gradient(rebuilt)));
-    }
-    if shape.bitmap_fill().is_some() {
-        return Ok(None);
-    }
-    if rgb8(shape.fill()) == from {
-        Ok(Some(shape.clone().with_fill(with_rgb(shape.fill(), to))))
-    } else {
-        Ok(None)
     }
 }

@@ -12,6 +12,7 @@
 
 mod query;
 mod replace;
+mod replace_fill;
 mod search;
 
 pub use query::{
