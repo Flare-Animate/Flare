@@ -223,8 +223,8 @@ impl Workspace {
 /// A message for a refused handle move, in the interface's words.
 fn refusal(workspace: &Workspace, error: &GradientTransformError) -> String {
     match error {
-        GradientTransformError::NoFill => tr!(workspace, "gradient-transform-no-fill"),
-        GradientTransformError::SamePoint => tr!(workspace, "gradient-transform-same-point"),
-        GradientTransformError::NotPicture => tr!(workspace, "gradient-transform-not-picture"),
+        GradientTransformError::NoFill => tr!(workspace, "gt-no-fill"),
+        GradientTransformError::SamePoint => tr!(workspace, "gt-same-point"),
+        GradientTransformError::NotPicture => tr!(workspace, "gt-not-picture"),
     }
 }

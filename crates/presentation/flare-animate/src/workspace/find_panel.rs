@@ -104,7 +104,10 @@ impl Workspace {
             tr!(self, "find-kind-symbol"),
         ];
         let label_refs: Vec<&str> = labels.iter().map(String::as_str).collect();
-        if let Some(choice) = chrome::segmented(ui, &label_refs, self.find.kind) {
+        let kind_choice = ui.push_id("find-kind", |ui| {
+            chrome::segmented(ui, &label_refs, self.find.kind)
+        });
+        if let Some(choice) = kind_choice.inner {
             self.find.kind = choice;
             self.find.hits = None;
             self.find.picked = None;
@@ -142,7 +145,10 @@ impl Workspace {
         ];
         let scope_refs: Vec<&str> = scope_labels.iter().map(String::as_str).collect();
         let scope_index = usize::from(self.find.whole_document);
-        if let Some(choice) = chrome::segmented(ui, &scope_refs, scope_index) {
+        let scope_choice = ui.push_id("find-scope", |ui| {
+            chrome::segmented(ui, &scope_refs, scope_index)
+        });
+        if let Some(choice) = scope_choice.inner {
             self.find.whole_document = choice == 1;
             self.find.hits = None;
         }
@@ -194,10 +200,13 @@ impl Workspace {
                         } else {
                             &hit.context
                         };
-                        let row = ui.selectable_label(
-                            self.find.picked == Some(index),
-                            format!("{field}: {shown}"),
-                        );
+                        // Each row has its own id, so equal rows do not share one.
+                        let picked = self.find.picked == Some(index);
+                        let row = ui
+                            .push_id(index, |ui| {
+                                ui.selectable_label(picked, format!("{field}: {shown}"))
+                            })
+                            .inner;
                         if row.clicked() {
                             self.find.picked = Some(index);
                         }
