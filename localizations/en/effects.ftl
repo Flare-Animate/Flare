@@ -43,3 +43,7 @@ fx-param-speed = Speed
 fx-param-wind = Wind
 fx-param-sway = Sway
 fx-param-seed = Seed
+fx-key-add = Set a keyframe on this setting at this frame
+fx-key-remove = Remove this setting's keyframe at this frame
+fx-key-count = Animated: { $count } keys
+fx-key-hint = The diamond keys a setting at the playhead's frame; between keys it changes smoothly.

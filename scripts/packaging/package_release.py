@@ -173,9 +173,12 @@ def package(version, target, binary, output):
     print(archive)
 
 
-def expected_assets(version):
+def expected_assets(version, targets=None):
+    """The assets of a release built for `targets` (every target when None)."""
     names = set()
     for target, suffix in TARGETS.items():
+        if targets is not None and target not in targets:
+            continue
         name = f"flare-{version}-{suffix}"
         names.add(f"flare-cli-{version}-{suffix}" +
                   (".zip" if "windows" in target else ".tar.gz"))
@@ -191,10 +194,12 @@ def expected_assets(version):
     return names
 
 
-def verify_assets(version, output, finalize=False):
+def verify_assets(version, output, finalize=False, targets=None):
     if not accepted_version(version):
         raise ValueError("Asset version must match the workspace manifest")
-    assets = expected_assets(version)
+    if targets is not None and (not targets or not set(targets) <= set(TARGETS)):
+        raise ValueError(f"Unknown or empty targets: {sorted(targets)}")
+    assets = expected_assets(version, targets)
     manifest = output / "SHA256SUMS.txt"
     if manifest.is_symlink():
         raise ValueError("Refusing symlink SHA256SUMS.txt")
@@ -242,6 +247,8 @@ def main():
         verify = commands.add_parser(command)
         verify.add_argument("--version", required=True)
         verify.add_argument("--output", type=Path, required=True)
+        verify.add_argument("--targets", default="",
+                            help="Comma-separated targets the release holds (default: every target)")
     args = parser.parse_args()
     try:
         if args.command == "validate":
@@ -249,7 +256,8 @@ def main():
         elif args.command == "notes":
             args.output.write_text(release_notes(args.version), encoding="utf-8")
         elif args.command in ("verify", "finalize"):
-            verify_assets(args.version, args.output, args.command == "finalize")
+            targets = [t for t in args.targets.split(",") if t] or None
+            verify_assets(args.version, args.output, args.command == "finalize", targets)
         else:
             package(args.version, args.target, args.binary, args.output)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:

@@ -1,3 +1,4 @@
+lib-section-all = All
 lib-section-symbols = Symbols
 lib-section-media =
     { $n ->

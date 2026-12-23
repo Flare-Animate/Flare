@@ -84,6 +84,9 @@ pub struct Node {
     inputs: Vec<Option<NodeId>>,
     values: Vec<Value>,
     at: [f32; 2],
+    /// Each setting's keys (see `keys.rs`), in the order of the settings; empty when none is
+    /// animated.
+    keys: Vec<Vec<crate::Key>>,
 }
 
 impl Node {
@@ -95,6 +98,7 @@ impl Node {
             inputs: vec![None; kind.inputs().len()],
             values: kind.params().iter().map(Value::default_for).collect(),
             at,
+            keys: Vec::new(),
         }
     }
 
@@ -112,6 +116,42 @@ impl Node {
             inputs,
             values,
             at,
+            keys: Vec::new(),
+        }
+    }
+
+    /// The node with `keys` for its settings, in their order (see [`Node::keys`]); checked when
+    /// a graph is made from it.
+    #[must_use]
+    pub fn with_keys(mut self, keys: Vec<Vec<crate::Key>>) -> Self {
+        self.keys = keys;
+        self.trim_keys();
+        self
+    }
+
+    pub(crate) fn key_lists(&self) -> &[Vec<crate::Key>] {
+        &self.keys
+    }
+
+    /// Runs `edit` on the keys of the setting at `index`.
+    pub(crate) fn edit_keys(&mut self, index: usize, edit: impl FnOnce(&mut Vec<crate::Key>)) {
+        if index >= self.values.len() {
+            return;
+        }
+        if self.keys.len() < self.values.len() {
+            self.keys.resize(self.values.len(), Vec::new());
+        }
+        if let Some(keys) = self.keys.get_mut(index) {
+            edit(keys);
+        }
+        self.trim_keys();
+    }
+
+    /// No key lists at all when no setting is animated, so an unanimated node compares equal
+    /// however it was made.
+    fn trim_keys(&mut self) {
+        if self.keys.iter().all(Vec::is_empty) {
+            self.keys.clear();
         }
     }
 
@@ -180,6 +220,12 @@ impl Node {
             if value.checked(spec)? != *value {
                 return Err(FxError::WrongValues(self.id.0));
             }
+        }
+        if !self.keys.is_empty() && self.keys.len() != specs.len() {
+            return Err(FxError::WrongValues(self.id.0));
+        }
+        for (keys, spec) in self.keys.iter().zip(specs) {
+            crate::keys::check(keys, spec, self.id.0)?;
         }
         if !self
             .at

@@ -25,6 +25,23 @@ pub struct BrushStrokes {
     /// averages over the points given, so a stroke of a few far-apart points is pulled
     /// straight: give points a few units apart, or 0.
     pub stabilizer: Option<u8>,
+    /// How the hand is steadied: `average` (the default, over `stabilizer` points), `string`
+    /// (the line pulled behind the points on a string `string_length` long) or `off`.
+    /// `catch-up` draws as `average`, since points handed over have no pauses.
+    pub steady: Option<String>,
+    /// The string's length in stage units for `steady` `string`, 1 to 400; defaults to 40.
+    pub string_length: Option<f64>,
+    /// A ruler that guides each stroke: `parallel` (lines at `guide_angle`), `perspective`
+    /// (lines to the `guide_points` vanishing points, 1 to 3; each stroke takes the one it first
+    /// heads for) or `ellipse` (concentric about the one point of `guide_points`, turned by
+    /// `guide_angle`, as round as `guide_ratio`).
+    pub guide: Option<String>,
+    /// The ruler's points, each [x, y] on the stage.
+    pub guide_points: Option<Vec<[f64; 2]>>,
+    /// Degrees, up positive: the parallel lines' angle, or the ellipses' turn.
+    pub guide_angle: Option<f64>,
+    /// The ellipses' short axis over their long one, 0.05 to 1; defaults to 0.5.
+    pub guide_ratio: Option<f64>,
     /// How long the start of each stroke tapers in, in stage units; with `taper_end`.
     pub taper_start: Option<f64>,
     /// How long the end of each stroke tapers out, in stage units; with `taper_start`.
@@ -41,6 +58,10 @@ pub struct BrushStrokes {
     /// Merge Drawing, as for `draw_rect`: strokes cut and join the layer's merged drawing.
     /// Defaults to false, drawing objects.
     pub merge: Option<bool>,
+    /// How the paint is laid: `normal` (over everything, the default), `behind` (only where the
+    /// layer has nothing painted, under its drawing) or `inside` (only within the fill each
+    /// stroke starts in, under the lines; started on the empty stage, as `behind`).
+    pub mode: Option<String>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }

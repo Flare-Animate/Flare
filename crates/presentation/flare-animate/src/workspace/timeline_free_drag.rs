@@ -74,7 +74,8 @@ impl Workspace {
         let per_second = self.document().frame_rate().per_second();
         layer.cues().iter().rev().find_map(|cue| {
             let sound = self.document().sound(cue.sound)?;
-            let frames = timeline_view::sound_frames(sound.seconds(), per_second).max(1);
+            let heard = cue.played_seconds(sound.seconds());
+            let frames = timeline_view::sound_frames(heard, per_second).max(1);
             let frames = u32::try_from(frames).unwrap_or(u32::MAX);
             let end = u64::from(cue.start) + u64::from(frames);
             (cue.start <= frame && u64::from(frame) < end).then_some((cue.start, frames))
@@ -88,7 +89,7 @@ impl Workspace {
             return false;
         }
         let frame = at.floor() as u32;
-        let Some(found) = self.layer(layer).filter(|l| !l.is_locked()) else {
+        let Some(found) = self.layer(layer) else {
             return false;
         };
         let Some((start, frames)) = self.cue_at(found, frame) else {
@@ -251,7 +252,6 @@ impl Workspace {
             .row_at(p)
             .and_then(|i| self.row_layer(rows, i))
             .and_then(|id| self.layer(id))
-            .filter(|layer| !layer.is_locked())
         else {
             return;
         };

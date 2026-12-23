@@ -1,5 +1,6 @@
 //! Working to a sound: its waveform is ready to draw once imported, moving the paused playhead
-//! plays the stretch under it, and Cmd with + and - zooms the stage, not the window.
+//! is silent, playing from inside it plays the rest of it, and Cmd with + and - zooms the stage,
+//! not the window.
 
 use super::*;
 
@@ -60,77 +61,71 @@ fn an_imported_sound_has_its_waveform_ready_for_the_timeline() {
 }
 
 #[test]
-fn moving_the_paused_playhead_plays_the_frame_of_sound_under_it() {
+fn moving_the_paused_playhead_is_silent() {
     let dir = tempfile::tempdir().expect("dir");
     let (ctx, mut ws, _) = cued(dir.path());
-    ws.set_frame_in_view(2, 40);
-    run(&mut ws, &ctx, 0.1);
-    assert!(scrub_events(&mut ws).is_empty(), "before the cue: silent");
-    ws.set_frame_in_view(10, 40);
-    run(&mut ws, &ctx, 0.2);
-    assert_eq!(
-        scrub_events(&mut ws),
-        vec!["stop", "play@0.000 from 0.250 for 0.050"],
-        "six frames in at 24 fps, for one frame (but no less than 50 ms)"
-    );
-    run(&mut ws, &ctx, 0.3);
-    assert!(
-        scrub_events(&mut ws).is_empty(),
-        "holding still adds nothing"
-    );
-    ws.set_frame_in_view(7, 40);
-    run(&mut ws, &ctx, 0.4);
-    assert_eq!(
-        scrub_events(&mut ws),
-        vec!["stop", "play@0.000 from 0.125 for 0.050"],
-        "dragging back plays from there, the last slice stopped"
-    );
-    // Frame 4 + 24 is the sound's end: off it, what sounded stops, then nothing more.
-    ws.set_frame_in_view(30, 40);
-    run(&mut ws, &ctx, 0.5);
-    assert_eq!(scrub_events(&mut ws), vec!["stop"]);
-    ws.set_frame_in_view(31, 40);
-    run(&mut ws, &ctx, 0.6);
-    assert!(scrub_events(&mut ws).is_empty());
+    for (frame, time) in [(2, 0.1), (10, 0.2), (7, 0.3), (30, 0.4)] {
+        ws.set_frame_in_view(frame, 40);
+        run(&mut ws, &ctx, time);
+        assert!(scrub_events(&mut ws).is_empty(), "frame {frame}");
+    }
 }
 
 #[test]
-fn a_scrub_is_silent_on_a_hidden_layer_and_when_muted() {
+fn playing_from_inside_a_sound_plays_the_rest_of_it() {
     let dir = tempfile::tempdir().expect("dir");
     let (ctx, mut ws, layer) = cued(dir.path());
-    ws.toggle_layer_visible(layer);
-    ws.set_frame_in_view(8, 40);
+    // Twelve frames past the cue at 24 fps: half a second into the one-second sound.
+    ws.set_frame(16);
     run(&mut ws, &ctx, 0.1);
-    assert!(scrub_events(&mut ws).is_empty(), "hidden");
+    ws.take_audio_events();
+    ws.playing = true;
+    run(&mut ws, &ctx, 0.1);
+    let events = scrub_events(&mut ws);
+    let into = f64::from(ws.frame() - 4) / 24.0;
+    assert_eq!(
+        events,
+        vec![
+            "stop".to_owned(),
+            format!("play@0.000 from {into:.3} for inf")
+        ]
+    );
+    // Hidden, or muted: nothing.
+    ws.playing = false;
+    run(&mut ws, &ctx, 0.3);
+    ws.toggle_layer_visible(layer);
+    ws.set_frame(8);
+    run(&mut ws, &ctx, 0.3);
+    ws.take_audio_events();
+    ws.playing = true;
+    run(&mut ws, &ctx, 0.3);
+    assert_eq!(scrub_events(&mut ws), vec!["stop"], "hidden");
+    ws.playing = false;
+    run(&mut ws, &ctx, 0.4);
     ws.toggle_layer_visible(layer);
     ws.muted = true;
-    ws.set_frame_in_view(9, 40);
-    run(&mut ws, &ctx, 0.2);
-    assert!(scrub_events(&mut ws).is_empty(), "muted");
-    ws.muted = false;
-    ws.set_frame_in_view(10, 40);
-    run(&mut ws, &ctx, 0.3);
-    assert_eq!(scrub_events(&mut ws).len(), 2, "heard again");
+    ws.set_frame(8);
+    run(&mut ws, &ctx, 0.4);
+    ws.take_audio_events();
+    ws.playing = true;
+    run(&mut ws, &ctx, 0.4);
+    assert_eq!(scrub_events(&mut ws), vec!["stop"], "muted");
 }
 
 #[test]
-fn playing_after_a_scrub_starts_the_sounds_as_before() {
+fn playing_from_before_the_cue_starts_the_whole_sound_at_it() {
     let dir = tempfile::tempdir().expect("dir");
     let (ctx, mut ws, _) = cued(dir.path());
-    ws.set_frame_in_view(5, 40);
-    run(&mut ws, &ctx, 0.1);
-    assert_eq!(scrub_events(&mut ws).len(), 2);
-    ws.set_frame(0);
     ws.playing = true;
     run(&mut ws, &ctx, 0.2);
     let events = scrub_events(&mut ws);
-    assert_eq!(events[0], "stop", "the scrub slice is stopped");
+    assert_eq!(events[0], "stop");
     // Playback moved on by the time that passed; the cue is still ahead of it.
     let ahead = f64::from(4 - ws.frame()) / 24.0;
     assert_eq!(
         events.last().cloned(),
         Some(format!("play@{ahead:.3} from 0.000 for inf")),
-        "and the whole sound starts at its cue: {events:?}"
+        "{events:?}"
     );
 }
 

@@ -10,8 +10,9 @@ fn draw(ws: &mut Workspace) {
         let x = f64::from(i) * 3.0 + 20.0;
         let sample = InputSample::new(x, 60.0 + (x * 0.05).sin() * 20.0, 0.8, PointerKind::Pen)
             .expect("sample");
-        let steady = ws.steady_freehand(sample, 1.0);
-        ws.push_freehand(steady, 1.0);
+        if let Some(steady) = ws.steady_freehand(sample, 1.0) {
+            ws.push_freehand(steady, 1.0);
+        }
     }
 }
 

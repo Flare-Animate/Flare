@@ -43,3 +43,7 @@ fx-param-speed = 속도
 fx-param-wind = 바람
 fx-param-sway = 흔들림
 fx-param-seed = 시드
+fx-key-add = 이 프레임에서 이 설정의 키프레임 만들기
+fx-key-remove = 이 프레임에서 이 설정의 키프레임 지우기
+fx-key-count = 애니메이션: 키 { $count }개
+fx-key-hint = 마름모로 재생 헤드 프레임에 키를 만듭니다. 키 사이에서는 값이 부드럽게 바뀝니다.

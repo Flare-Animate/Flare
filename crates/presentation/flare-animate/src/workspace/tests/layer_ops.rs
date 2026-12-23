@@ -14,7 +14,8 @@ fn layers(ws: &Workspace) -> Vec<(String, bool, bool)> {
         .collect()
 }
 
-/// Three layers, Layer 1 at the top, with the window settled.
+/// Three layers, Layer 3 at the top (a new layer goes above the active one) and Layer 1, with
+/// the drawing, at the bottom, with the window settled.
 fn three() -> (egui::Context, Workspace, f64) {
     let (ctx, mut ws) = (egui::Context::default(), workspace());
     flare_ui::icons::install(&ctx);
@@ -60,9 +61,9 @@ fn hide_others_then_show_all_from_the_layer_menu() {
     assert_eq!(
         shown,
         vec![
-            ("Layer 1".to_owned(), true),
-            ("Layer 2".to_owned(), false),
             ("Layer 3".to_owned(), false),
+            ("Layer 2".to_owned(), false),
+            ("Layer 1".to_owned(), true),
         ]
     );
     ws.show_all_layers();
@@ -93,7 +94,7 @@ fn lock_others_and_duplicate_layer_act_on_the_layer_picked() {
     );
     ws.duplicate_layer(ids[2]);
     let names: Vec<String> = layers(&ws).into_iter().map(|(n, _, _)| n).collect();
-    assert_eq!(names, vec!["Layer 1", "Layer 2", "Layer 3 copy", "Layer 3"]);
+    assert_eq!(names, vec!["Layer 3", "Layer 2", "Layer 1 copy", "Layer 1"]);
     assert_eq!(
         ws.active_layer_id(),
         Some(ws.document().scenes()[0].timeline().layers()[2].id()),
@@ -132,13 +133,13 @@ fn convert_layers_to_symbol_puts_one_instance_layer_where_the_layer_was() {
     let names: Vec<String> = layers(&ws).into_iter().map(|(n, _, _)| n).collect();
     assert_eq!(
         names,
-        vec!["Layer 1", "Layer 2", "Layer 3"],
+        vec!["Layer 3", "Layer 2", "Layer 1"],
         "named after it"
     );
     let symbol = &ws.document().symbols()[0];
     assert_eq!(symbol.name(), "Layer 1");
     assert_eq!(symbol.kind(), flare_document::SymbolKind::Graphic);
-    let new = &ws.document().scenes()[0].timeline().layers()[0];
+    let new = &ws.document().scenes()[0].timeline().layers()[2];
     assert_eq!(ws.active_layer_id(), Some(new.id()));
     assert!(matches!(
         new.spans()[0].content(),
@@ -147,7 +148,7 @@ fn convert_layers_to_symbol_puts_one_instance_layer_where_the_layer_was() {
     ws.undo();
     assert!(ws.document().symbols().is_empty(), "one undo step");
     // A layer with nothing on it says why it is not converted.
-    let empty = ws.document().scenes()[0].timeline().layers()[2].id();
+    let empty = ws.document().scenes()[0].timeline().layers()[0].id();
     ws.convert_layer_to_symbol(empty);
     assert!(
         ws.status().is_some_and(|s| s.contains("no frames")),

@@ -1,15 +1,19 @@
 use std::num::NonZeroU32;
 use std::sync::Arc;
 
-use flare_core::{InstanceId, LayerId, Rgba8, SymbolId, Transform2D};
+use flare_core::{DocumentPoint, InstanceId, LayerId, Rgba8, SymbolId, Transform2D};
 
 use crate::{
-    Armature, BitmapInstance, Camera, ColorEffect, ColorEffectError, MAX_CUES_PER_LAYER,
+    Armature, BitmapInstance, Camera, ColorEffect, ColorEffectError, Deformer, MAX_CUES_PER_LAYER,
     MAX_ELEMENTS, Shape, SoundCue, SoundError, SpanInterp,
 };
 use thiserror::Error;
 
 mod layer;
+mod link;
+mod play;
+
+pub use link::{LayerLink, MAX_LINK_DEPTH};
 
 /// How a Graphic instance plays the frames of its symbol, as in Animate's Properties: round and
 /// round, once and then holding the last frame, or one frame held; and the two reverse modes,
@@ -24,48 +28,6 @@ pub enum PlayMode {
     LoopReverse,
     /// Counts down from the first frame to the symbol's first frame and holds it.
     PlayOnceReverse,
-}
-
-impl PlayMode {
-    pub const ALL: [Self; 5] = [
-        Self::Loop,
-        Self::PlayOnce,
-        Self::SingleFrame,
-        Self::LoopReverse,
-        Self::PlayOnceReverse,
-    ];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Loop => "Loop",
-            Self::PlayOnce => "Play Once",
-            Self::SingleFrame => "Single Frame",
-            Self::LoopReverse => "Loop Reverse",
-            Self::PlayOnceReverse => "Play Once Reverse",
-        }
-    }
-
-    /// The name XFL and the project file use for it. The reverse names are the ones Animate
-    /// writes in a `DOMSymbolInstance`'s `loop` attribute.
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::Loop => "loop",
-            Self::PlayOnce => "play once",
-            Self::SingleFrame => "single frame",
-            Self::LoopReverse => "loop reverse",
-            Self::PlayOnceReverse => "play once reverse",
-        }
-    }
-
-    pub fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|m| m.name() == name)
-    }
-
-    /// A mode from what a person or an agent typed: `Play Once`, `play-once` and `play_once` are
-    /// one name. The command line and the MCP server both parse with this.
-    pub fn parse(text: &str) -> Option<Self> {
-        Self::from_name(&crate::normalize_name(text))
-    }
 }
 
 /// Where a Graphic instance starts in its symbol and how it goes on from there.
@@ -84,6 +46,14 @@ pub struct Instance {
     playback: Playback,
     /// Brightness, tint, alpha or an advanced color change; always valid.
     color: ColorEffect,
+    /// What bends the symbol's artwork, in the symbol's own space, so it follows the instance
+    /// wherever it moves.
+    deformer: Option<Box<Deformer>>,
+    /// Whether the sounds inside its symbol are left unheard where this instance plays them.
+    silent: bool,
+    /// The point it turns and scales about (Animate's transformation point), in its symbol's
+    /// space so it follows the instance; `None` is the middle of its artwork.
+    pivot: Option<DocumentPoint>,
 }
 
 impl Instance {
@@ -94,7 +64,54 @@ impl Instance {
             transform,
             playback: Playback::default(),
             color: ColorEffect::None,
+            deformer: None,
+            silent: false,
+            pivot: None,
         }
+    }
+
+    /// The same instance placed by `transform`, everything else kept.
+    #[must_use]
+    pub fn with_transform(mut self, transform: Transform2D) -> Self {
+        self.transform = transform;
+        self
+    }
+
+    /// The same instance turning and scaling about `pivot`, a point of its symbol (`None`: the
+    /// middle of its artwork).
+    #[must_use]
+    pub fn with_pivot(mut self, pivot: Option<DocumentPoint>) -> Self {
+        self.pivot = pivot;
+        self
+    }
+
+    /// The point it turns and scales about, in its symbol's space, when one was set.
+    pub fn pivot(&self) -> Option<DocumentPoint> {
+        self.pivot
+    }
+
+    /// The same instance with the sounds inside its symbol heard or not where it plays them.
+    #[must_use]
+    pub fn with_silent(mut self, silent: bool) -> Self {
+        self.silent = silent;
+        self
+    }
+
+    /// Whether the sounds inside its symbol go unheard where this instance plays them.
+    pub fn silent(&self) -> bool {
+        self.silent
+    }
+
+    /// The same instance bent by `deformer` (`None` takes it off).
+    #[must_use]
+    pub fn with_deformer(mut self, deformer: Option<Deformer>) -> Self {
+        self.deformer = deformer.map(Box::new);
+        self
+    }
+
+    /// What bends the instance's artwork, in its symbol's space.
+    pub fn deformer(&self) -> Option<&Deformer> {
+        self.deformer.as_deref()
     }
 
     /// The same instance with another color effect.
@@ -186,9 +203,15 @@ pub struct FrameSpan {
     pub(crate) ease: i8,
     /// An interpolation family and handles chosen with flare-tween; when set it replaces `ease`.
     pub(crate) interp: Option<SpanInterp>,
+    /// Separate eases for the position, rotation, scale and color of a classic tween.
+    pub(crate) eases: Option<Box<crate::PropertyEases>>,
     /// A color the keyframe is marked with in the timeline, to tell keys, breakdowns or passes
     /// apart at a glance; always opaque. It changes nothing in the picture.
     pub(crate) mark: Option<Rgba8>,
+    /// What bends everything the keyframe holds, in the layer's space.
+    pub(crate) deformer: Option<Box<Deformer>>,
+    /// The keyframes this one replaced when it was frozen for export; see `freeze`.
+    pub(crate) frozen: Option<Box<crate::Frozen>>,
 }
 
 impl FrameSpan {
@@ -201,8 +224,23 @@ impl FrameSpan {
             tween: Tween::None,
             ease: 0,
             interp: None,
+            eases: None,
             mark: None,
+            deformer: None,
+            frozen: None,
         }
+    }
+
+    /// The same span with everything it holds bent by `deformer` (`None` takes it off).
+    #[must_use]
+    pub fn with_deformer(mut self, deformer: Option<Deformer>) -> Self {
+        self.deformer = deformer.map(Box::new);
+        self
+    }
+
+    /// What bends everything the keyframe holds, in the layer's space.
+    pub fn deformer(&self) -> Option<&Deformer> {
+        self.deformer.as_deref()
     }
 
     /// The same span tweening: its first element, the others of a keyframe of several are held.
@@ -218,14 +256,17 @@ impl FrameSpan {
         self
     }
 
-    /// The same span taking the tween, easing and mark of `other`, for a span rebuilt around new
-    /// content or a new time range.
+    /// The same span taking the tween, easing, mark, deformer and freeze of `other`, for a span rebuilt
+    /// around new content or a new time range.
     #[must_use]
     pub fn with_motion_of(self, other: &FrameSpan) -> Self {
         self.with_tween(other.tween)
             .with_ease(other.ease)
             .with_interp(other.interp)
+            .with_property_eases(other.property_eases())
             .with_mark(other.mark)
+            .with_deformer(other.deformer().cloned())
+            .with_frozen(other.frozen().cloned())
     }
 
     /// The same span marked with `mark` in the timeline (`None` takes the mark off). The mark is
@@ -250,6 +291,18 @@ impl FrameSpan {
 
     pub fn interp(&self) -> Option<SpanInterp> {
         self.interp
+    }
+
+    /// The same span with an ease per part of its classic tween (`None`: one for all).
+    #[must_use]
+    pub fn with_property_eases(mut self, eases: Option<crate::PropertyEases>) -> Self {
+        self.eases = eases.map(Box::new);
+        self
+    }
+
+    /// The eases of the parts of its classic tween, when they ease separately.
+    pub fn property_eases(&self) -> Option<crate::PropertyEases> {
+        self.eases.as_deref().copied()
     }
 
     pub fn ease(&self) -> i8 {
@@ -326,6 +379,8 @@ pub struct Layer {
     view_opacity: u8,
     /// The folder this layer sits in. It must be a folder layer above this one.
     parent: Option<LayerId>,
+    /// The layer whose instance this one follows (layer parenting; see `timeline::link`).
+    link: Option<link::LayerLink>,
     /// Sounds that start at frames of this layer, in order of frame. Shared like the spans.
     cues: Arc<[SoundCue]>,
     /// The layer's effects: a node graph its picture runs through before it is drawn. Shared,
@@ -336,6 +391,11 @@ pub struct Layer {
     /// A raster layer is painted in pixels: the Brush paints and the Eraser rubs out pixels on
     /// it. A vector layer (the default) takes shapes.
     raster: bool,
+    /// A muted layer plays none of its sounds, nor those inside the symbols on it.
+    muted: bool,
+    /// While any layer of a timeline is solo, the stage shows only the solo layers (and what
+    /// is in a solo folder); exports draw every layer as before.
+    solo: bool,
 }
 
 /// Layers ordered top to bottom.

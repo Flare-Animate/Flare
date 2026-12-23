@@ -49,7 +49,7 @@ impl Workspace {
             if i % 2 == 1 {
                 painter.rect_filled(band, 0.0, stripe());
             }
-            if Some(layer.id()) == active {
+            if Some(layer.id()) == active || self.is_layer_picked(layer.id()) {
                 painter.rect_filled(band, 0.0, active_row());
             }
             let mut text_x = l.labels_left + 6.0 + depth as f32 * FOLDER_INDENT;
@@ -79,6 +79,14 @@ impl Workspace {
                 );
                 text_x += 18.0;
             }
+            // A layer that follows another is marked by a link; the layer menu names which.
+            if layer.link().is_some() {
+                flare_ui::icons::image("layer-link", 14.0, ink).paint_at(
+                    ui,
+                    Rect::from_min_size(Pos2::new(text_x, y + 3.0), Vec2::splat(14.0)),
+                );
+                text_x += 18.0;
+            }
             let name = if layer.is_mask() {
                 format!("Mask: {}", layer.name())
             } else if layer.is_guide() {
@@ -86,8 +94,8 @@ impl Workspace {
             } else {
                 layer.name().to_owned()
             };
-            // The name stops short of the eye, lock and outline toggles.
-            let name_right = l.label_edge - 58.0;
+            // The name stops short of the solo, sound, eye, lock and outline toggles.
+            let name_right = l.label_edge - 94.0;
             let galley = ui.fonts_mut(|f| {
                 timeline_cells::layer_name(
                     f,
@@ -111,6 +119,19 @@ impl Workspace {
             } else {
                 ("eye-off", dim)
             };
+            // Solo and the sound are drawn faint until turned on, so the row stays quiet.
+            let solo_tint = if layer.is_solo() {
+                flare_ui::theme::accent()
+            } else {
+                dim.gamma_multiply(0.5)
+            };
+            icon_at(l.label_edge - 88.0, "layer-solo", solo_tint);
+            let (sound, sound_tint) = if layer.is_muted() {
+                ("sound-mute", ink)
+            } else {
+                ("sound", dim.gamma_multiply(0.5))
+            };
+            icon_at(l.label_edge - 70.0, sound, sound_tint);
             icon_at(l.label_edge - 52.0, eye, eye_tint);
             let (lock, lock_tint) = if layer.is_locked() {
                 ("lock", ink)
@@ -119,14 +140,22 @@ impl Workspace {
             };
             icon_at(l.label_edge - 34.0, lock, lock_tint);
             let chip = layer.outline_or_default(layer_index);
-            painter.rect_filled(
-                Rect::from_min_size(
-                    Pos2::new(l.label_edge - 14.0, y + ROW / 2.0 - 5.0),
-                    Vec2::splat(10.0),
-                ),
-                2.0,
-                Color32::from_rgb(chip.r, chip.g, chip.b),
+            let chip = Color32::from_rgb(chip.r, chip.g, chip.b);
+            let square = Rect::from_min_size(
+                Pos2::new(l.label_edge - 14.0, y + ROW / 2.0 - 5.0),
+                Vec2::splat(10.0),
             );
+            // Hollow while the layer shows as outlines, as Animate draws it.
+            if self.is_layer_outlined(layer.id()) {
+                painter.rect_stroke(
+                    square.shrink(1.0),
+                    2.0,
+                    egui::Stroke::new(2.0, chip),
+                    egui::StrokeKind::Inside,
+                );
+            } else {
+                painter.rect_filled(square, 2.0, chip);
+            }
         }
     }
 
@@ -160,6 +189,10 @@ impl Workspace {
                 continue;
             }
             let major = timeline_view::is_numbered(f, step);
+            // Zoomed far out, only the numbered frames have room for a tick.
+            if !major && l.per_frame < 3.0 {
+                continue;
+            }
             let (tick, color) = if major {
                 (7.0, flare_ui::theme::text_dim())
             } else if timeline_view::is_fifth(f) {
@@ -210,13 +243,30 @@ impl Workspace {
                 (same, same)
             }
         };
-        for (x, color) in [(start, early), (end, late)] {
+        // Each tab says how many frames it shows on its side.
+        for (x, color, count) in [(start, early, onion.before), (end, late, onion.after)] {
             if x < l.label_edge {
                 continue;
             }
-            let handle =
-                Rect::from_center_size(Pos2::new(x, band.bottom() - 6.0), Vec2::new(4.0, 11.0));
-            painter.rect_filled(handle, 1.5, Color32::from_rgb(color.r, color.g, color.b));
+            let fill = Color32::from_rgb(color.r, color.g, color.b);
+            let font = FontId::proportional(9.0);
+            let text = count.to_string();
+            let wide = painter
+                .layout_no_wrap(text.clone(), font.clone(), Color32::WHITE)
+                .size()
+                .x;
+            let handle = Rect::from_center_size(
+                Pos2::new(x, band.bottom() - 6.0),
+                Vec2::new((wide + 4.0).max(8.0), 11.0),
+            );
+            painter.rect_filled(handle, 2.0, fill);
+            painter.text(
+                handle.center(),
+                egui::Align2::CENTER_CENTER,
+                text,
+                font,
+                flare_ui::theme::ink_on(fill),
+            );
         }
     }
 }

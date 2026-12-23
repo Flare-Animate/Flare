@@ -1,9 +1,8 @@
 //! Tools for text objects: words set in a font that stay editable.
 
-use flare_commands::Command;
 use flare_core::{DocumentPoint, SceneId, ShapeId};
-use flare_document::{Content, FrameSpan, Shape, TextSource};
-use flare_tools::ops::{SpanRef, break_text_apart, replace_shape};
+use flare_document::{Content, Shape, TextSource};
+use flare_tools::ops::{SpanRef, Target, break_text_apart, draw_shapes, replace_shape};
 use rmcp::{handler::server::wrapper::Parameters, tool, tool_router};
 use serde_json::json;
 
@@ -16,7 +15,8 @@ fn origin(x: f64, y: f64) -> Result<DocumentPoint, String> {
     DocumentPoint::new(x, y).map_err(|_| "the position must be finite".to_owned())
 }
 
-/// The text object `shape` in the first scene, and where it is.
+/// The text object `shape` in the first scene, and where it is: any element of a keyframe, since
+/// text joins a keyframe that already holds drawings.
 fn find_text(state: &State, shape: &str) -> Result<(SceneId, SpanRef, Shape), String> {
     let id = parse_id(shape, "shape")?;
     let scene = state
@@ -27,18 +27,20 @@ fn find_text(state: &State, shape: &str) -> Result<(SceneId, SpanRef, Shape), St
         .ok_or("the document has no scene")?;
     for layer in scene.timeline().layers() {
         for span in layer.spans() {
-            if let Content::Shape(found) = span.content()
-                && *found.id().as_uuid() == id
-            {
-                if found.text().is_none() {
-                    return Err(format!("shape {id} is not text"));
+            for (element, content) in span.elements().enumerate() {
+                if let Content::Shape(found) = content
+                    && *found.id().as_uuid() == id
+                {
+                    if found.text().is_none() {
+                        return Err(format!("shape {id} is not text"));
+                    }
+                    let at = SpanRef {
+                        layer: layer.id(),
+                        start: span.start(),
+                        element,
+                    };
+                    return Ok((scene.id(), at, found.clone()));
                 }
-                let at = SpanRef {
-                    layer: layer.id(),
-                    start: span.start(),
-                    element: 0,
-                };
-                return Ok((scene.id(), at, found.clone()));
             }
         }
     }
@@ -86,13 +88,23 @@ impl FlareServer {
             let id = ShapeId::new();
             google_fonts(state, &source)?;
             let shape = flare_runtime::text_shape(&source, id, fill, &state.fonts)?;
-            let span = FrameSpan::new(
+            // As the Text tool does: join the layer's keyframe at the frame as one more
+            // element, or start a keyframe there when the layer has none.
+            let plan = draw_shapes(
+                state.session.document(),
+                scene,
+                Target::Layer(layer),
                 args.start.unwrap_or(0),
-                duration(args.duration)?,
-                Content::Shape(shape),
-            );
-            let mut out = apply(state, vec![Command::InsertSpan { scene, layer, span }])?;
+                Some(duration(args.duration)?),
+                vec![shape],
+                "Layer 1",
+            )
+            .map_err(|e| format!("cannot add text: {e}"))?;
+            let element = plan.placed.first().map_or(0, |at| at.element);
+            let mut out = apply(state, plan.commands)?;
             out["shape"] = json!(id.as_uuid());
+            out["layer"] = json!(layer.as_uuid());
+            out["element"] = json!(element);
             Ok(out)
         })
     }

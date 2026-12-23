@@ -12,6 +12,8 @@ fn all_in_one_stack(ws: &mut Workspace) {
     let layout = flare_dock::Layout {
         tree,
         strip: Vec::new(),
+        floating: Vec::new(),
+        closed: Vec::new(),
     };
     ws.restore_layout(&flare_dock::to_json(&layout).expect("serialize"))
         .expect("a tab group of every panel is valid");

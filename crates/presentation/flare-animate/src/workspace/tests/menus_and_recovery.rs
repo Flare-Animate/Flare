@@ -18,13 +18,13 @@ fn menu_actions_report_state_and_perform_through_the_workspace() {
     ws.perform(MenuAction::ToolEllipse);
     assert_eq!(ws.tool(), Tool::Ellipse);
     rect(&mut ws);
-    ws.add_layer(); // a second layer, the bottom one and the active one
+    ws.add_layer(); // a second layer, the top one and the active one
     assert!(ws.is_enabled(MenuAction::Undo));
     assert!(ws.is_enabled(MenuAction::DeleteLayer));
-    assert!(ws.is_enabled(MenuAction::MoveLayerUp));
+    assert!(ws.is_enabled(MenuAction::MoveLayerDown));
     assert!(
-        !ws.is_enabled(MenuAction::MoveLayerDown),
-        "already the bottom layer"
+        !ws.is_enabled(MenuAction::MoveLayerUp),
+        "already the top layer"
     );
     ws.perform(MenuAction::Undo); // the layer
     assert_eq!(drawing_count(&ws), 1);
@@ -51,8 +51,8 @@ fn toggling_actions_relabel_themselves() {
     ws.perform(MenuAction::ToggleLayerLocked);
     assert_eq!(ws.label(MenuAction::ToggleLayerLocked), "Unlock Layer");
     assert!(
-        !ws.is_enabled(MenuAction::InsertFrame),
-        "a locked layer refuses frame edits"
+        ws.is_enabled(MenuAction::InsertFrame),
+        "a lock is for the stage: frames are still edited in the timeline"
     );
 }
 
@@ -66,12 +66,12 @@ fn tween_and_symbol_actions_follow_the_selection() {
     );
     assert_eq!(
         ws.label(MenuAction::ToggleMotionTween),
-        "Create Motion Tween"
+        "Create Classic Tween"
     );
     ws.perform(MenuAction::ToggleMotionTween);
     assert_eq!(
         ws.label(MenuAction::ToggleMotionTween),
-        "Remove Motion Tween"
+        "Remove Classic Tween"
     );
     ws.perform(MenuAction::EditSymbol);
     assert!(ws.in_symbol());
@@ -306,6 +306,8 @@ fn opening_a_project_keeps_the_users_panel_arrangement() {
     let custom = flare_dock::to_json(&flare_dock::Layout {
         tree: custom_tree,
         strip: Vec::new(),
+        floating: Vec::new(),
+        closed: Vec::new(),
     })
     .expect("serialize");
     ws.restore_layout(&custom)

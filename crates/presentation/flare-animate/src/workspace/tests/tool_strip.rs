@@ -1,5 +1,5 @@
 use super::*;
-use crate::workspace::panels::tool_slots::{SLOT_GROUPS, Slot, front};
+use crate::workspace::panels::tool_slots::{SLOT_GROUPS, Slot, front, shows_in_strip};
 
 #[test]
 fn every_tool_is_in_exactly_one_slot_and_the_strip_has_categories() {
@@ -38,6 +38,8 @@ fn every_tool_is_in_exactly_one_slot_and_the_strip_has_categories() {
         Tool::Mirror,
         Tool::Blur,
         Tool::Smudge,
+        Tool::Warp,
+        Tool::BendLine,
     ];
     let listed: Vec<Tool> = SLOT_GROUPS
         .iter()
@@ -83,10 +85,12 @@ fn a_slot_shows_the_tool_in_hand_then_the_one_picked_then_the_first_built() {
     assert_eq!(front(slot, Tool::PolyStar, Some(1)).name, "PolyStar");
     // A choice of a tool that is not built is ignored.
     assert_eq!(front(slot, Tool::Pen, Some(2)).name, "Rectangle");
-    // A slot with nothing built shows its first and cannot be picked.
+    // Asset Warp's cell holds Bend Line too, and shows the one last picked.
     let warp = SLOT_GROUPS[2][4];
     assert_eq!(warp[0].name, "Asset Warp");
     assert_eq!(front(warp, Tool::Pen, None).tool, Some(Tool::AssetWarp));
+    assert_eq!(front(warp, Tool::Pen, Some(1)).tool, Some(Tool::Warp));
+    assert_eq!(front(warp, Tool::BendLine, None).name, "Bend Line");
 }
 
 #[test]
@@ -183,6 +187,7 @@ fn subselection_is_in_the_selection_slot_and_the_strip_has_animates_other_tools(
         .collect();
     for name in [
         "Asset Warp",
+        "Bend Line",
         "Rotation",
         "Time scrub",
         "Paint Brush",
@@ -231,7 +236,7 @@ fn the_strip_is_in_animates_order() {
 fn the_strip_draws_one_picture_for_each_slot_and_nothing_else_but_the_color_section() {
     let (ctx, mut ws) = (egui::Context::default(), workspace());
     flare_ui::icons::install(&ctx);
-    let slots: usize = SLOT_GROUPS.iter().map(|group| group.len()).sum();
+    let slots = shown_slots();
     let mut pictures = 0;
     for pass in 0..3 {
         let raw = RawInput {
@@ -250,9 +255,13 @@ fn the_strip_draws_one_picture_for_each_slot_and_nothing_else_but_the_color_sect
             })
             .count();
     }
-    // The color section has two small buttons. A
-    // second copy of any cell, the dots included, would make one more.
-    assert_eq!(pictures, slots + 2, "{slots} slots, two small buttons");
+    // The color section has two small buttons, and Smooth and Union sit under it. A second copy of any
+    // cell, the dots included, would make one more.
+    assert_eq!(
+        pictures,
+        slots + 4,
+        "{slots} slots, two small buttons, Smooth and Union"
+    );
 }
 
 /// The pictures the strip drew about as large as a tool, as rectangles on screen.
@@ -300,7 +309,7 @@ fn the_default_strip_is_one_tool_wide_and_a_wide_one_has_two_columns() {
     for width in [38.0, 58.0] {
         let pictures = tool_pictures(&mut ws, &ctx, width);
         assert!(
-            pictures.len() >= 16,
+            pictures.len() >= shown_slots(),
             "every tool is drawn: {}",
             pictures.len()
         );
@@ -357,4 +366,29 @@ fn the_strip_is_a_bar_of_its_own_with_a_thin_dark_line_down_its_right_edge() {
         luma(stroke.color) < luma(flare_ui::theme::panel_raised()),
         "the line is darker than the bar"
     );
+}
+
+/// The cells the strip shows: every one with a tool that works, and the "…" list. A cell whose
+/// tools are all still to come is left out.
+fn shown_slots() -> usize {
+    SLOT_GROUPS
+        .iter()
+        .flat_map(|group| group.iter())
+        .filter(|s| shows_in_strip(s))
+        .count()
+}
+
+#[test]
+fn a_cell_with_no_working_tool_is_not_in_the_strip() {
+    use crate::workspace::panels::tool_slots::Variant;
+    const TO_COME: &[Variant] = &[Variant {
+        icon: "tool-time-scrub",
+        name: "Time scrub",
+        key: "",
+        tool: None,
+    }];
+    assert!(!shows_in_strip(TO_COME), "all still to come: left out");
+    // Every cell of the strip has a tool that works now, Asset Warp's included.
+    let all: usize = SLOT_GROUPS.iter().map(|group| group.len()).sum();
+    assert_eq!(shown_slots(), all);
 }

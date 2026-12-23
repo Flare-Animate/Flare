@@ -13,8 +13,8 @@ pub use crate::clipboard::{
     paste, paste_into, paste_into_frames, paste_offset, place_instance,
 };
 pub use crate::common::{
-    SpanRef, each_element, each_element_with, find_element, find_span, shape_bounds, span_bounds,
-    spans_bounds, spans_bounds_at, symbol_bounds,
+    SpanRef, each_element, each_element_with, find_element, find_span, instance_frame_at,
+    shape_bounds, span_bounds, spans_bounds, spans_bounds_at, symbol_bounds,
 };
 pub use crate::convert_anchor::convert_anchor;
 pub use crate::delete_anchor::delete_anchor;
@@ -24,15 +24,18 @@ pub use crate::free_transform::{
     PlacementError, own_held, placement, transform, transform_many, transform_many_at, translate,
     translate_many, translate_many_at,
 };
-pub use crate::grouping::{break_apart, break_apart_many, group};
+pub use crate::grouping::{
+    break_apart, break_apart_many, convert_many_to_symbol, group, merge_drawing_object,
+};
 pub use crate::lasso::{polygon_contains, spans_in_polygon};
 pub use crate::paint::restyle;
 pub use crate::playback::set_playback;
 pub use crate::selection::{locate_hit, spans_at_frame};
 pub use crate::stacking::{Stack, arrange_elements};
-pub use crate::subselection::{anchors, move_anchor};
+pub use crate::subselection::{Grip, Handle, anchors, handles_at, move_anchor, move_handle};
 pub use crate::text::{break_text_apart, replace_shape};
 pub use crate::tween::{
     InbetweenError, MAX_INBETWEENS, MotionTween, MotionTweenError, create_inbetweens,
-    create_motion_tween, set_ease, set_interpolation, set_tween,
+    create_motion_tween, set_ease, set_interpolation, set_property_ease, set_property_eases,
+    set_tween,
 };

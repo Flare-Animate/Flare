@@ -271,7 +271,7 @@ pub fn publish_html5(
     for scene in document.scenes() {
         // Cues are in the scene's own frames; the page counts from the first scene's first frame.
         let offset = seq.len() as u64;
-        for (_, cue) in scene.timeline().cues() {
+        for (_, cue) in scene.timeline().heard_cues() {
             let known = sound_index.entry(cue.sound).or_insert_with(|| {
                     let sound = document.sound(cue.sound)?;
                     let Some(mime) = audio_mime(sound.data()) else {

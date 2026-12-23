@@ -122,7 +122,7 @@ fn refusals_name_the_problem_and_change_nothing() {
     let before = std::fs::read(&file).expect("read");
     let strokes = dir.path().join("strokes.json");
     std::fs::write(&strokes, "[[[10, 10], [90]]]").expect("write");
-    let cases: [(&[&str], &str); 6] = [
+    let cases: [(&[&str], &str); 8] = [
         (&["--along", "5", "5", "--along", "5", "5"], "draws nothing"),
         (
             &[
@@ -150,6 +150,16 @@ fn refusals_name_the_problem_and_change_nothing() {
             "point 1 of stroke 0",
         ),
         (&[], "--along"),
+        (
+            &["--along", "1", "1", "--along", "9", "9", "--steady", "rope"],
+            "no steadying is called",
+        ),
+        (
+            &[
+                "--along", "1", "1", "--along", "9", "9", "--guide", "ellipse",
+            ],
+            "takes 1 to 1 points",
+        ),
     ];
     for (extra, message) in cases {
         let mut args = vec!["brush", file.as_str()];
@@ -160,4 +170,108 @@ fn refusals_name_the_problem_and_change_nothing() {
         assert!(stderr.contains(message), "{extra:?}: {stderr}");
     }
     assert_eq!(std::fs::read(&file).expect("read"), before);
+}
+
+#[test]
+fn a_ruler_lays_a_wobbly_stroke_on_its_line() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    stage(&file);
+    let along = [(10, 30), (30, 36), (50, 24), (70, 33), (90, 27)];
+    let mut args = vec!["brush".to_owned(), file.clone()];
+    for (x, y) in along {
+        args.extend(["--along".to_owned(), x.to_string(), y.to_string()]);
+    }
+    args.extend(
+        [
+            "--size",
+            "4",
+            "--color",
+            "ff0000",
+            "--steady",
+            "off",
+            "--guide",
+            "parallel",
+            "--guide-angle",
+            "0",
+        ]
+        .map(str::to_owned),
+    );
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    assert_eq!(json(&args)["drawn"], 1);
+    let png = dir.path().join("t.png").to_string_lossy().into_owned();
+    json(&["export", &file, &png]);
+    let image = read_png(&png);
+    // Level through where it started, however the points wandered.
+    assert_eq!(pixel(&image, 70, 30), [255, 0, 0, 255]);
+    assert_eq!(pixel(&image, 50, 24), [255, 255, 255, 255]);
+    assert_eq!(pixel(&image, 70, 34), [255, 255, 255, 255]);
+}
+
+/// A yellow merged square from 30 to 70 across, and a red stroke along y = 30 from `from` to 95
+/// in `mode`, exported.
+fn square_and_stroke(dir: &std::path::Path, mode: &str, from: &str) -> (Vec<u8>, u32, u32) {
+    let file = path(dir);
+    stage(&file);
+    json(&[
+        "draw-rect",
+        &file,
+        "--rect",
+        "30",
+        "10",
+        "40",
+        "40",
+        "--color",
+        "ffdc00",
+        "--merge",
+    ]);
+    json(&[
+        "brush",
+        &file,
+        "--along",
+        from,
+        "30",
+        "--along",
+        "95",
+        "30",
+        "--size",
+        "10",
+        "--color",
+        "ff0000",
+        "--stabilizer",
+        "0",
+        "--merge",
+        "--mode",
+        mode,
+    ]);
+    let png = dir.join("t.png").to_string_lossy().into_owned();
+    json(&["export", &file, &png]);
+    read_png(&png)
+}
+
+#[test]
+fn mode_inside_paints_only_the_fill_the_stroke_starts_in_and_behind_only_around_it() {
+    let dir = tempfile::tempdir().expect("dir");
+    let image = square_and_stroke(dir.path(), "inside", "50");
+    assert_eq!(pixel(&image, 50, 30), [255, 0, 0, 255]);
+    assert_eq!(pixel(&image, 85, 30), [255, 255, 255, 255]);
+    assert_eq!(pixel(&image, 50, 15), [255, 220, 0, 255]);
+
+    let dir = tempfile::tempdir().expect("dir");
+    let image = square_and_stroke(dir.path(), "behind", "5");
+    assert_eq!(pixel(&image, 50, 30), [255, 220, 0, 255]);
+    assert_eq!(pixel(&image, 15, 30), [255, 0, 0, 255]);
+    assert_eq!(pixel(&image, 85, 30), [255, 0, 0, 255]);
+}
+
+#[test]
+fn an_unknown_mode_is_refused() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    stage(&file);
+    let out = run(&[
+        "brush", &file, "--along", "10", "30", "--along", "90", "30", "--mode", "fills",
+    ]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("no brush mode is called"));
 }

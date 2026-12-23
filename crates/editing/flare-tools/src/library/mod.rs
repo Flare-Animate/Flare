@@ -19,7 +19,9 @@ mod compression;
 pub use compression::{
     Compressed, Compression, CompressionError, bitmap_summary, set_bitmap_compression, stored_bytes,
 };
+pub mod folders;
 mod symbols;
+pub use crate::grouping::convert_many_to_symbol;
 pub use symbols::{
     MAX_SYMBOL_NAME_CHARS, Registration, SymbolError, check_symbol_name, convert_to_symbol,
     create_symbol, create_symbol_with, free_symbol_name,
@@ -176,8 +178,7 @@ pub fn increment_instances(
                 return Err(LibraryError::BeforeFirst);
             };
             return Ok(Some(Content::Instance(
-                Instance::new(instance.id(), instance.symbol(), instance.transform())
-                    .with_playback(playback),
+                instance.clone().with_playback(playback),
             )));
         }
         Ok(None)
@@ -256,8 +257,7 @@ fn bake_content(content: &Content, matrix: DAffine2) -> Result<Option<Content>, 
             let transform = Transform2D::new(matrix * instance.transform().as_affine())
                 .map_err(|_| LibraryError::Singular)?;
             Ok(Some(Content::Instance(
-                Instance::new(instance.id(), instance.symbol(), transform)
-                    .with_playback(instance.playback()),
+                instance.clone().with_transform(transform),
             )))
         }
     }
@@ -306,8 +306,7 @@ pub fn bake_transform(
             let transform = Transform2D::new(instance.transform().as_affine() * inverse)
                 .map_err(|_| LibraryError::Singular)?;
             Ok(Some(Content::Instance(
-                Instance::new(instance.id(), instance.symbol(), transform)
-                    .with_playback(instance.playback()),
+                instance.clone().with_transform(transform),
             )))
         }
         _ => Ok(None),

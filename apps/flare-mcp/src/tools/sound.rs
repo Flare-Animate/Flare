@@ -13,6 +13,41 @@ use crate::server::{FlareServer, Outcome};
 #[tool_router(router = sound_tools, vis = "pub(super)")]
 impl FlareServer {
     #[tool(
+        description = "Play a sound cue longer or shorter at the same pitch: percent of how long it was recorded (25 to 400; 100 as recorded). Its bar on the timeline grows or shrinks with it, and playback and videos play it so. One undo step. Requires write permission."
+    )]
+    fn stretch_sound(
+        &self,
+        Parameters(args): Parameters<crate::params_effects::StretchSound>,
+    ) -> Outcome {
+        self.write(args.expected_revision, |state| {
+            let stretch = flare_document::Stretch::new(args.percent).ok_or_else(|| {
+                format!(
+                    "percent is {} to {}, not {}",
+                    flare_document::Stretch::LEAST,
+                    flare_document::Stretch::MOST,
+                    args.percent
+                )
+            })?;
+            let scene = first_scene(state)?;
+            let layer = target_layer(state, args.layer.as_deref())?;
+            let commands = flare_editor::media::stretch_cue(
+                state.session.document(),
+                scene,
+                layer,
+                args.start,
+                stretch,
+            )
+            .map_err(|e| e.to_string())?;
+            if commands.is_empty() {
+                return Ok(json!({ "changed": false, "revision": state.session.revision() }));
+            }
+            let mut out = apply(state, commands)?;
+            out["changed"] = json!(true);
+            Ok(out)
+        })
+    }
+
+    #[tool(
         description = "Import a WAV, MP3, Ogg Vorbis or FLAC file from the configured export directory as a sound and a new layer with one cue in the open project. The original bytes are kept. Requires write permission."
     )]
     fn import_sound(&self, Parameters(args): Parameters<ImportSound>) -> Outcome {

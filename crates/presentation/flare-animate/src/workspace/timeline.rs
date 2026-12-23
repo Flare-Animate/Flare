@@ -155,68 +155,83 @@ impl Workspace {
                 self.zoom_timeline(zoom);
             }
         }
-        egui::ScrollArea::both().auto_shrink(false).show(ui, |ui| {
-            let frames = self.scene_frames();
-            // The rows shown, with how deep each is in folders; a collapsed folder hides its layers.
-            let rows: Vec<(usize, usize)> = self
-                .document()
-                .scenes()
-                .first()
-                .map(|s| {
-                    timeline_view::visible_layers(s.timeline().layers(), &self.collapsed_folders)
-                })
-                .unwrap_or_default();
-            // The ruler, a row a layer, and an empty row under them to drop a clip on.
-            let height = ROW * (rows.len() as f32 + 2.0);
-            let label_w = self.display.timeline_names;
-            let track_width = (available - label_w).max(0.0);
-            if std::mem::take(&mut self.timeline_fit) {
-                self.timeline_zoom = timeline_view::fit_zoom(track_width, u64::from(frames));
-            }
-            let per_frame = timeline_view::frame_width(self.timeline_zoom);
-            // How far the frames are scrolled: the view's left edge past the content's.
-            let scrolled = (ui.clip_rect().min.x - ui.max_rect().min.x).max(0.0);
-            let shown = self.timeline_shown(track_width, scrolled, per_frame);
-            let (rect, response) = ui.allocate_exact_size(
-                Vec2::new(label_w + per_frame * shown as f32, height),
-                Sense::click_and_drag(),
-            );
-            let painter = ui.painter_at(rect);
-            let layout = Layout::new(rect, painter.clip_rect(), per_frame, label_w);
-            self.timeline_layout = Some(layout);
-            self.names_edge(ui, &layout);
-            self.timeline_input(ui, &response, &layout, &rows, shown);
-            // The frames first; the names and the ruler go over what has scrolled under them.
-            self.timeline_rows(&painter, &layout, &rows, shown);
-            self.timeline_labels(ui, &painter, &layout, &rows);
-            self.layer_drop_line(&painter, &layout, &rows);
-            self.timeline_media_drop(&response, &painter, &layout, &rows);
-            self.paint_free_drag(&painter, &layout, &rows);
-            self.free_drag_cursor(&response, &layout, &rows);
-            self.clip_edge_cursor(&response, &layout, &rows);
-            self.timeline_ruler(&painter, &layout, shown);
-            self.layer_name_editor(
-                ui,
-                &rows,
-                layout.row_top(0),
-                ROW,
-                layout.labels_left + 4.0,
-                layout.label_edge - 56.0,
-            );
-            let head = layout.frame_x(self.frame as f32 + 0.5);
-            if head >= layout.label_edge {
-                let red = Color32::from_rgb(232, 69, 60);
-                let top = layout.ruler_top + 8.0;
-                painter.line_segment(
-                    [Pos2::new(head, top), Pos2::new(head, rect.max.y)],
-                    Stroke::new(1.5, red),
+        // Scrolled by the wheel and the scroll bars only: a drag in the frames edits them, never
+        // slides the timeline.
+        egui::ScrollArea::both()
+            .auto_shrink(false)
+            .scroll_source(
+                egui::scroll_area::ScrollSource::SCROLL_BAR
+                    | egui::scroll_area::ScrollSource::MOUSE_WHEEL,
+            )
+            .show(ui, |ui| {
+                let frames = self.scene_frames();
+                // The rows shown, with how deep each is in folders; a collapsed folder hides its layers.
+                let rows: Vec<(usize, usize)> = self
+                    .document()
+                    .scenes()
+                    .first()
+                    .map(|s| {
+                        timeline_view::visible_layers(
+                            s.timeline().layers(),
+                            &self.collapsed_folders,
+                        )
+                    })
+                    .unwrap_or_default();
+                // The ruler, a row a layer, and an empty row under them to drop a clip on.
+                let height = ROW * (rows.len() as f32 + 2.0);
+                let label_w = self.display.timeline_names;
+                let track_width = (available - label_w).max(0.0);
+                if std::mem::take(&mut self.timeline_fit) {
+                    self.timeline_zoom = timeline_view::fit_zoom(track_width, u64::from(frames));
+                }
+                let per_frame = timeline_view::frame_width(self.timeline_zoom);
+                // How far the frames are scrolled: the view's left edge past the content's.
+                let scrolled = (ui.clip_rect().min.x - ui.max_rect().min.x).max(0.0);
+                let shown = self.timeline_shown(track_width, scrolled, per_frame);
+                let (rect, response) = ui.allocate_exact_size(
+                    Vec2::new(label_w + per_frame * shown as f32, height),
+                    Sense::click_and_drag(),
                 );
-                flare_ui::icons::image("playhead", 16.0, red).paint_at(
+                let painter = ui.painter_at(rect);
+                let layout = Layout::new(rect, painter.clip_rect(), per_frame, label_w);
+                self.timeline_layout = Some(layout);
+                self.names_edge(ui, &layout);
+                if response.is_pointer_button_down_on() && self.layer_renaming.is_none() {
+                    super::helpers::release_keyboard(ui.ctx());
+                }
+                self.timeline_input(ui, &response, &layout, &rows, shown);
+                // The frames first; the names and the ruler go over what has scrolled under them.
+                self.timeline_rows(&painter, &layout, &rows, shown);
+                self.timeline_labels(ui, &painter, &layout, &rows);
+                self.layer_drop_line(&painter, &layout, &rows);
+                self.timeline_media_drop(&response, &painter, &layout, &rows);
+                self.paint_free_drag(&painter, &layout, &rows);
+                self.free_drag_cursor(&response, &layout, &rows);
+                self.clip_edge_cursor(&response, &layout, &rows);
+                self.timeline_ruler(&painter, &layout, shown);
+                self.layer_header(ui, &painter, &layout);
+                self.layer_name_editor(
                     ui,
-                    Rect::from_center_size(Pos2::new(head, top), Vec2::splat(16.0)),
+                    &rows,
+                    layout.row_top(0),
+                    ROW,
+                    layout.labels_left + 4.0,
+                    layout.label_edge - 56.0,
                 );
-            }
-        });
+                let head = layout.frame_x(self.frame as f32 + 0.5);
+                if head >= layout.label_edge {
+                    let red = Color32::from_rgb(232, 69, 60);
+                    let top = layout.ruler_top + 8.0;
+                    painter.line_segment(
+                        [Pos2::new(head, top), Pos2::new(head, rect.max.y)],
+                        Stroke::new(1.5, red),
+                    );
+                    flare_ui::icons::image("playhead", 16.0, red).paint_at(
+                        ui,
+                        Rect::from_center_size(Pos2::new(head, top), Vec2::splat(16.0)),
+                    );
+                }
+            });
     }
 
     /// How many frames the timeline has cells for, `track_width` points of it in view at
@@ -255,6 +270,13 @@ impl Workspace {
         rows: &[(usize, usize)],
         shown: u32,
     ) {
+        // The buttons over the layer toggles turn one toggle of every layer on or off.
+        if response.clicked()
+            && let Some(p) = response.interact_pointer_pos()
+            && self.layer_header_click(l, p)
+        {
+            return;
+        }
         // The loop bar and the onion-skin markers on the ruler come first: a press on one sets
         // its range, not the playhead.
         if self.loop_bar_input(ui, response, l)
@@ -272,18 +294,36 @@ impl Workspace {
         {
             self.frame_focus.on_frames = true;
         }
-        // A press inside the selected frames drags them all; elsewhere, the keyframe under it.
+        // A press inside the selected frames drags them all; on a keyframe (or a span's end),
+        // that keyframe; anywhere else on the rows a box that selects frames across layers.
         if response.drag_started()
             && let Some(p) = ui.input(|i| i.pointer.press_origin())
             && !l.on_labels(p)
-            && let Some(id) = l.row_at(p).and_then(|i| self.row_layer(rows, i))
-            && (self.begin_frames_drag(id, l.frame_at(p.x))
-                || self.begin_span_drag(id, l.frame_at(p.x), 6.0 / l.per_frame)
-                || self.begin_cue_drag(id, l.frame_at(p.x)))
+            && let Some(row) = l.row_at(p)
+            && let Some(id) = self.row_layer(rows, row)
         {
-            self.select_layer(id);
+            if self.begin_frames_drag(id, l.frame_at(p.x))
+                || self.begin_span_drag(id, l.frame_at(p.x), 6.0 / l.per_frame)
+                || self.begin_cue_drag(id, l.frame_at(p.x))
+            {
+                self.select_layer(id);
+            } else {
+                let frame = l.frame_at(p.x).floor().max(0.0) as u32;
+                self.select_layer(id);
+                self.set_frame_in_view(frame, shown);
+                self.begin_frame_box(row, frame);
+            }
         }
-        if matches!(self.timeline_grab, Some(Grab::Span(_) | Grab::Cue(_))) {
+        if matches!(self.timeline_grab, Some(Grab::Frames { .. })) {
+            if response.dragged()
+                && let Some(p) = response.interact_pointer_pos()
+            {
+                self.update_frame_box(rows, l, p);
+            }
+            if response.drag_stopped() {
+                self.end_frame_box();
+            }
+        } else if matches!(self.timeline_grab, Some(Grab::Span(_) | Grab::Cue(_))) {
             if response.dragged()
                 && let Some(p) = response.interact_pointer_pos()
             {
@@ -329,6 +369,14 @@ impl Workspace {
             }
             if let Some(id) = picked {
                 self.label_click(response, l, p, id, picked_row.map_or(0, |(_, d)| d));
+                // A click on a frame selects what that layer shows there, on the stage.
+                if response.clicked() && in_track && !extend {
+                    self.click_frame(id, f);
+                }
+                // A double click on a sound opens it in the sound editor.
+                if response.double_clicked() && in_track {
+                    self.edit_sound_at(id, f);
+                }
             }
         }
         // A right click in the layer column opens that layer's menu; one on the frames opens the
@@ -397,6 +445,8 @@ impl Workspace {
     ) {
         // The small toggles at the right edge of the name column.
         let edge = l.label_edge;
+        let solo = p.x >= edge - 90.0 && p.x < edge - 72.0;
+        let mute = p.x >= edge - 72.0 && p.x < edge - 54.0;
         let eye = p.x >= edge - 54.0 && p.x < edge - 36.0;
         let lock = p.x >= edge - 36.0 && p.x < edge - 18.0;
         let outline = p.x >= edge - 18.0 && p.x < edge;
@@ -411,6 +461,10 @@ impl Workspace {
             self.select_layer(id);
         } else if response.double_clicked() && layer_names::on_name(p.x, edge) {
             self.begin_layer_rename(id);
+        } else if response.clicked() && solo {
+            self.toggle_layer_solo(id);
+        } else if response.clicked() && mute {
+            self.toggle_layer_muted(id);
         } else if response.clicked() && eye && response.ctx.input(|i| i.modifiers.shift) {
             // Shift on the eye makes the layer transparent, or opaque again, as in Animate.
             self.toggle_layer_transparent(id);
@@ -418,8 +472,18 @@ impl Workspace {
             self.toggle_layer_visible(id);
         } else if response.clicked() && lock {
             self.toggle_layer_locked(id);
-        } else if response.clicked() && outline {
+        } else if response.clicked() && outline && response.ctx.input(|i| i.modifiers.shift) {
+            // Shift on the color square picks the next color; a plain click shows the layer as
+            // outlines, as in Animate.
             self.cycle_layer_outline(id);
+        } else if response.clicked() && outline {
+            self.toggle_layer_outlined(id);
+        } else if response.clicked() && l.on_labels(p) {
+            // Ctrl (Cmd) or Shift on a name picks several layers.
+            let modifiers = response.ctx.input(|i| i.modifiers);
+            self.pick_layer(id, modifiers);
+        } else if response.clicked() {
+            self.pick_layer(id, egui::Modifiers::NONE);
         } else {
             self.select_layer(id);
         }

@@ -93,7 +93,7 @@ impl Registration {
     }
 
     /// Where this point is on a box from `min` to `max`.
-    fn point(self, min: DVec2, max: DVec2) -> DVec2 {
+    pub(crate) fn point(self, min: DVec2, max: DVec2) -> DVec2 {
         let index = Self::ALL.iter().position(|r| *r == self).unwrap_or(0);
         let (column, row) = (index % 3, index / 3);
         let along = |low: f64, high: f64, step: usize| low + (high - low) * step as f64 / 2.0;

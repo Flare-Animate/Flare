@@ -184,6 +184,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
                 ],
             ),
             Separator,
+            Submenu("Shape", &[Action(A::SmoothShape), Action(A::UnionShapes)]),
             Submenu(
                 "Timeline",
                 &[
@@ -199,6 +200,11 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
                     Action(A::ClearKeyframe),
                     Action(A::ConvertToKeyframes),
                     Action(A::ReverseFrames),
+                    Separator,
+                    Action(A::FreezeEffects),
+                    Action(A::UnfreezeEffects),
+                    Separator,
+                    Action(A::SplitSound),
                 ],
             ),
             Submenu(
@@ -211,6 +217,7 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
                     Action(A::RotateCounterclockwise),
                     Action(A::ScaleUp),
                     Action(A::ScaleDown),
+                    Action(A::RemoveTransform),
                     Separator,
                     Action(A::MirrorCopyHorizontal),
                     Action(A::MirrorCopyVertical),
@@ -354,8 +361,12 @@ pub const OFF_MENU: &[MenuAction] = &[
     A::ToolMirror,
     A::ToolMagnet,
     A::ToolAssetWarp,
+    A::ToolGradientTransform,
+    A::ToolWarp,
+    A::ToolBendLine,
     // A switch in the drawing tools' options, as in Animate, with its letter.
     A::ToggleObjectDrawing,
+    A::SwapColors,
     A::ShowHome,
 ];
 

@@ -11,7 +11,7 @@ use crate::{Command, LayerChange};
 mod add;
 mod kind;
 mod order;
-pub use add::add_under;
+pub use add::{add_above, add_under};
 pub use kind::{new_layer, set_blend, set_raster};
 pub use order::move_to;
 
@@ -85,6 +85,49 @@ pub fn toggle_locked(
 ) -> Result<Vec<Command>, LayerRefusal> {
     let locked = layer_in(document, scene, layer)?.is_locked();
     Ok(update(scene, layer, LayerChange::Locked(!locked)))
+}
+
+/// Silences the layer's sounds (and those of the symbols on it) if they play, lets them play if
+/// they are silenced.
+pub fn toggle_muted(
+    document: &Document,
+    scene: SceneId,
+    layer: LayerId,
+) -> Result<Vec<Command>, LayerRefusal> {
+    let muted = layer_in(document, scene, layer)?.is_muted();
+    Ok(update(scene, layer, LayerChange::Muted(!muted)))
+}
+
+/// Silences the layer's sounds, or lets them play.
+pub fn set_muted(
+    document: &Document,
+    scene: SceneId,
+    layer: LayerId,
+    muted: bool,
+) -> Result<Vec<Command>, LayerRefusal> {
+    layer_in(document, scene, layer)?;
+    Ok(update(scene, layer, LayerChange::Muted(muted)))
+}
+
+/// Makes the layer solo if it is not, and not if it is.
+pub fn toggle_solo(
+    document: &Document,
+    scene: SceneId,
+    layer: LayerId,
+) -> Result<Vec<Command>, LayerRefusal> {
+    let solo = layer_in(document, scene, layer)?.is_solo();
+    Ok(update(scene, layer, LayerChange::Solo(!solo)))
+}
+
+/// Makes the layer solo, or not.
+pub fn set_solo(
+    document: &Document,
+    scene: SceneId,
+    layer: LayerId,
+    solo: bool,
+) -> Result<Vec<Command>, LayerRefusal> {
+    layer_in(document, scene, layer)?;
+    Ok(update(scene, layer, LayerChange::Solo(solo)))
 }
 
 /// Makes the layer a mask for the layer below it, or a normal layer again.

@@ -48,8 +48,10 @@ impl Workspace {
             .find(|at| !gt::handles(self.document(), scene, *at).is_empty())
     }
 
-    /// Starts a press at `point` with the tool in hand: on a handle it takes hold of it; elsewhere
-    /// it selects the shape under the pointer, if that has a fill to transform.
+    /// Starts a press at `point` with the tool in hand: on a handle it takes hold of it. The
+    /// handles of the selected shape come first; failing that, a shape under the pointer is
+    /// picked and its handle taken at once, so one press both selects and moves a gradient.
+    /// Elsewhere it selects the shape under the pointer, if that has a fill to transform.
     pub(in crate::workspace) fn begin_gradient_transform(&mut self, point: Pos2) {
         if self.tool != Tool::GradientTransform {
             return;
@@ -57,17 +59,26 @@ impl Workspace {
         let Some(scene) = self.scene_id() else {
             return;
         };
-        if let (Some(at), Some(p)) = (self.gradient_target(), stage(point)) {
-            let near = gt::handles(self.document(), scene, at)
+        let hit = self.hit(point);
+        if let Some(p) = stage(point) {
+            let grab = [self.gradient_target(), hit]
                 .into_iter()
-                .find(|(_, h)| (*h - p.as_vec()).length() <= GRAB_REACH);
-            if let Some((handle, _)) = near {
+                .flatten()
+                .find_map(|at| {
+                    gt::handles(self.document(), scene, at)
+                        .into_iter()
+                        .find(|(_, h)| (*h - p.as_vec()).length() <= GRAB_REACH)
+                        .map(|(handle, _)| (at, handle))
+                });
+            if let Some((at, handle)) = grab {
+                self.selected = Some(at);
+                self.also_selected.clear();
                 self.springs.gradient_transform.grab = Some((handle, at));
                 self.springs.gradient_transform.drag = Some((point, point));
                 return;
             }
         }
-        if let Some(at) = self.hit(point)
+        if let Some(at) = hit
             && !gt::handles(self.document(), scene, at).is_empty()
         {
             self.selected = Some(at);

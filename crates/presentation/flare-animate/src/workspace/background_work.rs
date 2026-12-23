@@ -71,6 +71,12 @@ impl Workspace {
                     }
                 }
             }
+            Done::SoundStretched { key, audio } => {
+                self.audio.stretching.remove(&key);
+                if let Some(audio) = audio {
+                    self.audio.stretched.insert(key, audio);
+                }
+            }
             Done::SoundDecoded { sound, result } => {
                 self.audio.decoding.remove(&sound);
                 match result {
@@ -146,6 +152,11 @@ impl Workspace {
                 document,
                 result,
             } => self.layer_conversion_arrived(id, document, result),
+            Done::Frozen {
+                id,
+                document,
+                result,
+            } => self.freeze_arrived(id, document, result),
             Done::VideoProbed { id, path, result } => self.video_probed(id, path, result),
             Done::VideoRead { id, outcome } => self.video_read(id, outcome),
             Done::TextPreview { id, result } => self.text_preview_arrived(id, result),

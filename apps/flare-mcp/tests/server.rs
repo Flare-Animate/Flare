@@ -229,7 +229,7 @@ async fn invalid_arguments_are_errors_that_change_nothing() {
         ("set_stage", json!({ "height": 99999 })),
         (
             "frame_operation",
-            json!({ "operation": "insert_keyframe", "at": 0 }),
+            json!({ "operation": "insert_keyframe", "at": 0, "layer": "not-a-uuid" }),
         ),
         (
             "frame_operation",
@@ -304,6 +304,25 @@ async fn frame_layer_and_stage_operations_edit_the_timeline() {
     f.ok(
         "frame_operation",
         json!({ "operation": "clear_keyframe", "at": 4 }),
+    )
+    .await;
+    assert_eq!(
+        f.ok("get_info", json!({})).await["scenes"][0]["layers"][0]["spans"],
+        1
+    );
+    // With `to`, every frame of the range becomes a keyframe, and every one goes at once.
+    f.ok(
+        "frame_operation",
+        json!({ "operation": "insert_keyframe", "at": 3, "to": 6 }),
+    )
+    .await;
+    assert_eq!(
+        f.ok("get_info", json!({})).await["scenes"][0]["layers"][0]["spans"],
+        5
+    );
+    f.ok(
+        "frame_operation",
+        json!({ "operation": "clear_keyframe", "at": 2, "to": 6 }),
     )
     .await;
     assert_eq!(

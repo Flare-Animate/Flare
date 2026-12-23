@@ -291,6 +291,8 @@ fn nothing_in_these_sections_is_left_in_english() {
         ("blend-saturation", &["fr"][..]),
         // "Bitmaps" is the word these languages use too.
         ("msg-bitmaps", &["de", "pt-BR"][..]),
+        // A solo layer is "Solo" in these languages too, as on a mixing desk.
+        ("msg-layer-solo", &["de", "es", "fr", "it", "pt-BR"][..]),
     ];
     let english = Translator::new(Language::English);
     let mut english_left = Vec::new();

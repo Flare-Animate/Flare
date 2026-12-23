@@ -19,15 +19,17 @@ fn the_tabs_follow_the_tool_and_a_click_shows_another_but_not_a_dimmed_one() {
     let (ctx, mut time) = shown(&mut ws);
     assert_eq!(ws.props_context(), PropsContext::Tool, "the brush in hand");
     time += 0.1;
-    let doc = find(&mut ws, &ctx, time, vec![], "Doc").expect("the Doc tab is drawn");
-    click(&mut ws, &ctx, &mut time, doc, PointerButton::Primary);
-    assert_eq!(ws.props_context(), PropsContext::Document);
+    // Doc and Layer have no tabs: Doc shows on a click on empty stage, Layer from its menu.
+    assert!(find(&mut ws, &ctx, time, vec![], "Doc").is_none());
+    let frame = find(&mut ws, &ctx, time, vec![], "Frame").expect("the Frame tab is drawn");
+    click(&mut ws, &ctx, &mut time, frame, PointerButton::Primary);
+    assert_eq!(ws.props_context(), PropsContext::Frame);
     time += 0.1;
     let object = find(&mut ws, &ctx, time, vec![], "Object").expect("the Object tab");
     click(&mut ws, &ctx, &mut time, object, PointerButton::Primary);
     assert_eq!(
         ws.props_context(),
-        PropsContext::Document,
+        PropsContext::Frame,
         "Object is dimmed with nothing selected"
     );
     ws.tool = Tool::Rectangle;

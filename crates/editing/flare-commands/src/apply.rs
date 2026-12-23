@@ -226,7 +226,10 @@ fn step(
                 LayerChange::ViewOpacity(percent) => slot.clone().with_view_opacity(percent),
                 LayerChange::Effects(graph) => slot.clone().with_effects(graph),
                 LayerChange::Blend(blend) => slot.clone().with_blend(blend),
+                LayerChange::Link(link) => slot.clone().with_link(link),
                 LayerChange::Raster(raster) => slot.clone().with_raster(raster),
+                LayerChange::Muted(muted) => slot.clone().with_muted(muted),
+                LayerChange::Solo(solo) => slot.clone().with_solo(solo),
             };
             Ok(())
         })?,

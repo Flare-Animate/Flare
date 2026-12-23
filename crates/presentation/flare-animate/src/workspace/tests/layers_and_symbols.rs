@@ -168,8 +168,9 @@ fn locked_layers_are_not_selectable_and_refuse_frame_edits() {
     ws.set_tool(Tool::Select);
     ws.begin_drag(Pos2::new(50.0, 30.0));
     assert!(!ws.has_selection(), "clicks go through a locked layer");
+    // A lock is for the stage: the timeline still edits its frames.
     ws.frame_edit(FrameOp::InsertFrame);
-    assert!(ws.status().is_some_and(|s| s.contains("locked")));
+    assert!(ws.status().is_none());
     ws.toggle_layer_locked(id);
     ws.begin_drag(Pos2::new(50.0, 30.0));
     assert!(ws.has_selection());

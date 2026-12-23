@@ -145,6 +145,7 @@ fn dragging_inside_selected_frames_moves_them_all_and_alt_copies_them() {
 fn alt_dragging_a_keyframe_copies_it() {
     let (_ctx, mut ws, _time) = with_a_gap();
     let layer = ws.active_layer_id().expect("layer");
+    ws.select_frames(layer, 5, 5);
     assert!(ws.begin_span_drag(layer, 5.5, 0.1));
     ws.update_span_drag(7, None);
     ws.set_span_drag_copy(true);

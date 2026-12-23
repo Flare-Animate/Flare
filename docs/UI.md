@@ -95,7 +95,7 @@ a raster layer. A raster layer is marked by the same squares before its name in 
 folder, mask, guide or camera layer cannot be a raster layer. There is no separate Raster Brush
 tool: the tools follow the layer.
 
-The Properties panel's **Layer** tab (between Frame and Doc) shows the active layer: its **Kind**,
+The Properties panel's **Layer** page (Layer Properties… in a layer's right-click menu in the timeline; it has no tab of its own) shows the active layer: its **Kind**,
 its **Blend** mode, and Transparent with its Opacity slider (see the timeline above; exports always
 draw the layer whole). Choosing the other Kind converts the layer so it looks the same: to Raster,
 each keyframe's shapes, instances and pictures are drawn into one painting at two pixels to a stage
@@ -152,9 +152,31 @@ mirrored by Symmetry or straightened by Shift. Each stroke keeps the picture it 
 undo step, so the undo history holds at most 2 GiB of such pictures and forgets its oldest steps
 past that (`flare_history::MAX_UNDO_PIXEL_BYTES`); the newest step is always kept.
 
+## Layer parenting
+
+The Layer page's **Parent layer** menu (also **Parent Layer** in a layer's right-click menu in the
+timeline) makes the active layer follow another layer, as Animate's layer parenting does: the
+child moves, turns, scales, slants and mirrors with the symbol instance on its parent layer, at
+every frame, classic tween and motion guide included, and its own keyframes still move it on top.
+A child of a child follows both. The link is made at the current frame and nothing moves there:
+the parent's pose at that frame is the pose the child was drawn against, and only later changes
+are passed on. The parent layer needs a symbol instance at that frame (a drawing is converted
+with F8 first); a layer cannot follow itself or a layer that follows it, and folders, masks,
+guides and cameras neither follow nor are followed. A child layer shows a link before its name in
+the timeline. Selection boxes on a child sit where it is drawn, and dragging or transforming its
+instances follows the pointer. Each change is one undo step (`flare_tools::layer_link`).
+
+The **map of layer parents** (`workspace/parent_map.rs`), opened by the link button in the
+timeline's bar or the layer menu, shows the whole tree: each layer that follows nothing, and under
+it, set in, the layers that follow it, with an arrow from each up to the layer it follows and
+"follows ..." beside it (`flare_tools::layer_link::hierarchy`). Dragging a name onto another
+makes that layer follow it, a drop on **No parent** frees it, and a right click offers the Parent
+Layer list. A click on a name makes that layer the active one and selects what it shows on the
+stage at the playhead, so each name can be matched with its drawing.
+
 ## Blend modes
 
-The Layer tab's **Blend** menu sets how the active layer's picture is mixed with the layers under
+The Layer page's **Blend** menu sets how the active layer's picture is mixed with the layers under
 it, with the names painting programs give them: Normal, Darken, Multiply, Color Burn,
 Lighten, Screen, Color Dodge, Add (Linear Dodge), Overlay, Soft Light, Hard Light, Difference,
 Exclusion, Hue, Saturation, Color and Luminosity. Each change is one undo step. The layer is drawn
@@ -236,7 +258,9 @@ number (`1/0`), leaves the value as it was. At most 256 characters and 32 levels
 
 ## Default layout
 
-Left to right: the tool strip, the stage with the Timeline and Output tabs under it, one stack of tabs (Properties, Library and Assets, as Animate's Essentials has them), and the icon strip at the right edge. As in Animate, the stack runs the window's whole height and the timeline sits under the stage alone, so a long Properties panel is not cut short. Output keeps every message the status bar showed, so a refusal that scrolled past can be read again. The Window menu brings any panel to the front, or opens it beside the strip when it is kept there. Any docked panel can be dragged to another stack or out on its own, and View > Reset Layout restores this arrangement. A layout saved with the timeline running under the stack opens as this default; one saved before the strip existed opens with every panel docked where it was.
+Every side panel (Color, Align, Transform, Info, Swatches and the rest) can be shown or hidden and floated: the buttons at the right of a stack's tabs, and its tab's right-click menu, float the panel in a window of its own over the stage, collapse it to the icon strip or close it; a floating window's own buttons dock it again or collapse it, and its close box closes it. A closed panel comes back from the Window menu, docked; one dragged out of its stack to another stays there. Every such panel always has a tab to drag it by, even alone: one dropped beside another panel, or saved that way by an older version, gets a stack of its own (`flare_dock::give_panels_tab_rows`; the stage and the tools have no tab). Where each is, floating, closed or docked, is kept with the layout (`Layout::floating`, `Layout::closed`).
+
+Left to right: the tool strip, the stage with the Timeline and Output tabs under it, one stack of tabs (Properties, Library and Assets, as Animate's Essentials has them), and the icon strip at the right edge. As in Animate, the stack runs the window's whole height and the timeline sits under the stage alone, so a long Properties panel is not cut short. Output keeps every message the status bar showed, so a refusal that scrolled past can be read again. The Window menu brings any panel to the front, or opens it beside the strip when it is kept there; a panel that was closed is docked again beside the side panels, in any workspace. Any docked panel can be dragged to another stack or out on its own, and View > Reset Layout restores this arrangement. A layout saved with the timeline running under the stack opens as this default; one saved before the strip existed opens with every panel docked where it was.
 
 ## Workspaces
 
@@ -259,13 +283,16 @@ Language: the General category of Preferences has a Language list, "System local
 Discord: the General category of Preferences has a checkbox, "Show Flare in my Discord status", on by default (`discord_presence`). On the desktop it works when the build was made with a Discord application id (`FLARE_DISCORD_APP_ID`); where it cannot work the checkbox is dimmed, and says why on hover: in the browser, on a phone or tablet, or in a build without the id. What is sent is in [DISCORD.md](DISCORD.md).
 
 
-A selected Graphic instance has a Looping section in Properties, as Animate's does: Options (Loop, Play Once, Single Frame, Loop Reverse or Play Once Reverse; the last two count down from the First frame, wrapping or holding the symbol's first frame) and the First frame it starts on, counted from 1. Each change is one undo step. A Movie Clip, a Button, artwork or several selected things show no such section, because only a Graphic follows the setting (a Movie Clip loops from where its instance starts; a Button shows its Up state).
+A selected Graphic instance has a Looping section in Properties, as Animate's does: Options (Loop, Play Once, Single Frame, Loop Reverse or Play Once Reverse; the last two count down from the First frame, wrapping or holding the symbol's first frame) and the First frame it starts on, counted from 1. Each change is one undo step. The Frame Picker button beside First opens a window of small pictures of the frames inside the selected Graphic, its keyframes only or every frame (up to 300), at a size set by its slider (40 to 240 points), all drawn over the same area so they line up; a click on one makes it the First frame, one undo step (`workspace/graphic_frames.rs`). A Movie Clip, a Button, artwork or several selected things show no such section, because only a Graphic follows the setting (a Movie Clip loops from where its instance starts; a Button shows its Up state).
 
-The Timeline's frames are small fixed cells (10 points at the normal zoom), not the panel's width shared among them: the scene's frames, and on to the end of the longest sound, are followed by a panel's width of empty cells past them or past what is in view, whichever is further, so the timeline has no end: scrolling right always finds more frames, one can be clicked however far along and F5 holds the layer out to it, so an animation can run an hour or longer. A sound longer than the scene can be scrolled to whole and its frames clicked. Only the cells in view are drawn, so a long scene draws as quickly as a short one (`timeline_view::shown_frames`). The layer names stay at the left while the frames scroll sideways, and the ruler stays at the top while the layers scroll down. The frame rate beside the frame field is a number field, as in Animate: drag it or click and type a rate from 0.01 to 240 frames a second (29.97 and 12.5 too), and it applies when let go or on Enter, as one undo step; the same field is in Properties > Doc, and both are dimmed while a symbol is being edited, since the rate belongs to the whole document. The edge between the names and the frames drags sideways to make the names column wider or narrower (120 to 600 points, 230 to start), and the width is kept with the preferences. The timeline's toolbar starts with what is done to layers, over their names as in Animate: New Layer, New Folder, the Folder menu, Motion Guide, Mask and Delete (a new layer goes just under the active one, in its folder, so it is found where the eye already is rather than at the bottom of a long list; under a folder it follows what the folder holds, and under a mask or motion guide it follows the layer that one acts on, `flare_commands::layers::add_under`); the playback buttons, the frame field, the frame rate and the rest start over the frames, or just after the layer buttons when the column is narrower than they are. A sound's bar shows its waveform, enlarged to the sound's loudest moment (at most twenty times) so a quietly mixed track fills the bar as a loud one does, and moving the paused playhead plays the stretch of sound under it. The zoom (Ctrl/Cmd and the wheel, or the buttons) widens or narrows them from 3 to 40 points, and Fit sets the zoom at which the scene fills the panel. Onion skin is the first of the two onion buttons in the timeline's toolbar; the second shows the ghosts as outlines, the two fields beside them are how many frames before and after are shown (up to 12 each), and the arrow after them opens its settings: Frames before and Frames after as sliders, Outlines, Tinted, the colors of earlier and later frames, and Reset colors. The ghosts are of the active layer only (with the layers inside it, for a folder), so the frames around the drawing being worked on stand out; choosing another layer shows that layer's. Tinted, as Animate's onion skin is by default, draws earlier frames in blue and later ones in green (lines in the color, fills in a pale shade of it, so the drawing still reads); off, each ghost is a faded copy in its own colors. While onion skin is on, the ruler shows its range as a band from the earliest ghost to the latest with a handle at each end in that side's color, and dragging a handle sets that side's range without moving the playhead. The range, outlines, tint and colors are kept with the preferences; whether onion skin is on is not, so a session starts with it off. Onion skin is a view of the stage and is never exported. While Loop playback is on, a bar along the top of the ruler shows the loop range, as Animate's does: faint over the whole scene until one of its handles is dragged, then strong over the frames that play round and round, so one stretch of a long scene can be watched while it is worked on. A playhead before the range plays on into it, and one after it goes to its start. A double click on the bar loops the whole scene again. The range belongs to the open document's tab, is cut to the scene if the scene gets shorter, and is never saved (`flare_editor::loop_range`). Edit Multiple Frames (the button after the onion buttons, View > Edit Multiple Frames, Alt+Shift+E as in Animate 2024) shows every keyframe in a range at full strength in its own colors and lets them be edited together, so a whole animation can be moved, scaled or turned and stay the same from frame to frame. Its bracket runs along the bottom of the ruler, over the whole scene until an end is dragged; a double click on it takes in the whole scene again. While it is on, a click picks what is under the pointer on the playhead's frame and then in the other keyframes shown (nearest first), and Select All and the Lasso take from all of them, on shown, unlocked layers; Move, the arrow keys and Free Transform then change them all as one undo step. Onion skin rests meanwhile, its markers hidden. Selecting frames does the same without the switch: with more than one frame of a layer selected in the timeline (Shift-click), those frames are the ones edited, and only that layer's keyframes in them are drawn, picked and changed, so a run of drawings is moved, scaled or turned by selecting it, then clicking or Select All on the stage and dragging. A click on a single frame goes back to the playhead's frame alone. The Paint Bucket and Ink Bottle paint across them too: one click fills (or outlines) what is under it in every keyframe of the frames edited, or fills the area the lines close off there, each keyframe looked at on its own, as one undo step; a keyframe where the click lands on nothing to paint, or on a part left open, is passed over, and no keyframe is made. So a shirt is colored through a run of drawings by selecting the frames and clicking it once. The keyframes share the detail an area is looked for at, so a click over many of them, zoomed in, still answers at once. The switch, when on, wins: its bracket and every layer are what is edited. At most 120 keyframes are drawn at once (`flare_tools::multi_frame`). The Selection tool has no drag-a-box marquee yet, so Select All or the Lasso takes everything. The Selection and Free Transform tools pick a picture (a bitmap) anywhere in its rectangle when no shape is under the pointer, so it can be moved, scaled and turned; the tools that paint, erase or edit points keep to shapes.
+The Timeline's frames are small fixed cells (10 points at the normal zoom), not the panel's width shared among them: the scene's frames, and on to the end of the longest sound, are followed by a panel's width of empty cells past them or past what is in view, whichever is further, so the timeline has no end: scrolling right always finds more frames, one can be clicked however far along and F5 holds the layer out to it, so an animation can run an hour or longer. A sound longer than the scene can be scrolled to whole and its frames clicked. Only the cells in view are drawn, so a long scene draws as quickly as a short one (`timeline_view::shown_frames`). The timeline scrolls with the wheel and its scroll bars, never by dragging, so a drag in the frames only ever edits them. The layer names stay at the left while the frames scroll sideways, and the ruler stays at the top while the layers scroll down. The frame rate is set in Properties > Doc (a click on empty stage shows it): a number field from 0.01 to 240 frames a second (29.97 and 12.5 too), applied when let go or on Enter, as one undo step, and dimmed while a symbol is being edited, since the rate belongs to the whole document. The edge between the names and the frames drags sideways to make the names column wider or narrower (120 to 600 points, 230 to start), and the width is kept with the preferences. The timeline's toolbar starts with what is done to layers, over their names as in Animate: New Layer, New Folder, the Folder menu, Motion Guide, Mask and Delete (a new layer goes just under the active one, in its folder, so it is found where the eye already is rather than at the bottom of a long list; under a folder it follows what the folder holds, and under a mask or motion guide it follows the layer that one acts on, `flare_commands::layers::add_under`); the playback buttons, the frame number and the rest start over the frames, or just after the layer buttons when the column is narrower than they are. A sound's bar shows its waveform, enlarged to the sound's loudest moment (at most twenty times) so a quietly mixed track fills the bar as a loud one does, and moving the paused playhead is silent: there is no scrub. Pressing Play from inside a sound plays the rest of it, from where the playhead is, and the sounds cued inside the symbols on the stage play with the scene, through every symbol they are nested in (a graphic that loops starts them again each time round), unless their instance is kept silent: Properties > Object > Instance has a Sound row, "Play the sounds inside", one undo step and saved with the project (`flare_eval::sound_starts`, `Instance::silent`). With the playhead on a sound of the active layer, Properties > Frame has a Sound section, as Animate's Sound section and Edit Envelope do: the frame it starts on (moving it, as dragging its bar does), how much is cut from its beginning and how long of it is heard (or To the end), in seconds; each change is one undo step, the bar on the timeline is as long as the part heard and its waveform starts where the cut does, playback and exported movies play only that part, and the project keeps it (`SoundTrim`, `flare_editor::media::trim_cue`; published SWF and HTML5 files and a saved `.fla` still play the whole sound). A sound is put in a symbol by importing it while the symbol is edited, or by dragging it there from the Library; it joins the project's library when the symbol is left. Exported movies mix the same sounds. The zoom (Ctrl/Cmd and the wheel, the buttons, or the slider after them) widens or narrows them from a tenth of a point, so a scene of thousands of frames is seen whole, to 40 points, and Fit sets the zoom at which the scene fills the panel; zoomed far out only the numbered frames have ticks on the ruler. Onion skin is the first of the two onion buttons in the timeline's toolbar; the second shows the ghosts as outlines, the two fields beside them are how many frames before and after are shown (up to 12 each), and the arrow after them opens its settings: Frames before and Frames after as sliders, Outlines, Tinted, the colors of earlier and later frames, and Reset colors. The ghosts are of the active layer only (with the layers inside it, for a folder), so the frames around the drawing being worked on stand out; choosing another layer shows that layer's. Tinted, as Animate's onion skin is by default, draws earlier frames in blue and later ones in green (lines in the color, fills in a pale shade of it, so the drawing still reads); off, each ghost is a faded copy in its own colors. While onion skin is on, the ruler shows its range as a band from the earliest ghost to the latest with a handle at each end in that side's color, and dragging a handle sets that side's range without moving the playhead. The range, outlines, tint and colors are kept with the preferences; whether onion skin is on is not, so a session starts with it off. Onion skin is a view of the stage and is never exported. While Loop playback is on, a bar along the top of the ruler shows the loop range, as Animate's does: faint over the whole scene until one of its handles is dragged, then strong over the frames that play round and round, so one stretch of a long scene can be watched while it is worked on. A playhead before the range plays on into it, and one after it goes to its start. A double click on the bar loops the whole scene again. The range belongs to the open document's tab, is cut to the scene if the scene gets shorter, and is never saved (`flare_editor::loop_range`). Edit Multiple Frames (the button after the onion buttons, View > Edit Multiple Frames, Alt+Shift+E as in Animate 2024) shows every keyframe in a range at full strength in its own colors and lets them be edited together, so a whole animation can be moved, scaled or turned and stay the same from frame to frame. Its bracket runs along the bottom of the ruler, over the whole scene until an end is dragged; a double click on it takes in the whole scene again. While it is on, a click picks what is under the pointer on the playhead's frame and then in the other keyframes shown (nearest first), and Select All and the Lasso take from all of them, on shown, unlocked layers; Move, the arrow keys and Free Transform then change them all as one undo step. Onion skin rests meanwhile, its markers hidden. Selecting frames does the same without the switch: with more than one frame of a layer selected in the timeline (Shift-click), those frames are the ones edited, and only that layer's keyframes in them are drawn, picked and changed, so a run of drawings is moved, scaled or turned by selecting it, then clicking or Select All on the stage and dragging. A click on a single frame goes back to the playhead's frame alone. The Paint Bucket and Ink Bottle paint across them too: one click fills (or outlines) what is under it in every keyframe of the frames edited, or fills the area the lines close off there, each keyframe looked at on its own, as one undo step; a keyframe where the click lands on nothing to paint, or on a part left open, is passed over, and no keyframe is made. So a shirt is colored through a run of drawings by selecting the frames and clicking it once. The keyframes share the detail an area is looked for at, so a click over many of them, zoomed in, still answers at once. The switch, when on, wins: its bracket and every layer are what is edited. At most 120 keyframes are drawn at once (`flare_tools::multi_frame`). The Selection tool drags a selection box from empty stage: when it is let go, every element with its middle or a point of its outline inside is selected (Shift adds them to the selection), and on several frames edited together it takes from all of them as the Lasso does; a click on empty stage lets go of the selection. Ctrl/Cmd+A is Select All and Ctrl/Cmd+Shift+A Deselect All, as in Animate. The Selection and Free Transform tools pick a picture (a bitmap) anywhere in its rectangle when no shape is under the pointer, so it can be moved, scaled and turned; the tools that paint, erase or edit points keep to shapes.
+
+Each layer has a Solo button (a ring with a dot) and a speaker before its eye and lock, as the layer menu's Solo and Mute do (`flare_commands::layers::{toggle_solo, toggle_muted}`, one undo step each, saved with the project). Over the layer names, in the ruler's row, the same five buttons act on every layer at once (`workspace/layer_header.rs`): the eye, lock, speaker and outline square turn their toggle off on every layer when all have it and on for all otherwise, and Solo takes solo off every layer when any is solo (else makes all solo); each is one undo step, the outlines none. The button is lit when every layer has its toggle (any, for Solo). While any layer is solo, the stage shows only solo layers (and what is inside a solo folder); exports, publishing and the camera's preview still draw every visible layer, as Solo is a way of looking. A muted layer plays none of its sounds, nor the sounds inside the symbols on it, in playback and exported movies; a muted folder mutes what it holds (`Timeline::is_muted`). A double click on a sound's bar opens its sound editor. Properties > Frame > Sound has a Duration field, 25% to 400% of how long the sound was recorded, and a 100% button: the sound plays longer or shorter at the same pitch (WSOLA, `flare_audio::Audio::stretched`, made on the sound worker; `Stretch`, `flare_editor::media::stretch_cue`), its bar grows or shrinks with it, and the sound editor's Hear plays it as recorded. Every section header in a panel folds what is under it when clicked (`flare_ui::chrome::section`, kept while the program runs); Publish settings in Properties > Doc starts folded (`folded_section`). Properties > Doc starts with the stage's size and frame rate in larger type, then the turned view's angle and Upright, always shown; its dial is three times the usual size (`flare_ui::fields::LARGE_DIAL`). Properties > Object shows the layer's Effects (with a key button beside each setting, keying it on the playhead's frame; between keys a setting goes in a straight line, `flare_fx::Key`). The dock is not laid out while the window is minimized or narrower than a stage or shorter than the timeline (`flare_dock::too_small_for_panels`), so panels keep their sizes when the window comes back.
 
 A click on any cell, an empty one past the layer's end too, makes its layer the active one, puts
 the playhead on it and shows it selected in Animate's blue (as are frames selected with Shift); the
-frame field in the toolbar follows the playhead there rather than pulling it back into the scene. After the timeline's zoom buttons its toolbar says how long the animation runs, **Length** as minutes, seconds and hundredths (`Length 0:14.96`), from the scene's frames and the document's rate, so it changes as frames are added or the rate is changed; pointing at it shows the frames and the rate it comes from (`FrameRate::seconds_for`, `FrameRate::clock`). The timeline's toolbar has the frame commands used most, after the frame number and rate: Insert Keyframe (F6), Insert Blank Keyframe (F7), Insert Frame (F5) and Remove Frames (Shift+F5). They are the commands of the Insert menu and of the frames' own menu, act on the active layer at the playhead (Insert Frame at an empty cell past a layer's end holds its last keyframe out to it; on a layer with no frames yet, such as a sound's, it makes blank frames up to the playhead, as Animate does), say their name and keys when pointed at, and are dimmed on a locked layer. In the Timeline each frame is a cell: a line between frames, every fifth frame (5, 10, 15) shaded a tone apart on empty cells and on keyframes alike so they can be counted, a dot on the first frame of a keyframe (hollow when the keyframe holds nothing) and a box on the last frame of a held keyframe, as Animate draws them. A keyframe marked with a color has its dot in that color, larger and ringed in black, and a band of the color along the foot of its frames, so keys, breakdowns or passes can be told apart at a glance. The ruler numbers frame 1 and then every fifth frame, every tenth or further apart when the frames are too narrow for that, with a taller tick on each fifth frame. A drawing's keyframes are a light grey, an instance's a cool grey, a picture's a warm one, a motion tween soft blue and a shape tween soft green, so the black marks read on either theme; the active layer's row is tinted only faintly over its frames. Dragging a keyframe by its body moves it, along its row or onto another layer's row, and dropping it over frames that hold something replaces them: a keyframe it covers goes, one it cuts keeps the frames either side, and the frames it left are empty, as one undo step; a press inside frames selected with Shift-click drags all of them, keyframes and the gaps between, the same way, and they stay selected where they land; Alt held as it is let go copies what is dragged instead of moving it, as in Animate; dragging its right edge lengthens or shortens it, and a length that would run into the next keyframe is refused. A locked layer neither gives nor takes one. Dragging a layer by its name moves it up or down the stack: a line shows where it will land, a folder takes everything in it along, and a drop just under an open folder puts the layer in it while a drop under a folder's last layer takes it out, as one undo step. A right click on the stage picks the shape under the pointer (unless it is already selected) and opens a menu with Cut, Copy, Paste, Paste in Place, Duplicate, Delete, Group, Ungroup, Break Apart, Convert to Symbol, Convert to Bitmap, Select All, Deselect All, Undo, Redo and the zoom commands; on empty stage it clears the selection first. In the Timeline a layer is renamed by double clicking its name, which becomes a text box (Enter keeps the name, Escape drops it, an empty name is refused). A right click on a layer's name opens its menu: Rename, Hide or Show, Lock or Unlock, Transparent and an Opacity slider, Show All, Lock Others, Hide Others, Hold Last Drawing, Duplicate Layer, Convert Layers to Symbol, Mask, Motion guide, Move up and down, New layer, New folder and Delete. Hold Last Drawing, a tick, keeps the layer's last keyframe on show past its end until something new is drawn or a blank keyframe ends it; new layers do not hold, so each keyframe shows for its own frames. It is one undo step, and dimmed on a folder, guide or camera. Lock Others and Hide Others leave the layer, the folders it is in and (for a folder) what it holds as they need to be to work on it, and each is one undo step, or none when nothing changes; Duplicate Layer puts a copy (`Layer 1 copy`, then `copy 2`) with its own elements just above and makes it the active layer, a folder with everything in it; the camera's layer and a layer of bones are not duplicated (`flare_editor::layer_ops`). Convert Layers to Symbol moves the layer (a folder with everything in it), frames, tweens and folders as they are, into a new Graphic symbol named after it (`Layer 1`, or `Layer 1 2` when that is taken; rename it in the Library), and one layer of that name takes its place with an instance of the symbol from the first frame to the layers' last, so nothing moves on the stage; their sounds stay in the scene on that layer (`flare_editor::layers_to_symbol`). To convert several layers at once, put them in a folder first: the timeline selects one layer at a time. A transparent layer, as in Animate's Layer Properties, is one the stage draws see-through so a rough under it can be drawn over: Shift with a click on its eye, or Transparent in the Properties panel's Layer tab, sets it to 50%, and the tab's Opacity slider sets any amount (applied when let go, one undo step). Its eye is drawn half bright. The layer is faded as one sheet (its strokes do not show its own fills through them), and each transparent layer is a sheet of its own, so one at 50% over another at 50% still shows the lower one through it (`DrawnShape::sheet`), a transparent folder fades what it holds, and a symbol inside fades with it; exports, Test Movie and published files always draw it whole. It is kept in a `.flare` project; XFL has no place for it, so a `.fla` save says so and the layer opens opaque (`Layer::view_opacity`, `flare_render::render_stage_viewport`). There is no rename box in the timeline's toolbar. A right click on the frames picks the frame under it (unless it is inside the frames already selected) and opens the menu for frames: Insert Frame, Insert Keyframe, Insert Blank Keyframe, Clear Keyframe, Remove Frames, Mark Keyframe, Create Motion Tween, Create Shape Tween, Cut, Copy, Paste, Select All and Reverse Frames. Mark Keyframe opens a list of eight colors (Red, Orange, Yellow, Green, Cyan, Blue, Purple, Pink, each with a dot of it) and No Mark: the choice marks the keyframe under the playhead, or every keyframe the selected frames touch, as one undo step. It is dimmed on a locked layer, a folder, or frames with no keyframe. A mark is only for the timeline: it is kept in a `.flare` project and changes nothing in the picture or any export; XFL has no place for it, so a `.fla` save says so and the keyframes open unmarked (`FrameSpan::mark`, `flare_editor::frames::mark_keyframes`). A keyframe moved, copied or lengthened keeps its mark; a keyframe made from it with Insert Keyframe or Convert to Keyframes starts unmarked. Cut Frames takes the frames out, so what follows moves left; Select All Frames selects the active layer's frames (the selection holds one layer); Reverse Frames needs whole keyframes selected. After a click among the timeline's frames, the plain Copy, Cut and Paste keys (Ctrl/Cmd+C, X, V) act on frames as Copy, Cut and Paste Frames do (Paste puts frames back only when frames were copied last). What was copied on the stage is pasted by Paste onto every frame selected there instead (with none selected, the frame clicked), each copy where the original was, so lines copied on one frame stay in the same place across all of them: copy on the stage, Shift-click or drag over the frames, press Ctrl/Cmd+V. A frame with no keyframe gets one, and a keyframe that starts on those frames takes one copy, which every frame it holds shows, past the selection too: the frames after it are not made keyframes of their own. A keyframe held from before them is split at the first selected frame, as drawing there does, so the frames before keep what they showed; one undo step takes it all back, and a tween or a locked layer refuses it. Edit > Paste in Place does the same while frames are selected and the timeline was clicked last. Delete or Backspace takes empty frames out: on an empty frame between keyframes, or on selected frames that all show nothing, the keyframes after them move up and the gap closes, as one undo step. A click on the stage points those keys back at what is selected there. Insert Keyframe and Insert Blank Keyframe on an empty frame between keyframes hold the keyframe before up to it, and Remove Frames there takes the empty frame out.
+frame number in the toolbar follows the playhead there rather than pulling it back into the scene. It
+is the number alone, a size up from the rest of the bar, and counts from 1, as the ruler and the status bar do: the first frame is 1. The click also selects on the stage what that layer shows on the frame (nothing on a hidden or locked layer), and the Properties panel turns to Frame, where its tween is set. Dragging over the rows from a held frame or an empty cell selects frames across every layer the drag passes, the same frames on each (folders left out); Insert Frame and Insert Blank Keyframe then act on each of those layers at the playhead, and Insert Keyframe, Clear Keyframe and Remove Frames on every frame selected (Insert Keyframe makes each a keyframe of its own), as one undo step, leaving a layer where it cannot be done as it is. A keyframe's first frame, or a clip anywhere, drags that keyframe instead. The timeline's toolbar has the frame commands used most, after the frame number: Insert Keyframe (F6), Insert Blank Keyframe (F7), Insert Frame (F5) and Remove Frames (Shift+F5). They are the commands of the Insert menu and of the frames' own menu, act on the active layer at the playhead (Insert Frame at an empty cell past a layer's end holds its last keyframe out to it; on a layer with no frames yet, such as a sound's, it makes blank frames up to the playhead, as Animate does), say their name and keys when pointed at. A lock keeps the stage from changing a layer, not the timeline: frames are inserted, removed, moved, cut, pasted, marked and tweened on a locked layer, as in Animate. In the Timeline each frame is a cell: a short tick at its foot (no line through the whole row, and no shading of every fifth frame), a dot on the first frame of a keyframe (hollow when the keyframe holds nothing) and a box on the last frame of a held keyframe, as Animate draws them. A keyframe marked with a color has its dot in that color, larger and ringed in black, and a band of the color along the foot of its frames, so keys, breakdowns or passes can be told apart at a glance. The ruler numbers frame 1 and then every fifth frame, every tenth or further apart when the frames are too narrow for that, with a taller tick on each fifth frame. A drawing's keyframes are a light grey, an instance's a cool grey, a picture's a warm one, a motion tween soft blue and a shape tween soft green, so the black marks read on either theme; the active layer's row is tinted only faintly over its frames. Dragging a keyframe by its body moves it, along its row or onto another layer's row, and dropping it over frames that hold something replaces them: a keyframe it covers goes, one it cuts keeps the frames either side, and the frames it left are empty, as one undo step; a press inside frames selected with Shift-click drags all of them, keyframes and the gaps between, the same way, and they stay selected where they land; Alt held as it is let go copies what is dragged instead of moving it, as in Animate; dragging its right edge lengthens or shortens it, and a length that would run into the next keyframe is refused. Dragging a layer by its name moves it up or down the stack: a line shows where it will land, a folder takes everything in it along, and a drop just under an open folder puts the layer in it while a drop under a folder's last layer takes it out, as one undo step. A right click on the stage picks the shape under the pointer (unless it is already selected) and opens a menu with Cut, Copy, Paste, Paste in Place, Duplicate, Delete, Group, Ungroup, Break Apart, Convert to Symbol, Convert to Bitmap, Select All, Deselect All, Undo, Redo and the zoom commands; on empty stage it clears the selection first. In the Timeline a layer is renamed by double clicking its name, which becomes a text box (Enter keeps the name, Escape drops it, an empty name is refused). A right click on a layer's name opens its menu: Rename, Hide or Show, Lock or Unlock, Transparent and an Opacity slider, Show All, Lock Others, Hide Others, Hold Last Drawing, Duplicate Layer, Convert Layers to Symbol, Mask, Motion guide, Move up and down, New layer, New folder and Delete. Hold Last Drawing, a tick, keeps the layer's last keyframe on show past its end until something new is drawn or a blank keyframe ends it; new layers do not hold, so each keyframe shows for its own frames. It is one undo step, and dimmed on a folder, guide or camera. Lock Others and Hide Others leave the layer, the folders it is in and (for a folder) what it holds as they need to be to work on it, and each is one undo step, or none when nothing changes; Duplicate Layer puts a copy (`Layer 1 copy`, then `copy 2`) with its own elements just above and makes it the active layer, a folder with everything in it; the camera's layer and a layer of bones are not duplicated (`flare_editor::layer_ops`). Convert Layers to Symbol moves the layer (a folder with everything in it), frames, tweens and folders as they are, into a new Graphic symbol named after it (`Layer 1`, or `Layer 1 2` when that is taken; rename it in the Library), and one layer of that name takes its place with an instance of the symbol from the first frame to the layers' last, so nothing moves on the stage; their sounds stay in the scene on that layer (`flare_editor::layers_to_symbol`). Ctrl (Cmd on a Mac) and a click on a layer's name adds it to the layers picked or takes it away, Shift and a click picks every layer from the active one to it, and their rows are lit; Delete Layer then deletes them all as one undo step, leaving one layer when every layer was picked. To convert several layers to one symbol, put them in a folder first. A transparent layer, as in Animate's Layer Properties, is one the stage draws see-through so a rough under it can be drawn over: Shift with a click on its eye, or Transparent in the Properties panel's Layer tab, sets it to 50%, and the tab's Opacity slider sets any amount (applied when let go, one undo step). Its eye is drawn half bright. The layer is faded as one sheet (its strokes do not show its own fills through them), and each transparent layer is a sheet of its own, so one at 50% over another at 50% still shows the lower one through it (`DrawnShape::sheet`), a transparent folder fades what it holds, and a symbol inside fades with it; exports, Test Movie and published files always draw it whole. It is kept in a `.flare` project; XFL has no place for it, so a `.fla` save says so and the layer opens opaque (`Layer::view_opacity`, `flare_render::render_stage_viewport`). There is no rename box in the timeline's toolbar. A right click on the frames picks the frame under it (unless it is inside the frames already selected) and opens the menu for frames: Insert Frame, Insert Keyframe, Insert Blank Keyframe, Clear Keyframe, Remove Frames, Mark Keyframe, Create Motion Tween, Create Shape Tween, Cut, Copy, Paste, Select All and Reverse Frames. Mark Keyframe opens a list of eight colors (Red, Orange, Yellow, Green, Cyan, Blue, Purple, Pink, each with a dot of it) and No Mark: the choice marks the keyframe under the playhead, or every keyframe the selected frames touch, as one undo step. It is dimmed on a locked layer, a folder, or frames with no keyframe. A mark is only for the timeline: it is kept in a `.flare` project and changes nothing in the picture or any export; XFL has no place for it, so a `.fla` save says so and the keyframes open unmarked (`FrameSpan::mark`, `flare_editor::frames::mark_keyframes`). A keyframe moved, copied or lengthened keeps its mark; a keyframe made from it with Insert Keyframe or Convert to Keyframes starts unmarked. Copy Frames and Cut Frames take every layer a box selected, and Paste Frames puts the first onto the active layer and the others onto the layers under it, making new layers (named after the ones copied) when there are not enough. The clipboards belong to the window, not the tab: what is copied in one document is pasted in another, and the symbols, pictures and sounds it needs from the first document's library come with it in the same undo step (`flare_editor::carry`; a symbol whose name is taken is numbered, a picture the document already has is shared). Edit > Copy, Cut and Paste follow the same focus as their keys. Cut Frames takes the frames out, so what follows moves left; Select All Frames selects the active layer's frames (the selection holds one layer); Reverse Frames needs whole keyframes selected. After a click among the timeline's frames, the plain Copy, Cut and Paste keys (Ctrl/Cmd+C, X, V) act on frames as Copy, Cut and Paste Frames do (Paste puts frames back only when frames were copied last). What was copied on the stage is pasted by Paste onto every frame selected there instead (with none selected, the frame clicked), each copy where the original was, so lines copied on one frame stay in the same place across all of them: copy on the stage, Shift-click or drag over the frames, press Ctrl/Cmd+V. A frame with no keyframe gets one, and a keyframe that starts on those frames takes one copy, which every frame it holds shows, past the selection too: the frames after it are not made keyframes of their own. A keyframe held from before them is split at the first selected frame, as drawing there does, so the frames before keep what they showed; one undo step takes it all back, and a tween or a locked layer refuses it. Edit > Paste in Place does the same while frames are selected and the timeline was clicked last. Delete or Backspace takes empty frames out: on an empty frame between keyframes, or on selected frames that all show nothing, the keyframes after them move up and the gap closes, as one undo step. A click on the stage points those keys back at what is selected there. Insert Keyframe and Insert Blank Keyframe on an empty frame between keyframes hold the keyframe before up to it, and Remove Frames there takes the empty frame out.
 
 ## Documents and tabs
 
@@ -291,8 +318,9 @@ nothing.
 ## Outline colors and Outline Mode
 
 Every layer has a color chip at the right edge of its label (the outline column): its own color if
-it was given one, otherwise one of eight by position. Clicking the chip cycles the palette as one
-undo step. The color is kept in `.flare` files and in XFL (`DOMLayer color`). View > Outline Mode
+it was given one, otherwise one of eight by position. Shift and a click on the chip cycles the palette as one
+undo step. The color is kept in `.flare` files and in XFL (`DOMLayer color`). A plain click on the chip
+draws that layer as outlines on the stage at once, as in Animate. View > Outline Mode
 draws every shape as a one-pixel line in its layer's color with no fills and ignores masks, so
 everything can be found; the evaluated frame carries each shape's layer color for this
 (`DrawnShape::outline`). A mask layer itself is not drawn, so it has no outline yet.
@@ -313,7 +341,25 @@ beside it (degrees for the hue, percent for the rest), which can be dragged or t
 green and blue are numbers from 0 to 255 under them. The numbers are counted over the sRGB values,
 as Animate's and most painting programs' pickers do: pure red is 0°, 100%, 100%. egui's picker,
 used before, had tracks with no numbers on them. The letters and names are in the interface's
-language; a hue is kept through a trip to grey or black, which have none.
+language; a hue is kept through a trip to grey or black, which have none. X swaps the fill and
+stroke colors, as the swap button under the color wells does; the Paint Bucket is W and S is
+Modify > Shape > Smooth (the Ink Bottle and the Mirror have no letter until one is given).
+
+Over the picker the fill has a type, Solid, Linear or Radial, as Animate's Color panel has. A
+gradient shows as a ramp with a marker under it for each colour stop (`gradient_ramp.rs`): a
+click on a marker picks the stop whose colour the picker, the hex field and the swatches set, a
+click on the ramp adds a stop in the colour shown there, and a marker between the ends drags
+along, or down off the ramp to take it away. With a drawing selected, a colour chosen here, in
+the wells or from a swatch repaints it at once (`paint_follow.rs`, `flare_tools::paint::recolor`):
+its fill takes a changed fill or gradient, keeping where the shape's own gradient lies when it is
+of the same kind, and its line a changed stroke colour; a drag in the picker is one undo step.
+
+The Gradient Transform tool (F, in the Free Transform slot) shows the selected shape's gradient
+over it: a straight one as a line with a square at each end and a round handle in the middle, a
+radial one as its circle with a round handle at the centre and a square on the rim. A square sets
+where that end is, which sets the gradient's length and angle together; the round handle moves it
+whole (`flare_tools::paint::gradient_transform`). A press away from the handles picks what is
+there. A drag is one undo step, and Escape takes it back.
 
 ## Movie Explorer
 
@@ -430,16 +476,44 @@ the dial away and the tool held before back in hand. A turn is a quick look, as 
 spring-loaded tools: once a drag on the stage is let go, or a double-click has set it upright, the
 tool held before the Rotation tool is back in hand (the dial closes with it); a click that turns
 nothing leaves the Rotation tool in hand. The Hand does not spring back: it stays in hand after a
-pan, because crossing a large stage takes pan after pan (`workspace/tools/hand.rs`). The Hand, the
+pan, because crossing a large stage takes pan after pan (`workspace/tools/hand.rs`). Holding the Space
+bar lends the stage the Hand whatever tool is picked, as in Animate: a drag pans while the bar is down
+and the tool comes back when it is let go; after a click in the timeline's frames the bar plays and
+pauses instead, as Enter does. A double-click on
+the Hand's button in the tool strip shows the stage at its real size, 100%, centered, keeping any turn.
+The zoom field in the stage bar changes the zoom only when it is dragged or typed in: it never pulls
+the zoom it shows into its 5% to 3200% by itself, and no zoom is worked out while the stage panel has
+next to no size, as when the window is minimized (that had zoomed the stage to the limit, seen as a huge
+zoom when the window came back). The Hand, the
 Rotation tool and the Zoom tool only look: picking one lets go of the selection, so no selection
 box is left over the drawing while the view moves, and a right click with one (a two-finger tap
 on a trackpad, or a pen's side button sent as a right click) picks nothing.
+
+A double-click on a symbol instance with the Selection tool edits the symbol in place, as in
+Animate: its artwork stays where the instance shows it, at the instance's size, and the rest of the
+frame shows faded (35%) underneath, as one sheet (the faded layer's view opacity, so what overlaps in
+it does not show through itself), so a drawing can be made against what is around it; a
+double-click on empty stage goes back. The symbol is still edited in its own units, in its own
+scratch document, so nothing about how it is kept changes: the placement is the view's (where the
+symbol's origin falls on the stage and how large one of its units shows), and the stage is drawn from
+a document made for the view with the parent's frame as a faded layer under the symbol's
+(`workspace/in_place.rs`). A turn, mirror, stretch or slant of the instance is kept: the stage
+paints the symbol at the instance's size, then maps the picture and what the tools draw over it by the
+rest of the instance's matrix about the symbol's origin (`flare_ui::view::warp`), and reads the pointer
+back through it, so the symbol looks and is drawn on exactly as the instance shows it. Instances of the same symbol in the faded frame are
+blank while it is edited. Leaving gives back the parent's frame the playhead was on. Edit Symbol
+and the Library open a symbol on its own, its origin at the stage's corner, as before.
 A tap is a press and release within half a
 second with nothing else pressed (`flare_ui::tap::ModifierTap`), so Alt-click, Alt-drag and Alt
 chords keep their meaning. While the view is turned the stage bar shows the angle (a click sets it
 upright), the grid and guides turn with the stage, the rulers stay along the screen without
 numbers that would no longer line up, and guides are not dragged out of or along them; the text
 being typed turns with the stage while its invisible field stays upright.
+
+Shortcuts the person changed are kept across versions: a saved shortcut file that a newer Flare
+would refuse (a key it now gives another command by default, or a command it no longer has) keeps
+every change it can, the person's key winning over the new default
+(`ShortcutMap::from_json_or_default`); only a file that cannot be read at all gives the default set.
 
 Help > Keyboard Shortcuts has a search field over the list: words find commands by their name in
 the interface language or their id (`save as`), and keys find what they run (`cmd+s`, `⌘⇧S`,
@@ -482,7 +556,8 @@ tool's.
 
 ## Tweens
 
-Insert > Create Motion Tween works as Animate's, on the selection or, with nothing selected, on what
+Insert > Create Classic Tween (internally the motion tween, `Tween::Linear`) works as Animate's
+classic tween, on the selection or, with nothing selected, on what
 the active layer shows at the playhead. A symbol instance tweens as it is. A drawing alone in its
 keyframe is made a Movie Clip first (Symbol 1, Symbol 2 and so on, its registration point in its
 middle so it scales and turns about its centre; the status bar says so), and a keyframe one frame
@@ -492,9 +567,10 @@ the way along: that starts a keyframe there holding the pose the tween showed, c
 runs on from the earlier keyframe to it and from it to the next, so a ball is dropped by going to the
 frame it lands on and dragging it down, and made to pop out by scaling it up a few frames in
 (`flare_tools::free_transform::own_held`). A layer under a motion guide is not split, since its tween
-follows the guide from end to end; a change there changes the keyframe. Several drawings in one
-keyframe are refused with the reason: a motion tween moves one thing, so they go on a layer of their
-own or into one symbol first. The instance moves, scales and turns toward the next keyframe's
+follows the guide from end to end; a change there changes the keyframe. Several things in one
+keyframe (a drawing of many strokes, or drawings and symbols) are made one Movie Clip first, as
+Animate's Classic Tween does, and that tweens; the tween goes on the layer picked in the timeline,
+even when something on another layer is still selected. The instance moves, scales and turns toward the next keyframe's
 instance of the same symbol (a motion guide above it steers the path). Insert >
 Create Shape Tween works on a selected shape, which turns into the next keyframe's shape: the
 outlines are matched contour by contour (the shorter is split until the counts agree, a closed one is
@@ -502,10 +578,27 @@ turned and flipped to the nearest start), and colors, gradients, stroke widths a
 blended; a contour with no partner shrinks to its middle or grows from it; a stroke that only one
 shape has fades. A tween that cannot be built (a closed outline against an open one, or more than
 256 contours or 4096 segments) holds the first shape. Each command removes its tween when chosen
-again. The Properties panel has the same two switches and an **Ease** slider from -100 (starts
-slowly) to 100 (ends slowly); the curve is a blend of a straight line and a quadratic, exact at the
-ends and at both extremes but not checked against Animate's. A tweened span is drawn blue (motion)
-or green (shape) with an arrow in the timeline.
+again. The Properties panel has the same two switches and an **Ease** button that names the tween's
+ease (Classic, Linear, Hold, a preset such as Back Out, Custom, or Separate) and opens **Edit
+Ease**; while the ease is Classic a slider from -100 (starts slowly) to 100 (ends slowly) sits under
+it, the curve a blend of a straight line and a quadratic, exact at the ends and at both extremes but
+not checked against Animate's. A tweened span is drawn blue (motion) or green (shape) with an arrow
+in the timeline.
+
+Edit Ease (`workspace/panels/ease_editor.rs`, drawn by `ease_curves.rs`) is Animate's Custom Ease
+in one window. On the left the presets are drawn as their curves: Classic, Linear and Hold, then
+Sine, Quad, Cubic, Quart, Quint, Expo, Circ, Back, Bounce and Elastic, each In, Out and In-Out; a
+click puts one on the tween. On the right the tween's curve is drawn large, time across and change
+up, with room below 0 and above 1 for Back and Elastic. Its two handles are those of a cubic Bézier
+(as CSS's `cubic-bezier`); dragging one makes a custom ease, starting from handles that draw the
+current ease or come close (a classic ease's draw it exactly), and the release puts it on the
+tween. Back has its overshoot, and Elastic its spring and period, as sliders under the curve, and with
+**Preview** ticked (it starts off) a ball runs along a track as the tween will. With **One curve for all properties** off, the position,
+the rotation (with the slant), the scale and the color each ease by a curve of their own, chosen by
+their tabs, as Animate's separate custom eases (`PropertyEases` on the keyframe, `flare-eval`'s
+`tween::Progress`); parting them starts each on the curve they shared. Every pick, finished drag or
+switch is one undo step. `flare tween set-interpolation --property` and the MCP tool
+`set_interpolation` with `property` set the same.
 
 ## Free Transform
 
@@ -516,6 +609,69 @@ target of its own, clear of the square that scales, as Glaxnimate keeps the two 
 (`flare_tools::free_transform::handles::rotate_knob`). As in Animate, a press just outside a corner
 turns too, and the pointer shows a turning mark wherever a press would turn. Shift snaps a turn to
 steps of 15 degrees. The knobs are hidden while a drag is held.
+
+The pivot, Animate's transformation point, is the small white circle the selection turns about:
+the middle of the frame at first. Dragging it puts it anywhere, inside the frame or out. A single
+instance keeps its own, in its symbol's space, so it moves, turns and scales with the instance,
+is saved with the project and is one undo step (`Instance::pivot`, `flare_tools::pivot`). A
+drawing that is not a symbol, or several things selected together, get a temporary one: it stays
+while the same things are selected, goes along when they are moved or transformed, and is gone
+once the selection changes. Scaling still holds the opposite handle still, as before.
+
+## Subselection
+
+With the Subselection tool the points of the selected drawing are small squares; a click on one
+chooses it and dragging moves it. A curved stretch on either side of the chosen point shows its
+handles: a line from the point to a round dot for each. Dragging a dot bends the curve; where the
+point is smooth (its two handles in line) the other handle turns with it and keeps its length, and
+Alt as it is let go breaks the point into a corner, as in Animate. Each drag is one undo step
+(`flare_tools::subselection::move_handle`).
+
+## Smoothing a drawing
+
+A selected drawing that is not a symbol or group (one shape, or several) is smoothed with
+Modify > Shape > Smooth, the Smooth button in the Selection and Lasso tools' options, or the Smooth
+button under its fill and stroke in Properties > Object, each press smoothing a little more. A
+part of a drawing too small to soften (a sliver of two points a cut can leave) stays as it is, and
+the rest is smoothed.
+
+## Asset Warp and Bend Line
+
+Asset Warp and Bend Line share the cell after the Eyedropper (`workspace/tools/warp.rs`, drawn by
+`warp_view.rs`). A click on artwork puts a deformer on it (picking either tool with one thing
+selected puts it on that at once): Asset Warp a grid of the columns and rows
+set in Properties (4 by 4 to start), Bend Line a straight line of the points set there (4 to start)
+through the middle of the artwork along its longer side. It goes on the symbol instance clicked, in
+the symbol's space, so it follows the instance wherever a tween takes it; a drawing that is not a
+symbol is made a Graphic symbol first, as Convert to Symbol would, so its parts bend as one. With
+"Whole keyframe" on, it goes on the keyframe instead, in the layer's space, and bends everything the
+keyframe holds together, a character of several symbols included. A click on a frame the artwork is
+only held on, or part of the way through a motion tween, starts a keyframe there first, holding what
+the frame showed, so each pose is a keyframe of its own. Making the keyframe, the symbol and the
+deformer is one undo step.
+
+The grid or the line is drawn over the stage bent as the artwork is: a grid's rows and columns, a
+bend line's curve, in the selection blue with a dark edge, and its points as white handles (squares
+for a grid, circles for a line). Dragging a point moves it as far as the pointer goes; the stage
+shows the bend while the button is held, made with the very batch the release commits, and the
+release is one undo step. Where a bend line turns tighter than the artwork is thick, the inside folds
+to a crease where its two sides meet, as a bent strip of paper does, instead of rounding into a hole
+(`flare-document` `deform/bend_fold.rs`). Straighten in Properties puts the points back at rest and Remove takes the
+deformer off. A motion tween goes from one keyframe's pose to the next, so squash and stretch is a
+grid on two keyframes and a tween between them.
+
+While a deformer is being edited, the tool's options list ready-made poses (`GridPreset`,
+`BendPreset`): Squash, Stretch, Lean left, Lean right, Bulge and Pinch for a grid (squash and
+stretch keep the base where it is), and Straight, C, Reversed C, S and Z for a bend line. Each poses
+the deformer from its rest pose as one undo step, so it tweens with the deformer's other keyframes.
+A bend line's point clicked is the one being edited (drawn filled), and the options say how the line
+passes it, as a pen path's anchors do: Auto (smooth on its own, the curve through its neighbours,
+as every point starts), Corner (straight on both sides), Smooth or Cusp. A Smooth or Cusp point
+shows its two handles on the stage, lines to small diamonds, to drag: a smooth point's two stay
+opposite, a cusp's go each its own way. Giving a point handles starts it with the ones the curve
+already had there, so nothing jumps. The kinds and handles are kept in a `.flare` project and tween
+with the points (`BendVertex`, `flare_tools::deformer::{apply_preset, set_vertex_kind,
+move_handle}`).
 
 ## Bones
 
@@ -619,12 +775,13 @@ Paint Bucket, Eyedropper, Asset Warp; Hand, Zoom and the "…" button. As in Ani
 that holds related tools and shows the one in use, with a small triangle in its corner: Selection
 holds Subselection and the Magnet (see The Magnet below), Asset Warp is a cell of its own (see Asset Warp below), Gradient Transform has a cell of its own (see Gradient Transform below), Lasso holds Polygon (click the corners of a loop; a double click, Enter or a click on the first corner closes it and selects what it encloses) and Magic Wand (see Magic Wand above),
 Rectangle holds Oval, Rectangle Primitive, Oval Primitive, PolyStar and Polygon (click each corner of an outline; a double click, Enter or a click on the first corner closes it into one shape in the fill and stroke in hand, and Escape drops it), Pen holds Add, Delete and
-Convert Anchor Point, Pencil holds Paint Brush, Paint Bucket holds Ink Bottle, and Hand holds Rotation and Time scrub. Press and hold a
-slot, or right-click it, to open its list; picking a tool from the list makes it the one the cell
+Convert Anchor Point, Pencil holds Paint Brush, Paint Bucket holds Ink Bottle, Asset Warp holds Bend Line (see Asset Warp and Bend Line below), and Hand holds Rotation and Time scrub. Press and hold a
+slot, or right-click it, to open its list (it stays open when the button comes up, and letting go
+over a tool picks it); picking a tool from the list makes it the one the cell
 shows, and keys that pick a tool (A for Subselection, O for Oval) change what its cell shows too.
 The "…" button (More tools) opens a list of the tools that are not in the strip:
 Flare's own Mirror and Ruler, Smudge and Blur (see Blur and Smudge above), the Camera and the Bone tool, and 3D Rotation, 3D Translation, Deco, Bind and
-Width, which are not built. Tools that are not built are dimmed with a note, like the menu's planned commands,
+Width, which are not built. Tools that are not built are dimmed with a note, like the menu's planned commands.
 Escape, a pick or a click elsewhere closes a list. The strip scrolls
 when it is taller than its panel.
 Any tool in the dots list can be dragged out of it onto the strip, where it becomes a cell of its own just above the dots (the tools not built too, dimmed); a right click on it offers Remove from toolbar, and it is in the list again. The tools put there are kept with the preferences, and Restore defaults empties them. Escape, or letting go away from the strip, drops the tool being dragged.
@@ -640,10 +797,13 @@ arrangement opens as the new default.
 The segmented control inside panels (Output's tabs, for one) marks the chosen segment by raising it,
 with no underline.
 
-The Properties panel follows the selection, as Animate's does, and has Animate's four tabs over it:
-Tool, Object, Frame and Doc. The tab it chose is raised; a click on another shows that one until the
+The Properties panel follows what was done last, and has three tabs over it: Tool, Object and Frame.
+A tool picked shows Tool, a selection on the stage Object, a click on a frame in the timeline or a
+tween made Frame (where the tween is set: it is not in Object), and a click on empty stage the
+document's settings (Doc, which has no tab). The layer's settings open from its menu in the timeline
+(Layer Properties…). The tab it chose is raised; a click on another shows that one until the
 selection or the tool changes, and Object is dimmed with nothing selected. A tool's amounts (brush
-size, smoothing, stabilization, tapers, angle, flatness, pressure response, light touch, stroke
+size, smoothing, stabilization, string length, tapers, angle, flatness, pressure response, light touch, stroke
 width, corner radius, sides and depth) are Animate's slider rows: the name at the left and the value
 at the right on one line, a slider the panel's width below it; the value is also a number field to
 type or drag, and sizes slide on a logarithmic track so the small ones get most of it. Every row
@@ -728,6 +888,13 @@ that act on the document are off while it is up. The house and "Flare" at the le
 toggles it; choosing a tab, even the current one, goes to that tab's document. A
 project named on the command line or recovered after a crash opens straight to its document.
 
+A frame is never sent to the graphics card bigger than the card takes: one that would be is drawn cut short instead of closing the program (`flare-shell` `ui/card_budget.rs`), and the points the Subselection and anchor tools show on a shape are drawn as one light mesh, only those in view and at most 20,000 (a long brushed drawing has thousands; drawn one by one they once came to more than the card takes). A bug met while a frame is drawn (a panic) no longer closes the window with the work in it: the
+window catches it, the tool in hand goes back to Selection with what it was in the middle of
+dropped, the document is written to a recovery file at once, and the status bar says so
+(`Workspace::recover_from_fault`). Every panic, caught or not, is written with where it happened
+and the calls that led there to `crash.log` in the settings folder (beside the preferences), which
+starts again past 512 KB. A bug met three frames in a row closes the program as before.
+
 ## Spacing
 
 Docked panels (everything but the stage and the timeline, which use their whole area) keep their
@@ -740,8 +907,15 @@ should stay put (Properties, Library, Layers, History, Output, Swatches and othe
 scroll area; the rest are given one where panels are hosted (`Workspace::pane_contents`). The
 Motion Editor does not scroll: its graph takes whatever height is left.
 
-All of these are the design size. The interface is drawn larger than that by default, at 115%,
-since at its design size it read as small beside Animate's. Preferences > General > Interface size
+All of these are the design size, which is compact, as Animate's panels are: 12 pt text (10.5 pt
+small, 13 pt headings), rows 19 points high, 4 by 3 points between controls, 7 by 5 inside a
+panel's edge, 2-point gutters, 3-point corners, 16-point tool icons, 14-point bar icons, a 20-point
+tab bar, a 32-point top bar and a 30-point panel rail (`flare_ui::theme`, the workspace's
+`panels.rs`, `dock.rs`, `types.rs` and `touch.rs`). The interface is drawn at the design size by
+default. It was drawn at 115% before the interface was made compact, so a preferences file from
+before (no `interface_defaults`) that still holds 115% was never set by hand and is read as 100%;
+a size chosen by hand is kept. A tool cell whose tools are all still to come would be left out of
+the tool strip, where it would only show as a dim button. Preferences > General > Interface size
 offers 90%, 100%, 115%, 125%, 150%, 175% and 200%, kept with the preferences (`interface_size`, a
 factor brought into 0.75 to 2 when read). It is applied as egui's zoom (`flare_ui::scale`), so every
 panel, row, icon and text grows together and nothing is sized twice. A size above 100% is lowered
@@ -768,7 +942,22 @@ frame alone and on the chosen layer in the same way (looking past shapes on othe
 over it), which is what the Eraser did before it could rub. With the Eraser in
 hand, Properties shows the Tool tab with its Size and Faucet, and rubbing out does not move it to
 another tab. Symmetry and Straight (Shift) apply as they do to the
-Brush. Symbols, bitmaps and text are left whole.
+Brush, and so do the Stabilizer and the Ruler below. Symbols, bitmaps and text are left whole.
+
+The Pencil, the Brush and the rubbing Eraser share how the hand is steadied and guided, set in
+their Tool tab. **Stabilizer** is Off, Moving average (the line trails the pen by an average of its
+last positions and runs on to it when the pen lifts), Average + catch up (the same, but a pen that
+slows down or stops is reached in a moment, so corners stay sharp) or Pulled string (the line
+follows the pen on a string, drawn on the stage as a line and a ring at the pen, so a wobble
+shorter than the string never reaches it, and the stroke ends where the line is). The averages
+take **Stabilization** (the Brush's is kept with each brush; the Pencil and the Eraser share one),
+the string its length in screen pixels. **Ruler** is None, Parallel lines (at an angle),
+Perspective (one to three vanishing points; each stroke takes the point it first heads for) or
+Ellipses (concentric about a centre, turned by an angle, as round as Roundness). Before a stroke,
+the track the ruler would give through the pointer is drawn faintly, and its points as orange
+rings; **Place on stage** turns drags on the stage into moving those points until it is clicked
+again. The ruler's points start placed on the stage the first time a ruler is chosen and are not
+kept between sessions; the stabilizer is.
 
 Like the Brush, the Eraser is several erasers, picked from the **Eraser** list at the top of its
 options in Properties, each with its picture and, when pointed at, what it does. The first is the
@@ -804,7 +993,7 @@ that. OpenToonz's Polyline type, its Lines and Areas modes and its frame range a
 
 ## Ruler and Mirror
 
-Everything drawn goes into the **active layer**, as in Animate: a new shape (Rectangle, Oval, Line, PolyStar, Polygon, Pencil, Brush, Pen, Text) joins the keyframe of that layer at the playhead as one more element, drawn above the others; on a frame with no keyframe a new one starts there and lasts up to the layer's own next keyframe, or one frame when there is none (layers are independent: a drawing on frame 1 of a new layer beside a long one is one frame, not the other layer's length), and the layer's keyframe before it is held up to it, so the empty frames between show that drawing rather than nothing; a document with no layers gets "Layer 1" first. Starting to draw (Pencil, Brush, Rectangle, Oval, Line, PolyStar) lets go of the selection, so its box is not left over the new stroke. Locked, hidden, folder, mask, guide and camera layers, and a keyframe that tweens or holds a camera, refuse a drawing and say why in the status line. A click picks one element (a stroke is picked within a few units of its path, so a hairline pencil or line is not missed; a click that lands on nothing picks the line or shape edge nearest the pointer within 8 screen pixels at any zoom, so a rough sketch's thin lines can be picked without hitting one exactly), Select All and the lasso pick every element (the lasso takes a stroke when any part of its path is inside the loop), and Move, Delete, Duplicate, Group, Convert to Symbol and the Align panel act on the elements picked. Modify > Arrange (Bring to Front, Bring Forward, Send Backward, Send to Back) and the Align panel's Bring to Front and Send to Back move an element up or down among the others of its keyframe, and a keyframe that holds only that element takes its layer to the top or bottom of the layers, as before. Every tool that draws shapes (Rectangle, Oval, Line, PolyStar, Polygon, Pencil, Brush, Pen) shows **Object Drawing (J)** in its options, and J switches it while one of them is in hand (Shift+J in the OpenToonz and Tahoma2D shortcut sets, where J is the Pencil); it is kept with the preferences. Ticked, each shape drawn is a drawing object of its own. Unticked is **Merge Drawing**: a shape's fill and its line become two elements, picked and moved apart; its fill cuts away the merged fills and lines underneath that it covers, and joins a merged fill of exactly the same solid colour that it overlaps into one fill; a line cuts nothing; and the merged drawing sits beneath the drawing objects, symbols and bitmaps of the keyframe, which it never changes, as in Animate. Text is always a drawing object, and the Paint Bucket's fills are as before. The Selection tool reshapes merged drawing that is not selected, as Animate's does: a press along a line or an outline bends it through the pointer with its ends fixed, and a press near the end of a line or a corner (a point where the outline turns by more than 20 degrees) moves that point, with every merged line in the same keyframe that meets it there (within 0.05 units), so lines drawn end to end, a stick figure's body and limbs, stay joined while they are posed. A point a line runs smoothly through bends rather than moves. The pointer shows which a press will do (see the pointer above), the stage shows the change while the button is held, and the release is one undo step. A press that moves less than 4 screen points is a click, even when the window system calls it a drag (a trackpad tap, a pen, a press held a moment), and picks the line, so its width and colors can be changed in Properties. The Line tool starts and ends a line on a point of the merged drawing on the active layer when the pointer is within 16 screen points of one, as Animate's Snap to Objects joins lines, so that the ends drawn there are one joint; a ring on the stage marks the point it will join, before the press and while dragging (`flare_tools::reshape`). Unlike Animate, Object Drawing starts ticked: what Merge Drawing cuts or joins is made of short straight pieces (as what the Eraser leaves is), and selecting part of a merged shape with a marquee, a line splitting the fill or the line under it into separately picked pieces, and Modify > Combine Objects are not built yet, so it is chosen rather than imposed on drawings made the way Flare always made them.
+Everything drawn goes into the **active layer**, as in Animate: a new shape (Rectangle, Oval, Line, PolyStar, Polygon, Pencil, Brush, Pen, Text) joins the keyframe of that layer at the playhead as one more element, drawn above the others; on a frame with no keyframe a new one starts there and lasts up to the layer's own next keyframe, or one frame when there is none (layers are independent: a drawing on frame 1 of a new layer beside a long one is one frame, not the other layer's length), and the layer's keyframe before it is held up to it, so the empty frames between show that drawing rather than nothing; a document with no layers gets "Layer 1" first. Starting to draw (Pencil, Brush, Rectangle, Oval, Line, PolyStar) lets go of the selection, so its box is not left over the new stroke. Locked, hidden, folder, mask, guide and camera layers, and a keyframe that tweens or holds a camera, refuse a drawing and say why in the status line. A click picks one element (a stroke is picked within a few units of its path, so a hairline pencil or line is not missed; a click that lands on nothing picks the line or shape edge nearest the pointer within 8 screen pixels at any zoom, so a rough sketch's thin lines can be picked without hitting one exactly), Select All and the lasso pick every element (the lasso takes a stroke when any part of its path is inside the loop), and Move, Delete, Duplicate, Group, Convert to Symbol and the Align panel act on the elements picked (Convert to Symbol puts every element picked into the one new symbol, on one layer in the order they were stacked, as Animate does). Modify > Arrange (Bring to Front, Bring Forward, Send Backward, Send to Back) and the Align panel's Bring to Front and Send to Back move an element up or down among the others of its keyframe, and a keyframe that holds only that element takes its layer to the top or bottom of the layers, as before. Every tool that draws shapes (Rectangle, Oval, Line, PolyStar, Polygon, Pencil, Brush, Pen) shows **Object Drawing (J)** in its options, and J switches it while one of them is in hand (Shift+J in the OpenToonz and Tahoma2D shortcut sets, where J is the Pencil); it is kept with the preferences. Ticked, each shape drawn is a drawing object of its own. Unticked is **Merge Drawing**: a shape's fill and its line become two elements, picked and moved apart; its fill cuts away the merged fills and lines underneath that it covers, and joins a merged fill of exactly the same solid colour that it overlaps into one fill; a line cuts nothing; and the merged drawing sits beneath the drawing objects, symbols and bitmaps of the keyframe, which it never changes, as in Animate. Text is always a drawing object. The Paint Bucket's fill, poured in Merge Drawing, is merged drawing too, and joins every merged fill of exactly its solid colour it touches into one, without cutting the lines around it (`flare_tools::drawing::join_poured`): a shape painted inside in its own colour is one drawing; poured over a drawing object it stays a drawing object. The Selection tool reshapes merged drawing that is not selected, as Animate's does: a press along a line or an outline bends it through the pointer with its ends fixed, and a press near the end of a line or a corner (a point where the outline turns by more than 20 degrees) moves that point, with every merged line in the same keyframe that meets it there (within 0.05 units), so lines drawn end to end, a stick figure's body and limbs, stay joined while they are posed. A point a line runs smoothly through bends rather than moves. The pointer shows which a press will do (see the pointer above), the stage shows the change while the button is held, and the release is one undo step. A press that moves less than 4 screen points is a click, even when the window system calls it a drag (a trackpad tap, a pen, a press held a moment), and picks the line, so its width and colors can be changed in Properties. The Line tool starts and ends a line on a point of the merged drawing on the active layer when the pointer is within 16 screen points of one, as Animate's Snap to Objects joins lines, so that the ends drawn there are one joint; a ring on the stage marks the point it will join, before the press and while dragging (`flare_tools::reshape`). As in Animate, Object Drawing starts unticked (a preferences file saved by an older version starts in Merge Drawing once). A marquee or a lasso across merged drawing cuts it along its edge, as one undo step, and selects the part inside, to move, recolor or smooth on its own; what the cut leaves is made of short straight pieces (as what the Eraser leaves is), which **Modify > Shape > Smooth** turns into soft curves, a little more each time, on any shape selected; the Selection and Lasso tools' options have it as a Smooth button too. Selected merged drawing is covered with fine white dots where it has ink, as in Animate, while a drawing object, a group, a symbol or a picture has a blue box (`workspace/selection_look.rs`). Break Apart turns a drawing object into merged drawing, and a group or a symbol broken apart gives its drawings back merged (`flare_tools::grouping::merge_drawing_object`). Delete on every drawing of a keyframe leaves the keyframe, empty. A line splitting the fill or the line under it into separately picked pieces, and Modify > Combine Objects, are not built yet.
 
 The **Ruler** tool (M) measures: drag between two points and the stage shows the distance, the
 angle (counter-clockwise from the right, up positive) and the offsets. The reading stays until the
@@ -1148,11 +1337,30 @@ scaling or turning it moves every picture, since they are one symbol. The Select
 again anywhere in its pictures' rectangle; lock the layer to draw over it without picking it. In
 the browser the menu item is dimmed: reading a movie needs ffmpeg, which a page does not have.
 
+## Library folders
+
+A symbol's name is its path in the library, folders and its own name joined by `/`, as in an
+Animate document, so a library brought from one keeps its folders (`flare_tools::library::folders`).
+The list is a tree (`panels/library_tree.rs`): in each folder its folders first, by name, then its
+symbols; a click on a folder opens or shuts it and chooses it, so the bar's Rename and Delete act on
+it, and a double click names it again. New Folder, under the list, makes "Untitled Folder"
+where the library was last clicked, ready to be named (Enter or a click elsewhere keeps the name,
+Escape the old one); a symbol dragged onto a folder, or onto a
+symbol inside one, goes in it; a symbol's menu has Move out of the folder, and a folder's menu has
+New folder, Rename folder and Delete folder, which moves what it held up a level. Each is one undo
+step, refused with the reason when two symbols would end up with one name. Renaming a symbol types
+its own name only. While the search box holds text the list is flat, each symbol by its whole path.
+A folder with nothing in it lives only until the document is closed. XFL and `.fla` export list
+the folders (`DOMFolderItem`) for Animate.
+
 ## The Library's Media section
 
-The Library panel has two parts, switched at its top: **Symbols** (the symbols, as before) and
-**Media**, with the count of what it holds: every picture, video and sound brought into the
-document, so they can be placed on the timeline and animated over, as a video editor's media bin.
+The Library panel is one list, filtered at its top: **All** (the symbols, then the media, the
+default), **Symbols** (the symbols only) and **Media**, with the count of what it holds: every
+picture, video and sound brought into the document, so they can be placed on the timeline and
+animated over, as a video editor's media bin. Under All the well shows whichever is chosen, a
+symbol or an asset, and the bar under the list is the symbol's, with Import added, until an asset
+is chosen.
 A video is listed only here, not among the symbols, and its hundreds of pictures are not listed
 one by one; an image is any bitmap of the library that no video shows; a sound is any sound no
 video owns (a video's own sound goes with its clips). The well above the list shows the chosen
@@ -1215,8 +1423,8 @@ moves with its clip.
 the project with the document's other sounds. It belongs to the video, not to a layer: wherever a
 clip of the video is, its sound plays in step with its pictures, so moving the clip, trimming its
 end, or trimming its start (the sound starts as far in as the pictures do) needs nothing else.
-Pressing Play inside a clip plays from where the playhead is in it, not from the clip's start; a
-scrub plays the stretch under the playhead; a hidden layer, a muted timeline, or a clip set to a
+Pressing Play inside a clip plays from where the playhead is in it, not from the clip's start;
+moving the paused playhead is silent; a hidden layer, a muted timeline, or a clip set to a
 single frame or played backwards is silent. The clip's bar shows the sound's waveform, faintly,
 under its name. Exported movies (MP4, QuickTime and the ffmpeg containers) mix it in where the
 clips are. The Library says how long a video's sound runs when pointed at, and deleting the video
@@ -1235,7 +1443,8 @@ clip in two at the playhead.
 Size and position of the selection, and under Pointer the stage position and the color of the
 topmost shape there (its fill, the start of a gradient, or its line when it has no fill), found by
 hit-testing the frame rather than reading pixels. Layouts saved before the panel existed get it
-added next to History when they are opened.
+added next to History when they are opened. Like any side panel it can be closed (Window > Info
+opens it again), floated or collapsed to the strip.
 
 ## Camera
 

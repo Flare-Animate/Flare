@@ -1,11 +1,14 @@
 //! The timeline toolbar.
 
-use crate::workspace::{Layer, LayerId, MAX_ONION_FRAMES, Workspace};
+use crate::workspace::{Layer, LayerId, Workspace};
 use egui::Ui;
 use flare_menubar::MenuAction;
 use flare_ui::chrome;
 
 use super::*;
+
+/// The type of the frame number in the bar: a size up from the rest.
+const FRAME_NUMBER_FONT: egui::FontId = egui::FontId::proportional(15.0);
 
 /// Height of the row of controls above the timeline.
 const TOOLBAR_ROW: f32 = 24.0;
@@ -119,20 +122,28 @@ impl Workspace {
         bar_separator(ui);
         // The playhead may rest on an empty cell past the scene's end (a click there, to give
         // the layer frames up to it), so the field's range reaches it: a range that stopped at the
-        // scene clamped the playhead back to it on the next repaint.
-        let mut frame = self.frame;
+        // scene clamped the playhead back to it on the next repaint. It counts from 1, as the
+        // ruler, the status bar and Animate do; the playhead itself counts from 0.
+        // Just the number, a size up from the rest of the bar, so it reads at a glance.
+        let mut number = self.frame.saturating_add(1);
         let changed = ui
-            .add(
-                flare_ui::number_field(&mut frame)
-                    .range(0..=last.max(self.frame))
-                    .prefix(format!("{} ", tr!(self, "timeline-frame"))),
-            )
+            .scope(|ui| {
+                ui.style_mut().drag_value_text_style = egui::TextStyle::Heading;
+                ui.style_mut()
+                    .text_styles
+                    .insert(egui::TextStyle::Heading, FRAME_NUMBER_FONT);
+                ui.add(
+                    flare_ui::number_field(&mut number)
+                        .range(1..=last.max(self.frame).saturating_add(1)),
+                )
+                .on_hover_text(tr!(self, "timeline-frame"))
+            })
+            .inner
             .changed();
+        let frame = number.saturating_sub(1);
         if changed && frame != self.frame {
             self.set_frame(frame);
         }
-        // The rate can be changed here, as in Animate, without going to the document's settings.
-        self.fps_field(ui);
         bar_separator(ui);
         self.timeline_frame_buttons(ui);
         bar_separator(ui);
@@ -164,20 +175,8 @@ impl Workspace {
         {
             self.set_onion_outlines(!self.onion.outlines);
         }
-        let (mut before, mut after) = (self.onion.before, self.onion.after);
-        ui.add_enabled(
-            onion,
-            flare_ui::number_field(&mut before)
-                .range(0..=MAX_ONION_FRAMES)
-                .prefix("\u{2190} "),
-        );
-        ui.add_enabled(
-            onion,
-            flare_ui::number_field(&mut after)
-                .range(0..=MAX_ONION_FRAMES)
-                .suffix(" \u{2192}"),
-        );
-        self.set_onion_range(before, after);
+        // How many frames it shows before and after is on its two tabs on the ruler, which are
+        // dragged to change it, and in the settings under the arrow.
         self.onion_settings_button(ui, BAR_ICON);
         if chrome::icon_button(
             ui,
@@ -220,33 +219,22 @@ impl Workspace {
         {
             self.timeline_fit = true;
         }
-        bar_separator(ui);
-        let (text, tip) = (self.timeline_length_text(), self.timeline_length_tip());
-        ui.label(text).on_hover_text(tip);
-    }
-
-    /// How long the animation runs, as the toolbar shows it: `Length 0:14.96`, from its frames
-    /// and the document's rate.
-    pub(in crate::workspace) fn timeline_length_text(&self) -> String {
-        let rate = self.document().frame_rate();
-        let seconds = rate.seconds_for(u64::from(self.scene_frames()));
-        format!(
-            "{} {}",
-            tr!(self, "timeline-length"),
-            flare_core::FrameRate::clock(seconds)
-        )
-    }
-
-    /// What the length is made of, shown when it is pointed at: its frames and the rate.
-    fn timeline_length_tip(&self) -> String {
-        let frames = self.scene_frames().to_string();
-        let fps =
-            crate::workspace::video_dialog::fps_text(self.document().frame_rate().per_second());
-        tr!(
-            self,
-            "timeline-length-tip",
-            &[("frames", frames.as_str()), ("fps", fps.as_str())]
-        )
+        // A zoom slider beside the buttons: from the whole scene in view to frames 40 wide.
+        let mut zoom = self.timeline_zoom;
+        let slid = ui
+            .add(
+                egui::Slider::new(
+                    &mut zoom,
+                    flare_editor::timeline_view::MIN_ZOOM..=flare_editor::timeline_view::MAX_ZOOM,
+                )
+                .logarithmic(true)
+                .show_value(false),
+            )
+            .on_hover_text(tr!(self, "timeline-zoom"))
+            .changed();
+        if slid {
+            self.timeline_zoom = zoom;
+        }
     }
 
     /// New layer, new folder, the Folder menu, motion guide, mask and delete: what is done to
@@ -333,6 +321,18 @@ impl Workspace {
         }
         if chrome::icon_button(
             ui,
+            "layer-link",
+            BAR_ICON,
+            self.parent_map.open,
+            true,
+            &tr!(self, "timeline-parent-map"),
+        )
+        .clicked()
+        {
+            self.toggle_parent_map();
+        }
+        if chrome::icon_button(
+            ui,
             "layer-delete",
             BAR_ICON,
             false,
@@ -345,13 +345,13 @@ impl Workspace {
         }
     }
 
-    /// A new empty vector layer just under the active one (in its folder), made the active
-    /// one: one undo step. It is found where the eye already is, not at the bottom of the list.
+    /// A new empty vector layer just above the active one (in its folder), made the active one,
+    /// as in Animate: one undo step. It is found where the eye already is.
     pub fn add_layer(&mut self) {
         self.add_layer_of_kind(false);
     }
 
-    /// A new empty raster layer, painted in pixels, just under the active one, made the active
+    /// A new empty raster layer, painted in pixels, just above the active one, made the active
     /// one.
     pub fn add_raster_layer(&mut self) {
         self.add_layer_of_kind(true);
@@ -368,9 +368,9 @@ impl Workspace {
             .map_or(0, |s| s.timeline().layers().len());
         let id = LayerId::new();
         let name = tr!(self, "name-new-layer", &[("n", &(count + 1).to_string())]);
-        let under = self.active_layer_id();
+        let above = self.active_layer_id();
         let commands = flare_commands::layers::new_layer(id, &name, raster).and_then(|layer| {
-            flare_commands::layers::add_under(self.document(), scene, layer, under)
+            flare_commands::layers::add_above(self.document(), scene, layer, above)
         });
         match commands {
             Ok(commands) => self.run_batch(commands, "add a layer"),

@@ -151,10 +151,7 @@ fn sounds_on_the_main_timeline_play_from_the_placed_layer_or_are_noted_for_the_l
     let sound = Sound::new(SoundId::new(), "beep", vec![0; 64], 44_100, 1, 32).expect("sound");
     let layer = Layer::new(LayerId::new(), "Art", vec![square(0, 6)])
         .expect("layer")
-        .with_cues(vec![SoundCue {
-            start: 1,
-            sound: sound.id(),
-        }])
+        .with_cues(vec![SoundCue::new(1, sound.id())])
         .expect("cues");
     let movie = document(24, vec![layer], vec![])
         .with_sounds(vec![sound.clone()])
@@ -173,10 +170,7 @@ fn sounds_on_the_main_timeline_play_from_the_placed_layer_or_are_noted_for_the_l
     assert_eq!(doc.sounds().len(), 1);
     assert_eq!(
         doc.scenes()[0].timeline().layers()[0].cues(),
-        &[SoundCue {
-            start: 3,
-            sound: sound.id()
-        }]
+        &[SoundCue::new(3, sound.id())]
     );
     let inside = symbol_named(doc, "beeps").timeline().layers();
     assert!(inside.iter().all(|l| l.cues().is_empty()));

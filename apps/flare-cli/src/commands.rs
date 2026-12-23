@@ -52,21 +52,8 @@ pub(crate) enum Command {
     },
     /// Rename the first scene of a project.
     RenameScene { path: PathBuf, name: String },
-    /// Add a sound file (WAV, MP3, Ogg Vorbis or FLAC) on a new layer.
-    SoundImport(crate::project::SoundImportArgs),
-    /// Bring a video in to draw over, as pictures in a Graphic on a new bottom layer, with its
-    /// sound in step. Needs ffmpeg; refuses one too large, saying what would fit.
-    VideoImport(crate::video::VideoImportArgs),
-    /// Store the library's bitmaps as photos (JPEG, about a ninth of the room for video frames)
-    /// or lossless, as Animate's Bitmap Properties do; every bitmap unless `--bitmap` names some.
-    BitmapCompression(crate::bitmaps::BitmapCompressionArgs),
-    /// Bring a Flash movie into a project, as File > Import > Import to Stage or Library.
-    ImportInto(crate::project::ImportIntoArgs),
-    /// Key a mouth Graphic to a voice, as Single Frame keyframes of its drawings.
-    LipSync(crate::lipsync::LipSyncArgs),
-    /// Read another art tool's pen profiles (`.abr`, `.kpp`, `.bundle`) as Flare's brush presets;
-    /// with `--out` also write them as Flare's portable brush-profile file.
-    BrushImport(crate::brush::BrushImportArgs),
+    #[command(flatten)]
+    Assets(crate::commands_media::MediaCommands),
     /// The Library's pictures and videos: list, import, place as clips, trim, remove.
     Media {
         #[command(subcommand)]
@@ -76,13 +63,6 @@ pub(crate) enum Command {
     Shader {
         #[command(subcommand)]
         op: crate::shader::ShaderCommand,
-    },
-    /// How loud each sound is on every frame from its cue (`[low, high]` samples), to animate to.
-    SoundWaveform {
-        path: PathBuf,
-        /// Only this sound, by name or id.
-        #[arg(long)]
-        sound: Option<String>,
     },
     /// Find and replace text, fonts, colors and symbols in a project; without --replace, the hits.
     Find(crate::find::FindArgs),
@@ -151,11 +131,12 @@ pub(crate) enum Command {
     /// mixing in the colors there (a new bitmap the size of the stage when none is under the
     /// first point); one undo step.
     RasterBrush(project::RasterBrushArgs),
-    /// Raster Erase: rub pixels out of the painting under the first point along a stroke of stage
-    /// points, as the Eraser does on a raster layer; one undo step.
+    /// Raster Erase: rub out the painting under a stroke of stage points, as the Eraser; one step.
     RasterErase(project::RasterEraseArgs),
     /// Convert to Bitmap: one keyframe's elements become one bitmap of how they look; one step.
     ConvertToBitmap(project::ToBitmapArgs),
+    /// Freeze Effects for Export (or with --unfreeze put the keyframes back); one undo step.
+    Freeze(project::FreezeArgs),
     /// Add editable text to a layer of the first scene.
     AddText {
         path: PathBuf,
@@ -406,6 +387,11 @@ pub(crate) enum Command {
     ExportXfl { path: PathBuf, out: PathBuf },
     #[command(subcommand)]
     Fill(crate::fill::FillCommand),
+    /// Bend vector artwork with a grid or a bend line, on an instance or a keyframe.
+    #[command(subcommand)]
+    Deform(crate::deform::DeformCommand),
+    /// Layer parenting: make a layer follow the symbol instance on another layer.
+    Parent(crate::parent::ParentArgs),
     /// A symbol's kind and how an instance plays it.
     Symbol {
         #[command(subcommand)]
@@ -457,13 +443,7 @@ pub(crate) enum Command {
     /// next-keyframe or previous-keyframe, from frame `--from`.
     Goto(crate::frames::GotoArgs),
     /// Evaluate one frame and print the placed instances.
-    Eval {
-        path: PathBuf,
-        #[arg(long, default_value_t = 0)]
-        frame: u32,
-        #[arg(long)]
-        scene: Option<uuid::Uuid>,
-    },
+    Eval(crate::frames::EvalArgs),
     /// Render a frame range to numbered PNGs (default: the whole first scene).
     ExportFrames {
         path: PathBuf,

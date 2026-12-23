@@ -11,14 +11,18 @@ mod attachment;
 mod bitmap;
 mod color;
 mod content;
+mod deform;
 mod effects;
 mod fills;
 pub(crate) mod game;
+mod interp;
+mod link;
 pub(crate) mod model;
 mod origin;
 pub(crate) mod photo;
 mod settings;
 mod sound;
+mod span;
 mod timeline;
 mod warp;
 

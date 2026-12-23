@@ -79,11 +79,11 @@ fn a_taken_tool_letter_picks_the_new_tool() {
 #[test]
 fn a_rebound_tool_letter_picks_the_tool_and_the_old_letter_does_nothing() {
     let mut ws = workspace();
-    ws.set_shortcut(MenuAction::ToolBrush, "W").expect("free");
+    ws.set_shortcut(MenuAction::ToolBrush, "K").expect("free");
     let ctx = egui::Context::default();
     run(&mut ws, &ctx, 0.0);
     ws.set_tool(Tool::Select);
-    let mut out = ctx.run_ui(input(0.1, vec![key(Key::W, Modifiers::NONE)]), |ui| {
+    let mut out = ctx.run_ui(input(0.1, vec![key(Key::K, Modifiers::NONE)]), |ui| {
         ws.show(ui)
     });
     out.textures_delta.clear();
@@ -150,7 +150,7 @@ fn chords_are_written_in_the_registry_spelling() {
 }
 
 #[test]
-fn edited_shortcuts_are_kept_with_the_preferences_and_a_corrupt_file_falls_back() {
+fn edited_shortcuts_are_kept_with_the_preferences_even_against_new_defaults() {
     let mut ws = workspace();
     assert!(
         ws.preferences().shortcuts.is_empty(),
@@ -163,9 +163,23 @@ fn edited_shortcuts_are_kept_with_the_preferences_and_a_corrupt_file_falls_back(
     let mut fresh = workspace();
     fresh.apply_preferences(&saved);
     assert_eq!(fresh.shortcuts(), ws.shortcuts());
-    let corrupt = Preferences {
+    // A key a newer default gives another command stays the person's.
+    let clashing = Preferences {
         shortcuts: "{\"schema\":1,\"set\":\"flare\",\"bindings\":{\"Close\":\"CmdOrCtrl+O\"}}"
             .into(),
+        ..Preferences::default()
+    };
+    fresh.apply_preferences(&clashing);
+    assert_eq!(
+        fresh
+            .shortcuts()
+            .get(MenuAction::Close)
+            .map(ToString::to_string)
+            .as_deref(),
+        Some("CmdOrCtrl+O")
+    );
+    let corrupt = Preferences {
+        shortcuts: "not a shortcut file".into(),
         ..Preferences::default()
     };
     fresh.apply_preferences(&corrupt);
@@ -316,13 +330,13 @@ fn press(ws: &mut Workspace, ctx: &egui::Context, time: f64, k: Key, mods: Modif
 #[test]
 fn a_tool_with_two_letters_is_picked_by_either_and_shift_counts() {
     let (ctx, mut ws) = drawn_once_keys();
-    // W is a letter nothing has; J is Object Drawing's.
-    assert_eq!(ws.add_shortcut(MenuAction::ToolBrush, "W"), Ok(None));
+    // K is a letter nothing has; J is Object Drawing's.
+    assert_eq!(ws.add_shortcut(MenuAction::ToolBrush, "K"), Ok(None));
     assert_eq!(ws.add_shortcut(MenuAction::ToolBrush, "Shift+U"), Ok(None));
-    assert_eq!(all_keys(&ws, MenuAction::ToolBrush), ["B", "W", "Shift+U"]);
+    assert_eq!(all_keys(&ws, MenuAction::ToolBrush), ["B", "K", "Shift+U"]);
     for (time, k, mods) in [
         (0.1, Key::B, Modifiers::NONE),
-        (0.3, Key::W, Modifiers::NONE),
+        (0.3, Key::K, Modifiers::NONE),
         (0.5, Key::U, Modifiers::SHIFT),
     ] {
         ws.set_tool(Tool::Select);
@@ -333,16 +347,16 @@ fn a_tool_with_two_letters_is_picked_by_either_and_shift_counts() {
     ws.set_tool(Tool::Select);
     press(&mut ws, &ctx, 0.7, Key::U, Modifiers::NONE);
     assert_ne!(ws.tool(), Tool::Brush);
-    // Taking W off leaves the others.
-    assert!(ws.remove_shortcut(MenuAction::ToolBrush, "W"));
+    // Taking K off leaves the others.
+    assert!(ws.remove_shortcut(MenuAction::ToolBrush, "K"));
     assert!(
-        !ws.remove_shortcut(MenuAction::ToolBrush, "W"),
+        !ws.remove_shortcut(MenuAction::ToolBrush, "K"),
         "it is gone"
     );
     assert_eq!(all_keys(&ws, MenuAction::ToolBrush), ["B", "Shift+U"]);
     ws.set_tool(Tool::Select);
-    press(&mut ws, &ctx, 0.9, Key::W, Modifiers::NONE);
-    assert_ne!(ws.tool(), Tool::Brush, "W no longer picks the Brush");
+    press(&mut ws, &ctx, 0.9, Key::K, Modifiers::NONE);
+    assert_ne!(ws.tool(), Tool::Brush, "K no longer picks the Brush");
 }
 
 #[test]
@@ -420,7 +434,7 @@ fn adding_keys_another_command_has_takes_only_those_and_too_many_is_refused() {
 fn several_keys_are_kept_with_the_preferences() {
     let mut ws = workspace();
     assert_eq!(
-        ws.add_shortcut(MenuAction::ToolPencil, "W"),
+        ws.add_shortcut(MenuAction::ToolPencil, "K"),
         Ok(None),
         "free"
     );
@@ -429,7 +443,7 @@ fn several_keys_are_kept_with_the_preferences() {
     let saved = ws.preferences_json().expect("json");
     let mut fresh = workspace();
     fresh.restore_preferences(&saved).expect("restored");
-    assert_eq!(all_keys(&fresh, MenuAction::ToolPencil), ["Y", "W"]);
+    assert_eq!(all_keys(&fresh, MenuAction::ToolPencil), ["Y", "K"]);
     assert_eq!(
         all_keys(&fresh, MenuAction::Save),
         ["CmdOrCtrl+S", "CmdOrCtrl+Alt+S"]

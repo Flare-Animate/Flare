@@ -256,3 +256,17 @@ fn the_timeline_drags_down_to_one_layer_and_no_further() {
         stack_height(&tree)
     );
 }
+
+#[test]
+fn a_minimized_or_tiny_window_is_too_small_to_lay_the_panels_out_in() {
+    let window = Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 800.0));
+    assert!(!too_small_for_panels(window, false));
+    assert!(too_small_for_panels(window, true), "minimized");
+    let sliver = Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(160.0, 28.0));
+    assert!(too_small_for_panels(sliver, false));
+    let phone = Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(360.0, 640.0));
+    assert!(
+        !too_small_for_panels(phone, false),
+        "a phone lays its panels out"
+    );
+}

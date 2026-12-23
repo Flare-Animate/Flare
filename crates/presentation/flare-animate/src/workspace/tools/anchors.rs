@@ -1,9 +1,17 @@
-//! The subselection tool: dragging the points of a selected shape.
+//! The subselection tool: dragging the points of a selected shape, and the handles of the curves
+//! on either side of the point chosen.
 
 use flare_document::Content;
 use glamx::DVec2;
 
 use crate::workspace::*;
+
+/// How big a point of a shape is drawn, in screen points, inside its rim.
+const ANCHOR_SIDE: f32 = 7.0;
+
+/// The most points of a shape drawn at once: far more than a person can tell apart, and few
+/// enough that the stage stays light.
+pub(in crate::workspace) const MAX_ANCHORS_DRAWN: usize = 20_000;
 
 /// A point being dragged: which shape, which segment's end, and where it is now.
 #[derive(Clone, Copy, Debug)]
@@ -13,6 +21,8 @@ pub(in crate::workspace) struct AnchorDrag {
     /// Where the point was when it was grabbed.
     pub(in crate::workspace) from: Pos2,
     pub(in crate::workspace) to: Pos2,
+    /// A handle of the curve `segment` is being dragged, not the point.
+    pub(in crate::workspace) grip: Option<ops::Grip>,
 }
 
 impl Workspace {
@@ -72,10 +82,54 @@ impl Workspace {
         true
     }
 
-    /// Starts dragging the point nearest `point`, if one is close enough to grab.
+    /// The handles shown with the Subselection tool: those of the curves on either side of the
+    /// chosen point, or of the point being dragged.
+    pub(in crate::workspace) fn curve_handles(&self) -> Vec<ops::Handle> {
+        let (Some(at), Some(scene)) = (self.selected, self.scene_id()) else {
+            return Vec::new();
+        };
+        if self.tool != Tool::Subselection {
+            return Vec::new();
+        }
+        let dragged = self.anchor_drag.filter(|d| d.at == at).map(|d| d.segment);
+        let chosen = self
+            .selected_anchor
+            .filter(|(span, _, revision)| *span == at && *revision == self.active().revision())
+            .map(|(_, segment, _)| segment);
+        let Some(segment) = chosen.or(dragged) else {
+            return Vec::new();
+        };
+        match ops::find_element(self.document(), scene, at) {
+            Some(Content::Shape(shape)) => ops::handles_at(shape, segment),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Starts dragging the handle or the point nearest `point`, if one is close enough to grab.
+    /// A point grabbed with the Subselection tool becomes the chosen one, so its handles show.
     pub(in crate::workspace) fn begin_anchor_drag(&mut self, point: Pos2) {
         let Some(at) = self.selected else { return };
         let grab = self.handle_radius.max(f32::EPSILON);
+        let on_anchor = self
+            .anchor_points()
+            .iter()
+            .any(|(_, p)| (*p - point).length() <= grab);
+        let handle = self
+            .curve_handles()
+            .into_iter()
+            .map(|h| (h, (h.at - point).length()))
+            .filter(|(_, distance)| *distance <= grab)
+            .min_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((h, _)) = handle.filter(|_| !on_anchor) {
+            self.anchor_drag = Some(AnchorDrag {
+                at,
+                segment: h.segment,
+                from: h.at,
+                to: h.at,
+                grip: Some(h.grip),
+            });
+            return;
+        }
         let nearest = self
             .anchor_points()
             .into_iter()
@@ -88,7 +142,11 @@ impl Workspace {
                 segment,
                 from,
                 to: from,
+                grip: None,
             });
+            if self.tool == Tool::Subselection {
+                self.selected_anchor = Some((at, segment, self.active().revision()));
+            }
         }
     }
 
@@ -117,9 +175,103 @@ impl Workspace {
             return;
         }
         let to = DVec2::new(f64::from(drag.to.x), f64::from(drag.to.y));
+        if let Some(grip) = drag.grip {
+            // Alt as it is let go breaks a smooth point into a corner, as in Animate.
+            let corner = self.skew_modifier;
+            let moved = ops::move_handle(
+                self.document(),
+                scene,
+                drag.at,
+                drag.segment,
+                grip,
+                to,
+                corner,
+            );
+            if let Some(commands) = moved {
+                self.run_batch(commands, "move the handle");
+                self.keep_anchor_chosen(drag.at);
+            }
+            return;
+        }
         if let Some(commands) = ops::move_anchor(self.document(), scene, drag.at, drag.segment, to)
         {
             self.run_batch(commands, "move the point");
+            self.keep_anchor_chosen(drag.at);
+        }
+    }
+
+    /// After an edit of its shape, the chosen point stays chosen (the edit moved the revision).
+    fn keep_anchor_chosen(&mut self, at: SpanRef) {
+        if let Some((span, segment, _)) = self.selected_anchor
+            && span == at
+        {
+            self.selected_anchor = Some((at, segment, self.active().revision()));
+        }
+    }
+
+    /// The points of the selected shape, as squares with a dark rim, the chosen one filled. A
+    /// brushed drawing has thousands of points: only those in view are drawn, at most
+    /// [`MAX_ANCHORS_DRAWN`], all in one mesh of two plain quads each, so what the window sends
+    /// to the graphics card stays small (thousands of separately drawn squares once made it more
+    /// than the card takes, and the program closed).
+    pub(in crate::workspace) fn draw_anchor_points(
+        &self,
+        painter: &egui::Painter,
+        to_screen: &impl Fn(Pos2) -> Pos2,
+    ) {
+        let view = painter.clip_rect().expand(ANCHOR_SIDE);
+        let chosen = self
+            .selected_anchor
+            .filter(|(span, _, _)| self.tool == Tool::Subselection && Some(*span) == self.selected)
+            .map(|(_, segment, _)| segment);
+        let mut mesh = egui::Mesh::default();
+        let mut drawn = 0;
+        for (segment, point) in self.anchor_points() {
+            // Dragging a point with the Subselection tool moves it; with the Convert tool it
+            // pulls a handle out of it, and the point stays.
+            let at = self
+                .anchor_drag
+                .filter(|d| d.segment == segment && self.tool == Tool::Subselection)
+                .map_or(point, |d| d.to);
+            let centre = to_screen(at);
+            if !view.contains(centre) {
+                continue;
+            }
+            if drawn == MAX_ANCHORS_DRAWN {
+                break;
+            }
+            drawn += 1;
+            let fill = if chosen == Some(segment) {
+                crate::workspace::ANCHOR_INK
+            } else {
+                egui::Color32::WHITE
+            };
+            let rim = egui::Rect::from_center_size(centre, egui::Vec2::splat(ANCHOR_SIDE + 3.0));
+            mesh.add_colored_rect(rim, crate::workspace::ANCHOR_INK);
+            mesh.add_colored_rect(
+                egui::Rect::from_center_size(centre, egui::Vec2::splat(ANCHOR_SIDE)),
+                fill,
+            );
+        }
+        if drawn > 0 {
+            painter.add(egui::Shape::mesh(mesh));
+        }
+    }
+
+    /// The handles of the chosen point: a line from the point to each, and a dot to drag.
+    pub(in crate::workspace) fn draw_curve_handles(
+        &self,
+        painter: &egui::Painter,
+        to_screen: impl Fn(Pos2) -> Pos2,
+    ) {
+        let ink = egui::Stroke::new(1.0, crate::workspace::ANCHOR_INK);
+        for handle in self.curve_handles() {
+            let dragged = self
+                .anchor_drag
+                .filter(|d| d.grip == Some(handle.grip) && d.segment == handle.segment);
+            let end = to_screen(dragged.map_or(handle.at, |d| d.to));
+            painter.line_segment([to_screen(handle.anchor), end], ink);
+            painter.circle(end, 3.5, egui::Color32::WHITE, ink);
         }
     }
 }

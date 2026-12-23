@@ -2,19 +2,41 @@
 //! showing it for the whole drag.
 
 use egui::{Color32, CursorIcon, Pos2, Rect, Vec2};
-use flare_tools::free_transform::{Grab, GrabAxis, grab_at};
+use flare_tools::free_transform::{Frame, Grab, GrabAxis};
 
 use super::*;
 
 impl Workspace {
     /// What a press at `point` takes hold of on the Free Transform frame, with the frame. `None`
     /// with any other tool, with nothing selected, or off the frame.
-    pub(super) fn transform_grab(&self, point: Pos2) -> Option<(Grab, Rect)> {
+    pub(super) fn transform_grab(&self, point: Pos2) -> Option<(Grab, Frame)> {
         if self.tool != Tool::FreeTransform {
             return None;
         }
+        let frame = self.transform_box()?;
+        frame
+            .grab_at(point, self.handle_radius, self.skew_modifier)
+            .map(|grab| (grab, frame))
+    }
+
+    /// The Free Transform frame of the selection: along the sides of a lone instance that was
+    /// turned or skewed, as in Animate, else the upright box around the selection.
+    pub(super) fn transform_box(&self) -> Option<Frame> {
         let bounds = self.selection_bounds()?;
-        grab_at(bounds, point, self.handle_radius, self.skew_modifier).map(|grab| (grab, bounds))
+        Some(self.turned_box().unwrap_or(Frame::upright(bounds)))
+    }
+
+    /// The frame along the sides of the lone instance selected, when it is turned or skewed so
+    /// its sides are not upright on the stage. `None` otherwise.
+    pub(super) fn turned_box(&self) -> Option<Frame> {
+        let (at, scene) = (self.lone_instance()?, self.scene_id()?);
+        let (local, to_stage) = ops::instance_frame_at(self.document(), scene, at, self.frame)?;
+        let [a, b] = [to_stage.matrix2.x_axis.y, to_stage.matrix2.y_axis.x];
+        let upright = a.abs() < 1e-9 && b.abs() < 1e-9;
+        if upright {
+            return None;
+        }
+        Frame::new(local, to_stage)
     }
 
     /// What the stage pointer stands for now: the drag in progress, or else what a press at the
@@ -26,7 +48,7 @@ impl Workspace {
                 DragMode::Skew(handle) => Some(Grab::Skew(handle)),
                 DragMode::Rotate => Some(Grab::Rotate),
                 DragMode::Move => Some(Grab::Move),
-                DragMode::Draw => None,
+                DragMode::Draw | DragMode::Marquee { .. } => None,
             };
         }
         self.transform_grab(self.pointer_stage?)

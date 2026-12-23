@@ -1,14 +1,21 @@
 use super::*;
 
 #[test]
-fn spacing_leaves_room_between_and_around_things() {
+fn spacing_is_compact_but_leaves_room_between_and_around_things() {
     let ctx = egui::Context::default();
     apply(&ctx);
-    let spacing = ctx.global_style().spacing.clone();
-    assert!(spacing.item_spacing.x >= 6.0 && spacing.item_spacing.y >= 4.0);
-    assert!(spacing.window_margin.left >= 10);
+    let style = ctx.global_style();
+    let spacing = &style.spacing;
+    // Some air between and around controls, but not the loose spacing that made every panel
+    // show less than Animate's.
+    assert!((3.0..=5.0).contains(&spacing.item_spacing.x));
+    assert!((2.0..=4.0).contains(&spacing.item_spacing.y));
+    assert!((6..=8).contains(&spacing.window_margin.left));
     assert!(i16::from(PANEL_PADDING.0) > i16::from(GUTTER as i8));
-    assert!(spacing.interact_size.y >= 22.0);
+    // A row is a little taller than its text.
+    let body = style.text_styles[&TextStyle::Body].size;
+    assert!(body <= 12.0);
+    assert!(spacing.interact_size.y >= body + 6.0 && spacing.interact_size.y <= 20.0);
 }
 
 fn proportional(code: &str) -> Vec<String> {

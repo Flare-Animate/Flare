@@ -12,6 +12,9 @@ use super::*;
 impl Workspace {
     /// Zooms the stage about the center of its panel (menu commands).
     pub(super) fn zoom_stage(&mut self, factor: f32) {
+        if !super::helpers::stage_panel_usable(self.stage_panel) {
+            return;
+        }
         let extent = self.stage_extent();
         self.stage_view
             .zoom_center(factor, self.stage_panel, extent);
@@ -25,7 +28,7 @@ impl Workspace {
     /// Screen points per stage unit, for distances a user measures on screen: an arrow-key
     /// nudge moves one screen pixel however far in that means on the stage (issue #213).
     pub(super) fn stage_scale(&self) -> f32 {
-        self.stage_view.scale(self.stage_panel, self.stage_extent())
+        self.content_scale(self.stage_view.scale(self.stage_panel, self.stage_extent()))
     }
 
     /// Changes the stage size as one undo step, keeping the background.

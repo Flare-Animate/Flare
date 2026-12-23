@@ -37,8 +37,9 @@ fn speaking(tag: &str) -> Workspace {
 #[test]
 fn the_panels_the_document_and_the_timeline_are_named_in_the_language() {
     let mut ws = speaking("es-ES");
-    // With the Selection tool and nothing selected, Properties shows the document.
+    // With the Selection tool and nothing selected, a click on empty stage shows the document.
     ws.set_tool(Tool::Select);
+    ws.show_props_context(PropsContext::Document);
     let mut text = drawn(&mut ws);
     // Panels kept in the strip are named when they are open beside it.
     for pane in [Pane::Transform, Pane::Layers, Pane::Align] {

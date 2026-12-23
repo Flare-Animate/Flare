@@ -10,6 +10,7 @@ menu-title-window = Ventana
 menu-title-help = Ayuda
 menu-submenu-import = Importar
 menu-submenu-export = Exportar
+menu-submenu-shape = Forma
 menu-submenu-timeline = Línea de tiempo
 menu-submenu-combine-objects = Combinar objetos
 menu-submenu-transform = Transformar

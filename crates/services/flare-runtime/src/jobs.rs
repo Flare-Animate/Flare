@@ -25,6 +25,10 @@ pub struct RenderJob {
     pub tints: Option<[Rgba8; 2]>,
     /// Outline Mode: every shape as a line in its layer's color, no ghosts.
     pub outline_mode: bool,
+    /// The scene layers, counted from 1 from the bottom as `flare_eval::DrawnShape::layer`
+    /// counts them, whose shapes are drawn as lines in their layer's color while the others show
+    /// as they are.
+    pub outline_layers: Vec<u32>,
     /// Draw what the scene's camera sees rather than the scene as it is edited.
     pub through_camera: bool,
     pub viewport: flare_render::Viewport,
@@ -56,6 +60,11 @@ pub enum AudioJob {
     },
     /// Decode a sound already in the document.
     Decode { sound: SoundId, data: Arc<[u8]> },
+    /// Make the part of a decoded sound a cue plays, stretched as the cue says.
+    Stretch {
+        key: StretchKey,
+        audio: Arc<flare_audio::Audio>,
+    },
     /// Read a voice's mouth shapes and make the keys of a lip sync for `document` (see
     /// [`crate::lip_sync`]), running `rhubarb` when the request wants Rhubarb Lip Sync, or the
     /// installed one, looked for on the worker, when `rhubarb` is `None`.
@@ -157,6 +166,26 @@ impl Rendered {
     }
 }
 
+/// A stretched part of a sound: which sound, the part its cue plays, and how much longer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct StretchKey {
+    pub sound: SoundId,
+    pub trim: flare_document::SoundTrim,
+    pub stretch: flare_document::Stretch,
+}
+
+impl StretchKey {
+    /// The part of `audio` the key's cue plays, stretched; `None` when there is nothing to play.
+    pub fn make(&self, audio: &flare_audio::Audio) -> Option<flare_audio::Audio> {
+        let trim = self.trim;
+        let excerpt = match trim.length_ms {
+            Some(ms) => flare_audio::Excerpt::slice(trim.skip_seconds(), f64::from(ms) / 1000.0),
+            None => flare_audio::Excerpt::from(trim.skip_seconds()),
+        };
+        audio.stretched(excerpt, self.stretch.factor())
+    }
+}
+
 /// What a worker reports back. Errors are already text: the front end only shows them.
 pub enum Done {
     SoundImported {
@@ -168,6 +197,11 @@ pub enum Done {
     SoundDecoded {
         sound: SoundId,
         result: Result<flare_audio::Decoded, String>,
+    },
+    /// The part of a sound a stretched cue plays; `None` when it could not be made.
+    SoundStretched {
+        key: StretchKey,
+        audio: Option<Arc<flare_audio::Audio>>,
     },
     /// A lip sync made for `document`: its commands apply to that document only.
     LipSynced {
@@ -261,6 +295,13 @@ pub enum Done {
     /// The commands converting a layer between vector and raster, made from `document`: they
     /// apply to that document only.
     LayerConverted {
+        id: u64,
+        document: Arc<Document>,
+        result: Result<Vec<flare_commands::Command>, String>,
+    },
+    /// The commands Freeze Effects for Export made from `document`: they apply to that document
+    /// only.
+    Frozen {
         id: u64,
         document: Arc<Document>,
         result: Result<Vec<flare_commands::Command>, String>,

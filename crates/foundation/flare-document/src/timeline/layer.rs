@@ -31,10 +31,13 @@ impl Layer {
             outline: None,
             view_opacity: 100,
             parent: None,
+            link: None,
             cues: Arc::from([]),
             effects: None,
             blend: crate::LayerBlend::Normal,
             raster: false,
+            muted: false,
+            solo: false,
         })
     }
 
@@ -52,10 +55,13 @@ impl Layer {
         layer.outline = self.outline;
         layer.view_opacity = self.view_opacity;
         layer.parent = self.parent;
+        layer.link = self.link;
         layer.cues = Arc::clone(&self.cues);
         layer.effects = self.effects.clone();
         layer.blend = self.blend;
         layer.raster = self.raster;
+        layer.muted = self.muted;
+        layer.solo = self.solo;
         Ok(layer)
     }
 
@@ -69,6 +75,22 @@ impl Layer {
     #[must_use]
     pub fn with_visible(mut self, visible: bool) -> Self {
         self.visible = visible;
+        self
+    }
+
+    /// A muted layer plays none of its sounds, nor those of the symbols on it: on the stage, in
+    /// a video and in what is published.
+    #[must_use]
+    pub fn with_muted(mut self, muted: bool) -> Self {
+        self.muted = muted;
+        self
+    }
+
+    /// Makes the layer solo, or not: while any layer of its timeline is solo, the stage shows
+    /// only those. A view setting, as visibility on the stage is; exports draw every layer.
+    #[must_use]
+    pub fn with_solo(mut self, solo: bool) -> Self {
+        self.solo = solo;
         self
     }
 
@@ -259,6 +281,16 @@ impl Layer {
 
     pub fn is_locked(&self) -> bool {
         self.locked
+    }
+
+    /// Whether the layer's sounds, and those of the symbols on it, are silenced.
+    pub fn is_muted(&self) -> bool {
+        self.muted
+    }
+
+    /// Whether the layer is solo (see [`Layer::with_solo`]).
+    pub fn is_solo(&self) -> bool {
+        self.solo
     }
 
     pub fn id(&self) -> LayerId {

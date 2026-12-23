@@ -205,6 +205,11 @@ could not be read from this environment, so nothing from it may be ported until 
   handle pairs, which channels are offsets and which are absolute). Behaviour reference only, no
   code taken. `crates/io/flare-import/src/xfl/motion/` is written from that description and from
   Flare's own tests (`tests/xfl_motion.rs`).
+- Lazy Nezumi Pro's stroke helpers (proprietary, no licence for its code): its public pages and
+  pictures, for what its Pulled String, Moving Average and Catch Up smoothing and its parallel,
+  perspective and ellipse rulers do. Behaviour reference only, no code taken.
+  `crates/foundation/flare-input/src/steady.rs` and `crates/editing/flare-tools/src/guide/` are
+  written fresh from that description and from Flare's own tests.
 - Clip Studio Paint brush behaviour (Celsys; proprietary, no licence for its code): a written report
   of a static analysis of version 1.11.8's default tool database and of two older, unprotected Celsys
   libraries shipped with it, given to the project by the maintainer. Ideas and a few numbers only:

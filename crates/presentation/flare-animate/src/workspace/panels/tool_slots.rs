@@ -112,11 +112,15 @@ pub(crate) static SLOT_GROUPS: &[&[Slot]] = &[
         ],
         &[real("tool-text", "Text", "T", Tool::Text)],
         &[
-            real("tool-bucket", "Paint Bucket", "K", Tool::Bucket),
-            real("tool-ink-bottle", "Ink Bottle", "S", Tool::InkBottle),
+            real("tool-bucket", "Paint Bucket", "W", Tool::Bucket),
+            real("tool-ink-bottle", "Ink Bottle", "", Tool::InkBottle),
         ],
         &[real("tool-eyedropper", "Eyedropper", "I", Tool::Eyedropper)],
-        &[real("tool-asset-warp", "Asset Warp", "", Tool::AssetWarp)],
+        &[
+            real("tool-asset-warp", "Asset Warp", "", Tool::AssetWarp),
+            real("tool-warp-grid", "Grid Warp", "", Tool::Warp),
+            real("tool-bend-line", "Bend Line", "", Tool::BendLine),
+        ],
     ],
     &[
         &[
@@ -133,7 +137,7 @@ pub(crate) static SLOT_GROUPS: &[&[Slot]] = &[
 /// the strip itself. Its list holds Flare's own Mirror and Ruler, and the tools Animate has that
 /// Flare has not built.
 pub(crate) static EXTRA: Slot = &[
-    real("tool-mirror", "Mirror", "X", Tool::Mirror),
+    real("tool-mirror", "Mirror", "", Tool::Mirror),
     real("tool-ruler", "Ruler", "M", Tool::Ruler),
     real("tool-smudge", "Smudge", "", Tool::Smudge),
     real("tool-blur", "Blur", "", Tool::Blur),
@@ -147,6 +151,12 @@ pub(crate) static EXTRA: Slot = &[
 ];
 
 /// Whether `slot` is the "…" cell, which shows its dots whatever tool is in hand.
+/// Whether a cell is drawn in the strip: the "…" list, and every cell with a tool that works.
+/// One whose tools are all still to come would only be a dim button that does nothing.
+pub(crate) fn shows_in_strip(slot: Slot) -> bool {
+    is_extra(slot) || slot.iter().any(|v| v.tool.is_some())
+}
+
 pub(crate) fn is_extra(slot: Slot) -> bool {
     slot.len() == EXTRA.len() && std::ptr::eq(slot.as_ptr(), EXTRA.as_ptr())
 }
@@ -201,6 +211,10 @@ impl Workspace {
             self.tour_register_tool(shown.name, response.rect);
         }
         let mut chosen = shown.tool.filter(|_| response.clicked() && !extra);
+        // A double-click on the Hand puts the stage back to its real size, 100%.
+        if !extra && shown.tool == Some(Tool::Hand) && response.double_clicked() {
+            self.view_actual_size();
+        }
         if self.is_pinned(shown.name) && slot.len() == 1 {
             // A tool put in the strip from the list goes back with a right click, built or not.
             let menu = ui.interact(
@@ -230,6 +244,18 @@ impl Workspace {
         if response.is_pointer_button_down_on() {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(HOLD));
         }
+        // A press held long enough opens the list and keeps it open when the button comes up:
+        // letting go is not a click on the tool shown, and letting go over a row picks it.
+        let from_hold = ui.make_persistent_id(("slot-held", slot[0].name));
+        if held {
+            ctx.data_mut(|d| d.insert_temp(from_hold, true));
+        }
+        let released = ctx.input(|i| i.pointer.primary_released());
+        let hold_released = released && ctx.data(|d| d.get_temp(from_hold).unwrap_or(false));
+        if hold_released {
+            ctx.data_mut(|d| d.remove::<bool>(from_hold));
+            chosen = None;
+        }
         if response.secondary_clicked() || held || (extra && response.clicked()) {
             self.slot_open = Some(slot[0].name);
         }
@@ -244,8 +270,12 @@ impl Workspace {
                             if extra && self.is_pinned(variant.name) {
                                 continue;
                             }
-                            let (tool, dragged) =
+                            let (tool, dragged, row) =
                                 variant_row(ui, variant, &self.tr(&name_key(variant.icon)));
+                            // Let go over a row after holding the cell: that row is picked.
+                            let let_go_here = hold_released
+                                && ctx.pointer_interact_pos().is_some_and(|p| row.contains(p));
+                            let tool = tool.or(variant.tool.filter(|_| let_go_here));
                             if let Some(tool) = tool {
                                 self.slot_choice.insert(slot[0].name, index);
                                 chosen = Some(tool);
@@ -261,7 +291,10 @@ impl Workspace {
                 && ctx
                     .pointer_interact_pos()
                     .is_some_and(|at| !list.response.rect.contains(at));
-            let opened_now = response.secondary_clicked() || held || (extra && response.clicked());
+            let opened_now = response.secondary_clicked()
+                || held
+                || hold_released
+                || (extra && response.clicked());
             if chosen.is_some()
                 || ctx.input(|i| i.key_pressed(egui::Key::Escape))
                 || (clicked_elsewhere && !opened_now)
@@ -274,8 +307,9 @@ impl Workspace {
 }
 
 /// A row of a slot's list: the tool's picture, name and key. A tool not built is dimmed and
-/// does nothing when clicked. Returns the tool picked, and whether the row has been dragged.
-fn variant_row(ui: &mut Ui, variant: &Variant, name: &str) -> (Option<Tool>, bool) {
+/// does nothing when clicked. Returns the tool picked, whether the row has been dragged, and
+/// where the row is.
+fn variant_row(ui: &mut Ui, variant: &Variant, name: &str) -> (Option<Tool>, bool, egui::Rect) {
     let built = variant.tool.is_some();
     let ink = if built {
         theme::text()
@@ -298,6 +332,7 @@ fn variant_row(ui: &mut Ui, variant: &Variant, name: &str) -> (Option<Tool>, boo
     (
         response.clicked().then_some(variant.tool).flatten(),
         response.drag_started(),
+        response.rect,
     )
 }
 

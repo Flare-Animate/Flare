@@ -15,33 +15,6 @@ impl Workspace {
         }
     }
 
-    /// Cut Frames: remembers the frames for Paste Frames and takes them out, so what came after
-    /// moves left. One undo step.
-    pub fn cut_frames(&mut self) {
-        let (Some(scene), Some((id, from, to))) = (self.scene_id(), self.frames_in_play()) else {
-            return;
-        };
-        let Some(layer) = self.layer(id) else { return };
-        if layer.is_locked() {
-            self.report(tr!(self, "msg-cannot-cut-locked"));
-            return;
-        }
-        let cut =
-            frames::copy_frames(layer, from, to).zip(frames::remove_frames(scene, layer, from, to));
-        let Some((clip, commands)) = cut else {
-            self.report(tr!(self, "msg-nothing-to-cut"));
-            return;
-        };
-        self.run_batch(commands, "cut frames");
-        if self.status.is_none() {
-            self.frame_clipboard = Some(clip);
-            self.frame_focus.frames_copied_last = true;
-            self.frame_range = None;
-            self.set_frame(from);
-            self.validate_selection();
-        }
-    }
-
     /// Select All Frames: every frame of the active layer, from the first to the end of its last
     /// keyframe. (The selection holds one layer's frames.)
     pub fn select_all_frames(&mut self) {
@@ -70,10 +43,6 @@ impl Workspace {
         let Some(layer) = self.layer(range.layer) else {
             return;
         };
-        if layer.is_locked() {
-            self.report(tr!(self, "msg-cannot-reverse-locked"));
-            return;
-        }
         match frames::reverse_frames(scene, layer, range.from, range.to) {
             Ok(commands) => {
                 self.run_batch(commands, "reverse frames");
@@ -91,10 +60,40 @@ impl Workspace {
         }
     }
 
+    /// Remove Frames (Shift+F5), Clear Keyframe (Shift+F6), Insert Keyframe (F6) and Insert Frame
+    /// (F5) on the selected frames: every selected frame goes, every keyframe that starts in them
+    /// is cleared, every one becomes a keyframe, or the layer reaches the last of them
+    /// (`frames::insert_frames`), on each selected layer, as one undo step.
+    pub(super) fn frame_range_edit(&mut self, op: FrameOp, from: u32, to: u32) {
+        let Some(scene) = self.scene_id() else {
+            return;
+        };
+        let commands: Vec<_> = self
+            .selected_frame_layers()
+            .iter()
+            .filter_map(|id| self.layer(*id))
+            .filter_map(|layer| match op {
+                FrameOp::ClearKeyframe => frames::clear_keyframes(scene, layer, from, to),
+                FrameOp::InsertKeyframe => frames::insert_keyframes(scene, layer, from, to),
+                FrameOp::InsertFrame => frames::insert_frames(scene, layer, from, to),
+                _ => frames::remove_frames(scene, layer, from, to),
+            })
+            .flatten()
+            .collect();
+        if commands.is_empty() {
+            return self.report_frame_op_refused(op);
+        }
+        self.run_batch(commands, op.label());
+        self.frame_range = None;
+        self.frame_range_more.clear();
+        self.set_frame(from.min(self.frame));
+        self.validate_selection();
+    }
+
     /// The menu on a right click of a frame: where the frame operations are, in the order of
     /// Animate's own.
     pub(super) fn frame_menu(&mut self, ui: &mut egui::Ui) {
-        let groups: [&[MenuAction]; 3] = [
+        let groups: [&[MenuAction]; 4] = [
             &[
                 MenuAction::InsertFrame,
                 MenuAction::InsertKeyframe,
@@ -110,6 +109,7 @@ impl Workspace {
                 MenuAction::SelectAllFrames,
                 MenuAction::ReverseFrames,
             ],
+            &[MenuAction::SplitSound],
         ];
         for (n, group) in groups.into_iter().enumerate() {
             if n > 0 {

@@ -11,6 +11,8 @@ use super::*;
 /// Timeline frame operations, shared with the desktop UI through `flare_editor::frames`.
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
 pub enum FrameOperation {
+    /// Lengthen the keyframe at `--at` by a frame; with `--to`, F5 on selected frames: the layer
+    /// reaches `--to` when it ends before it, otherwise as many frames as `--at` to `--to` go in.
     InsertFrame,
     RemoveFrame,
     /// Take the frames from `--at` to `--to` out, moving what follows left (Cut Frames, without
@@ -18,8 +20,12 @@ pub enum FrameOperation {
     RemoveFrames,
     /// Reverse the keyframes from `--at` to `--to`; they must lie wholly inside it.
     ReverseFrames,
+    /// Make `--at` a keyframe; with `--to`, every frame from `--at` to `--to` (F6 on selected
+    /// frames).
     InsertKeyframe,
     InsertBlankKeyframe,
+    /// Clear the keyframe at `--at`; with `--to`, every keyframe that starts from `--at` to `--to`
+    /// (Shift+F6 on selected frames).
     ClearKeyframe,
     /// Tween the instance in the span at the frame toward the next span's.
     MotionTween,
@@ -243,11 +249,20 @@ pub fn frame_op(path: &Path, op: FrameOperation, args: FrameArgs<'_>) -> Result<
                     .map_err(|refusal| anyhow::anyhow!("cannot reverse those frames: {refusal}"))?,
             )
         }
-        FrameOperation::InsertFrame => frames::insert_frame(scene, layer, at),
+        FrameOperation::InsertFrame => match to {
+            Some(to) => frames::insert_frames(scene, layer, at, to),
+            None => frames::insert_frame(scene, layer, at),
+        },
         FrameOperation::RemoveFrame => frames::remove_frame(scene, layer, at),
-        FrameOperation::InsertKeyframe => frames::insert_keyframe(scene, layer, at),
+        FrameOperation::InsertKeyframe => match to {
+            Some(to) => frames::insert_keyframes(scene, layer, at, to),
+            None => frames::insert_keyframe(scene, layer, at),
+        },
         FrameOperation::InsertBlankKeyframe => frames::insert_blank_keyframe(scene, layer, at),
-        FrameOperation::ClearKeyframe => frames::clear_keyframe(scene, layer, at),
+        FrameOperation::ClearKeyframe => match to {
+            Some(to) => frames::clear_keyframes(scene, layer, at, to),
+            None => frames::clear_keyframe(scene, layer, at),
+        },
         _ => None,
     }
     .with_context(|| format!("{op:?} does not apply at frame {at} of this layer"))?;
@@ -325,6 +340,16 @@ pub enum LayerOperation {
     Raster,
     /// Convert the layer to a vector layer: its paintings are traced into filled shapes.
     Vector,
+    /// Silence the layer's sounds and those of the symbols on it (and of every layer in it, for
+    /// a folder), in playback, videos and what is published.
+    Mute,
+    /// Let a muted layer's sounds play again.
+    Unmute,
+    /// Make the layer solo: while any layer is, the stage shows only the solo ones. Exports
+    /// draw every layer.
+    Solo,
+    /// Make a solo layer an ordinary one again.
+    Unsolo,
 }
 
 /// Where `move` puts a layer: above which layer, and in which folder.
@@ -432,6 +457,10 @@ pub fn layer_op(
         }
         LayerOperation::Hold => layers::set_hold(document, scene, layer, true)?,
         LayerOperation::Release => layers::set_hold(document, scene, layer, false)?,
+        LayerOperation::Mute => layers::set_muted(document, scene, layer, true)?,
+        LayerOperation::Unmute => layers::set_muted(document, scene, layer, false)?,
+        LayerOperation::Solo => layers::set_solo(document, scene, layer, true)?,
+        LayerOperation::Unsolo => layers::set_solo(document, scene, layer, false)?,
         LayerOperation::Duplicate => {
             let (commands, id) = layer_ops::duplicate(document, scene, layer)?;
             copy = Some(id);

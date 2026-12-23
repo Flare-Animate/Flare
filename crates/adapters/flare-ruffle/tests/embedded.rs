@@ -213,12 +213,7 @@ fn loudest(cued: bool, muted: bool) -> f32 {
     let mut layer =
         Layer::new(LayerId::new(), "L", vec![span(0, full(Rgba8::WHITE))]).expect("layer");
     if cued {
-        layer = layer
-            .with_cues(vec![SoundCue {
-                start: 0,
-                sound: id,
-            }])
-            .expect("cues");
+        layer = layer.with_cues(vec![SoundCue::new(0, id)]).expect("cues");
     }
     let swf = publish(&document(vec![layer], vec![sound]));
     let mixer = AudioMixer::new(2, 44100);

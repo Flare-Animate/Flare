@@ -59,36 +59,22 @@ impl Workspace {
             self.instance_section(ui, *id, name, *kind);
         }
         self.position_size_section(ui, bounds);
-        // The tween the selected object's span carries is reached from the object, not only from
-        // a frame selection, so the picker and curve preview are where the person already is.
-        if count == 1 && self.selection_tween().is_some() {
-            chrome::section(ui, "frame-tween", &tr!(self, "prop-tween"));
-            self.tween_controls(ui);
-        }
         match &picked {
             Picked::Shape(at, shape) => {
                 if let Some(source) = shape.text() {
                     self.character_section(ui, Some(source));
                 }
+                // Smooth is under the colors of the tool strip.
                 self.shape_paint_section(ui, *at, shape);
             }
             Picked::Instance { .. } => {
                 self.looping_section(ui);
-                self.lip_sync_section(ui);
                 self.color_effect_section(ui);
-                let none = tr!(self, "opt-none");
-                for (icon, title, label) in [
-                    ("eye", "opt-display", "opt-blend"),
-                    ("gradient", "opt-filters", "opt-filters"),
-                ] {
-                    chrome::section(ui, icon, &self.tr(title));
-                    chrome::row(ui, &self.tr(label), |ui| {
-                        ui.add_enabled(false, egui::Button::new(&none))
-                            .on_disabled_hover_text(chrome::NOT_YET);
-                    });
-                }
+                self.lip_sync_button(ui);
+                self.layer_effects_section(ui);
             }
-            Picked::Other => {}
+            // Several Graphics share their Looping settings: changed here, they change together.
+            Picked::Other => self.looping_section(ui),
         }
     }
 
@@ -122,7 +108,9 @@ impl Workspace {
         name: &str,
         kind: SymbolKind,
     ) {
-        chrome::section(ui, "symbol-movie-clip", &tr!(self, "opt-instance"));
+        if !chrome::section(ui, "symbol-movie-clip", &tr!(self, "opt-instance")) {
+            return;
+        }
         chrome::row(ui, &tr!(self, "opt-symbol"), |ui| {
             ui.label(name);
         });
@@ -150,14 +138,24 @@ impl Workspace {
         if chosen != kind {
             self.set_symbol_kind(id, chosen);
         }
-        if ui.button(tr!(self, "opt-edit-symbol")).clicked() {
+        self.instance_sound_row(ui);
+        // Under the checkbox's column, as the rows' controls are.
+        let edit = tr!(self, "opt-edit-symbol");
+        let mut clicked = false;
+        chrome::row(ui, "", |ui| {
+            clicked =
+                flare_ui::fields::action_button(ui, "symbol-movie-clip", &edit, false).clicked();
+        });
+        if clicked {
             self.perform(flare_menubar::MenuAction::EditSymbol);
         }
     }
 
     /// Position and size of the selection, editable.
     fn position_size_section(&mut self, ui: &mut Ui, bounds: egui::Rect) {
-        chrome::section(ui, "stage-size", &tr!(self, "opt-position-size"));
+        if !chrome::section(ui, "stage-size", &tr!(self, "opt-position-size")) {
+            return;
+        }
         let mut v = self.object_edit.unwrap_or([
             bounds.min.x,
             bounds.min.y,
@@ -166,10 +164,16 @@ impl Workspace {
         ]);
         let mut changed = false;
         let mut done = false;
-        for (label, a, b) in [("opt-position", 0, 1), ("opt-size", 2, 3)] {
+        // Each number says which it is (X and Y, W for the width and H for the height), and
+        // looks like a field to type in, not a button.
+        for (label, (a, axis_a), (b, axis_b)) in [
+            ("opt-position", (0, "X"), (1, "Y")),
+            ("opt-size", (2, "W"), (3, "H")),
+        ] {
             chrome::row(ui, &self.tr(label), |ui| {
-                for i in [a, b] {
-                    let r = ui.add(flare_ui::number_field(&mut v[i]).speed(0.5).max_decimals(1));
+                for (i, axis) in [(a, axis_a), (b, axis_b)] {
+                    let field = flare_ui::number_field(&mut v[i]).speed(0.5).max_decimals(1);
+                    let r = flare_ui::fields::quiet_number(ui, Some(axis), field);
                     changed |= r.changed();
                     done |= r.drag_stopped() || r.lost_focus();
                 }
@@ -206,7 +210,9 @@ impl Workspace {
             style: stroke.map_or(self.paint.stroke_style, |s| s.style()),
             stroke_changed: false,
         });
-        chrome::section(ui, "fill-color", &tr!(self, "opt-fill-stroke"));
+        if !chrome::section(ui, "fill-color", &tr!(self, "opt-fill-stroke")) {
+            return;
+        }
         let (gradient_word, outline_word) = (tr!(self, "opt-gradient"), tr!(self, "opt-outline"));
         let texts = self.color_texts();
         let (none, round, square) = (

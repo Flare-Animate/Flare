@@ -66,9 +66,24 @@ pub enum Tool {
     Blur,
     /// Drag over a bitmap to push its colors along.
     Smudge,
+    /// Asset Warp: click artwork to put a grid on it, then drag the grid's points to bend it,
+    /// for squash and stretch; the drawing stays vector.
+    Warp,
+    /// Click artwork to put a bend line through it, then drag the line's points: it follows like
+    /// a rubber hose.
+    BendLine,
 }
 
 impl Tool {
+    /// The deforming tool a menu action picks: Bend Line for its own action, else Asset Warp.
+    pub fn warp(action: flare_menubar::MenuAction) -> Self {
+        if action == flare_menubar::MenuAction::ToolBendLine {
+            Self::BendLine
+        } else {
+            Self::Warp
+        }
+    }
+
     /// The tools that only change how the stage is looked at (pan, turn, zoom). Picking one lets
     /// go of the selection, and they never pick anything: getting round the stage should not
     /// leave a box over the drawing.

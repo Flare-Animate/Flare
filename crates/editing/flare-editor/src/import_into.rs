@@ -249,10 +249,7 @@ pub fn import_into(
         .map(|c| {
             c.start
                 .checked_add(frame)
-                .map(|start| SoundCue {
-                    start,
-                    sound: c.sound,
-                })
+                .map(|start| SoundCue::new(start, c.sound))
                 .ok_or(ImportRefusal::FrameTooFar)
         })
         .collect::<Result<Vec<_>, _>>()?;

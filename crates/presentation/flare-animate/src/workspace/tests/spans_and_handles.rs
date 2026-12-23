@@ -3,13 +3,12 @@ use super::*;
 #[test]
 fn dragging_a_span_body_moves_it_and_the_edge_resizes_it() {
     let (mut ws, id) = spans_workspace();
-    assert!(ws.begin_span_drag(id, 1.5, 0.3));
-    ws.update_span_drag(4, None);
-    assert_eq!(
-        ws.span_drag_preview(),
-        Some((id, 3, 3)),
-        "grabbed one frame in"
-    );
+    // A held frame, or a keyframe not yet picked, starts a box; a picked keyframe is dragged.
+    assert!(!ws.begin_span_drag(id, 1.5, 0.3));
+    ws.select_frames(id, 0, 0);
+    assert!(ws.begin_span_drag(id, 0.5, 0.3));
+    ws.update_span_drag(3, None);
+    assert_eq!(ws.span_drag_preview(), Some((id, 3, 3)));
     ws.end_span_drag();
     assert_eq!(active_spans_of(&ws, id), vec![(3, 3), (6, 2)]);
     ws.undo();
@@ -32,17 +31,16 @@ fn gaps_locked_layers_and_escape_do_not_drag_spans() {
     assert!(!ws.begin_span_drag(id, 4.5, 0.3), "a gap scrubs instead");
     assert!(!ws.begin_span_drag(id, -1.0, 0.3));
     assert!(!ws.begin_span_drag(id, f32::NAN, 0.3));
+    ws.select_frames(id, 0, 0);
     assert!(ws.begin_span_drag(id, 0.5, 0.3));
     ws.update_span_drag(2, None);
     ws.cancel_drag();
     ws.end_span_drag();
-    assert_eq!(
-        active_spans_of(&ws, id),
-        vec![(0, 3), (6, 2)],
-        "escape cancels"
-    );
+    assert_eq!(active_spans_of(&ws, id), vec![(0, 3), (6, 2)], "escape");
     ws.toggle_layer_locked(id);
-    assert!(!ws.begin_span_drag(id, 0.5, 0.3), "locked layers refuse");
+    ws.select_frames(id, 0, 0);
+    assert!(ws.begin_span_drag(id, 0.5, 0.3), "a lock is for the stage");
+    ws.cancel_drag();
 }
 
 #[test]

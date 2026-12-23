@@ -20,6 +20,16 @@ pub struct FramesArgs {
     pub count: u32,
 }
 
+/// What `flare eval` takes.
+#[derive(Args)]
+pub struct EvalArgs {
+    pub path: PathBuf,
+    #[arg(long, default_value_t = 0)]
+    pub frame: u32,
+    #[arg(long)]
+    pub scene: Option<uuid::Uuid>,
+}
+
 #[derive(Args)]
 pub struct GotoArgs {
     pub path: PathBuf,

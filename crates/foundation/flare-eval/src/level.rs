@@ -19,8 +19,14 @@ use super::{
 /// What one layer shows.
 #[derive(Debug, Clone, PartialEq)]
 pub enum LevelContent<'a> {
-    /// A shape, or a step of a shape tween (see [`DrawnShape::phase`](crate::DrawnShape::phase)).
-    Shape { shape: Cow<'a, Shape>, phase: u64 },
+    /// A shape, or a step of a shape tween (see [`DrawnShape::phase`](crate::DrawnShape::phase)),
+    /// drawn through `transform`: the identity unless its layer follows another (see
+    /// [`link_matrix`](crate::link_matrix)).
+    Shape {
+        shape: Cow<'a, Shape>,
+        phase: u64,
+        transform: DAffine2,
+    },
     /// A bitmap from the document's library.
     Bitmap {
         bitmap: flare_core::BitmapId,
@@ -99,7 +105,7 @@ pub fn evaluate_level<'a>(
                     document,
                     mask,
                     frame,
-                    DAffine2::IDENTITY,
+                    super::link::of(layers, index - 1, frame),
                     &mut Vec::new(),
                     Steer::default(),
                     &mut scratch,
@@ -119,15 +125,9 @@ pub fn evaluate_level<'a>(
             }
             None => None,
         };
-        let guide = index
-            .checked_sub(1)
-            .map(|above| &layers[above])
-            .filter(|above| above.is_guide() && above.is_visible())
-            .and_then(|above| above.span_at(frame))
-            .and_then(|span| match span.content() {
-                Content::Shape(shape) => Some(shape),
-                _ => None,
-            });
+        let guide = super::link::guide_over(layers, index, frame);
+        // Where the layer it follows, if any, has taken it.
+        let link = super::link::of(layers, index, frame);
         let Some(span) = layer.span_at(frame) else {
             continue;
         };
@@ -148,7 +148,7 @@ pub fn evaluate_level<'a>(
                     content: LevelContent::Instance {
                         id: instance.id(),
                         symbol: instance.symbol(),
-                        transform: placed,
+                        transform: link * placed,
                         span_start: started,
                         playback: instance.playback(),
                         color: instance.color_effect().transform(),
@@ -171,21 +171,26 @@ pub fn evaluate_level<'a>(
                     } else {
                         (std::borrow::Cow::Borrowed(shape), 0)
                     };
-                    LevelContent::Shape { shape, phase }
+                    LevelContent::Shape {
+                        shape,
+                        phase,
+                        transform: link,
+                    }
                 }
                 Content::Bitmap(placed) => LevelContent::Bitmap {
                     bitmap: placed.bitmap(),
-                    transform: placed.transform().as_affine(),
+                    transform: link * placed.transform().as_affine(),
                     opacity: placed.opacity(),
                 },
                 Content::Instance(instance) => LevelContent::Instance {
                     id: instance.id(),
                     symbol: instance.symbol(),
-                    transform: if element == 0 {
-                        tweened(layer, frame, instance, guide)?
-                    } else {
-                        instance.transform().as_affine()
-                    },
+                    transform: link
+                        * if element == 0 {
+                            tweened(layer, frame, instance, guide)?
+                        } else {
+                            instance.transform().as_affine()
+                        },
                     span_start: span.start(),
                     playback: instance.playback(),
                     color: if element == 0 {

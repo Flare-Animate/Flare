@@ -99,6 +99,23 @@ impl Workspace {
             self.toggle_layer_locked(layer);
             ui.close();
         }
+        let (mut muted, mut solo) = self
+            .layer(layer)
+            .map_or((false, false), |l| (l.is_muted(), l.is_solo()));
+        if ui
+            .checkbox(&mut solo, tr!(self, "msg-layer-solo"))
+            .clicked()
+        {
+            self.toggle_layer_solo(layer);
+            ui.close();
+        }
+        if ui
+            .checkbox(&mut muted, tr!(self, "msg-layer-mute"))
+            .clicked()
+        {
+            self.toggle_layer_muted(layer);
+            ui.close();
+        }
         if ui.button(tr!(self, "msg-layer-show-all")).clicked() {
             self.show_all_layers();
             ui.close();
@@ -137,6 +154,18 @@ impl Workspace {
             self.convert_layer_to_symbol(layer);
             ui.close();
         }
+        self.parent_menu(ui, layer);
+        if ui.button(tr!(self, "timeline-parent-map")).clicked() {
+            self.parent_map.open = true;
+            ui.close();
+        }
+        // The layer's kind, blend mode, parent and transparency, in the Properties panel.
+        if ui.button(tr!(self, "msg-layer-properties")).clicked() {
+            self.select_layer(layer);
+            self.show_pane(Pane::Properties);
+            self.show_props_context(PropsContext::Layer);
+            ui.close();
+        }
         for (label, action) in [
             ("msg-layer-mask", MenuAction::ToggleLayerMask),
             ("msg-layer-guide", MenuAction::ToggleLayerGuide),
@@ -170,8 +199,8 @@ impl Workspace {
     }
 }
 
-/// Whether `x` is over the name part of the layer column (left of the eye, lock and outline
-/// toggles) and not over the track.
+/// Whether `x` is over the name part of the layer column (left of the solo, sound, eye, lock
+/// and outline toggles) and not over the track.
 pub(super) fn on_name(x: f32, track_left: f32) -> bool {
-    x < track_left - 54.0
+    x < track_left - 90.0
 }

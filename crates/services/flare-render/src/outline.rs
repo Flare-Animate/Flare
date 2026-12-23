@@ -13,19 +13,34 @@ fn outlined(frame: &Frame<'_>, line_width: f64, color: Option<Rgba8>) -> Vec<Sha
     frame
         .shapes
         .iter()
-        .map(|drawn| {
-            let scale = drawn.transform.matrix2.determinant().abs().sqrt().max(1e-6);
-            let width = (line_width / scale).clamp(1e-6, flare_document::MAX_STROKE_WIDTH);
-            let path = drawn.shape.path().to_vec();
-            match (
-                Shape::new(drawn.shape.id(), path, Rgba8::TRANSPARENT),
-                Stroke2::new(width, color.unwrap_or(drawn.outline)),
-            ) {
-                (Ok(shape), Ok(stroke)) => shape.with_stroke(stroke),
-                _ => drawn.shape.as_ref().clone(),
-            }
-        })
+        .map(|drawn| outline_of(drawn, line_width, color))
         .collect()
+}
+
+fn outline_of(drawn: &flare_eval::DrawnShape<'_>, line_width: f64, color: Option<Rgba8>) -> Shape {
+    let scale = drawn.transform.matrix2.determinant().abs().sqrt().max(1e-6);
+    let width = (line_width / scale).clamp(1e-6, flare_document::MAX_STROKE_WIDTH);
+    let path = drawn.shape.path().to_vec();
+    match (
+        Shape::new(drawn.shape.id(), path, Rgba8::TRANSPARENT),
+        Stroke2::new(width, color.unwrap_or(drawn.outline)),
+    ) {
+        (Ok(shape), Ok(stroke)) => shape.with_stroke(stroke),
+        _ => drawn.shape.as_ref().clone(),
+    }
+}
+
+/// The shapes of `frame` drawn by the scene layers in `sheets` (counted from 1, as
+/// [`flare_eval::DrawnShape::layer`]) turned into `line_width` lines in their layer's color, as
+/// Outline Mode draws them, in their places; the other layers' are left as they are. A layer
+/// shown as outlines, as Animate's outline square beside each layer does.
+pub fn outline_layers(frame: &mut Frame<'_>, sheets: &[u32], line_width: f64) {
+    for drawn in &mut frame.shapes {
+        if drawn.layer != 0 && sheets.contains(&drawn.layer) {
+            drawn.shape = std::borrow::Cow::Owned(outline_of(drawn, line_width, None));
+            drawn.fill_bitmap = None;
+        }
+    }
 }
 
 /// [`render_onion_viewport`] with the ghosts drawn as thin outlines rather than faded pictures,
@@ -85,6 +100,7 @@ fn as_lines<'a>(frame: &Frame<'a>, shapes: &'a [Shape], clips: bool) -> Frame<'a
                 fill_bitmap: None,
                 view_alpha: drawn.view_alpha,
                 sheet: drawn.sheet,
+                layer: drawn.layer,
             })
             .collect(),
         clips: if clips {

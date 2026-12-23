@@ -115,6 +115,9 @@ pub enum MenuAction {
     ToolMirror,
     ToolMagnet,
     ToolAssetWarp,
+    ToolGradientTransform,
+    ToolWarp,
+    ToolBendLine,
     MirrorCopyHorizontal,
     MirrorCopyVertical,
     Cut,
@@ -131,6 +134,12 @@ pub enum MenuAction {
     CutFrames,
     SelectAllFrames,
     ReverseFrames,
+    /// Freeze the selected keyframes' effects and deformers into what a SWF can hold.
+    FreezeEffects,
+    /// Put back the keyframes a freeze replaced.
+    UnfreezeEffects,
+    /// Splits the sound under the playhead in two at that frame (F3).
+    SplitSound,
     RemoveFrame,
     InsertKeyframe,
     InsertBlankKeyframe,
@@ -206,6 +215,15 @@ pub enum MenuAction {
     IncrementInstances,
     AddInstanceToSymbol,
     BakeTransform,
+    /// Modify > Transform > Remove Transform: an instance back to its own size, unrotated.
+    RemoveTransform,
+    /// Modify > Shape > Smooth: the selected drawing softened into curves.
+    SmoothShape,
+    /// Modify > Shape > Union: the selected pieces of drawing joined into one, as Animate's
+    /// Combine Objects > Union does.
+    UnionShapes,
+    /// The fill and stroke colors swapped, as the button under the color wells does.
+    SwapColors,
     /// Window > Workspaces: switch to a built-in workspace (Animate's names).
     WorkspaceEssentials,
     WorkspaceAnimator,
@@ -241,7 +259,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 174] = [
+    pub const ALL: [MenuAction; 184] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -315,6 +333,9 @@ impl MenuAction {
         Self::ToolMirror,
         Self::ToolMagnet,
         Self::ToolAssetWarp,
+        Self::ToolGradientTransform,
+        Self::ToolWarp,
+        Self::ToolBendLine,
         Self::MirrorCopyHorizontal,
         Self::MirrorCopyVertical,
         Self::Cut,
@@ -331,6 +352,9 @@ impl MenuAction {
         Self::CutFrames,
         Self::SelectAllFrames,
         Self::ReverseFrames,
+        Self::FreezeEffects,
+        Self::UnfreezeEffects,
+        Self::SplitSound,
         Self::RemoveFrame,
         Self::InsertKeyframe,
         Self::InsertBlankKeyframe,
@@ -396,6 +420,10 @@ impl MenuAction {
         Self::IncrementInstances,
         Self::AddInstanceToSymbol,
         Self::BakeTransform,
+        Self::RemoveTransform,
+        Self::SmoothShape,
+        Self::UnionShapes,
+        Self::SwapColors,
         Self::WorkspaceEssentials,
         Self::WorkspaceAnimator,
         Self::WorkspaceDesigner,

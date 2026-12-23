@@ -54,14 +54,23 @@ pub struct Preferences {
     /// The strands and grain of the brush in hand.
     pub brush_bristles: u8,
     pub brush_grain: f32,
-    /// Object Drawing on the drawing tools; off is Merge Drawing. Files from before it read as
-    /// on, which is how everything was drawn then.
+    /// Object Drawing on the drawing tools; off is Merge Drawing, Animate's way and the default.
     pub object_drawing: bool,
+    /// Whether `object_drawing` was kept by this version or a later one. Files from before
+    /// Merge Drawing became the default kept Object Drawing on only because it was the default
+    /// then, so they start in Merge Drawing once, as Animate does.
+    pub drawing_mode_kept: bool,
     /// The Pencil's mode by name (`straighten`, `smooth` or `ink`); anything else reads as smooth.
     pub pencil_mode: String,
     /// Whether the Pencil follows a pen's pressure, and its lightest touch.
     pub pencil_pressure: bool,
     pub pencil_light: f32,
+    /// How the Pencil, Brush and Eraser steady the hand (`off`, `average`, `catch-up` or
+    /// `string`; anything else reads as `average`), the level the Pencil and Eraser average, and
+    /// the string's length in screen pixels. The ruler is not kept: its points belong to a stage.
+    pub steady_mode: String,
+    pub steady_level: u8,
+    pub string_length: f32,
     pub brush_builtin_profile: Option<flare_tools::brush::BuiltinBrushProfile>,
     /// Custom brushes, and the one in hand.
     pub brushes: Vec<BrushPreset>,
@@ -89,6 +98,11 @@ pub struct Preferences {
     pub theme: String,
     /// How large the interface is drawn, as a factor of its design size (`flare_ui::scale`).
     pub interface_size: f32,
+    /// Which default `interface_size` was saved under: 1 since the compact interface, whose
+    /// default is the design size. A file without it is from before, so it reads as 0, and its
+    /// size, if it is the old default, was never chosen and is read as the new one.
+    #[serde(default)]
+    pub interface_defaults: u32,
     /// Show Flare in the person's Discord status (desktop only; see `flare_platform::presence`).
     pub discord_presence: bool,
     /// Tools from the "…" list kept in the tool strip.
@@ -146,10 +160,14 @@ impl Default for Preferences {
             brush_taper_end: 0.0,
             brush_bristles: 0,
             brush_grain: 0.0,
-            object_drawing: true,
+            object_drawing: false,
+            drawing_mode_kept: false,
             pencil_mode: "smooth".to_owned(),
             pencil_pressure: true,
             pencil_light: flare_tools::pencil::DEFAULT_PENCIL_LIGHT,
+            steady_mode: "average".to_owned(),
+            steady_level: 0,
+            string_length: 40.0,
             brush_builtin_profile: None,
             brushes: Vec::new(),
             brush_selected: None,
@@ -167,6 +185,7 @@ impl Default for Preferences {
             language: "system".to_owned(),
             theme: "dark".to_owned(),
             interface_size: flare_ui::scale::DEFAULT,
+            interface_defaults: INTERFACE_DEFAULTS,
             discord_presence: true,
             pinned_tools: Vec::new(),
             shortcuts: String::new(),
@@ -175,5 +194,19 @@ impl Default for Preferences {
             mannequin: String::new(),
             learn_welcome_seen: false,
         }
+    }
+}
+
+/// The interface defaults a preferences file is saved under (see `interface_defaults`).
+pub(crate) const INTERFACE_DEFAULTS: u32 = 1;
+
+/// The interface size kept in a file saved under `saved_under`: the old default of a file from
+/// before the compact interface is read as the new default, since nobody chose it.
+pub(crate) fn kept_interface_size(size: f32, saved_under: u32) -> f32 {
+    let old = (size - flare_ui::scale::OLD_DEFAULT).abs() < 0.001;
+    if saved_under < INTERFACE_DEFAULTS && old {
+        flare_ui::scale::DEFAULT
+    } else {
+        flare_ui::scale::clamp(size)
     }
 }

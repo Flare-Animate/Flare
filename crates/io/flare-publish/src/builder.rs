@@ -132,14 +132,32 @@ impl<'d> Builder<'d> {
                 to_depth(base + 1 + u32::try_from(item.element).unwrap_or(u32::MAX - base - 1));
             let last = to_depth(base + slots);
             let (character, matrix, token, color) = match &item.content {
-                LevelContent::Shape { shape, phase } => (
+                LevelContent::Shape {
+                    shape,
+                    phase,
+                    transform,
+                } => (
                     self.characters.define(&mut self.defs, shape, *phase)?,
-                    matrix(level.view),
+                    matrix(level.view * *transform),
                     0,
                     swf::ColorTransform::IDENTITY,
                 ),
-                LevelContent::Bitmap { .. } => {
-                    return Err(PublishError::BitmapsUnsupported { frame });
+                LevelContent::Bitmap {
+                    bitmap,
+                    transform,
+                    opacity,
+                } => {
+                    let Some(found) = self.document.bitmap(*bitmap) else {
+                        continue;
+                    };
+                    let mut color = swf::ColorTransform::IDENTITY;
+                    color.a_multiply = swf::Fixed8::from_f32(opacity.clamp(0.0, 1.0));
+                    (
+                        self.characters.picture(&mut self.defs, found)?,
+                        matrix(level.view * *transform),
+                        0,
+                        color,
+                    )
                 }
                 LevelContent::Instance {
                     id,

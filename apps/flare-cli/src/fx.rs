@@ -48,6 +48,31 @@ pub enum FxCommand {
         #[arg(num_args = 1..)]
         settings: Vec<String>,
     },
+    /// Key settings of a node at `--frame` (from 0) as `name=value`: they are animated from then
+    /// on, running straight from each key to the next and holding before the first and after
+    /// the last.
+    Key {
+        #[command(flatten)]
+        target: Target,
+        #[arg(long)]
+        node: u32,
+        #[arg(long)]
+        frame: u32,
+        #[arg(num_args = 1..)]
+        settings: Vec<String>,
+    },
+    /// Take away the key at `--frame` of setting `--setting` of a node. With its last key gone
+    /// the setting keeps that key's value and is no longer animated.
+    Unkey {
+        #[command(flatten)]
+        target: Target,
+        #[arg(long)]
+        node: u32,
+        #[arg(long)]
+        frame: u32,
+        #[arg(long)]
+        setting: String,
+    },
     /// Connect the output of node `--from` to an input of node `--to` (by number or name, the
     /// first when not given). The Layer node is 1 and the Output 2.
     Connect {
@@ -160,6 +185,28 @@ pub fn run(op: FxCommand) -> Result<Value> {
             let (node, fields) = (model::node(node).map_err(refused)?, fields(&settings)?);
             edit(&target, |doc, scene, layer| {
                 model::set_fields(doc, scene, layer, node, &fields).map_err(refused)
+            })
+        }
+        FxCommand::Key {
+            target,
+            node,
+            frame,
+            settings,
+        } => {
+            let (node, fields) = (model::node(node).map_err(refused)?, fields(&settings)?);
+            edit(&target, |doc, scene, layer| {
+                model::set_keys(doc, scene, layer, node, frame, &fields).map_err(refused)
+            })
+        }
+        FxCommand::Unkey {
+            target,
+            node,
+            frame,
+            setting,
+        } => {
+            let node = model::node(node).map_err(refused)?;
+            edit(&target, |doc, scene, layer| {
+                model::remove_key(doc, scene, layer, node, &setting, frame).map_err(refused)
             })
         }
         FxCommand::Connect {

@@ -102,7 +102,7 @@ fn commands_sit_where_animate_keeps_them() {
         ]
     );
     let top = shown(&ws, insert);
-    for wanted in ["Create Motion Tween", "Create Shape Tween", "Timeline >"] {
+    for wanted in ["Create Classic Tween", "Create Shape Tween", "Timeline >"] {
         assert!(
             top.iter().any(|l| l == wanted),
             "{wanted} in Insert: {top:?}"
@@ -151,7 +151,8 @@ fn tools_and_home_have_no_menu_and_nothing_else_is_missing_from_the_menus() {
         );
     }
     for action in MenuAction::ALL {
-        if action.is_tool() {
+        // Smooth is on Modify > Shape and has a bare letter (S) as a tool has.
+        if action.is_tool() && action != MenuAction::SmoothShape {
             assert!(
                 OFF_MENU.contains(&action),
                 "{action:?} is a tool and has no key shown elsewhere"

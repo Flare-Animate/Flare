@@ -42,7 +42,7 @@ impl FlareServer {
     }
 
     #[tool(
-        description = "Set the interpolation (family, easing, handle type) of the tween that starts at a keyframe, or clear it by omitting family (needs write access)."
+        description = "Set the interpolation (family, easing, handle type) of the tween that starts at a keyframe, or clear it by omitting family. With `property` (position, rotation, scale or color) only that part of a classic tween eases by it, as Animate's separate custom eases; omitting family then makes it follow the keyframe's again (needs write access)."
     )]
     fn set_interpolation(&self, Parameters(a): Parameters<SetInterpolation>) -> Outcome {
         self.write(a.expected_revision, |state| {
@@ -58,13 +58,22 @@ impl FlareServer {
                 start: a.at,
                 element: 0,
             };
-            let commands = ops::set_interpolation(state.session.document(), scene, span, interp)
-                .ok_or_else(|| {
-                    format!(
-                        "no keyframe at frame {} or it already has that interpolation",
-                        a.at
-                    )
-                })?;
+            let document = state.session.document();
+            let commands = match a.property.as_deref() {
+                None => ops::set_interpolation(document, scene, span, interp),
+                Some(name) => {
+                    let part = flare_document::TweenProperty::parse(name).ok_or_else(|| {
+                        format!("`property` is position, rotation, scale or color, not {name:?}")
+                    })?;
+                    ops::set_property_ease(document, scene, span, part, interp)
+                }
+            }
+            .ok_or_else(|| {
+                format!(
+                    "no keyframe at frame {} or it already has that interpolation",
+                    a.at
+                )
+            })?;
             apply(state, commands)
         })
     }

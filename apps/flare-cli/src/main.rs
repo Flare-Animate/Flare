@@ -7,6 +7,8 @@ mod brush;
 mod color_effect;
 mod combine;
 mod commands;
+mod commands_media;
+mod deform;
 mod draw_fill;
 mod draw_shapes;
 mod erase;
@@ -21,6 +23,7 @@ mod magnet;
 mod mannequin;
 mod media;
 mod move_corner;
+mod parent;
 mod project;
 mod rate;
 mod rig_project;
@@ -110,8 +113,7 @@ fn run() -> Result<()> {
             project::new(&path, numerator, denominator, stage)?
         }
         Command::RenameScene { path, name } => project::rename_scene(&path, &name)?,
-        Command::SoundImport(args) => project::sound_import(&args.path, &args.sound, args.at)?,
-        Command::SoundWaveform { path, sound } => project::sound_waveform(&path, sound.as_deref())?,
+        Command::Assets(media) => commands_media::run(media)?,
         Command::SetStage {
             path,
             width,
@@ -125,7 +127,9 @@ fn run() -> Result<()> {
                 .transpose()?;
             project::set_stage(&path, width, height, background, fps)?
         }
-        Command::Eval { path, frame, scene } => project::eval(&path, frame, scene)?,
+        Command::Eval(crate::frames::EvalArgs { path, frame, scene }) => {
+            project::eval(&path, frame, scene)?
+        }
         Command::Camera(project::CameraArgs {
             path,
             frame,
@@ -149,15 +153,12 @@ fn run() -> Result<()> {
         Command::Fx { op } => fx::run(op)?,
         Command::Shortcuts { op } => shortcuts::run(op)?,
         Command::Mannequin { op } => mannequin::run(*op)?,
-        Command::VideoImport(args) => video::run(args)?,
-        Command::BitmapCompression(args) => bitmaps::run(args)?,
-        Command::ImportInto(args) => project::import_into(args)?,
-        Command::LipSync(args) => lipsync::run(args)?,
-        Command::BrushImport(args) => brush::run(args)?,
         Command::Media { op } => media::run(op)?,
         Command::Shader { op } => shader::run(op)?,
         Command::Symbol { op } => symbol::run_symbol(op)?,
         Command::Fill(op) => fill::run(op)?,
+        Command::Deform(op) => deform::run(op)?,
+        Command::Parent(args) => parent::run(&args)?,
         Command::Rig { op } => symbol::run_rig(op)?,
         Command::AddLayer {
             path,
@@ -292,6 +293,7 @@ fn run() -> Result<()> {
         Command::RasterBrush(args) => project::raster_brush(&args)?,
         Command::RasterErase(args) => project::raster_erase(&args)?,
         Command::ConvertToBitmap(args) => project::convert_to_bitmap(&args)?,
+        Command::Freeze(args) => project::freeze(&args)?,
         Command::AddText {
             path,
             text,

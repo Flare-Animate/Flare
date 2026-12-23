@@ -22,7 +22,10 @@ fn fills(gap: f64, size: GapSize) -> bool {
 
 #[test]
 fn a_larger_gap_size_fills_across_a_wider_gap_and_none_needs_the_lines_to_meet() {
-    assert!(fills(6.0, GapSize::Small), "the default closes a near miss");
+    assert!(
+        fills(6.0, GapSize::Small),
+        "a small size closes a near miss"
+    );
     assert!(!fills(6.0, GapSize::DontClose));
     assert!(!fills(20.0, GapSize::Small));
     assert!(fills(20.0, GapSize::Medium));
@@ -40,7 +43,7 @@ fn the_gap_size_is_chosen_from_the_buckets_options() {
     let mut time = 0.0;
     settle(&mut ws, &ctx, &mut time);
     time += 0.1;
-    let menu = find(&mut ws, &ctx, time, vec![], "Close small gaps").expect("the choice");
+    let menu = find(&mut ws, &ctx, time, vec![], "Don't close gaps").expect("the choice");
     click(&mut ws, &ctx, &mut time, menu, PointerButton::Primary);
     time += 0.1;
     let large = find(&mut ws, &ctx, time, vec![], "Close large gaps").expect("the list opens");

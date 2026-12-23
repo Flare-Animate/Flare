@@ -8,6 +8,9 @@ use glamx::DVec2;
 
 use crate::common::*;
 
+mod handles;
+pub use handles::{Grip, Handle, handles_at, move_handle};
+
 /// The outline points a person can grab: where each segment ends, with the index of that segment.
 pub fn anchors(shape: &Shape) -> Vec<(usize, Pos2)> {
     shape

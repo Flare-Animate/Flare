@@ -26,29 +26,31 @@ impl Workspace {
             });
     }
 
-    /// Animate's tabs over the panel: Tool, Object, Frame and Doc, and Layer for the active
-    /// layer's kind, blend mode and transparency. The panel follows the selection on its own, and
-    /// the tab it chose is the one raised; a click on another shows that one until the selection
-    /// or the tool changes. Object is dimmed with nothing selected.
+    /// The tabs over the panel: Tool, Object and Frame. The panel follows what was done last on
+    /// its own: a tool picked shows Tool, a selection on the stage Object, a click on a frame or a
+    /// tween made Frame, and a click on empty stage the document's settings (Doc, which has no
+    /// tab). The layer's settings open from its menu in the timeline (Layer Properties). A click
+    /// on a tab shows that one until the selection or the tool changes. Object is dimmed with
+    /// nothing selected.
     fn props_tabs(&mut self, ui: &mut Ui) {
-        const ORDER: [PropsContext; 5] = [
+        const ORDER: [PropsContext; 3] = [
             PropsContext::Tool,
             PropsContext::Object,
             PropsContext::Frame,
-            PropsContext::Layer,
-            PropsContext::Document,
         ];
         let labels = [
             tr!(self, "prop-tab-tool"),
             tr!(self, "prop-tab-object"),
             tr!(self, "prop-tab-frame"),
-            tr!(self, "prop-tab-layer"),
-            tr!(self, "prop-tab-doc"),
         ];
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
         let current = self.props_context();
-        let selected = ORDER.iter().position(|c| *c == current).unwrap_or(0);
-        let enabled = [true, self.selection_bounds().is_some(), true, true, true];
+        // Doc and Layer have no tab: none is raised while they show.
+        let selected = ORDER
+            .iter()
+            .position(|c| *c == current)
+            .unwrap_or(ORDER.len());
+        let enabled = [true, self.selection_bounds().is_some(), true];
         if let Some(index) = chrome::segmented_some(ui, &labels, selected, &enabled)
             && let Some(context) = ORDER.get(index)
         {
@@ -64,11 +66,22 @@ impl Workspace {
             }
             self.props_forced = None;
         }
+        // A drawing tool's settings win over the frame selected: drawing with it is what is being
+        // done (a click on a frame asks for Frame itself, until the tool or selection changes).
         if self.selection_bounds().is_some() {
             PropsContext::Object
-        } else if self.frame_range.is_some() {
+        } else if self.frame_range.is_some() && !self.tool_has_settings() {
             PropsContext::Frame
-        } else if matches!(
+        } else if self.tool_has_settings() {
+            PropsContext::Tool
+        } else {
+            PropsContext::Document
+        }
+    }
+
+    /// Whether the tool has settings of its own to show in the Tool tab: the drawing tools.
+    fn tool_has_settings(&self) -> bool {
+        matches!(
             self.tool,
             Tool::Rectangle
                 | Tool::Ellipse
@@ -86,11 +99,7 @@ impl Workspace {
                 | Tool::Bone
                 | Tool::Ruler
                 | Tool::Mirror
-        ) {
-            PropsContext::Tool
-        } else {
-            PropsContext::Document
-        }
+        )
     }
 
     fn props_key(&self) -> PropsKey {
@@ -119,7 +128,9 @@ impl Workspace {
             (false, true) => tr!(self, "opt-stroke"),
             _ => tr!(self, "opt-fill-stroke"),
         };
-        chrome::section(ui, "fill-color", &title);
+        if !chrome::section(ui, "fill-color", &title) {
+            return;
+        }
         if fill {
             self.fill_controls(ui);
         }
@@ -291,8 +302,18 @@ impl Workspace {
     /// The current frame and layer.
     pub(crate) fn frame_tab(&mut self, ui: &mut Ui) {
         let frame_label = tr!(self, "prop-frame");
-        chrome::section(ui, "playhead", &frame_label);
-        chrome::row(ui, &frame_label, |ui| {
+        if chrome::section(ui, "playhead", &frame_label) {
+            self.frame_facts(ui, &frame_label);
+        }
+        self.sound_controls(ui);
+        if chrome::section(ui, "frame-tween", &tr!(self, "prop-tween")) {
+            self.tween_controls(ui);
+        }
+    }
+
+    /// The playhead's frame, and the layer and exposure under it.
+    fn frame_facts(&mut self, ui: &mut Ui, frame_label: &str) {
+        chrome::row(ui, frame_label, |ui| {
             ui.label(format!("{} / {}", self.frame + 1, self.scene_frames()));
         });
         let info = self.active_layer().map(|layer| {
@@ -332,8 +353,6 @@ impl Workspace {
                 ui.weak(tr!(self, "prop-no-layer"));
             }
         }
-        chrome::section(ui, "frame-tween", &tr!(self, "prop-tween"));
-        self.tween_controls(ui);
     }
 
     /// Whether the selected span is tweened and by how much it eases, with the controls to change
@@ -361,51 +380,81 @@ impl Workspace {
         {
             self.perform(action);
         }
-        let mut ease = self.selection_ease().unwrap_or(0);
-        let before = ease;
-        let ease_label = tr!(self, "prop-ease");
-        let ease_hint = tr!(self, "tween-ease-hint");
-        chrome::row(ui, &ease_label, |ui| {
-            ui.add_enabled(
-                tweened,
-                egui::Slider::new(
-                    &mut ease,
-                    -flare_document::MAX_EASE..=flare_document::MAX_EASE,
-                ),
+        // What the tween eases by, then Edit Ease right here while the frame is tweened: the
+        // curve first and the presets under it.
+        let summary = if self.selection_property_eases().is_some() {
+            tr!(self, "ease-separate")
+        } else {
+            super::ease_editor::ease_summary(
+                self.selection_interp(),
+                &tr!(self, "ease-classic"),
+                &tr!(self, "ease-custom"),
+                &tr!(self, "ease-hold"),
             )
-            .on_hover_text(ease_hint);
+        };
+        chrome::row(ui, &tr!(self, "prop-ease"), |ui| {
+            ui.add_enabled(tweened, egui::Label::new(summary));
         });
-        if ease != before {
-            self.set_selection_ease(ease);
+        if tweened {
+            self.ease_editor_contents(ui, true);
         }
-        self.interpolation_picker(ui, tweened);
     }
 
+    /// The document's settings: the stage's size, background and frame rate first and larger,
+    /// the turn of the view under them where it is always at hand, and the rest in sections
+    /// that fold away (Publish Settings starts folded).
     pub(crate) fn doc_tab(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             ui.add(icons::image("document", 18.0, theme::accent()));
             ui.label(RichText::new(tr!(self, "doc-title")).heading());
         });
-        self.publish_section(ui);
+        self.stage_head(ui);
+        self.view_turn_section(ui);
         self.document_section(ui);
+        self.publish_section(ui);
     }
 
-    /// The SWF publish choices, with the button for the rest.
-    fn publish_section(&mut self, ui: &mut Ui) {
-        let title = tr!(self, "doc-publish-settings");
-        chrome::section(ui, "file-publish", &title);
-        self.publish_settings_ui(ui);
-    }
-
-    /// Stage size, background and the facts about the document.
-    pub(crate) fn document_section(&mut self, ui: &mut Ui) {
-        let title = tr!(self, "doc-title");
-        chrome::section(ui, "document", &title);
-        self.stage_settings(ui);
-        let label = tr!(self, "doc-frame-rate");
-        chrome::row(ui, &label, |ui| {
+    /// The stage's size, background and frame rate, in a larger type than the rows under them.
+    fn stage_head(&mut self, ui: &mut Ui) {
+        ui.add_space(4.0);
+        ui.scope(|ui| {
+            ui.style_mut()
+                .text_styles
+                .entry(egui::TextStyle::Body)
+                .and_modify(|font| font.size += 3.0);
+            ui.style_mut()
+                .text_styles
+                .entry(egui::TextStyle::Button)
+                .and_modify(|font| font.size += 3.0);
+            let (stage, rate) = (tr!(self, "doc-stage"), tr!(self, "doc-frame-rate"));
+            ui.label(RichText::new(stage).strong().color(theme::text()));
+            ui.horizontal_wrapped(|ui| self.stage_settings(ui));
+            ui.label(RichText::new(rate).strong().color(theme::text()));
             self.fps_field(ui);
         });
+    }
+
+    /// The turn of the view, always here: its angle and Upright.
+    fn view_turn_section(&mut self, ui: &mut Ui) {
+        if chrome::section(ui, "tool-rotate-view", &tr!(self, "view-turn-title")) {
+            self.view_turn_controls(ui);
+        }
+    }
+
+    /// The SWF publish choices, with the button for the rest. Folded until opened.
+    fn publish_section(&mut self, ui: &mut Ui) {
+        let title = tr!(self, "doc-publish-settings");
+        if chrome::folded_section(ui, "file-publish", &title) {
+            self.publish_settings_ui(ui);
+        }
+    }
+
+    /// The facts about the document.
+    pub(crate) fn document_section(&mut self, ui: &mut Ui) {
+        let title = tr!(self, "doc-details");
+        if !chrome::section(ui, "document", &title) {
+            return;
+        }
         let label = tr!(self, "doc-scenes");
         chrome::row(ui, &label, |ui| {
             ui.label(self.document().scenes().len().to_string());

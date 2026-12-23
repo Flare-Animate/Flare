@@ -176,11 +176,10 @@ fn delete_removes_every_selected_span_at_once() {
     ws.delete_selection();
     assert!(ws.selection_all().is_empty());
     assert_eq!(drawing_count(&ws), 0);
-    assert!(
-        ws.document().scenes()[0].timeline().layers()[0]
-            .spans()
-            .is_empty()
-    );
+    // The keyframe stays, empty, as in Animate.
+    let spans = ws.document().scenes()[0].timeline().layers()[0].spans();
+    assert_eq!(spans.len(), 1);
+    assert_eq!(spans[0].content(), &Content::Empty);
     ws.undo();
     assert_eq!(drawing_count(&ws), 2);
 }

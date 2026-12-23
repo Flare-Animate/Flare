@@ -6,14 +6,19 @@ use serde::Deserialize;
 #[derive(Debug, Clone, Copy, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum FrameOperation {
+    /// Lengthens the keyframe at `at` by a frame; with `to`, F5 on selected frames: the layer
+    /// reaches `to` when it ends before it, otherwise as many frames as `at` to `to` go in at `at`.
     InsertFrame,
     RemoveFrame,
     /// Takes the frames from `at` to `to` out; what follows moves left.
     RemoveFrames,
     /// Reverses the keyframes from `at` to `to`, which must lie wholly inside the range.
     ReverseFrames,
+    /// Makes `at` a keyframe; with `to`, every frame from `at` to `to` (F6 on selected frames).
     InsertKeyframe,
     InsertBlankKeyframe,
+    /// Clears the keyframe at `at`; with `to`, every keyframe that starts from `at` to `to`
+    /// (Shift+F6 on selected frames).
     ClearKeyframe,
     /// Moves the keyframe holding frame `at` so it starts at `to`, on `onto` (default: the same
     /// layer), replacing the frames it lands on and leaving its old frames empty.

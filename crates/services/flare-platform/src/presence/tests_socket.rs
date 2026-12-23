@@ -119,6 +119,8 @@ fn a_repeated_state_is_sent_once_and_a_change_waits_for_the_gap() {
 #[test]
 fn a_refusing_discord_is_not_connected_to() {
     let (_dir, path, _rx) = fake_discord(|stream, _seen| {
+        // The handshake is read first: a socket closed under it makes its write fail instead.
+        let _ = frame::read(stream);
         // A reply that is not the READY event: Discord refusing the client.
         let refused = json!({"code": 4000, "message": "invalid client id"});
         let _ = stream.write_all(&frame::encode(OP_CLOSE, &refused).expect("encodes"));
@@ -130,6 +132,8 @@ fn a_refusing_discord_is_not_connected_to() {
 #[test]
 fn an_oversized_reply_from_discord_is_refused_without_reading_it() {
     let (_dir, path, _rx) = fake_discord(|stream, _seen| {
+        // The handshake is read first: a socket closed under it makes its write fail instead.
+        let _ = frame::read(stream);
         let mut header = Vec::new();
         header.extend_from_slice(&1u32.to_le_bytes());
         header.extend_from_slice(&((MAX_FRAME_BYTES as u32) + 1).to_le_bytes());

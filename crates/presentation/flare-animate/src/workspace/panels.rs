@@ -5,8 +5,8 @@
 //! drawn the same way but dimmed, with a hover note, using the mock helpers in `chrome`; each
 //! is a place a later change fills in.
 
-pub(super) const TOOL_ICON: f32 = 18.0;
-pub(super) const BAR_ICON: f32 = 16.0;
+pub(super) const TOOL_ICON: f32 = 16.0;
+pub(super) const BAR_ICON: f32 = 14.0;
 
 mod align;
 mod brush_gallery;
@@ -22,8 +22,12 @@ mod frame_picker;
 mod grid_settings;
 mod history;
 mod layers_panel;
+mod sound_trim;
 mod stroke_style;
+pub(crate) use ease_editor::EaseEditor;
 pub(crate) use motion_editor::MotionEditor;
+mod ease_curves;
+mod ease_editor;
 mod info;
 mod motion_editor;
 mod motion_editor_ui;
@@ -43,12 +47,12 @@ mod game_lists;
 mod game_scene;
 pub(crate) mod library;
 pub(crate) mod library_media;
+pub(crate) mod library_tree;
 pub(crate) mod mannequin;
 pub(crate) mod mannequin_marks;
 pub(crate) mod mannequin_view;
 mod new_shape_picture;
 mod properties;
-mod properties_interp;
 mod properties_object;
 pub(crate) mod rigs;
 pub(crate) mod shader_canvas;
@@ -56,6 +60,7 @@ pub(crate) mod shader_editor;
 pub(crate) mod shader_layout;
 pub(crate) mod shaders;
 mod stage_bar;
+mod steady_options;
 pub mod stop_motion;
 mod swatches;
 #[cfg(test)]

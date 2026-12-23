@@ -2,7 +2,6 @@
 
 use super::mannequin::PlaceInto;
 use flare_dock::Preset;
-use flare_document::Tween;
 use flare_menubar::MenuAction;
 use flare_tools::combine::CombineOp;
 use flare_tools::ops::Stack;
@@ -59,8 +58,8 @@ impl Workspace {
                 }
             }
             MenuAction::Duplicate => self.duplicate_selection(),
-            MenuAction::Copy => self.copy_selection(),
-            MenuAction::Cut => self.cut_selection(),
+            MenuAction::Copy => self.copy_in_focus(),
+            MenuAction::Cut => self.cut_in_focus(),
             MenuAction::SelectAll => self.select_all(),
             MenuAction::DeselectAll => {
                 self.clear_selection();
@@ -76,7 +75,9 @@ impl Workspace {
             MenuAction::CutFrames => self.cut_frames(),
             MenuAction::SelectAllFrames => self.select_all_frames(),
             MenuAction::ReverseFrames => self.reverse_frames(),
-            MenuAction::Paste => self.paste(),
+            MenuAction::FreezeEffects | MenuAction::UnfreezeEffects => self.freeze(action),
+            MenuAction::SplitSound => self.split_sound(),
+            MenuAction::Paste => self.paste_in_focus(),
             // Onto every frame selected in the timeline, when there are some and the timeline was
             // clicked last; a range left selected by an earlier frame paste or drag does not count.
             MenuAction::PasteInPlace
@@ -118,6 +119,8 @@ impl Workspace {
             MenuAction::IncrementInstances => self.show_increment_instances(),
             MenuAction::AddInstanceToSymbol => self.add_selection_to_symbol(),
             MenuAction::BakeTransform => self.bake_selection_transform(),
+            MenuAction::RemoveTransform => self.remove_selection_transform(),
+            MenuAction::SmoothShape | MenuAction::UnionShapes => self.reshape(action),
             MenuAction::Publish => self.windows.publish = true,
             MenuAction::DocumentSettings => {
                 self.show_props_context(PropsContext::Document);
@@ -154,6 +157,8 @@ impl Workspace {
             MenuAction::ToolMirror => self.set_tool(Tool::Mirror),
             MenuAction::ToolMagnet => self.set_tool(Tool::Magnet),
             MenuAction::ToolAssetWarp => self.set_tool(Tool::AssetWarp),
+            MenuAction::ToolWarp | MenuAction::ToolBendLine => self.set_tool(Tool::warp(action)),
+            MenuAction::ToolGradientTransform => self.set_tool(Tool::GradientTransform),
             MenuAction::MirrorCopyHorizontal => self.mirror_copy_selection(true),
             MenuAction::MirrorCopyVertical => self.mirror_copy_selection(false),
             MenuAction::InsertFrame => self.frame_edit(FrameOp::InsertFrame),
@@ -162,15 +167,8 @@ impl Workspace {
             MenuAction::InsertBlankKeyframe => self.frame_edit(FrameOp::InsertBlankKeyframe),
             MenuAction::ClearKeyframe => self.frame_edit(FrameOp::ClearKeyframe),
             MenuAction::ConvertToKeyframes => self.frame_edit(FrameOp::ConvertToKeyframes),
-            MenuAction::ToggleMotionTween => self.toggle_motion_tween(),
-            MenuAction::ToggleShapeTween => {
-                let next = if self.selection_tween() == Some(Tween::Shape) {
-                    Tween::None
-                } else {
-                    Tween::Shape
-                };
-                self.set_selection_tween(next);
-            }
+            MenuAction::ToggleMotionTween => self.toggle_tween(false),
+            MenuAction::ToggleShapeTween => self.toggle_tween(true),
             MenuAction::PlayPause => self.playing = !self.playing,
             MenuAction::ZoomIn => self.zoom_stage(view::STEP),
             MenuAction::ZoomOut => self.zoom_stage(1.0 / view::STEP),
@@ -197,7 +195,7 @@ impl Workspace {
             }
             MenuAction::MoveLayerUp => self.move_active_layer(-1),
             MenuAction::MoveLayerDown => self.move_active_layer(1),
-            MenuAction::DeleteLayer => self.delete_active_layer(),
+            MenuAction::DeleteLayer => self.delete_picked_layers(),
             MenuAction::ResetLayout => self.reset_layout(),
             MenuAction::WorkspaceEssentials => self.switch_preset(Preset::Essentials),
             MenuAction::WorkspaceAnimator => self.switch_preset(Preset::Animator),
@@ -269,15 +267,12 @@ impl Workspace {
                 self.set_edit_multiple_frames(!self.editing_multiple_frames());
             }
             MenuAction::ToggleOutlineMode => self.display.outline_mode = !self.display.outline_mode,
-            MenuAction::TogglePasteboard => {
-                self.display.show_pasteboard = !self.display.show_pasteboard;
-            }
+            MenuAction::TogglePasteboard => self.display.show_pasteboard ^= true,
             MenuAction::ToggleRulers => self.display.show_rulers = !self.display.show_rulers,
             MenuAction::ToggleGrid => self.display.show_grid = !self.display.show_grid,
             MenuAction::ToggleSnap => self.display.snap_to_grid = !self.display.snap_to_grid,
-            MenuAction::ToggleObjectDrawing => {
-                self.paint.object_drawing = !self.paint.object_drawing;
-            }
+            MenuAction::ToggleObjectDrawing => self.paint.object_drawing ^= true,
+            MenuAction::SwapColors => self.swap_colors(),
             MenuAction::ToggleLoop => self.looping.on = !self.looping.on,
             MenuAction::ToggleMute => {
                 self.muted = !self.muted;

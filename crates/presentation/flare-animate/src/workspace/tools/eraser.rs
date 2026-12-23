@@ -280,7 +280,8 @@ impl Workspace {
             return self.vector_eraser_options(ui, kind);
         }
         if self.blend_kind().is_some() {
-            return self.blend_options(ui);
+            self.blend_options(ui);
+            return self.steady_options(ui);
         }
         self.eraser_tip_options(ui);
         self.eraser_mode_options(ui);
@@ -288,6 +289,9 @@ impl Workspace {
         chrome::row(ui, &faucet, |ui| {
             ui.checkbox(&mut self.eraser_faucet, "").on_hover_text(&tip);
         });
+        if self.steadies() {
+            self.steady_options(ui);
+        }
         ui.weak(if self.eraser_faucet {
             tr!(self, "tools-help-eraser-faucet")
         } else {

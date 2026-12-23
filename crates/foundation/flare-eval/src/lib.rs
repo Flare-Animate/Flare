@@ -124,6 +124,8 @@ fn walk<'a>(
             // an export, in a symbol or in what is published.
             || (layer.is_reference() && !(show_reference && path.is_empty()))
             || hidden_by_folder(layers, index)
+            // Solo is a way of looking at the scene being edited: exports draw every layer.
+            || (show_reference && path.is_empty() && layer_flags::hidden_by_solo(layers, index))
             || only.is_some_and(|layer| !within(layers, index, layer))
         {
             continue;
@@ -139,7 +141,7 @@ fn walk<'a>(
                 document,
                 mask,
                 frame,
-                parent,
+                parent * link::of(layers, index - 1, frame),
                 path,
                 Steer::default(),
                 &mut scratch,
@@ -161,21 +163,13 @@ fn walk<'a>(
             );
         }
         // A visible motion guide directly above steers this layer's motion tweens.
-        let guide = index
-            .checked_sub(1)
-            .map(|above| &layers[above])
-            .filter(|above| above.is_guide() && above.is_visible())
-            .and_then(|above| above.span_at(frame))
-            .and_then(|span| match span.content() {
-                Content::Shape(shape) => Some(shape),
-                _ => None,
-            });
+        let guide = link::guide_over(layers, index, frame);
         let (shapes, bitmaps) = (out.shapes.len(), out.bitmaps.len());
         walk_layer(
             document,
             layer,
             frame,
-            parent,
+            parent * link::of(layers, index, frame),
             path,
             Steer {
                 clips: &clips,
@@ -185,6 +179,19 @@ fn walk<'a>(
             },
             out,
         )?;
+        // A layer that follows another is bent by that one's deformers, as its artwork is.
+        if layer.link().is_some() {
+            deform::bend_by_followed(out, (shapes, bitmaps), layers, index, frame, parent);
+        }
+        // What a scene layer drew, symbols inside it too, knows the layer, to draw it as
+        // outlines when that layer is shown so.
+        if path.is_empty() {
+            let number = u32::try_from(index + 1).unwrap_or(u32::MAX);
+            out.shapes[shapes..]
+                .iter_mut()
+                .filter(|s| s.layer == 0)
+                .for_each(|s| s.layer = number);
+        }
         // A transparent layer (or folder) fades all it drew, symbols inside it too.
         let alpha = view_alpha_of(layers, index);
         if alpha < 1.0 {
@@ -226,15 +233,36 @@ fn walk_layer<'a>(
     steer: Steer<'_>,
     out: &mut Frame<'a>,
 ) -> Result<(), EvalError> {
+    let Some(span) = layer.span_at(frame) else {
+        return Ok(());
+    };
+    let started = (out.shapes.len(), out.bitmaps.len());
+    walk_elements(document, layer, span, frame, parent, path, steer, out)?;
+    // A keyframe's deformer bends all it drew, in the layer's space.
+    if let Some(deformer) = deform::of_span(layer, span, frame) {
+        deform::bend(out, started, parent, &deformer);
+    }
+    Ok(())
+}
+
+/// The elements of `layer`'s keyframe `span` at `frame`, added to `out`.
+#[allow(clippy::too_many_arguments)]
+fn walk_elements<'a>(
+    document: &'a Document,
+    layer: &'a Layer,
+    span: &'a flare_document::FrameSpan,
+    frame: u32,
+    parent: DAffine2,
+    path: &mut Vec<InstanceId>,
+    steer: Steer<'_>,
+    out: &mut Frame<'a>,
+) -> Result<(), EvalError> {
     let Steer {
         clips,
         guide,
         outline,
         color,
     } = steer;
-    let Some(span) = layer.span_at(frame) else {
-        return Ok(());
-    };
     // Every element of the span is drawn, the first at the bottom. A tween is the first element's:
     // the in-between shape and transform apply to it alone, and the others stay as they are.
     for (index, element) in span.elements().enumerate() {
@@ -266,6 +294,7 @@ fn walk_layer<'a>(
                     fill_bitmap,
                     view_alpha: 1.0,
                     sheet: 0,
+                    layer: 0,
                 });
             }
             Content::Instance(instance) => {
@@ -285,6 +314,7 @@ fn walk_layer<'a>(
                 } else {
                     instance.transform().as_affine()
                 };
+                let started = (out.shapes.len(), out.bitmaps.len());
                 walk_instance(
                     document,
                     instance,
@@ -295,6 +325,10 @@ fn walk_layer<'a>(
                     clips,
                     out,
                 )?;
+                // An instance's deformer bends its symbol's artwork, in the symbol's space.
+                if let Some(deformer) = deform::of_instance(layer, frame, instance, index) {
+                    deform::bend(out, started, parent * local, &deformer);
+                }
             }
             Content::Bitmap(placed) => {
                 if let Some(bitmap) = document.bitmap(placed.bitmap()) {
@@ -424,21 +458,27 @@ fn child_frame(
 mod affine;
 mod armature;
 mod color;
+mod deform;
 mod tween;
 
 use tween::{hold_on_error, shape_at, tweened, tweened_color};
 
+pub use deform::{tweened_deformer, tweened_span_deformer};
 pub use tween::{can_tween, tweened_instance};
 mod camera;
 mod guide;
 mod inbetween;
 mod level;
+mod link;
 mod morph;
+mod sounds;
 
 pub use armature::armature_at;
 pub use camera::{camera_at, camera_view};
 pub use level::{Level, LevelContent, LevelItem, evaluate_level, symbol_frame};
+pub use link::{followed_instance, link_matrix};
 pub use morph::{eased, morph, span_fraction};
+pub use sounds::{SoundStart, sound_starts};
 
 pub use guide::{flatten, point_along};
 pub use inbetween::inbetween_content;

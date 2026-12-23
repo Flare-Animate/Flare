@@ -51,6 +51,9 @@ pub(super) fn wire_content(content: &Content) -> ContentWire {
             play: Some(instance.playback().mode.name().to_owned()),
             first_frame: instance.playback().first_frame,
             color: ColorWire::of(instance.color_effect()),
+            deformer: super::deform::DeformerWire::of(instance.deformer()),
+            silent: instance.silent(),
+            pivot: instance.pivot().map(|p| [p.as_vec().x, p.as_vec().y]),
         },
         Content::Bitmap(bitmap) => ContentWire::Bitmap {
             id: bitmap.id().as_uuid().to_string(),
@@ -205,13 +208,26 @@ pub(super) fn build_content(content: ContentWire) -> Result<Content, StorageErro
             play,
             first_frame,
             color,
+            deformer,
+            silent,
+            pivot,
         } => {
+            let pivot = pivot
+                .map(|[x, y]| flare_core::DocumentPoint::new(x, y))
+                .transpose()
+                .map_err(|error| StorageError::Corrupt(error.to_string()))?;
             let instance = build_instance(&id, &symbol, matrix, play.as_deref(), first_frame)?;
             let effect = color.map(ColorWire::build).transpose()?.unwrap_or_default();
+            let deformer = deformer
+                .map(super::deform::DeformerWire::build)
+                .transpose()?;
             Content::Instance(
                 instance
                     .with_color_effect(effect)
-                    .map_err(|error| StorageError::Corrupt(error.to_string()))?,
+                    .map_err(|error| StorageError::Corrupt(error.to_string()))?
+                    .with_deformer(deformer)
+                    .with_silent(silent)
+                    .with_pivot(pivot),
             )
         }
         ContentWire::Bitmap {

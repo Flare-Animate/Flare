@@ -4,6 +4,7 @@ name: Platform builds
 # platform. It has no triggers of its own: release.yml (on a v* tag) and nightly.yml (daily) call
 # it, so a nightly is built by exactly the steps a release is. Its artifacts are named after the
 # version the caller passes, and only the caller publishes them.
+# A caller may pass `targets` to build only some of them (the nightly does); release.yml passes none.
 on:
   workflow_call:
     inputs:
@@ -11,37 +12,59 @@ on:
         description: Version the packages are named after (the caller has validated it)
         required: true
         type: string
+      targets:
+        description: Comma-separated targets to build; empty builds every target
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
+  matrix:
+    name: Choose the targets
+    runs-on: ubuntu-22.04
+    outputs:
+      include: ${{ steps.choose.outputs.include }}
+    steps:
+      - id: choose
+        env:
+          TARGETS: ${{ inputs.targets }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          all=$(jq -c . <<'JSON'
+          [
+            {"os": "windows-2022", "target": "x86_64-pc-windows-msvc", "executable": "flare-desktop.exe"},
+            {"os": "windows-11-arm", "target": "aarch64-pc-windows-msvc", "executable": "flare-desktop.exe"},
+            {"os": "macos-15", "target": "aarch64-apple-darwin", "executable": "flare-desktop"},
+            {"os": "macos-15-intel", "target": "x86_64-apple-darwin", "executable": "flare-desktop"},
+            {"os": "ubuntu-22.04", "target": "x86_64-unknown-linux-gnu", "executable": "flare-desktop"},
+            {"os": "ubuntu-22.04-arm", "target": "aarch64-unknown-linux-gnu", "executable": "flare-desktop"}
+          ]
+          JSON
+          )
+          if [ -z "$TARGETS" ]; then
+            include="$all"
+          else
+            include=$(jq -c --arg wanted "$TARGETS" '($wanted | split(",")) as $w | map(select(.target as $t | $w | index($t)))' <<< "$all")
+            if [ "$(jq length <<< "$include")" != "$(tr ',' '\n' <<< "$TARGETS" | grep -c .)" ]; then
+              echo "::error::Unknown target in '$TARGETS'."
+              exit 1
+            fi
+          fi
+          echo "include=$include" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build ${{ matrix.target }}
+    needs: matrix
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-2022
-            target: x86_64-pc-windows-msvc
-            executable: flare-desktop.exe
-          - os: windows-11-arm
-            target: aarch64-pc-windows-msvc
-            executable: flare-desktop.exe
-          - os: macos-15
-            target: aarch64-apple-darwin
-            executable: flare-desktop
-          - os: macos-15-intel
-            target: x86_64-apple-darwin
-            executable: flare-desktop
-          - os: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-            executable: flare-desktop
-          - os: ubuntu-22.04-arm
-            target: aarch64-unknown-linux-gnu
-            executable: flare-desktop
+        include: ${{ fromJSON(needs.matrix.outputs.include) }}
     env:
       CARGO_INCREMENTAL: '0'
       MACOSX_DEPLOYMENT_TARGET: '13.0'

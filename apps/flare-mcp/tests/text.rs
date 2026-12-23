@@ -180,3 +180,54 @@ async fn text_in_a_google_font_is_downloaded_first_and_one_that_cannot_be_is_an_
     );
     assert_eq!(f.revision().await, before, "nothing changed");
 }
+
+#[tokio::test]
+async fn text_joins_a_keyframe_that_holds_a_drawing_and_stays_editable_there() {
+    let f = with_hack(true).await;
+    f.ok(
+        "draw_rect",
+        json!({ "x": 30, "y": 0, "width": 10, "height": 10, "start": 0, "duration": 1 }),
+    )
+    .await;
+    // The layer's keyframe at frame 0 takes the text as one more element; a second keyframe
+    // there used to overlap the first and be refused.
+    let added = f
+        .ok(
+            "add_text",
+            json!({ "text": "Hi", "x": 2, "y": 1, "family": "Hack", "size": 14, "color": "FF0000" }),
+        )
+        .await;
+    assert_eq!(added["element"], 1, "above the rectangle");
+    let layer = &f.ok("get_info", json!({})).await["scenes"][0]["layers"][0];
+    assert_eq!(
+        (layer["spans"].as_u64(), layer["elements"].as_u64()),
+        (Some(1), Some(2))
+    );
+
+    // Found as the second element, it can still be changed and taken apart.
+    let shape = added["shape"].as_str().expect("id").to_owned();
+    f.ok("set_text", json!({ "shape": shape, "text": "Ho" }))
+        .await;
+    f.ok("break_text", json!({ "shape": shape })).await;
+    let layer = &f.ok("get_info", json!({})).await["scenes"][0]["layers"][0];
+    assert_eq!(layer["elements"], 2);
+}
+
+#[tokio::test]
+async fn text_on_a_locked_layer_is_refused_and_changes_nothing() {
+    let f = with_hack(true).await;
+    f.ok("layer_operation", json!({ "operation": "lock" }))
+        .await;
+    let before = f.revision().await;
+    let (is_error, message) = f
+        .tool(
+            "add_text",
+            json!({ "text": "Hi", "x": 0, "y": 0, "family": "Hack" }),
+        )
+        .await;
+    assert!(
+        is_error && message.as_str().expect("m").contains("locked"),
+        "{message}"
+    );
+    assert_eq!(f.revision().await, before);
+}

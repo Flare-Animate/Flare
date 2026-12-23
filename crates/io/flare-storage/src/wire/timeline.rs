@@ -2,14 +2,11 @@
 
 use crate::StorageError;
 use flare_core::{DocumentPoint, LayerId, Rgba8, SoundId};
-use flare_document::{
-    Cap, FrameSpan, Join, Layer, LayerBlend, PathSegment, SoundCue, TextSource, Timeline, Tween,
-};
+use flare_document::{Cap, Join, Layer, LayerBlend, PathSegment, SoundCue, TextSource, Timeline};
 use serde::{Deserialize, Serialize};
-use std::num::NonZeroU32;
 
-use super::content::{build_content, wire_content};
 use super::fills::{BitmapFillWire, GradientWire};
+use super::span::SpanWire;
 use super::*;
 
 #[derive(Serialize, Deserialize, Default)]
@@ -153,6 +150,14 @@ pub(super) enum ContentWire {
         first_frame: u32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         color: Option<super::color::ColorWire>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        deformer: Option<super::deform::DeformerWire>,
+        /// Absent in files written before an instance could keep its symbol's sounds unheard.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        silent: bool,
+        /// The point it turns and scales about, in its symbol's space; absent for the middle.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pivot: Option<[f64; 2]>,
     },
     /// Absent in files written before bitmaps existed.
     Bitmap {
@@ -177,67 +182,6 @@ pub(super) enum ContentWire {
     },
 }
 
-/// A keyframe's flare-tween interpolation. Absent in files written before it existed, which load
-/// with their plain `ease`.
-#[derive(Serialize, Deserialize)]
-pub(super) struct InterpWire {
-    pub(super) interpolation: String,
-    pub(super) easing: String,
-    pub(super) handle_kind: String,
-    pub(super) handles: [f64; 4],
-    pub(super) params: [f64; 3],
-}
-
-impl InterpWire {
-    fn from_interp(i: &flare_document::SpanInterp) -> Self {
-        let p = i.params();
-        Self {
-            interpolation: i.interpolation().name().into(),
-            easing: i.easing().name().into(),
-            handle_kind: i.handle_kind().name().into(),
-            handles: i.handles(),
-            params: [p.back_overshoot, p.elastic_amplitude, p.elastic_period],
-        }
-    }
-
-    fn build(&self) -> Result<flare_document::SpanInterp, StorageError> {
-        let bad = |what: &str| StorageError::Corrupt(format!("unknown {what} in a tween"));
-        let params = flare_tween::Params {
-            back_overshoot: self.params[0],
-            elastic_amplitude: self.params[1],
-            elastic_period: self.params[2],
-        };
-        flare_document::SpanInterp::new(
-            flare_tween::Interpolation::parse(&self.interpolation).ok_or_else(|| bad("family"))?,
-            flare_tween::Easing::parse(&self.easing).ok_or_else(|| bad("easing"))?,
-            flare_tween::HandleKind::parse(&self.handle_kind).ok_or_else(|| bad("handle kind"))?,
-            self.handles,
-            params,
-        )
-        .map_err(|e| StorageError::Corrupt(e.to_string()))
-    }
-}
-
-#[derive(Serialize, Deserialize)]
-pub(super) struct SpanWire {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) interp: Option<InterpWire>,
-    #[serde(default)]
-    pub(super) tween: TweenWire,
-    /// Easing of the tween; spans saved before it have none.
-    #[serde(default)]
-    pub(super) ease: i8,
-    pub(super) start: u32,
-    pub(super) duration: u32,
-    pub(super) content: ContentWire,
-    /// More elements above `content`; absent in files written before a span could hold several.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(super) extras: Vec<ContentWire>,
-    /// The keyframe's timeline mark, RGB; absent when unmarked and in files from before marks.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(super) mark: Option<[u8; 3]>,
-}
-
 pub(super) fn default_visible() -> bool {
     true
 }
@@ -259,6 +203,9 @@ pub(super) struct LayerWire {
     pub(super) folder: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) parent: Option<String>,
+    /// The layer it follows; absent when none, and in files from before layer parenting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) link: Option<super::link::LinkWire>,
     /// Absent in files written before motion guides existed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) guide: bool,
@@ -291,6 +238,12 @@ pub(super) struct LayerWire {
     /// Absent in files written before raster layers, and on a vector layer.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) raster: bool,
+    /// Absent in files written before layers could be muted, and on a layer that plays.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) muted: bool,
+    /// Absent in files written before solo layers, and on a layer that is not solo.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) solo: bool,
     pub(super) spans: Vec<SpanWire>,
 }
 
@@ -318,35 +271,14 @@ impl TimelineWire {
                 outline: layer.outline().map(|c| [c.r, c.g, c.b]),
                 view_opacity: (layer.view_opacity() < 100).then_some(layer.view_opacity()),
                 parent: layer.parent().map(|p| p.as_uuid().to_string()),
+                link: super::link::LinkWire::of(layer.link()),
                 effects: layer.effects().map(super::effects::EffectsWire::of),
                 blend: (!layer.blend().is_normal()).then(|| layer.blend().name().to_owned()),
                 raster: layer.is_raster(),
-                cues: layer
-                    .cues()
-                    .iter()
-                    .map(|c| CueWire {
-                        start: c.start,
-                        sound: c.sound.as_uuid().to_string(),
-                    })
-                    .collect(),
-                spans: layer
-                    .spans()
-                    .iter()
-                    .map(|span| SpanWire {
-                        tween: match span.tween() {
-                            Tween::None => TweenWire::None,
-                            Tween::Linear => TweenWire::Linear,
-                            Tween::Shape => TweenWire::Shape,
-                        },
-                        ease: span.ease(),
-                        interp: span.interp().as_ref().map(InterpWire::from_interp),
-                        start: span.start(),
-                        duration: span.duration().get(),
-                        content: wire_content(span.content()),
-                        extras: span.extras().iter().map(wire_content).collect(),
-                        mark: span.mark().map(|c| [c.r, c.g, c.b]),
-                    })
-                    .collect(),
+                muted: layer.is_muted(),
+                solo: layer.is_solo(),
+                cues: layer.cues().iter().map(CueWire::of).collect(),
+                spans: layer.spans().iter().map(SpanWire::of).collect(),
             })
             .collect();
         Self { layers }
@@ -357,36 +289,15 @@ impl TimelineWire {
         for layer in self.layers {
             let mut spans = Vec::with_capacity(layer.spans.len());
             for span in layer.spans {
-                let duration = NonZeroU32::new(span.duration)
-                    .ok_or_else(|| StorageError::Corrupt("zero-length span".into()))?;
-                let content = build_content(span.content)?;
-                let extras = span
-                    .extras
-                    .into_iter()
-                    .map(build_content)
-                    .collect::<Result<Vec<_>, _>>()?;
-                let tween = match span.tween {
-                    TweenWire::None => Tween::None,
-                    TweenWire::Linear => Tween::Linear,
-                    TweenWire::Shape => Tween::Shape,
-                };
-                spans.push(
-                    FrameSpan::new(span.start, duration, content)
-                        .with_extras(extras)?
-                        .with_tween(tween)
-                        .with_ease(span.ease)
-                        .with_interp(span.interp.as_ref().map(InterpWire::build).transpose()?)
-                        .with_mark(span.mark.map(|[r, g, b]| Rgba8::opaque(r, g, b))),
-                );
+                spans.push(span.build()?);
             }
             let cues = layer
                 .cues
                 .iter()
                 .map(|c| {
-                    Ok(SoundCue {
-                        start: c.start,
-                        sound: SoundId::from_uuid(uuid(&c.sound)?),
-                    })
+                    Ok(SoundCue::new(c.start, SoundId::from_uuid(uuid(&c.sound)?))
+                        .trimmed(c.trim())
+                        .stretched(c.stretch()?))
                 })
                 .collect::<Result<Vec<_>, StorageError>>()?;
             let effects = layer
@@ -404,6 +315,8 @@ impl TimelineWire {
                     .with_effects(effects)
                     .with_blend(blend)
                     .with_raster(layer.raster)
+                    .with_muted(layer.muted)
+                    .with_solo(layer.solo)
                     .with_visible(layer.visible)
                     .with_locked(layer.locked)
                     .with_mask(layer.mask)
@@ -422,6 +335,7 @@ impl TimelineWire {
                             .transpose()?
                             .map(LayerId::from_uuid),
                     )
+                    .with_link(layer.link.map(super::link::LinkWire::build).transpose()?)
                     .with_cues(cues)
                     .map_err(|error| StorageError::Corrupt(error.to_string()))?,
             );
@@ -482,7 +396,7 @@ mod tests {
 
     #[test]
     fn an_unknown_family_is_corrupt_not_a_panic() {
-        let wire = InterpWire {
+        let wire = super::super::interp::InterpWire {
             interpolation: "wobble".into(),
             easing: "in".into(),
             handle_kind: "auto".into(),

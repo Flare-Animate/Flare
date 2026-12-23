@@ -54,7 +54,8 @@ pub fn one_second(rate: FrameRate) -> u32 {
 }
 
 /// Create Motion Tween on the keyframe at `at`. A symbol instance (or a camera keyframe) is
-/// tweened as it is; a keyframe holding one drawing has it made a Movie Clip called `name` first,
+/// tweened as it is; a keyframe holding one drawing, or several things, has them made one Movie
+/// Clip called `name` first,
 /// its registration point in the middle so it scales and turns about its centre, and the
 /// instance put where the drawing was. A keyframe one frame long with nothing right after it is
 /// lengthened to a second (the document's frame rate), or up to the next keyframe if that is
@@ -77,10 +78,28 @@ pub fn create_motion_tween(
     let mut commands = Vec::new();
     let mut symbol = None;
     match span.content() {
-        Content::Instance(_) | Content::Camera(_) => {}
-        Content::Shape(_) if span.element_count() > 1 => {
-            return Err(MotionTweenError::SeveralThings);
+        // Several things in the keyframe (a drawing of many strokes, or a drawing and symbols)
+        // become one symbol first, as Animate's Classic Tween makes them one.
+        _ if span.element_count() > 1 => {
+            let all: Vec<SpanRef> = (0..span.element_count())
+                .map(|element| SpanRef { element, ..at })
+                .collect();
+            let (converted, id) = crate::grouping::convert_many_to_symbol(
+                document,
+                scene,
+                &all,
+                name,
+                SymbolKind::MovieClip,
+                Registration::Center,
+            )
+            .map_err(|error| match error {
+                SymbolError::NotAShape => MotionTweenError::SeveralThings,
+                other => MotionTweenError::Symbol(other),
+            })?;
+            commands = converted;
+            symbol = Some(id);
         }
+        Content::Instance(_) | Content::Camera(_) => {}
         Content::Shape(_) => {
             let first = SpanRef { element: 0, ..at };
             let (converted, id) = convert_to_symbol(

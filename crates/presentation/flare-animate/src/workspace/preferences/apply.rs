@@ -48,9 +48,13 @@ impl Workspace {
             brush_bristles: self.brush_shelf.texture().bristles(),
             brush_grain: self.brush_shelf.texture().grain(),
             object_drawing: self.paint.object_drawing,
+            drawing_mode_kept: true,
             pencil_mode: self.paint.pencil_mode.name().to_owned(),
             pencil_pressure: self.pencil_pressure.is_on(),
             pencil_light: self.pencil_pressure.light(),
+            steady_mode: self.paint.steady.mode.key().to_owned(),
+            steady_level: self.paint.steady.level,
+            string_length: self.paint.steady.string_length,
             brush_builtin_profile: self.brush_shelf.builtin(),
             brushes: self.brush_shelf.presets().to_vec(),
             brush_selected: self.brush_shelf.selected(),
@@ -68,6 +72,7 @@ impl Workspace {
             language: self.language_choice.code().to_owned(),
             theme: self.theme_mode.code().to_owned(),
             interface_size: self.interface_size,
+            interface_defaults: super::settings::INTERFACE_DEFAULTS,
             discord_presence: self.discord_presence,
             pinned_tools: self.pinned_tools.iter().map(|n| (*n).to_owned()).collect(),
             shortcuts: if self.shortcuts == flare_menubar::ShortcutMap::default() {
@@ -97,7 +102,10 @@ impl Workspace {
     pub fn apply_preferences(&mut self, preferences: &Preferences) {
         self.set_language_choice(flare_i18n::Choice::from_code(&preferences.language));
         self.theme_mode = flare_ui::theme::Mode::from_code(&preferences.theme);
-        self.interface_size = flare_ui::scale::clamp(preferences.interface_size);
+        self.interface_size = super::settings::kept_interface_size(
+            preferences.interface_size,
+            preferences.interface_defaults,
+        );
         self.discord_presence = preferences.discord_presence;
         // Only names the list has, each once; a file naming anything else changes nothing.
         self.paint.swatches = flare_core::swatches::CustomSwatches::from_colors(
@@ -175,10 +183,18 @@ impl Workspace {
         );
         self.brush_shelf
             .set_texture(preferences.brush_bristles, preferences.brush_grain);
-        self.paint.object_drawing = preferences.object_drawing;
+        self.paint.object_drawing = preferences.drawing_mode_kept && preferences.object_drawing;
         self.paint.pencil_mode =
             flare_tools::stroke_mode::PencilMode::parse(&preferences.pencil_mode)
                 .unwrap_or_default();
+        self.paint.steady.mode =
+            flare_input::SteadyMode::from_key(&preferences.steady_mode).unwrap_or_default();
+        self.paint.steady.level = preferences
+            .steady_level
+            .min(flare_input::MAX_STABILIZER_LEVEL);
+        let longest = flare_input::MAX_STRING_LENGTH as f32;
+        self.paint.steady.string_length = finite(f64::from(preferences.string_length), 40.0)
+            .clamp(1.0, f64::from(longest)) as f32;
         self.pencil_pressure = flare_tools::pencil::PencilPressure::new(
             preferences.pencil_pressure,
             preferences.pencil_light,

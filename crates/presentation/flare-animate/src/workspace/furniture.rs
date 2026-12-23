@@ -15,6 +15,7 @@ impl Workspace {
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         flare_ui::theme::set_mode(self.theme_mode);
+        self.rejoin_untouched_cut();
         if !self.chrome_ready {
             flare_ui::theme::apply(&ctx);
             flare_ui::icons::install(&ctx);
@@ -36,6 +37,7 @@ impl Workspace {
         }
         self.advance(now);
         self.ensure_sounds_decoded();
+        self.ensure_sounds_stretched();
         self.sync_audio();
         self.autosave(now);
         // Keys act on the document, which Home hides.
@@ -91,6 +93,12 @@ impl Workspace {
                     self.home_page(ui);
                     return;
                 }
+                // Laid out in next to no room (the window minimized), the panels would keep that
+                // size when it came back: the dock waits for a real window.
+                let minimized = ui.ctx().input(|i| i.viewport().minimized == Some(true));
+                if flare_dock::too_small_for_panels(ui.available_rect_before_wrap(), minimized) {
+                    return;
+                }
                 // The dock needs `&mut self` to draw panel contents, so take it out while it runs.
                 let mut tree = std::mem::replace(
                     &mut self.panels.layout.tree,
@@ -102,6 +110,8 @@ impl Workspace {
                     ui.available_rect_before_wrap(),
                     flare_ui::theme::GUTTER,
                 );
+                // A panel dropped beside another, or saved that way, gets its tab row back.
+                flare_dock::give_panels_tab_rows(&mut tree);
                 tree.ui(&mut Dock { workspace: self }, ui);
                 self.panels.layout.tree = tree;
                 self.apply_panel_change();
@@ -109,13 +119,22 @@ impl Workspace {
 
         if self.document_controls_shown() {
             self.panel_flyout(&ctx);
+            self.floating_panels(&ctx);
+        }
+        if !self.windows.home {
+            self.paint_follows_selection(&ctx);
         }
         self.preferences_window(&ctx);
+        self.graphic_frames_window(&ctx);
+        self.lip_sync_window(&ctx);
+        self.sound_editor_window(&ctx);
         self.publish_window(&ctx);
         self.increment_instances_window(&ctx);
         self.symbol_dialog_window(&ctx);
         self.video_import_window(&ctx);
         self.movie_scripts_window(&ctx);
+        self.ease_editor_window(&ctx);
+        self.parent_map_window(&ctx);
         self.palette_window(&ctx);
         self.ensure_language_font(&ctx);
         self.file_windows(&ctx);
@@ -127,6 +146,12 @@ impl Workspace {
         self.tour_window(&ctx);
         if self.playing {
             ctx.request_repaint();
+        }
+        // What Flare copies stays in Flare, but the system's clipboard gets a line of text saying
+        // so: on Windows a Ctrl+V reaches the window only while the clipboard holds text, so after
+        // copying a picture elsewhere (or nothing) Flare's own Paste would never come.
+        if std::mem::take(&mut self.clip_to_system) {
+            ctx.copy_text(tr!(self, "clip-system-note"));
         }
     }
 
@@ -140,6 +165,7 @@ impl Workspace {
                 !i.modifiers.any() && (i.key_pressed(Key::Delete) || i.key_pressed(Key::Backspace)),
             )
         });
+        self.follow_space_hand(ctx);
         self.press_redo_alternate(ctx);
         // Ctrl, Alt and F-key commands come from the shortcut map, so a rebinding moves them. With
         // a native menu bar the menu owns them and nothing runs here (applying twice).
@@ -173,7 +199,7 @@ impl Workspace {
             (
                 i.events.iter().any(|e| matches!(e, egui::Event::Copy)),
                 i.events.iter().any(|e| matches!(e, egui::Event::Cut)),
-                i.events.iter().any(|e| matches!(e, egui::Event::Paste(_))),
+                i.events.iter().any(is_paste),
             )
         });
         if !typing {
@@ -187,10 +213,16 @@ impl Workspace {
             if paste {
                 self.paste_in_focus();
             }
-            if toggle {
+            // On the stage the bar lends the Hand (`tools/hand.rs`); after a click in the
+            // timeline it plays and pauses.
+            if toggle && self.frame_focus.on_frames {
                 self.playing = !self.playing;
             }
-            if enter_pressed(ctx) {
+            // After a click in the timeline Enter plays and pauses, as Space does (Animate's
+            // Control > Play); on the stage it finishes a path or polygon being drawn.
+            if self.frame_focus.on_frames && enter_pressed(ctx) {
+                self.playing = !self.playing;
+            } else if enter_pressed(ctx) {
                 self.pen_finish();
                 let additive = ctx.input(|i| i.modifiers.shift);
                 self.polygon_lasso_finish(additive);
@@ -321,5 +353,21 @@ impl Workspace {
             self.perform(MenuAction::TestMovie);
             ui.close();
         }
+    }
+}
+
+/// Whether `event` asks for a paste: the clipboard's text, a picture on it (no text on the system's
+/// clipboard, so Flare's own clipboard is what is meant), or Cmd/Ctrl+V as a bare key, which some
+/// windowing sends when the clipboard holds nothing at all.
+fn is_paste(event: &egui::Event) -> bool {
+    match event {
+        egui::Event::Paste(_) | egui::Event::PasteImage(_) => true,
+        egui::Event::Key {
+            key: Key::V,
+            pressed: true,
+            modifiers,
+            ..
+        } => modifiers.command_only(),
+        _ => false,
     }
 }

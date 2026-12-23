@@ -20,6 +20,14 @@ pub const MIN_TOOL_STRIP: f32 = 36.0;
 /// keep an empty band of timeline under them; more layers scroll.
 pub const MIN_TIMELINE: f32 = 110.0;
 
+/// Whether `area` is too small to lay the panels out in, so the dock is not drawn there at all:
+/// a window minimized, or shrunk by the system while another program is in front, would
+/// otherwise give the panels next to nothing, and they would come back that small (the
+/// Properties panel a sliver) when the window did. A phone's screen is room enough.
+pub fn too_small_for_panels(area: Rect, minimized: bool) -> bool {
+    minimized || area.width() < MIN_STAGE_SIDE || area.height() < MIN_TIMELINE
+}
+
 /// Called just before `tree` is drawn in `area`, with `gap` between tiles (the dock's
 /// `gap_width`). Every split whose size changed since the last draw keeps the size, in points,
 /// of each side that does not hold the stage; the side holding the stage gets the rest, down to

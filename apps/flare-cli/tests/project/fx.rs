@@ -205,3 +205,87 @@ fn mistakes_are_refused_with_the_reason_and_change_nothing() {
     let kinds = json(&["fx", "kinds"]);
     assert_eq!(kinds.as_array().map(Vec::len), Some(8));
 }
+
+#[test]
+fn a_keyed_tint_changes_over_the_frames_and_a_key_is_taken_away() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    json(&[
+        "new",
+        &file,
+        "--width",
+        "100",
+        "--height",
+        "60",
+        "--background",
+        "FFFFFF",
+    ]);
+    json(&[
+        "draw-rect",
+        &file,
+        "--rect",
+        "10",
+        "10",
+        "20",
+        "20",
+        "--color",
+        "FF0000",
+        "--duration",
+        "11",
+    ]);
+    json(&["fx", "add", &file, "tint", "color=0000FF"]);
+    json(&[
+        "fx", "key", &file, "--node", "3", "--frame", "0", "amount=0",
+    ]);
+    let keyed = json(&[
+        "fx",
+        "key",
+        &file,
+        "--node",
+        "3",
+        "--frame",
+        "10",
+        "amount=100",
+    ]);
+    let keys = &keyed["effects"]["nodes"][2]["keys"]["amount"];
+    assert_eq!(keys.as_array().map(Vec::len), Some(2));
+    assert_eq!(keyed["effects"]["animated"], true);
+    assert_eq!(
+        pixel(&exported(dir.path(), &file, 0), 20, 20),
+        [255, 0, 0, 255]
+    );
+    assert_eq!(
+        pixel(&exported(dir.path(), &file, 10), 20, 20),
+        [0, 0, 255, 255]
+    );
+    let middle = pixel(&exported(dir.path(), &file, 5), 20, 20);
+    assert!(middle[0] > 60 && middle[2] > 60, "half way: {middle:?}");
+
+    json(&[
+        "fx",
+        "unkey",
+        &file,
+        "--node",
+        "3",
+        "--frame",
+        "10",
+        "--setting",
+        "amount",
+    ]);
+    assert_eq!(
+        pixel(&exported(dir.path(), &file, 10), 20, 20),
+        [255, 0, 0, 255]
+    );
+    let missing = run(&[
+        "fx",
+        "unkey",
+        &file,
+        "--node",
+        "3",
+        "--frame",
+        "7",
+        "--setting",
+        "amount",
+    ]);
+    assert!(!missing.status.success());
+}

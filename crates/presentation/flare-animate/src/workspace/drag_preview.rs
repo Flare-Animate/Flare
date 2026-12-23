@@ -8,7 +8,6 @@ use std::sync::Arc;
 
 use egui::{Pos2, Vec2};
 use flare_commands::Command;
-use flare_tools::free_transform::handles;
 use glamx::{DAffine2, DVec2};
 
 use super::*;
@@ -60,6 +59,14 @@ pub(super) enum PreviewKey {
         from: Pos2,
         to: Pos2,
     },
+    Warp {
+        context: u64,
+        revision: u64,
+        frame: u32,
+        index: usize,
+        from: Pos2,
+        to: Pos2,
+    },
     /// A layer effect setting held in the Effects panel; `serial` numbers each held value.
     Effects {
         context: u64,
@@ -104,7 +111,7 @@ impl Workspace {
     /// shape, and for a scale, rotation or skew that would change nothing.
     pub(super) fn drag_edit(&self, drag: &Drag) -> Option<DragEdit> {
         match drag.mode {
-            DragMode::Draw => None,
+            DragMode::Draw | DragMode::Marquee { .. } => None,
             DragMode::Move => {
                 let mut delta = drag.current - drag.start;
                 if self.display.snap_to_grid {
@@ -112,11 +119,10 @@ impl Workspace {
                 }
                 Some(DragEdit::Move(delta))
             }
-            DragMode::Scale(handle) => {
-                handles::scale_for(drag.bounds, handle, drag.current, self.uniform_scale)
-                    .filter(|scale| *scale != (1.0, 1.0))
-                    .map(|scale| DragEdit::Transform(handles::matrix(drag.bounds, handle, scale)))
-            }
+            DragMode::Scale(handle) => drag
+                .frame
+                .scale_matrix(handle, drag.current, self.uniform_scale)
+                .map(DragEdit::Transform),
             DragMode::Rotate | DragMode::Skew(_) => self.drag_matrix(drag).map(DragEdit::Transform),
         }
     }
@@ -168,6 +174,9 @@ impl Workspace {
         if self.gradient_transform_held() {
             return self.gradient_transform_preview();
         }
+        if self.warp_held() {
+            return self.warp_preview();
+        }
         let edit = self
             .drag
             .filter(|_| !self.drag_cancelled)
@@ -205,5 +214,23 @@ impl Workspace {
             .held
             .as_ref()
             .map(|p| (p.stamp, Arc::clone(&p.document)))
+    }
+
+    /// The selection box being dragged out from empty stage, if one is.
+    pub(super) fn draw_marquee(&self, painter: &egui::Painter, to_screen: &impl Fn(Pos2) -> Pos2) {
+        if let Some(drag) = self
+            .drag
+            .filter(|d| matches!(d.mode, DragMode::Marquee { .. }))
+        {
+            let rect = egui::Rect::from_two_pos(to_screen(drag.start), to_screen(drag.current));
+            let accent = flare_ui::theme::accent();
+            painter.rect_filled(rect, 0.0, accent.gamma_multiply(0.12));
+            painter.rect_stroke(
+                rect,
+                0.0,
+                egui::Stroke::new(1.0, accent),
+                egui::StrokeKind::Middle,
+            );
+        }
     }
 }

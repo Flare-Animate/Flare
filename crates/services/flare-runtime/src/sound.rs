@@ -29,12 +29,8 @@ pub struct SoundLayer {
 /// starts the sound at frame `start`. The original file bytes are kept, as the editor does.
 pub fn sound_layer(name: &str, bytes: Vec<u8>, start: u32) -> Result<SoundLayer, SoundImportError> {
     let sound = decode_sound(name, bytes)?;
-    let layer = Layer::new(LayerId::new(), format!("Sound: {name}"), vec![])?.with_cues(vec![
-        SoundCue {
-            start,
-            sound: sound.id(),
-        },
-    ])?;
+    let layer = Layer::new(LayerId::new(), format!("Sound: {name}"), vec![])?
+        .with_cues(vec![SoundCue::new(start, sound.id())])?;
     Ok(SoundLayer {
         seconds: sound.seconds(),
         sound,

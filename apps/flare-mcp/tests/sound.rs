@@ -87,3 +87,37 @@ async fn insert_frame_on_a_layer_with_no_frames_makes_blank_frames_to_it() {
         "the scene runs to frame 10"
     );
 }
+
+#[tokio::test]
+async fn a_sound_is_stretched_once_and_a_stretch_out_of_range_is_refused() {
+    let f = fixture(true, true).await;
+    let exports = f.dir.path().join("exports");
+    std::fs::create_dir_all(&exports).expect("exports");
+    std::fs::write(exports.join("voice.wav"), half_quiet_wav()).expect("wav");
+    let added = f
+        .ok("import_sound", json!({ "source": "voice.wav", "start": 2 }))
+        .await;
+    let layer = added["layer"].clone();
+
+    let first = f
+        .ok(
+            "stretch_sound",
+            json!({ "layer": layer, "start": 2, "percent": 200 }),
+        )
+        .await;
+    assert_eq!(first["changed"], true);
+    let again = f
+        .ok(
+            "stretch_sound",
+            json!({ "layer": layer, "start": 2, "percent": 200 }),
+        )
+        .await;
+    assert_eq!(again["changed"], false, "already that long");
+    let (is_error, message) = f
+        .tool(
+            "stretch_sound",
+            json!({ "layer": layer, "start": 2, "percent": 500 }),
+        )
+        .await;
+    assert!(is_error, "{message}");
+}

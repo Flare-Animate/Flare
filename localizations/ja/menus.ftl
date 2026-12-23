@@ -10,6 +10,7 @@ menu-title-window = ウィンドウ
 menu-title-help = ヘルプ
 menu-submenu-import = 読み込み
 menu-submenu-export = 書き出し
+menu-submenu-shape = シェイプ
 menu-submenu-timeline = タイムライン
 menu-submenu-combine-objects = オブジェクトを結合
 menu-submenu-transform = 変形

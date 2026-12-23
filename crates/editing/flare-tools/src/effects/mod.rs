@@ -159,6 +159,33 @@ pub fn set_fields(
     edit(document, scene, layer_id, |g| g.set_fields(id, fields))
 }
 
+/// Sets keys at scene `frame` on settings of node `id` from `name=value` text, all or none:
+/// those settings are animated from then on.
+pub fn set_keys(
+    document: &Document,
+    scene: SceneId,
+    layer_id: LayerId,
+    id: NodeId,
+    frame: u32,
+    fields: &[(String, String)],
+) -> Result<Vec<Command>, EffectsRefusal> {
+    edit(document, scene, layer_id, |g| {
+        g.set_key_fields(id, frame, fields)
+    })
+}
+
+/// Takes away the key at scene `frame` of the setting `name` of node `id`.
+pub fn remove_key(
+    document: &Document,
+    scene: SceneId,
+    layer_id: LayerId,
+    id: NodeId,
+    name: &str,
+    frame: u32,
+) -> Result<Vec<Command>, EffectsRefusal> {
+    edit(document, scene, layer_id, |g| g.remove_key(id, name, frame))
+}
+
 /// Connects the output of `from` to input `port` of `to`.
 pub fn connect(
     document: &Document,

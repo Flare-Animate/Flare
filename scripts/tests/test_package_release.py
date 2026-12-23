@@ -84,6 +84,17 @@ class ReleaseContract(unittest.TestCase):
             self.assertIn(f"flare-1.2.3-linux-{architecture}-portable.tar.gz", assets)
             self.assertNotIn(f"flare-1.2.3-linux-{architecture}.tar.gz", assets)
 
+    def test_a_release_of_some_targets_expects_only_their_assets(self):
+        assets = release.expected_assets("1.2.3", ["x86_64-pc-windows-msvc"])
+        self.assertEqual(assets, {
+            "flare-1.2.3-windows-x64.msi",
+            "flare-1.2.3-windows-x64-portable.zip",
+            "flare-cli-1.2.3-windows-x64.zip",
+        })
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(ValueError):
+                release.verify_assets(release.workspace_version(), Path(directory), targets=["bogus"])
+
     def test_a_binary_for_the_wrong_platform_is_refused(self):
         with tempfile.TemporaryDirectory() as directory:
             fake = Path(directory) / "flare"

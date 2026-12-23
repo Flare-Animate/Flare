@@ -40,6 +40,27 @@ impl Timeline {
             .flat_map(|layer| layer.cues().iter().map(move |cue| (layer, cue)))
     }
 
+    /// The cues that are heard: those of layers that are not muted, by themselves or by a
+    /// folder they are in. What a publish or an export plays.
+    pub fn heard_cues(&self) -> impl Iterator<Item = (&Layer, &SoundCue)> {
+        self.cues().filter(|(layer, _)| !self.is_muted(layer))
+    }
+
+    /// Whether `layer` is muted, or sits in a muted folder. The climb is bounded by the list.
+    pub fn is_muted(&self, layer: &Layer) -> bool {
+        let mut here = Some(layer);
+        for _ in 0..=self.layers().len() {
+            let Some(current) = here else { return false };
+            if current.is_muted() {
+                return true;
+            }
+            here = current
+                .parent()
+                .and_then(|id| self.layers().iter().find(|l| l.id() == id));
+        }
+        false
+    }
+
     /// The folders `layer` could go into: those above it, other than the one it is in.
     pub fn folders_for(&self, layer: LayerId) -> Vec<&Layer> {
         let layers = self.layers();

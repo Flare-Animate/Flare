@@ -54,6 +54,9 @@ pub mod lipsync;
 mod mixer;
 mod peaks;
 mod resample;
+mod stretch;
+#[cfg(test)]
+mod stretch_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -64,4 +67,5 @@ pub use audio::{Audio, decode};
 pub use excerpt::Excerpt;
 pub use mixer::Mixer;
 pub use peaks::{Decoded, PEAKS_PER_SECOND, Peaks};
+pub use stretch::STRETCH_RANGE;
 pub use wav::wav_pcm16;

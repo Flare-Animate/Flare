@@ -203,17 +203,20 @@ impl Workspace {
         track: Track,
         frame: u32,
     ) {
-        if self.in_symbol() {
+        // A sound from the Library can go inside a symbol: the symbol being edited knows the
+        // project's sounds. Pictures and videos are placed on the scene.
+        let sound = added.is_empty() && matches!(asset, AssetId::Sound(_));
+        if self.in_symbol() && !sound {
             self.report(tr!(self, "media-leave-symbol"));
             return;
         }
         let Some(scene) = self.scene_id() else {
             return;
         };
-        match media::add_and_place(self.session.document(), scene, added, asset, track, frame) {
+        match media::add_and_place(self.document(), scene, added, asset, track, frame) {
             Ok(placed) => {
                 let label = tr!(self, "media-place-step");
-                if let Err(error) = self.session.apply_labeled(placed.commands, &label) {
+                if let Err(error) = self.active_mut().apply_labeled(placed.commands, &label) {
                     let message = tr!(self, "media-cannot-place", &[("error", &error.to_string())]);
                     self.report(message);
                     return;

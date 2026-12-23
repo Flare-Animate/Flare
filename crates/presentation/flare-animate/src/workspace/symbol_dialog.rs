@@ -97,6 +97,19 @@ impl Workspace {
         }
         let made = match form.purpose {
             SymbolPurpose::New => library::create_symbol(self.document(), &form.name, form.kind),
+            // Several things selected all go into the one symbol, as in Animate.
+            SymbolPurpose::Convert { scene, at }
+                if self.selection_all().len() > 1 && self.selection_all().contains(&at) =>
+            {
+                library::convert_many_to_symbol(
+                    self.document(),
+                    scene,
+                    &self.selection_all(),
+                    &form.name,
+                    form.kind,
+                    form.registration,
+                )
+            }
             SymbolPurpose::Convert { scene, at } => library::convert_to_symbol(
                 self.document(),
                 scene,
@@ -129,6 +142,13 @@ impl Workspace {
         self.library.new_kind = form.kind;
         self.library.registration = form.registration;
         self.library.selected = Some(id);
+        if let SymbolPurpose::Convert { scene, .. } = form.purpose {
+            // The new instance is what is selected now.
+            self.also_selected.clear();
+            if let Some(placed) = self.find_instance_of(scene, id) {
+                self.selected = Some(placed);
+            }
+        }
         if form.purpose == SymbolPurpose::New {
             // Animate opens a new symbol for drawing straight away.
             self.enter_symbol(id);

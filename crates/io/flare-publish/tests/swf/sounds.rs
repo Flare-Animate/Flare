@@ -32,10 +32,7 @@ fn sound(name: &str, bytes: Vec<u8>, rate: u32, channels: u16, frames: u64) -> S
 fn cued(frames: u32, sounds: Vec<Sound>, cues: &[(u32, usize)]) -> Document {
     let cues = cues
         .iter()
-        .map(|(start, which)| SoundCue {
-            start: *start,
-            sound: sounds[*which].id(),
-        })
+        .map(|(start, which)| SoundCue::new(*start, sounds[*which].id()))
         .collect();
     let shape = rect(0.0, 0.0, 10.0, 10.0, Rgba8::WHITE);
     let layer = layer("L", vec![span(0, frames, Content::Shape(shape))])
@@ -135,10 +132,7 @@ fn sounds_are_resampled_up_to_a_swf_rate_and_stereo_is_kept() {
 #[test]
 fn scenes_offset_the_frames_cues_start_at() {
     let beep = sound("Beep", wav(11025, 1, &[1000; 1000]), 11025, 1, 1000);
-    let cue = SoundCue {
-        start: 1,
-        sound: beep.id(),
-    };
+    let cue = SoundCue::new(1, beep.id());
     let first = one_frame_scene("A", vec![rect(0.0, 0.0, 5.0, 5.0, Rgba8::WHITE)], 3);
     let second_layer = layer(
         "L",

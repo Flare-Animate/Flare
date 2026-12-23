@@ -17,6 +17,7 @@ mod brush_stroke;
 mod camera;
 mod draw;
 mod erase;
+mod freeze;
 mod import_into;
 mod interchange;
 mod magic_wand;
@@ -46,6 +47,7 @@ pub use camera::{CameraArgs, camera};
 use draw::*;
 pub use draw::{PlaceArgs, add_layer, add_symbol, eval, place, rename_scene, set_stage};
 pub use erase::{EraseRequestArgs, erase};
+pub use freeze::{FreezeArgs, freeze};
 pub use import_into::{ImportIntoArgs, import_into};
 #[allow(unused_imports)]
 use interchange::*;
@@ -63,7 +65,7 @@ pub use rect::{DrawRectArgs, draw_rect};
 #[allow(unused_imports)]
 use render::*;
 pub use render::{ExportFormat, export, export_frames};
-pub use sound::{SoundImportArgs, sound_import, sound_waveform};
+pub use sound::{SoundImportArgs, SoundStretchArgs, sound_import, sound_stretch, sound_waveform};
 pub(crate) use text::fonts_for;
 #[allow(unused_imports)]
 use text::*;
@@ -141,11 +143,14 @@ pub fn info(path: &Path, tree: bool) -> Result<Value> {
                     json!({ "id": layer.id().as_uuid(), "name": layer.name(),
                             "visible": layer.is_visible(), "locked": layer.is_locked(),
                             "opacity": layer.view_opacity(),
+                            "muted": layer.is_muted(), "solo": layer.is_solo(),
                             "blend": layer.blend().name(), "raster": layer.is_raster(),
                             "spans": layer.spans().len(), "elements": elements,
                             "merged": flare_tools::drawing::merged_count(layer),
                             "armature": armature, "effects": layer.effects().is_some(),
-                            "marks": layer_marks(layer) })
+                            "follows": layer.link().map(|l| l.layer().as_uuid().to_string()),
+                            "marks": layer_marks(layer),
+                            "frozen": flare_tools::freeze::frozen_starts(layer) })
                 })
                 .collect();
             let frames = scene.timeline().frame_count();

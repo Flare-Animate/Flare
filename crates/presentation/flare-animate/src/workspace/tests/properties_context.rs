@@ -36,25 +36,22 @@ fn shape_fill(ws: &Workspace) -> flare_core::Rgba8 {
 }
 
 #[test]
-fn the_panel_is_about_what_is_selected_then_the_frames_then_the_tool_then_the_document() {
+fn the_panel_is_about_what_was_done_last_or_else_the_selection_the_frames_and_the_document() {
     let mut ws = workspace();
-    ws.set_tool(Tool::Select);
+    ws.show_props_context(PropsContext::Document);
     assert_eq!(
         ws.props_context(),
         PropsContext::Document,
-        "nothing selected"
+        "a click on empty stage"
     );
+    ws.set_tool(Tool::Select);
     ws.set_tool(Tool::Rectangle);
-    assert_eq!(
-        ws.props_context(),
-        PropsContext::Tool,
-        "a drawing tool in hand"
-    );
+    assert_eq!(ws.props_context(), PropsContext::Tool, "a tool just picked");
     ws.set_tool(Tool::Hand);
     assert_eq!(
         ws.props_context(),
-        PropsContext::Document,
-        "a tool with no settings"
+        PropsContext::Tool,
+        "any tool just picked"
     );
 
     draw_and_select(&mut ws);
@@ -81,8 +78,15 @@ fn a_context_a_command_asked_for_lasts_until_the_selection_or_the_tool_changes()
     ws.set_tool(Tool::Lasso);
     assert_eq!(
         ws.props_context(),
+        PropsContext::Tool,
+        "a new tool shows its settings"
+    );
+    ws.clear_selection();
+    draw_and_select(&mut ws);
+    assert_eq!(
+        ws.props_context(),
         PropsContext::Object,
-        "a new tool hands the panel back to the selection"
+        "a new selection hands the panel back to it"
     );
 }
 

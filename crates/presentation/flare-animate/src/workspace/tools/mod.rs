@@ -24,11 +24,15 @@ pub(super) mod preview_mesh;
 pub(super) mod raster_swatch;
 pub(super) mod rotate_view;
 pub(super) mod stage_pointer;
+pub(super) mod steady_stroke;
 pub(super) mod stroke_preview;
 pub(super) mod text;
 pub(super) mod text_fonts;
 pub(super) mod text_preview;
 pub(super) mod vector_eraser;
+pub(super) mod warp;
+pub(super) mod warp_handles;
+pub(super) mod warp_view;
 
 /// The state of the tools that act on a drag and then let go: the Magnet's pull, and the tool
 /// the pen's button gives back from the Eraser.
@@ -38,5 +42,6 @@ pub(in crate::workspace) struct Springs {
     pub(in crate::workspace) asset_warp: asset_warp::WarpState,
     pub(in crate::workspace) gradient_transform: gradient_transform::GradientState,
     pub(in crate::workspace) edge_bend: edge_bend::EdgeBendState,
+    pub(in crate::workspace) warp: warp::WarpState,
     pub(in crate::workspace) pen_button: Option<super::Tool>,
 }

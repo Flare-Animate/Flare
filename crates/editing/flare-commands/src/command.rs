@@ -32,6 +32,12 @@ pub enum LayerChange {
     Blend(flare_document::LayerBlend),
     /// Makes the layer a raster layer, painted in pixels, or a vector layer again.
     Raster(bool),
+    /// Makes the layer follow another layer's instance, or follow none with `None`.
+    Link(Option<flare_document::LayerLink>),
+    /// Silences the layer's sounds and those of the symbols on it, or lets them play.
+    Muted(bool),
+    /// Makes the layer solo, or not: while any is, the stage shows only the solo layers.
+    Solo(bool),
 }
 
 #[derive(Debug, Clone, PartialEq)]

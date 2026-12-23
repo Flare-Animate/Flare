@@ -184,3 +184,32 @@ fn a_chosen_point_that_the_shape_no_longer_has_is_not_deleted_blindly() {
     assert!(!ws.delete_selected_anchor());
     assert_eq!(points(&ws), 5);
 }
+
+#[test]
+fn the_subselection_tool_shows_and_drags_the_handles_of_a_curved_point() {
+    let mut ws = with(Tool::ConvertAnchor);
+    // Pull the top-right corner out into a smooth point.
+    ws.begin_anchor_drag(Pos2::new(110.0, 10.0));
+    ws.update_anchor_drag(Pos2::new(130.0, 10.0));
+    ws.end_anchor_drag(false);
+    ws.set_tool(Tool::Subselection);
+    assert!(ws.curve_handles().is_empty(), "no point chosen yet");
+    assert!(ws.select_anchor_at(Pos2::new(110.0, 10.0)));
+    let handles = ws.curve_handles();
+    assert_eq!(handles.len(), 2, "{handles:?}");
+    let before = path(&ws);
+    let grabbed = handles[0].at;
+    ws.begin_anchor_drag(grabbed);
+    ws.update_anchor_drag(grabbed + egui::vec2(0.0, 15.0));
+    ws.end_anchor_drag(false);
+    assert_ne!(path(&ws), before, "the curve changed");
+    assert_eq!(ws.curve_handles().len(), 2, "the point stays chosen");
+    let moved = ws
+        .curve_handles()
+        .into_iter()
+        .find(|h| h.grip == handles[0].grip)
+        .expect("the handle");
+    assert!((moved.at - (grabbed + egui::vec2(0.0, 15.0))).length() < 1e-3);
+    ws.undo();
+    assert_eq!(path(&ws), before, "one undo step");
+}

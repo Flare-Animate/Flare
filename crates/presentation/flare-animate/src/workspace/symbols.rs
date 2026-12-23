@@ -1,7 +1,7 @@
 //! In-place symbol editing and the library.
 
 use flare_commands::Command;
-use flare_core::SymbolId;
+use flare_core::{InstanceId, SymbolId};
 use flare_document::Content;
 use flare_history::EditorSession;
 use flare_tools::ops::{self};
@@ -22,18 +22,28 @@ pub(super) struct LibraryState {
     /// The picture of the selected symbol: which symbol, at which revision of the project, and
     /// the texture.
     pub(super) preview: Option<(SymbolId, u64, egui::TextureHandle)>,
-    /// Which part of the Library is shown: the symbols, or the imported pictures and videos.
+    /// What the Library lists: everything, the symbols only, or the imported pictures, videos
+    /// and sounds only.
     pub(super) section: LibrarySection,
     /// The picture or video chosen in the Media section.
     pub(super) selected_media: Option<flare_editor::media::AssetId>,
     /// The chosen asset's picture, made once per asset.
     pub(super) media_preview: Option<(flare_editor::media::AssetId, egui::TextureHandle)>,
+    /// The library's folders shown open, by path.
+    pub(super) open_folders: std::collections::HashSet<String>,
+    /// Folders made here that nothing is in yet; a folder with a symbol in it is in its name.
+    pub(super) made_folders: Vec<String>,
+    /// The folder last clicked, where a new folder goes.
+    pub(super) selected_folder: Option<String>,
+    /// The folder being renamed, by path, and the text so far.
+    pub(super) renaming_folder: Option<(String, String)>,
 }
 
 /// The parts of the Library panel.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(super) enum LibrarySection {
     #[default]
+    All,
     Symbols,
     Media,
 }
@@ -50,6 +60,10 @@ impl Default for LibraryState {
             section: LibrarySection::default(),
             selected_media: None,
             media_preview: None,
+            open_folders: std::collections::HashSet::new(),
+            made_folders: Vec::new(),
+            selected_folder: None,
+            renaming_folder: None,
         }
     }
 }
@@ -95,8 +109,21 @@ impl Workspace {
         self.context_serial += 1;
     }
 
-    /// Starts editing a symbol's own timeline in place. Returns whether it started.
+    /// Starts editing a symbol's own timeline on its own, its origin at the stage's corner, as
+    /// the Library and Edit Symbols open it. Returns whether it started.
     pub fn enter_symbol(&mut self, symbol: SymbolId) -> bool {
+        self.open_symbol(symbol, None)
+    }
+
+    /// Starts editing the symbol of an instance in place: its artwork stays where the instance
+    /// shows it and the rest of the frame shows faded underneath, as a double-click in Animate
+    /// does. An instance that cannot be placed (scaled to nothing) opens on its own.
+    pub fn enter_instance_in_place(&mut self, instance: InstanceId, symbol: SymbolId) -> bool {
+        let place = self.place_instance(instance);
+        self.open_symbol(symbol, place)
+    }
+
+    fn open_symbol(&mut self, symbol: SymbolId, place: Option<super::in_place::InPlace>) -> bool {
         let Some((scratch, _)) = flare_editor::symbol_workspace(self.document(), symbol) else {
             self.report(tr!(self, "lib-gone"));
             return false;
@@ -109,6 +136,8 @@ impl Workspace {
             symbol,
             name,
             session: EditorSession::new(scratch),
+            place,
+            parent_frame: self.frame,
         });
         self.reset_view();
         self.status = None;
@@ -117,9 +146,14 @@ impl Workspace {
 
     /// The symbol behind the selected instance, if an instance is selected.
     pub(super) fn selected_instance_symbol(&self) -> Option<SymbolId> {
+        self.selected_instance().map(|(_, symbol)| symbol)
+    }
+
+    /// The selected instance and its symbol, if an instance is selected.
+    pub(super) fn selected_instance(&self) -> Option<(InstanceId, SymbolId)> {
         let (selected, scene) = (self.selected?, self.scene_id()?);
         match ops::find_element(self.document(), scene, selected)? {
-            Content::Instance(instance) => Some(instance.symbol()),
+            Content::Instance(instance) => Some((instance.id(), instance.symbol())),
             _ => None,
         }
     }
@@ -128,10 +162,12 @@ impl Workspace {
         self.selected_instance_symbol().is_some()
     }
 
+    /// Edit Symbol on a selected instance: the symbol is edited in place, where the instance has
+    /// it on the stage, with the rest of the frame faded around it, as a double-click does.
     pub fn edit_selected_symbol(&mut self) {
-        match self.selected_instance_symbol() {
-            Some(symbol) => {
-                self.enter_symbol(symbol);
+        match self.selected_instance() {
+            Some((instance, symbol)) => {
+                self.enter_instance_in_place(instance, symbol);
             }
             None => self.report(tr!(self, "lib-select-instance")),
         }
@@ -158,16 +194,24 @@ impl Workspace {
             .filter(|s| parent.symbol(s.id()).is_none())
             .cloned()
             .collect();
+        // Sounds imported inside the symbol join the project's library in the same step.
+        let mut commands: Vec<Command> = inner
+            .sounds()
+            .iter()
+            .filter(|s| parent.sound(s.id()).is_none())
+            .cloned()
+            .map(Command::AddSound)
+            .collect();
         let changed = parent
             .symbol(context.symbol)
             .is_none_or(|s| s.timeline() != &timeline);
-        if changed || !new_symbols.is_empty() {
-            let merge = Command::MergeSymbolEdit {
+        if changed || !new_symbols.is_empty() || !commands.is_empty() {
+            commands.push(Command::MergeSymbolEdit {
                 symbol: context.symbol,
                 timeline,
                 new_symbols,
-            };
-            if let Err(error) = self.active_mut().apply_labeled([merge], "Edit symbol") {
+            });
+            if let Err(error) = self.active_mut().apply_labeled(commands, "Edit symbol") {
                 self.contexts.push(context);
                 self.report(tr!(
                     self,
@@ -178,6 +222,8 @@ impl Workspace {
             }
         }
         self.reset_view();
+        // Back in the parent, the playhead is where it was when the symbol was opened.
+        self.frame = context.parent_frame;
         self.status = None;
         true
     }
@@ -258,6 +304,53 @@ impl Workspace {
         self.run_batch(vec![Command::RemoveSymbol(id)], "delete the symbol");
         if self.library.selected == Some(id) {
             self.library.selected = None;
+        }
+    }
+
+    /// Places an instance of `symbol` with its middle at `at` on the active layer's keyframe at
+    /// the playhead (a new keyframe there if the frame only holds an earlier one), selected, as
+    /// one undo step: a symbol dragged from the Library and let go on the stage.
+    pub fn place_symbol_at(&mut self, symbol: SymbolId, at: Pos2) {
+        let Some(scene) = self.scene_id() else {
+            return;
+        };
+        if self.contexts.iter().any(|c| c.symbol == symbol) {
+            self.report(tr!(self, "lib-contain-itself"));
+            return;
+        }
+        let middle = ops::symbol_bounds(self.document(), symbol).map_or(DVec2::ZERO, |b| {
+            DVec2::new(f64::from(b.center().x), f64::from(b.center().y))
+        });
+        let to = DVec2::new(f64::from(at.x), f64::from(at.y)) - middle;
+        let Ok(transform) = flare_core::Transform2D::new(glamx::DAffine2::from_translation(to))
+        else {
+            return;
+        };
+        let instance = flare_document::Instance::new(InstanceId::new(), symbol, transform);
+        let new_layer = tr!(self, "name-new-layer", &[("n", "1")]);
+        let plan = flare_tools::drawing::place_contents(
+            self.document(),
+            scene,
+            self.drawing_target(),
+            self.frame,
+            None,
+            vec![Content::Instance(instance)],
+            &new_layer,
+        );
+        match plan {
+            Ok(plan) => {
+                self.run_batch(plan.commands, "place instance");
+                if self.status.is_none() {
+                    self.current_layer = Some(plan.layer);
+                    self.selected = plan.placed.first().copied();
+                    self.also_selected.clear();
+                    self.validate_selection();
+                }
+            }
+            Err(refusal) => {
+                let message = self.drawing_refusal(&refusal);
+                self.report(message);
+            }
         }
     }
 

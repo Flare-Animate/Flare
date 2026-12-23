@@ -113,10 +113,7 @@ fn a_video_that_names_a_missing_sound_is_refused() {
 #[test]
 fn removing_a_layer_never_takes_a_videos_sound() {
     let id = SoundId::new();
-    let cue = crate::SoundCue {
-        start: 0,
-        sound: id,
-    };
+    let cue = crate::SoundCue::new(0, id);
     let layer = Layer::new(LayerId::new(), "Sound", vec![])
         .expect("layer")
         .with_cues(vec![cue])

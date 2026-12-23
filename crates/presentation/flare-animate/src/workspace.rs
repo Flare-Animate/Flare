@@ -7,7 +7,6 @@ use flare_commands::Command;
 use flare_core::{DocumentId, FrameRate, LayerId, SceneId, SymbolId};
 use flare_dock::{self, Pane};
 use flare_document::{Document, Layer, Scene, Timeline};
-use flare_editor::frames;
 use flare_history::EditorSession;
 use flare_runtime::{Mode, Runtime};
 use flare_tools::ops::{self, SpanRef};
@@ -23,6 +22,7 @@ mod background_work;
 mod bitmap_store;
 mod brush_import;
 mod chords;
+mod clip_library;
 mod close_prompt;
 mod combine_objects;
 mod command_labels;
@@ -40,41 +40,57 @@ mod frame_focus;
 mod frame_ranges;
 mod furniture;
 mod gestures;
+mod gestures_freehand;
+mod gradient_ramp;
 mod graphic_playback;
 mod groups;
 mod guides;
 mod help;
 mod helpers;
 mod import_into;
+mod in_place;
 mod instance_color;
+mod instance_sound;
 mod keyframe_marks;
 mod menu_enabled;
 mod movie_explorer;
 mod rig_overlay;
 pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
 pub use media_import::{MediaKind, media_kind};
+mod fault;
 mod find_panel;
+mod floating_panels;
+mod freeze;
+mod graphic_frames;
 mod home;
 mod home_custom;
 mod home_list;
 mod home_widgets;
 mod language;
+mod layer_header;
 mod layer_kind;
 mod layer_names;
+mod layer_parent;
+mod layer_pick;
 mod layers;
 mod learn;
+mod library_folders;
 mod lip_sync;
 mod mannequin;
 mod mannequin_model;
 mod mannequin_reference;
 mod media_import;
+mod merged_select;
 mod motion_tween;
 mod open_any;
 mod outlines;
+mod paint_follow;
 mod palette;
 mod panels;
+mod parent_map;
 mod pen_overlay;
 mod phone;
+mod pivot;
 mod place;
 mod playback;
 mod preferences;
@@ -83,17 +99,21 @@ mod props_types;
 mod publish_settings;
 mod publish_window;
 mod rail;
+mod remove_transform;
 mod render;
 mod scene_name;
 mod selection;
 mod selection_check;
+mod selection_look;
 mod shell;
 mod shortcut_editor;
 mod sound;
+mod sound_editor;
 mod splash;
 mod stage;
 mod stage_furniture;
 mod stage_menu;
+mod stage_navigate;
 mod stick_figure;
 mod symbol_dialog;
 mod symbols;
@@ -114,6 +134,7 @@ mod new_document_presets;
 #[cfg(test)]
 mod tests;
 mod timeline;
+mod timeline_box;
 mod timeline_cells;
 mod timeline_free_drag;
 mod timeline_labels;
@@ -198,6 +219,10 @@ pub struct Workspace {
     drag_preview: drag_preview::DragPreviews,
     /// The Motion Editor panel's state.
     motion: panels::MotionEditor,
+    /// The Edit Ease window of a classic tween.
+    ease_editor: panels::EaseEditor,
+    /// The map of which layer follows which.
+    parent_map: parent_map::ParentMap,
     anchor_drag: Option<anchors::AnchorDrag>,
     /// A bone being drawn, or an armature being posed.
     bone_drag: Option<tools::bone::BoneDrag>,
@@ -240,13 +265,15 @@ pub struct Workspace {
     bitmap_store: bitmap_store::BitmapStore,
     /// The layer conversion on the pixels worker, if one is under way.
     layer_converting: Option<u64>,
+    /// The Freeze Effects for Export job on the pixels worker, while it is out.
+    freezing: Option<u64>,
     /// The Rotation tool's drag, its dial and the Alt tap that opens it.
     rotate: tools::rotate_view::RotateView,
     springs: tools::Springs,
     /// The points of the pencil or brush stroke being drawn, in stage coordinates.
     freehand: Vec<InputSample>,
-    /// The Brush's stabilizer for the stroke being drawn, if it has one.
-    stabilizer: Option<flare_input::Stabilizer>,
+    /// How the stroke being drawn is steadied and guided, for the tools that are.
+    steady_stroke: Option<tools::steady_stroke::SteadyStroke>,
     /// A pen's pressure from a native source, for windowing that passes the pen as a mouse.
     pen_feed: PenFeed,
     brush_size: f32,
@@ -276,15 +303,24 @@ pub struct Workspace {
     smoothing: f32,
     /// The frames selected in the timeline (Shift-click), if any.
     frame_range: Option<FrameRange>,
-    /// What Copy Frames remembered, for Paste Frames.
-    frame_clipboard: Option<frames::FrameClip>,
+    /// The other layers whose frames `frame_range` takes in, the same frames on each, when a box
+    /// was dragged across several rows. Only read while `frame_range` is set.
+    frame_range_more: Vec<LayerId>,
+    /// What Copy Frames remembered, for Paste Frames. It goes along to another tab.
+    frame_clipboard: Option<clip_library::FrameClips>,
     /// Whether Copy, Paste and Delete act on the timeline's frames or on the stage.
     frame_focus: frame_focus::FrameFocus,
+    /// Whether the Space bar is held over the stage, which lends it the Hand until it is let go.
+    space_hand: bool,
+    /// What a symbol edited in place with a turn or mirror painted this pass, to be reshaped.
+    content_paint: Option<in_place::ContentPaint>,
     /// The document state and playhead the selection was last checked against, so an unchanged
     /// one is not rechecked every frame.
     selection_checked: Option<selection_check::SelectionStamp>,
     /// Bounds of the selected spans, for the document state and selection they were made for.
     selection_rects_cache: std::cell::RefCell<Option<SelectionRects>>,
+    /// The boxes and the dots the stage draws for the selection, for what they were made for.
+    selection_look_cache: std::cell::RefCell<Option<selection_look::CachedLook>>,
     /// How close, in stage units, a press must be to a scale handle to grab it.
     handle_radius: f32,
     /// Shift is held: corner scaling keeps the proportions, rotation goes in steps, and a line
@@ -292,8 +328,14 @@ pub struct Workspace {
     uniform_scale: bool,
     /// Alt is held: an edge handle skews instead of scaling.
     skew_modifier: bool,
-    /// What Copy remembered, for Paste.
+    /// What Copy remembered, for Paste. It goes along to another tab.
     clipboard: Vec<ops::ClipItem>,
+    /// Something was just copied or cut here: the system's clipboard is told so on the next pass,
+    /// because on Windows Ctrl+V reaches the window only while it holds text.
+    clip_to_system: bool,
+    /// The document `clipboard` was copied from, whose library lends what it needs to the
+    /// document it is pasted into.
+    clip_library: Option<std::sync::Arc<flare_document::Document>>,
     /// Timeline zoom: 1.0 fits the whole scene in the panel.
     timeline_zoom: f32,
     /// Where the timeline's parts were drawn on the last pass, for pointing at a frame.
@@ -304,10 +346,19 @@ pub struct Workspace {
     timeline_fit: bool,
     /// Spans selected along with `selected` (Shift-click). Move and Delete act on all of them.
     also_selected: Vec<SpanRef>,
+    /// A drawing cut only to select part of it: the document's revision right after the cut and
+    /// the pieces selected, so the cut is taken back if they are let go untouched.
+    untouched_cut: Option<(u64, u64, Vec<SpanRef>)>,
     stage_view: StageView,
     /// The stage panel's last rectangle, so menu zoom can aim at its center.
     stage_panel: Rect,
     current_layer: Option<LayerId>,
+    /// Layers picked along with the active one (Ctrl or Shift and a click on a name).
+    layers_picked: Vec<LayerId>,
+    /// The pivot moved for a selection that has none of its own (a drawing, several things).
+    temp_pivot: Option<pivot::TempPivot>,
+    /// The pivot being dragged, where it is now.
+    pivot_drag: Option<Pos2>,
     /// The layer being renamed in the timeline and the text so far.
     layer_renaming: Option<(LayerId, String)>,
     layer_rename_serial: u32,
@@ -353,6 +404,10 @@ pub struct Workspace {
     /// Position and size typed into the Object tab: x, y, width, height.
     /// The first frame being typed or dragged in the Looping section, until it is let go.
     playback_first_edit: Option<u32>,
+    /// The Frame Picker window of the selected Graphic, and its pictures.
+    graphic_frames: graphic_frames::GraphicFrames,
+    /// The sound editor window: the waveform of the sound under the playhead, cut by dragging.
+    sound_editor: sound_editor::SoundEditor,
     /// The color effect being dragged or typed in the Color Effect section, until it is let go.
     color_effect_edit: Option<(SpanRef, flare_document::ColorEffect)>,
     /// The Lip Syncing section's settings and the reading in progress.

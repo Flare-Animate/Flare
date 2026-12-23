@@ -413,6 +413,9 @@ pub struct SetInterpolation {
     pub easing: Option<String>,
     pub handle: Option<String>,
     pub handles: Option<[f64; 4]>,
+    /// Only this part of a classic tween: "position", "rotation", "scale" or "color". Omitting
+    /// family then makes it follow the keyframe's ease again.
+    pub property: Option<String>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }

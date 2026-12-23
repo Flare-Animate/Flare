@@ -54,6 +54,20 @@ pub struct LayerHold {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct LayerSound {
+    /// Layer id; defaults to the first layer.
+    pub layer: Option<String>,
+    /// True silences the layer's sounds and those of the symbols on it (and of every layer in
+    /// it, for a folder), in playback, videos and what is published; false lets them play.
+    pub muted: Option<bool>,
+    /// True makes the layer solo: while any layer is, the stage shows only the solo ones (exports
+    /// draw every layer). False makes it an ordinary layer again.
+    pub solo: Option<bool>,
+    /// Fail unless the project is at this revision (from get_info).
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct WholeScene {
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
@@ -159,6 +173,34 @@ impl FlareServer {
             let commands =
                 flare_commands::layers::set_hold(state.session.document(), scene, layer, args.hold)
                     .map_err(|e| e.to_string())?;
+            apply_some(state, commands)
+        })
+    }
+
+    #[tool(
+        description = "Mute a layer (muted true: none of its sounds, nor those of the symbols on it, play) or let it play (muted false), and/or make it solo (solo true: the stage shows only solo layers; exports draw all) or not (needs write access)."
+    )]
+    fn set_layer_sound_and_solo(&self, Parameters(args): Parameters<LayerSound>) -> Outcome {
+        self.write(args.expected_revision, |state| {
+            if args.muted.is_none() && args.solo.is_none() {
+                return Err("give muted, solo or both".to_owned());
+            }
+            let scene = first_scene(state)?;
+            let layer = target_layer(state, args.layer.as_deref())?;
+            let document = state.session.document();
+            let mut commands = Vec::new();
+            if let Some(muted) = args.muted {
+                commands.extend(
+                    flare_commands::layers::set_muted(document, scene, layer, muted)
+                        .map_err(|e| e.to_string())?,
+                );
+            }
+            if let Some(solo) = args.solo {
+                commands.extend(
+                    flare_commands::layers::set_solo(document, scene, layer, solo)
+                        .map_err(|e| e.to_string())?,
+                );
+            }
             apply_some(state, commands)
         })
     }

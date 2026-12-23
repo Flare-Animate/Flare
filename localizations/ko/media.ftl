@@ -1,3 +1,4 @@
+lib-section-all = 전체
 lib-section-symbols = 심볼
 lib-section-media =
     { $n ->

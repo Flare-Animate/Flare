@@ -8,7 +8,9 @@ impl Workspace {
     /// Whether `action` can run right now (menu items are greyed out when it cannot).
     pub fn is_enabled(&self, action: MenuAction) -> bool {
         let layer = self.active_layer();
-        let editable_layer = layer.is_some_and(|l| !l.is_locked());
+        // A lock keeps the stage from changing a layer, not the timeline: frames are inserted,
+        // moved and cut on a locked layer, as in Animate.
+        let editable_layer = layer.is_some();
         let layer_count = self
             .document()
             .scenes()
@@ -42,7 +44,8 @@ impl Workspace {
         }
         match action {
             MenuAction::Open | MenuAction::Save | MenuAction::SaveAs | MenuAction::Quit => true,
-            MenuAction::ImportSound | MenuAction::ImportImage => !self.in_symbol(),
+            MenuAction::ImportSound => true,
+            MenuAction::ImportImage => !self.in_symbol(),
             // Brought into the scene's document, so not from inside a symbol; one read at a time.
             MenuAction::ImportToStage => {
                 !self.in_symbol() && self.scene_id().is_some() && self.importing_into.is_none()
@@ -72,7 +75,8 @@ impl Workspace {
             | MenuAction::ExportSpriteSheet => !self.document().scenes().is_empty(),
             MenuAction::Undo => self.active().can_undo(),
             MenuAction::Redo => self.active().can_redo(),
-            MenuAction::Paste | MenuAction::PasteInPlace => !self.clipboard.is_empty(),
+            MenuAction::Paste | MenuAction::Copy | MenuAction::Cut => self.clip_key_enabled(action),
+            MenuAction::PasteInPlace => !self.clipboard.is_empty(),
             MenuAction::SelectAll => self.scene_id().is_some_and(|scene| {
                 !ops::spans_at_frame(self.document(), scene, self.frame).is_empty()
             }),
@@ -87,16 +91,12 @@ impl Workspace {
             MenuAction::CutFrames => editable_layer,
             MenuAction::SelectAllFrames => layer.is_some_and(|l| !l.spans().is_empty()),
             MenuAction::ReverseFrames => editable_layer && self.frame_range.is_some(),
-            MenuAction::PasteFrames => {
-                self.frame_clipboard.is_some() && layer.is_some_and(|l| !l.is_locked())
-            }
+            MenuAction::PasteFrames => self.frame_clipboard.is_some() && layer.is_some(),
             // The Magic Wand's picked pixels are a selection too.
             MenuAction::Delete | MenuAction::DeselectAll => {
                 self.has_selection() || self.wand_has_pixels()
             }
             MenuAction::Duplicate
-            | MenuAction::Copy
-            | MenuAction::Cut
             | MenuAction::FlipHorizontal
             | MenuAction::FlipVertical
             | MenuAction::MirrorCopyHorizontal
@@ -151,6 +151,9 @@ impl Workspace {
             | MenuAction::ToolMirror
             | MenuAction::ToolMagnet
             | MenuAction::ToolAssetWarp
+            | MenuAction::ToolWarp
+            | MenuAction::ToolBendLine
+            | MenuAction::ToolGradientTransform
             | MenuAction::PlayPause
             | MenuAction::ZoomIn
             | MenuAction::ZoomOut => true,
@@ -221,6 +224,11 @@ impl Workspace {
             | MenuAction::ToggleLoop
             | MenuAction::ToggleMute => true,
             MenuAction::TestMovie => true,
+            MenuAction::FreezeEffects | MenuAction::UnfreezeEffects => self.can_freeze(action),
+            MenuAction::SplitSound => self.can_split_sound(),
+            MenuAction::RemoveTransform => self.selection_has_transform(),
+            MenuAction::SmoothShape | MenuAction::UnionShapes => self.can_reshape(action),
+            MenuAction::SwapColors => true,
         }
     }
 }

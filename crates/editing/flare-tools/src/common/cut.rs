@@ -250,3 +250,63 @@ pub(crate) fn fill_piece(shape: &Shape, rest: &[Contour]) -> Option<Shape> {
         (None, None) => piece,
     })
 }
+
+/// What of `shape` lies inside the closed outlines `area`: its fill over the area and its line's
+/// stretches inside it, as separate pieces, in drawing order. What [`cut`] takes away, kept; text
+/// keeps nothing.
+pub(crate) fn inside(shape: &Shape, area: &[Vec<DVec2>]) -> Vec<Shape> {
+    let area: Vec<Contour> = area
+        .iter()
+        .filter(|outline| outline.len() >= 3)
+        .map(|outline| outline.iter().map(|p| [p.x, p.y]).collect())
+        .collect();
+    if area.is_empty() || shape.text().is_some() {
+        return Vec::new();
+    }
+    let parts = subpaths(shape.path());
+    let mut kept = Vec::new();
+    if !shape.fill_is_invisible() {
+        let areas: Vec<Contour> = parts
+            .iter()
+            .map(|(c, _)| c.clone())
+            .filter(|c| c.len() >= 3)
+            .collect();
+        let over: Vec<Contour> = areas
+            .overlay(&area, OverlayRule::Intersect, FillRule::NonZero)
+            .into_iter()
+            .flatten()
+            .collect();
+        if !over.is_empty()
+            && let Some(piece) = fill_piece(shape, &over)
+        {
+            kept.push(piece);
+        }
+    }
+    if let Some(stroke) = shape.stroke() {
+        let lines: Vec<Contour> = parts
+            .iter()
+            .map(|(c, closed)| {
+                let mut line = c.clone();
+                if *closed && c.first() != c.last() {
+                    line.extend(c.first().copied());
+                }
+                line
+            })
+            .collect();
+        let within = lines.clip_by(
+            &area,
+            FillRule::NonZero,
+            ClipRule {
+                invert: false,
+                boundary_included: false,
+            },
+        );
+        if let Some(line) = path_of(&within, false)
+            .and_then(|path| Shape::new(ShapeId::new(), path, Rgba8::TRANSPARENT).ok())
+            .map(|s| s.with_stroke(stroke).merged(shape.is_merged()))
+        {
+            kept.push(line);
+        }
+    }
+    kept
+}

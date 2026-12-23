@@ -287,14 +287,21 @@ impl Workspace {
         let extent = self.stage_extent();
         let mut percent = self.stage_view.scale(self.stage_panel, extent) * 100.0;
         let before = percent;
-        ui.add(
-            flare_ui::number_field(&mut percent)
-                .range(5.0..=3200.0)
-                .speed(2.0)
-                .suffix("%")
-                .fixed_decimals(0),
-        );
-        if (percent - before).abs() > f32::EPSILON {
+        // Only a change made in the field zooms. The field must not pull the shown value into
+        // its range by itself: with the window minimized the stage panel has next to no size,
+        // the zoom it shows falls under 5%, and pulling that up to 5% zoomed the stage to the
+        // limit, which showed as a huge zoom when the window came back.
+        let changed = ui
+            .add(
+                flare_ui::number_field(&mut percent)
+                    .range(5.0..=3200.0)
+                    .clamp_existing_to_range(false)
+                    .speed(2.0)
+                    .suffix("%")
+                    .fixed_decimals(0),
+            )
+            .changed();
+        if changed && (percent - before).abs() > f32::EPSILON {
             self.set_stage_percent(percent);
         }
         if chrome::icon_button(ui, "zoom-out", BAR_ICON, false, true, zoom_out).clicked() {
@@ -355,6 +362,10 @@ impl Workspace {
 
     /// Shows the stage at `percent` of its real size, about the center of the view.
     pub fn set_stage_percent(&mut self, percent: f32) {
+        if !crate::workspace::helpers::stage_panel_usable(self.stage_panel) || !percent.is_finite()
+        {
+            return;
+        }
         let extent = self.stage_extent();
         let current = self.stage_view.scale(self.stage_panel, extent);
         let wanted = (percent / 100.0).max(0.001);

@@ -175,3 +175,23 @@ fn add_layer_under_puts_the_new_layer_just_under_the_one_named() {
     assert!(String::from_utf8_lossy(&bad.stderr).contains("--under"));
     assert_eq!(std::fs::read(&file).expect("read"), before);
 }
+
+#[test]
+fn a_layer_is_muted_and_made_solo_and_back() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    json(&["new", &file]);
+    json(&["add-layer", &file, "B"]);
+    let ids: Vec<String> = layers(&file)
+        .iter()
+        .map(|l| l["id"].as_str().expect("id").to_owned())
+        .collect();
+    json(&["layer", "mute", &file, "--layer", &ids[1]]);
+    json(&["layer", "solo", &file, "--layer", &ids[0]]);
+    assert_eq!(flag(&file, "muted"), vec![false, true]);
+    assert_eq!(flag(&file, "solo"), vec![true, false]);
+    json(&["layer", "unmute", &file, "--layer", &ids[1]]);
+    json(&["layer", "unsolo", &file, "--layer", &ids[0]]);
+    assert_eq!(flag(&file, "muted"), vec![false, false]);
+    assert_eq!(flag(&file, "solo"), vec![false, false]);
+}

@@ -91,7 +91,7 @@ fn removing_a_video_takes_its_sound_unless_a_cue_plays_it() {
     alone.session.apply(commands).expect("applies");
     assert!(alone.session.document().sounds().is_empty(), "gone with it");
 
-    let cue = SoundCue { start: 0, sound };
+    let cue = SoundCue::new(0, sound);
     f.session
         .apply(vec![Command::SetCues {
             scene: f.scene,

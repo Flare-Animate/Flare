@@ -10,15 +10,21 @@ use flare_tools::ops::{self, MotionTweenError, SpanRef};
 use super::*;
 
 impl Workspace {
-    /// What Create Motion Tween works on: the selected element, or else the one thing the active
-    /// layer's keyframe at the playhead holds.
+    /// What Create Motion Tween works on: the selected element when it is on the active layer,
+    /// or else the keyframe the active layer shows at the playhead (a selection left on another
+    /// layer, such as a parent layer, does not take the tween from the layer picked in the
+    /// timeline).
     fn motion_tween_target(&self) -> Option<SpanRef> {
-        if self.selected.is_some() {
-            return self.selected;
+        if let Some(selected) = self.selected
+            && self
+                .current_layer
+                .is_none_or(|layer| layer == selected.layer)
+        {
+            return Some(selected);
         }
         let layer = self.layer(self.current_layer?)?;
         let span = layer.span_covering(self.frame)?;
-        (span.element_count() == 1 && !layer.is_locked()).then_some(SpanRef {
+        Some(SpanRef {
             layer: layer.id(),
             start: span.start(),
             element: 0,
@@ -35,11 +41,27 @@ impl Workspace {
         ops::find_span(self.document(), scene, at).is_some_and(|span| {
             span.tween() == Tween::Linear
                 || matches!(span.content(), Content::Instance(_) | Content::Camera(_))
-                || (matches!(span.content(), Content::Shape(_)) && span.element_count() == 1)
+                || matches!(span.content(), Content::Shape(_) | Content::Bitmap(_))
         })
     }
 
     /// Create Motion Tween, or takes the motion tween off when there is one, as one undo step.
+    /// Create (or Remove) Classic Tween or Shape Tween, from the menus. A tween is set up in the
+    /// Frame tab, so the panel turns to it.
+    pub(super) fn toggle_tween(&mut self, shape: bool) {
+        if shape {
+            let next = if self.selection_tween() == Some(Tween::Shape) {
+                Tween::None
+            } else {
+                Tween::Shape
+            };
+            self.set_selection_tween(next);
+        } else {
+            self.toggle_motion_tween();
+        }
+        self.show_props_context(PropsContext::Frame);
+    }
+
     pub(super) fn toggle_motion_tween(&mut self) {
         let (Some(at), Some(scene)) = (self.motion_tween_target(), self.scene_id()) else {
             self.report(tr!(self, "msg-tween-needs-target"));

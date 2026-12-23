@@ -53,7 +53,7 @@ fn mouth_project(file: &str) -> LayerId {
         Layer::new(mouth_layer, "Mouth", vec![key]).expect("layer"),
         Layer::new(LayerId::new(), "Voice", vec![])
             .expect("layer")
-            .with_cues(vec![SoundCue { start: 0, sound }])
+            .with_cues(vec![SoundCue::new(0, sound)])
             .expect("cue"),
     ];
     let document = Document::new(

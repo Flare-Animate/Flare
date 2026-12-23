@@ -6,6 +6,7 @@ mod bones;
 mod brushes;
 mod color_effect;
 mod combine;
+mod deform;
 mod draw;
 mod effects;
 mod erase;
@@ -13,10 +14,12 @@ mod export;
 mod fill;
 mod find;
 mod frames;
+mod freeze;
 mod game;
 mod history;
 mod import_into;
 mod layer_kind;
+mod layer_link;
 mod layer_ops;
 mod magnet;
 mod mannequin;
@@ -80,6 +83,9 @@ impl FlareServer {
             + Self::shader_tools()
             + Self::symbol_tools()
             + Self::color_effect_tools()
+            + Self::deform_tools()
+            + Self::layer_link_tools()
+            + Self::freeze_tools()
             + Self::fill_tools()
             + Self::game_tools()
             + Self::tour_tools()

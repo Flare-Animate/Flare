@@ -9,6 +9,7 @@
 //! crate's reader and comparing the pictures with Flare's own render.
 #![forbid(unsafe_code)]
 
+mod bitmaps;
 mod builder;
 mod file;
 mod html5;
@@ -56,7 +57,13 @@ const NAMED_LAYERS: usize = 5;
 pub(crate) fn effects_note(document: &Document, format: &str) -> Option<Diagnostic> {
     layers_note(
         document,
-        |l| l.effects().is_some_and(|g| !g.is_identity()),
+        // Keyframes frozen for export have their effects drawn in already.
+        |l| {
+            l.effects().is_some_and(|g| !g.is_identity())
+                && l.spans()
+                    .iter()
+                    .any(|s| !s.frozen().is_some_and(|f| f.effects_drawn()))
+        },
         |listed| {
             format!(
                 "{format} holds no layer effects, so these layers were drawn without them: {listed}; export a video, GIF or PNG sequence to keep them"
@@ -127,7 +134,7 @@ pub enum PublishError {
     #[error("symbols hold symbols more than 32 deep")]
     SymbolsTooDeep,
     #[error(
-        "bitmaps cannot be published as SWF or HTML5 yet: the document shows a bitmap on frame {frame}"
+        "bitmaps cannot be published as HTML5 yet: the document shows a bitmap on frame {frame}"
     )]
     BitmapsUnsupported { frame: u32 },
     #[error("evaluating frame {frame}: {message}")]
@@ -189,6 +196,8 @@ struct Characters {
     pictures_flattened: bool,
     /// A shape bent by Asset Warp, written as its bent outline without its pins.
     bent: bool,
+    /// Library pictures, each as the shape that shows it; `None` for one too large to write.
+    pictures: HashMap<flare_core::BitmapId, Option<swf::CharacterId>>,
 }
 
 impl Characters {
@@ -200,6 +209,25 @@ impl Characters {
         let id = self.next;
         self.next = self.next.saturating_add(1);
         Ok(id)
+    }
+
+    /// The shape that shows library picture `bitmap`, defining the picture the first time.
+    /// `None` when it is wider or taller than a SWF can hold.
+    fn picture<'a>(
+        &mut self,
+        tags: &mut Vec<Tag<'a>>,
+        bitmap: &flare_document::Bitmap,
+    ) -> Result<Option<swf::CharacterId>, PublishError> {
+        if let Some(known) = self.pictures.get(&bitmap.id()) {
+            return Ok(*known);
+        }
+        let (picture, shape) = (self.take()?, self.take()?);
+        let made = bitmaps::define(bitmap, picture, shape).map(|defined| {
+            tags.extend(defined);
+            shape
+        });
+        self.pictures.insert(bitmap.id(), made);
+        Ok(made)
     }
 
     /// The character that draws `shape`, or `None` when it draws nothing. A step of a shape
@@ -363,6 +391,7 @@ pub fn publish_swf(
         approximated: false,
         bent: false,
         pictures_flattened: false,
+        pictures: HashMap::new(),
     };
     let mut builder = builder::Builder::new(document, characters);
     let mut display = builder::Display::default();

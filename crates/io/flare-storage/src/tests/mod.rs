@@ -23,17 +23,22 @@ mod armature;
 mod bitmaps;
 mod color_effects;
 mod compression;
+mod deformers;
 mod effects;
 mod failures;
 mod fills;
+mod frozen;
 mod game;
+mod instance_settings;
 mod keyframe_marks;
 mod layer_blend;
+mod layer_link;
 mod many_elements;
 mod merged;
 mod models;
 mod origin;
 mod photos;
+mod property_eases;
 mod records;
 mod rigs;
 mod roundtrip;
@@ -108,7 +113,7 @@ fn sample() -> Document {
     .with_visible(false)
     .with_locked(true)
     .with_mask(true)
-    .with_cues(vec![flare_document::SoundCue { start: 3, sound }])
+    .with_cues(vec![flare_document::SoundCue::new(3, sound)])
     .expect("cues");
     let (scene_one, scene_two) = (SceneId::new(), SceneId::new());
     let scenes = vec![

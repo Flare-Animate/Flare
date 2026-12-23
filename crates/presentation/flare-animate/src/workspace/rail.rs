@@ -35,6 +35,10 @@ pub(crate) enum PanelChange {
     Dock(Pane),
     /// Hide the timeline or the output in its place.
     Hide(Pane),
+    /// Tear the panel off into a window of its own.
+    Float(Pane),
+    /// Close the panel until the Window menu opens it again.
+    Close(Pane),
 }
 
 /// The arrangement, the panel open beside the strip, and where its icons were drawn last.
@@ -68,6 +72,9 @@ impl Default for Panels {
 impl Workspace {
     /// Whether `pane` is showing: the front tab of its stack, or open beside the strip.
     pub(crate) fn pane_is_front(&self, pane: Pane) -> bool {
+        if self.panels.layout.is_floating(pane) {
+            return true;
+        }
         if self.panels.layout.in_strip(pane) {
             return self.panels.flyout == Some(pane);
         }
@@ -97,6 +104,20 @@ impl Workspace {
                 // Only panels that can be hidden are offered.
                 let _ = self.panels.layout.set_hidden(pane, true);
             }
+            Some(PanelChange::Float(pane)) => {
+                let (at, size) = (flare_dock::FLOAT_AT, flare_dock::FLOAT_SIZE);
+                if self.panels.layout.float(pane, at, size).is_ok()
+                    && self.panels.flyout == Some(pane)
+                {
+                    self.panels.flyout = None;
+                }
+            }
+            Some(PanelChange::Close(pane))
+                if self.panels.layout.close(pane).is_ok() && self.panels.flyout == Some(pane) =>
+            {
+                self.panels.flyout = None;
+            }
+            Some(PanelChange::Close(_)) => {}
             None => {}
         }
     }

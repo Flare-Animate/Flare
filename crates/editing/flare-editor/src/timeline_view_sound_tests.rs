@@ -40,16 +40,7 @@ fn the_timeline_reaches_the_end_of_the_longest_cued_sound() {
             Command::SetCues {
                 scene,
                 layer: layer_id,
-                cues: vec![
-                    SoundCue {
-                        start: 3,
-                        sound: id,
-                    },
-                    SoundCue {
-                        start: 15,
-                        sound: id,
-                    },
-                ],
+                cues: vec![SoundCue::new(3, id), SoundCue::new(15, id)],
             },
         ])
         .expect("cued");

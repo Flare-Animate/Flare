@@ -112,3 +112,39 @@ fn a_layer_not_in_the_scene_is_refused_and_nothing_is_built() {
         Err(LayerRefusal::NoSuchLayer)
     );
 }
+
+fn add_on_top(document: &Document, scene: SceneId, above: Option<LayerId>) -> Document {
+    let commands = add_above(document, scene, named("New"), above).expect("add");
+    apply_all(document, commands)
+        .expect("apply")
+        .expect("changed")
+}
+
+#[test]
+fn a_new_layer_can_go_just_above_the_one_worked_on() {
+    let (a, b, c) = (named("A"), named("B"), named("C"));
+    let (ida, idb) = (a.id(), b.id());
+    let (document, scene) = build(vec![a, b, c]);
+    assert_eq!(
+        order(&add_on_top(&document, scene, Some(idb))),
+        plain(&["A", "New", "B", "C"])
+    );
+    assert_eq!(
+        order(&add_on_top(&document, scene, Some(ida))),
+        plain(&["New", "A", "B", "C"]),
+        "above the top layer it is the new top"
+    );
+    assert!(add_above(&document, scene, named("X"), Some(LayerId::new())).is_err());
+}
+
+#[test]
+fn above_a_masked_layer_the_new_layer_goes_above_its_mask() {
+    let mask = named("Mask").with_mask(true);
+    let masked = named("Masked");
+    let id = masked.id();
+    let (document, scene) = build(vec![named("Top"), mask, masked]);
+    assert_eq!(
+        order(&add_on_top(&document, scene, Some(id))),
+        plain(&["Top", "New", "Mask", "Masked"])
+    );
+}

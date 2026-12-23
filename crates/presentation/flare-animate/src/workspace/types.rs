@@ -4,6 +4,7 @@ use egui::{Key, Pos2, Rect, Vec2};
 use flare_core::{LayerId, Rgba8, SymbolId};
 use flare_history::EditorSession;
 use flare_runtime::{Rendered, Runtime};
+use flare_tools::free_transform::Frame;
 use flare_tools::free_transform::handles::Handle;
 use glamx::{DAffine2, DVec2};
 
@@ -241,9 +242,9 @@ pub(super) fn into_color_image(rendered: Rendered) -> egui::ColorImage {
 /// Height of the top bar, and of the integrated one: macOS centers its window buttons 14 px
 /// from the top and the shell cannot move them, so the bar they float over is as tall as the
 /// system title bar it replaces.
-pub(super) const TOP_BAR_HEIGHT: f32 = 38.0;
+pub(super) const TOP_BAR_HEIGHT: f32 = 32.0;
 
-pub(super) const INTEGRATED_TOP_BAR_HEIGHT: f32 = 28.0;
+pub(super) const INTEGRATED_TOP_BAR_HEIGHT: f32 = 26.0;
 /// The least the integrated bar is in points at a larger interface size: its buttons and a point
 /// above and below.
 pub(super) const MIN_INTEGRATED_TOP_BAR: f32 = 24.0;
@@ -311,8 +312,6 @@ pub(super) const TOOL_KEYS: &[(Key, Tool)] = &[
     (Key::R, Tool::Rectangle),
     (Key::O, Tool::Ellipse),
     (Key::G, Tool::PolyStar),
-    (Key::K, Tool::Bucket),
-    (Key::S, Tool::InkBottle),
     (Key::I, Tool::Eyedropper),
     (Key::E, Tool::Eraser),
     (Key::H, Tool::Hand),
@@ -322,7 +321,6 @@ pub(super) const TOOL_KEYS: &[(Key, Tool)] = &[
     (Key::Y, Tool::Pencil),
     (Key::B, Tool::Brush),
     (Key::M, Tool::Ruler),
-    (Key::X, Tool::Mirror),
 ];
 
 /// Frames `from..=to` of one layer, selected in the timeline for copying.
@@ -347,6 +345,8 @@ pub(super) struct PendingRender {
     pub(super) text_epoch: u64,
     /// The held drag it shows (see `Workspace::previewed_document`), if it is one.
     pub(super) preview: Option<u64>,
+    /// How the stage was drawn (see `Workspace::stage_look`).
+    pub(super) look: u64,
 }
 
 /// How many bytes of rendered frames are kept for reuse, and at most how many frames.
@@ -389,6 +389,8 @@ pub(super) struct StageTexture {
     pub(super) text_epoch: u64,
     /// The held drag it shows, if it is one.
     pub(super) preview: Option<u64>,
+    /// How the stage was drawn: outline mode and the layers shown as outlines.
+    pub(super) look: u64,
 }
 
 pub use super::tool_kind::Tool;
@@ -427,14 +429,20 @@ pub(super) enum DragMode {
     Rotate,
     /// Shearing the selection by an edge handle (dragging it with Alt held).
     Skew(Handle),
+    /// A selection box dragged out from empty stage: what it takes in is selected when it is let
+    /// go, added to the selection with Shift.
+    Marquee {
+        additive: bool,
+    },
 }
 
 /// Gesture in progress on the stage, in document coordinates. It is tool state only:
 /// the document changes when the gesture is released.
 #[derive(Clone, Copy)]
 pub(super) struct Drag {
-    /// The selection's bounds when the gesture began (used by scaling).
-    pub(super) bounds: Rect,
+    /// The selection's Free Transform frame when the gesture began (used by scaling and
+    /// skewing, along its own sides).
+    pub(super) frame: Frame,
     pub(super) mode: DragMode,
     pub(super) start: Pos2,
     pub(super) current: Pos2,
@@ -475,4 +483,9 @@ pub(super) struct Context {
     pub(super) symbol: SymbolId,
     pub(super) name: String,
     pub(super) session: EditorSession,
+    /// Where the symbol sits on the stage when it is edited in place (opened with a
+    /// double-click on an instance); `None` when it is edited on its own.
+    pub(super) place: Option<super::in_place::InPlace>,
+    /// The parent's frame when the symbol was opened, given back when it is left.
+    pub(super) parent_frame: u32,
 }

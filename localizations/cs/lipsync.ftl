@@ -26,3 +26,4 @@ lipsync-done-rhubarb =
         [one] Synchronizováno pomocí Rhubarb Lip Sync, klíčových snímků: { $n }.
        *[other] Synchronizováno pomocí Rhubarb Lip Sync, klíčových snímků: { $n }.
     }
+lipsync-pick-graphic = Vyberte instanci grafiky s kresbami úst a synchronizujte ji se zvukem.
