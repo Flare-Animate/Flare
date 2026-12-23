@@ -1,0 +1,41 @@
+{
+  "format": "anicraft",
+  "version": 6,
+  "generator": "AniCraft test fixture",
+  "paths": ["M0 0L100 0L100 50L0 50Z", "M0 0Q10 10 20 0"],
+  "document": {
+    "stage": {"width": 640, "height": 480, "fps": 12.0, "background": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}},
+    "scenes": [
+      {"name": "Main", "timeline": {"layers": [
+        {"id": 1, "name": "Ground", "kind": "Normal", "visible": true, "locked": false,
+         "keyframes": [
+           {"start": 0, "duration": 5, "label": "",
+            "elements": [
+              {"id": 10, "name": "box", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 10.0, 20.0]},
+               "color": null,
+               "kind": {"Shape": {"path": 0,
+                 "fill": {"Solid": {"r": 1.0, "g": 0.0, "b": 0.0, "a": 1.0}},
+                 "stroke": {"color": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}, "width": 2.0},
+                 "fill_rule": "NonZero", "merge": false}}}
+            ],
+            "tween": null}
+         ]},
+        {"id": 2, "name": "Hidden", "kind": "Normal", "visible": false, "locked": true, "parent": 3,
+         "keyframes": [
+           {"start": 0, "duration": 3,
+            "elements": [
+              {"id": 11, "transform": {"m": [2.0, 0.0, 0.0, 2.0, 0.0, 0.0]},
+               "kind": {"Shape": {"path": "M0 0L4 0L4 4Z",
+                 "fill": {"Solid": {"r": 0.0, "g": 0.0, "b": 1.0, "a": 0.5}}, "stroke": null, "merge": true}}}
+            ],
+            "tween": {"easing": {"Linear": null}, "kind": "Classic", "orient": false, "groups": [], "keep_area": false}},
+           {"start": 3, "duration": 2, "elements": [], "tween": null}
+         ]},
+        {"id": 3, "name": "Parts", "kind": "Folder", "visible": true, "locked": false, "keyframes": []}
+      ]}}
+    ],
+    "library": [],
+    "bitmaps": [],
+    "sounds": []
+  }
+}

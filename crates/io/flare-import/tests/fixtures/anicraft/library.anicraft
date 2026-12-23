@@ -1,0 +1,62 @@
+{
+  "format": "anicraft",
+  "version": 6,
+  "generator": "AniCraft test fixture",
+  "paths": ["M0 0L10 0L10 10Z"],
+  "document": {
+    "stage": {"width": 320, "height": 240, "fps": 24.0, "background": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}},
+    "scenes": [
+      {"name": "Scene 1", "timeline": {"layers": [
+        {"id": 1, "name": "Actors", "kind": "Normal", "keyframes": [
+          {"start": 0, "duration": 4, "elements": [
+            {"id": 20, "name": "hero", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 5.0, 6.0]},
+             "kind": {"Symbol": {"symbol": 100, "loop_mode": "Loop", "first_frame": 0, "blend": "Normal", "filters": [], "events": []}}}
+          ]},
+          {"start": 4, "duration": 2, "elements": [
+            {"id": 21, "name": "a", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+             "kind": {"Shape": {"path": 0, "fill": {"Solid": {"r": 0.0, "g": 1.0, "b": 0.0, "a": 1.0}}, "stroke": null, "merge": false}}},
+            {"id": 22, "name": "missing", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+             "kind": {"Symbol": {"symbol": 999, "loop_mode": "Loop", "first_frame": 0, "blend": "Normal", "filters": [], "events": []}}},
+            {"id": 23, "name": "group", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 50.0, 0.0]},
+             "kind": {"Group": {"members": {"layers": [
+               {"id": 9, "name": "inner", "keyframes": [
+                 {"start": 0, "duration": 1, "elements": [
+                   {"id": 24, "transform": {"m": [1.0, 0.0, 0.0, 1.0, 1.0, 1.0]},
+                    "kind": {"Shape": {"path": 0, "fill": {"Solid": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}}, "stroke": null, "merge": false}}}
+                 ]}
+               ]}
+             ]}}}}
+          ]}
+        ]}
+      ]}}
+    ],
+    "library": [
+      {"id": 100, "name": "Hero", "kind": "Graphic", "timeline": {"layers": [
+        {"id": 5, "name": "Body", "keyframes": [
+          {"start": 0, "duration": 1, "elements": [
+            {"id": 30, "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+             "kind": {"Symbol": {"symbol": 101, "loop_mode": "Loop", "first_frame": 0, "blend": "Normal", "filters": [], "events": []}}}
+          ]}
+        ]}
+      ]}},
+      {"id": 101, "name": "Head", "kind": "MovieClip", "timeline": {"layers": [
+        {"id": 6, "name": "Circle", "keyframes": [
+          {"start": 0, "duration": 1, "elements": [
+            {"id": 31, "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+             "kind": {"Shape": {"path": 0, "fill": {"Solid": {"r": 1.0, "g": 1.0, "b": 0.0, "a": 1.0}}, "stroke": null, "merge": false}}}
+          ]}
+        ]}
+      ]}},
+      {"id": 102, "name": "Loop", "kind": "Graphic", "timeline": {"layers": [
+        {"id": 7, "name": "Self", "keyframes": [
+          {"start": 0, "duration": 1, "elements": [
+            {"id": 32, "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+             "kind": {"Symbol": {"symbol": 102, "loop_mode": "Loop", "first_frame": 0, "blend": "Normal", "filters": [], "events": []}}}
+          ]}
+        ]}
+      ]}}
+    ],
+    "bitmaps": [],
+    "sounds": []
+  }
+}

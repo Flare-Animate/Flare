@@ -19,6 +19,7 @@ Flash workspaces and OpenToonz-inspired features follow once the core workflow i
 
 - [MOHO.md](MOHO.md): Moho and Anime Studio projects and BVH: what is read, verified, and still a gap
 - [WICK.md](WICK.md): Wick Editor projects (`.wick`): the zip layout, what is imported, what is reported, and what is spec-only
+- [ANICRAFT.md](ANICRAFT.md): AniCraft documents (`.anicraft`): the envelope, what is imported, what is reported, and the limits
 - [PARITY.md](PARITY.md): what the archived C++ project had and what Flare does with it
 - [ROADMAP.md](ROADMAP.md): milestones, what is done, and the next independent branches
 - [BACKLOG.md](BACKLOG.md): the reference backlog: what the absorbed and upstream projects have, the licences, and the work packages

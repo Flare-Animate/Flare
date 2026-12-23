@@ -4,6 +4,7 @@ use serde_json::Value;
 use std::path::Path;
 use std::process::{Command, Output};
 
+mod anicraft;
 mod bend_edge;
 mod bitmap_compression;
 mod bitmap_tween;

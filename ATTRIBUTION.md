@@ -24,6 +24,11 @@ copied; the Flare code is new and fitted to Flare's document model):
   `crates/editing/flare-tools/src/lasso/fill.rs`.
 - Movie Explorer, the movie as a tree with a search (its ADR 0058): `crates/editing/flare-editor/src/explorer`.
 
+Read for the file format only, and written again in Flare's code (no source file copied): the
+`.anicraft` importer in `crates/io/flare-import/src/anicraft/`, from the envelope and document
+definitions in AniCraft's `crates/doc`, `crates/engine/src/format.rs` and its `path_table.rs`, and
+the path data format in `crates/geom`. The document is described in [docs/ANICRAFT.md](docs/ANICRAFT.md).
+
 If a future change copies a file from AniCraft, this file gets its licence text and the copied file's
 path, and the licence text is kept in the repository next to it.
 

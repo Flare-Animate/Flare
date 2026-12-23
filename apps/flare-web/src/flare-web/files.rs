@@ -97,6 +97,7 @@ pub async fn pick_bounded(
 pub const OPEN_EXTENSIONS: &[&str] = &[
     "flare",
     "fla",
+    "anicraft",
     "swf",
     "xstage",
     "moho",

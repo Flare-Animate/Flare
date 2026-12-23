@@ -2482,6 +2482,7 @@ dependencies = [
 name = "flare-import"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "flare-commands",
  "flare-core",
  "flare-document",

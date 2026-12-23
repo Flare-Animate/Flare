@@ -7,6 +7,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+flare-commands.workspace = true
 flare-core.workspace = true
 flare-document.workspace = true
 flare-moho.workspace = true
@@ -16,6 +17,7 @@ flare-text.workspace = true
 flare-tween.workspace = true
 flare-storage.workspace = true
 flate2.workspace = true
+base64.workspace = true
 gif.workspace = true
 image = { workspace = true, features = ["bmp", "tga", "tiff", "webp", "qoi", "pnm", "ico", "exr", "hdr", "dds"] }
 image-webp.workspace = true
@@ -34,7 +36,6 @@ serde.workspace = true
 zstd.workspace = true
 
 [dev-dependencies]
-flare-commands.workspace = true
 flare-video.workspace = true
 flare-eval.workspace = true
 flare-render.workspace = true

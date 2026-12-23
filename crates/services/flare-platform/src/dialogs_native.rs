@@ -10,6 +10,7 @@ pub fn pick_open(filter: &str) -> Option<std::path::PathBuf> {
             &[
                 "flare",
                 "fla",
+                "anicraft",
                 "xfl",
                 "swf",
                 "xstage",

@@ -8,8 +8,9 @@ use std::path::Path;
 /// OpenToonz (`.tnz`, `.tpl`, `.plt`, `.tlv`, `.pli`), Moho, BVH, FlipaClip and Flipnote files
 /// come back here with their importers.
 pub const PROJECT_EXTENSIONS: [&str; 1] = ["flare"];
-pub const IMPORT_EXTENSIONS: [&str; 53] = [
+pub const IMPORT_EXTENSIONS: [&str; 54] = [
     "fla",
+    "anicraft",
     "xfl",
     "svg",
     "png",
