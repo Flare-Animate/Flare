@@ -77,9 +77,7 @@ mod programs {
     /// Runs `call` again while the script it runs is busy (`ETXTBSY`): a child forked by another
     /// test in this binary can hold a script written a moment ago open until its exec. The
     /// script is only busy for that moment, so a short wait and another try is the answer.
-    fn busy_retry<T>(
-        mut call: impl FnMut() -> Result<T, FfmpegError>,
-    ) -> Result<T, FfmpegError> {
+    fn busy_retry<T>(mut call: impl FnMut() -> Result<T, FfmpegError>) -> Result<T, FfmpegError> {
         for _ in 0..200 {
             match call() {
                 Err(FfmpegError::Io(error)) if error.raw_os_error() == Some(26) => {
