@@ -50,7 +50,7 @@ pub(crate) fn width_note(document: &Document, format: &str) -> Option<Diagnostic
         document,
         |l| {
             l.spans().iter().any(|span| {
-                span.elements().any(|content| matches!(content, flare_document::Content::Shape(shape) if shape.width().is_some()))
+                span.elements().any(|content| matches!(content, flare_document::Content::Shape(shape) if shape.width().is_some() && shape.outlined_for_export().width().is_some()))
             })
         },
         |listed| {

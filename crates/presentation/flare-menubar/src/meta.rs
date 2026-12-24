@@ -117,6 +117,8 @@ impl MenuAction {
             Self::ToolLine => "N",
             Self::ToolRectangle => "R",
             Self::ToolEllipse => "O",
+            // Width has no letter in Animate; C is free in every set here.
+            Self::ToolWidth => "C",
             // Not a tool, but a tool's own switch, a bare letter as in Animate.
             Self::ToggleObjectDrawing => "J",
             // The color wells' swap button and Modify > Shape > Smooth, on the letters the
@@ -137,7 +139,6 @@ impl MenuAction {
                 Self::ToolMagnet
                     | Self::ToolPolygon
                     | Self::ToolAssetWarp
-                    | Self::ToolWidth
                     | Self::ToolWarp
                     | Self::ToolBendLine
                     | Self::ToolInkBottle

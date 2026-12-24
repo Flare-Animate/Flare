@@ -245,3 +245,31 @@ fn strokes_are_round_unless_told_otherwise_and_keep_their_style() {
         "copying the paint copies the style"
     );
 }
+
+#[test]
+fn a_varying_line_is_exported_as_its_outline_filled_in_the_stroke_colour() {
+    use crate::{ProfilePreset, Stroke};
+    let line = vec![
+        PathSegment::MoveTo(DocumentPoint::new(0.0, 0.0).expect("finite")),
+        PathSegment::LineTo(DocumentPoint::new(100.0, 0.0).expect("finite")),
+    ];
+    let ink = Rgba8::opaque(10, 20, 30);
+    let shape = Shape::new(ShapeId::new(), line, Rgba8::TRANSPARENT)
+        .expect("line")
+        .with_stroke(Stroke::new(6.0, ink).expect("stroke"))
+        .with_width(ProfilePreset::TaperBoth.profile().expect("profile"));
+    let exported = shape.outlined_for_export();
+    assert!(exported.stroke().is_none() && exported.width().is_none());
+    assert_eq!(exported.flat_fill(), ink);
+    // A plain stroke, and a shape with its own fill, are kept as they are.
+    let plain = shape.clone().without_width();
+    assert!(matches!(
+        plain.outlined_for_export(),
+        std::borrow::Cow::Borrowed(_)
+    ));
+    let filled = shape.with_fill(Rgba8::opaque(1, 2, 3));
+    assert!(matches!(
+        filled.outlined_for_export(),
+        std::borrow::Cow::Borrowed(_)
+    ));
+}

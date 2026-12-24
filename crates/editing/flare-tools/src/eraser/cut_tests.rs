@@ -339,3 +339,26 @@ fn with_pressure_a_light_touch_rubs_narrower_and_a_mouse_rubs_full_width() {
     let radius = dot[0].length();
     assert!((radius - 10.0 * f64::from(MIN_ERASER_PRESSURE_WIDTH)).abs() < 1e-9);
 }
+
+#[test]
+fn the_pieces_of_a_cut_varying_stroke_keep_the_part_of_its_profile_they_cover() {
+    use flare_document::{ProfilePreset, WidthProfile};
+    let profile: WidthProfile = ProfilePreset::TaperBoth.profile().expect("profile");
+    let stroked = line((0.0, 0.0), (100.0, 0.0)).with_width(profile.clone());
+    let pieces = left(cut(&stroked, &[band(40.0, -10.0, 60.0, 10.0)]));
+    assert_eq!(pieces.len(), 2, "one piece either side of the eraser");
+    let (first, second) = (&pieces[0], &pieces[1]);
+    let first = first.width().expect("the first piece keeps a profile");
+    let second = second.width().expect("the second piece keeps a profile");
+    // The first piece covers the original's first 40 units, so its ends are the profile at 0 and at 0.4.
+    assert_eq!(first.at(0.0), profile.at(0.0));
+    let at_end = profile.at(0.4);
+    assert!((first.at(1.0).0 - at_end.0).abs() < 1e-4 && (first.at(1.0).1 - at_end.1).abs() < 1e-4);
+    // The second covers 60 to 100: from the profile at 0.6 to its end.
+    let at_start = profile.at(0.6);
+    assert!(
+        (second.at(0.0).0 - at_start.0).abs() < 1e-4
+            && (second.at(0.0).1 - at_start.1).abs() < 1e-4
+    );
+    assert_eq!(second.at(1.0), profile.at(1.0));
+}

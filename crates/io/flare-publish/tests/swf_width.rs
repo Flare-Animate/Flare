@@ -42,15 +42,15 @@ fn movie(varying: bool) -> Document {
 }
 
 #[test]
-fn a_varying_stroke_publishes_with_a_note_that_its_widths_are_not_kept() {
+fn a_varying_line_publishes_as_its_outline_with_no_note() {
     let tapered = publish_swf(&movie(true), &PublishOptions::default()).expect("publish");
     let uniform = publish_swf(&movie(false), &PublishOptions::default()).expect("publish");
     assert!(
-        tapered
+        !tapered
             .diagnostics
             .iter()
             .any(|d| d.message.contains("varies in width")),
-        "{:?}",
+        "the outline keeps the taper: {:?}",
         tapered.diagnostics
     );
     assert!(
@@ -58,5 +58,42 @@ fn a_varying_stroke_publishes_with_a_note_that_its_widths_are_not_kept() {
             .diagnostics
             .iter()
             .any(|d| d.message.contains("varies in width"))
+    );
+}
+
+#[test]
+fn a_varying_stroke_on_a_filled_shape_keeps_its_note() {
+    // The outline would need the shape's own fill too, which one SWF fill cannot hold.
+    let path = vec![
+        PathSegment::MoveTo(point(4.0, 4.0)),
+        PathSegment::LineTo(point(36.0, 4.0)),
+        PathSegment::LineTo(point(36.0, 16.0)),
+        PathSegment::Close,
+    ];
+    let shape = Shape::new(ShapeId::new(), path, Rgba8::opaque(0, 200, 0))
+        .expect("shape")
+        .with_stroke(Stroke::new(8.0, Rgba8::opaque(200, 0, 0)).expect("stroke"))
+        .with_width(ProfilePreset::TaperBoth.profile().expect("profile"));
+    let layer = Layer::new(
+        LayerId::new(),
+        "L",
+        vec![FrameSpan::new(0, NonZeroU32::MIN, Content::Shape(shape))],
+    )
+    .expect("layer");
+    let document = Document::new(
+        DocumentId::new(),
+        FrameRate::new(24, 1).expect("rate"),
+        vec![Scene::new(SceneId::new(), "S", Timeline::new(vec![layer]))],
+        vec![],
+    )
+    .expect("document");
+    let published = publish_swf(&document, &PublishOptions::default()).expect("publish");
+    assert!(
+        published
+            .diagnostics
+            .iter()
+            .any(|d| d.message.contains("varies in width")),
+        "{:?}",
+        published.diagnostics
     );
 }

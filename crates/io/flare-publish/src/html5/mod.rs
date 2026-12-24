@@ -258,7 +258,7 @@ pub fn publish_html5(
     let mut flags = FillFlags::default();
     let mut index_of = |shape: &Shape, phase: u64, shapes: &mut Vec<Value>| -> Option<usize> {
         *known.entry((shape.id(), phase)).or_insert_with(|| {
-            describe(shape, &mut flags).map(|value| {
+            describe(&shape.outlined_for_export(), &mut flags).map(|value| {
                 shapes.push(value);
                 shapes.len() - 1
             })

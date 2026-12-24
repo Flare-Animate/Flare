@@ -258,6 +258,9 @@ fn gradient_style(gradient: &flare_document::Gradient) -> FillStyle {
 
 /// The shape as a `DefineShape4`, or `None` when nothing would be drawn.
 pub fn define_shape(id: CharacterId, shape: &Shape, approximated: &mut bool) -> Option<swf::Shape> {
+    // A varying stroke is written as its outline, which SWF can fill.
+    let shape = shape.outlined_for_export();
+    let shape = shape.as_ref();
     let fill = shape.flat_fill();
     let has_fill = shape.gradient().map_or(fill.a > 0, |g| !g.is_invisible());
     let stroke = shape.stroke();

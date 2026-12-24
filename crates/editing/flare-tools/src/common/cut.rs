@@ -3,6 +3,7 @@
 //! outlined shape is a fill and a line, as erasing does in Animate: the cut edge of a fill gets no
 //! outline of its own.
 
+use super::cut_width::{owner, piece_profile};
 use flare_core::{DocumentPoint, Rgba8, ShapeId};
 use flare_document::{MAX_SEGMENTS, PathSegment, Shape};
 use glamx::DVec2;
@@ -219,7 +220,22 @@ pub fn cut(shape: &Shape, eraser: &[Vec<DVec2>]) -> Cut {
                     boundary_included: false,
                 },
             );
-            if !outside.is_empty() {
+            if let Some(width) = shape.width() {
+                // A varying stroke: each piece keeps the part of its profile it covers.
+                for piece in &outside {
+                    let profile = piece
+                        .first()
+                        .and_then(|p| owner(&lines, *p))
+                        .and_then(|i| piece_profile(width, lines.get(i)?, piece));
+                    let made = path_of(std::slice::from_ref(piece), false)
+                        .and_then(|path| Shape::new(ShapeId::new(), path, Rgba8::TRANSPARENT).ok())
+                        .map(|s| s.with_stroke(stroke).merged(shape.is_merged()));
+                    left.push(match (made, profile) {
+                        (Some(s), Some(p)) => Some(s.with_width(p)),
+                        (made, _) => made,
+                    });
+                }
+            } else if !outside.is_empty() {
                 let line = path_of(&outside, false)
                     .and_then(|path| Shape::new(ShapeId::new(), path, Rgba8::TRANSPARENT).ok())
                     .map(|s| s.with_stroke(stroke).merged(shape.is_merged()));

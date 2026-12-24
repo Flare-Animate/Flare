@@ -39,8 +39,9 @@ to self-intersect on the inside of a tight bend.
 - Round joins and caps are used whatever join and cap the stroke names, except that a butt cap is kept. A dash
   style is not applied to a varying stroke, which is drawn solid.
 - The pieces overlap, so the outline is for filling, not for measuring its area. Vector formats whose shapes are
-  edges with a fill on each side (SWF, XFL) cannot take overlapping pieces, so they write the stroke at its nominal
-  width and report it.
+  edges with a fill on each side (SWF, XFL) cannot take overlapping pieces, so they write the outline as one filled
+  shape, the stroke's colour, when the shape has no fill of its own. A shape with its own fill keeps its nominal
+  stroke there and the export reports it. The HTML5 page takes the same route.
 
 ## Tweens
 
@@ -73,9 +74,8 @@ cost to watch if a drawing has thousands of them.
 ## Not built
 
 - Saved profiles of one's own. AniCraft lists them as not yet in its ADR 0018 too.
-- A keyboard letter for the tool. U is the Ink Bottle in Flare's shortcut sets.
 - Dash styles on a varying stroke, and joins and caps other than round on a varying stroke.
-- A profile carried into the pieces a cut makes (the Eraser, the marquee cut of merged drawing). The pieces are new
-  shapes with the nominal stroke.
-- A profile in the HTML5 page, and in SWF and XFL output (written at nominal width and reported).
+- Other cuts that reuse the shared cut (the lasso split, the Brush, Combine and Smooth) keep their nominal stroke
+  unless they go through the Eraser's line path. The Eraser's line cut keeps each piece's share of the profile
+  (`flare_tools::common::cut_width`, one shape per piece) and has a test; the others are not checked for it.
 - XFL import and export of Animate's own width data (the format is not publicly documented).

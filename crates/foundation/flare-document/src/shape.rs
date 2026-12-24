@@ -144,6 +144,27 @@ impl Shape {
         )
     }
 
+    /// The shape as a format without varying strokes must hold it: a varying stroke on a shape with
+    /// no fill of its own becomes its outline, filled in the stroke's colour and opacity, with no
+    /// stroke. Any other shape is borrowed as it is, and keeps its nominal width (which the export
+    /// reports).
+    pub fn outlined_for_export(&self) -> std::borrow::Cow<'_, Shape> {
+        // A shape with its own fill as well cannot be one fill here, so it keeps its stroke.
+        let (Some(stroke), Some(outline)) = (self.stroke, self.width_outline()) else {
+            return std::borrow::Cow::Borrowed(self);
+        };
+        if !self.fill_is_invisible() {
+            return std::borrow::Cow::Borrowed(self);
+        }
+        let c = stroke.color();
+        let alpha = (f64::from(c.a) * stroke.opacity().clamp(0.0, 1.0)).round() as u8;
+        let fill = flare_core::Rgba8::new(c.r, c.g, c.b, alpha);
+        match Shape::new(self.id, outline, fill) {
+            Ok(shape) => std::borrow::Cow::Owned(shape),
+            Err(_) => std::borrow::Cow::Borrowed(self),
+        }
+    }
+
     /// How far the stroke can reach from its path, in the shape's own units: its nominal half-width
     /// at the widest a width profile makes it. Picking and bounds use this, as a superset.
     pub fn stroke_reach(&self) -> f64 {
