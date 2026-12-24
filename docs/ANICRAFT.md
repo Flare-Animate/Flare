@@ -37,7 +37,8 @@ absolute `M`, `L`, `Q`, `C` and `Z` only; a relative or arc command drops its sh
 - Keyframes: each becomes a frame span lasting the keyframe's length.
 - Shapes: the path (moved by the element's transform), a solid fill, a linear or radial gradient
   (spread Pad, Reflect or Repeat), a picture fill from the library (tiled or once, with its matrix),
-  and a solid stroke whose width follows the transform's scale. Merged drawings keep their flag.
+  and a solid stroke whose width follows the transform's scale. A stroke's width profile (its width
+  points, as the Width tool makes them) is kept, and scales with the stroke. Merged drawings keep their flag.
 - Symbol instances, with their transform. A group becomes a Graphic symbol of its members.
 - A keyframe holding several elements becomes one Graphic symbol with an instance, one layer per
   element. The symbols made this way are named "Frame contents".
@@ -58,7 +59,7 @@ Each one is a note in the import's report, with the place it is in:
   Normal, and colour effects on instances.
 - Warps and primitives on shapes: the shape keeps its plain outline.
 - A radial gradient's focus and matrix: the gradient is drawn round.
-- The fill rule of a shape and a stroke's profile and style.
+- The fill rule of a shape and a stroke's style (its caps, joins and dashes are read as the stroke's own).
 
 ## Limits
 

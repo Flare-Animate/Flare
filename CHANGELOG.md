@@ -8,6 +8,9 @@ All notable changes are listed here. The format follows
 
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
+### Added
+- The Width tool, as Animate's: select a stroke to see its width points, drag a handle to make the stroke wider or narrower there (Alt for one side), drag a dot to slide a point, drag the stroke to add one, and Delete takes the chosen point away. The Tool tab has the built-in profiles (taper both ends, taper start, taper end, bulge, pinch, uniform). A varying stroke is drawn, exported to SVG, tweened between keyframes and saved (schema 12, older builds refuse it by name). `flare width` and the `width_*` MCP tools make the same edits, and an `.anicraft` stroke's width profile is imported. Adapted from AniCraft (see ATTRIBUTION.md).
+
 ### Changed
 - F5 with several frames selected reaches the last selected frame, on every selected layer, as in Animate; before, the layer grew only to the first. When the selection lies within the layer's frames, as many frames as are selected go in. `flare frame insert-frame --to` and the MCP's `insert_frame` with `to` do the same.
 - The Paint Bucket sees only the layer it pours on, as in Animate: the drawings of other layers no longer close the area it fills, nor take its paint. Before, lines of the layer below cut the fill short.

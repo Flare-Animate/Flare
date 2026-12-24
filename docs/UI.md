@@ -405,6 +405,22 @@ and Replace All changes every match, each as one undo step. A replacement is lai
 text worker, so a font that is not on the machine waits for it as text does elsewhere. The engine is
 `flare_editor::find`, the same one `flare find` and the MCP tools use.
 
+## Width
+
+The Width tool is in the "…" (More tools) list, where Animate keeps it (`workspace/tools/width.rs`, drawn by
+`assets/ui/icons/tool-width.svg`). It has no letter key: U is the Ink Bottle here. The stroke the tool works on (the one selected, or else the bottom element of the active layer at this
+frame) shows its width points: each is a cross-section across the stroke, with a
+diamond handle on either side and a dot on the line. A press on a handle and a drag sizes the stroke there,
+both sides together keeping their difference, and Alt sizes one side alone; a press on a dot slides the
+point along the stroke; a press on the stroke elsewhere adds a point there, sized by how far the pointer is
+from the stroke. While the button is held the stage shows the stroke as the release would leave it, made
+with the very batch the release commits, so what is let go is what was shown. Each drag is one undo step.
+Delete takes the chosen point away, and a stroke left with no points is one width all along. The Tool tab
+offers the built-in profiles (Uniform, Taper both ends, Taper start, Taper end, Bulge, Pinch), which apply to
+every stroke selected, or to the one the tool works on, as one step. Saved profiles of one's own are not
+built. A stroke's widths are factors of its own width, so changing the width in Properties scales the whole
+profile, and a stroke that varies is drawn as the outline it makes, filled in its colour.
+
 ## Asset Warp
 
 The Asset Warp tool has a cell of its own in the strip (its icon is the house-style drawing in
@@ -780,8 +796,7 @@ slot, or right-click it, to open its list (it stays open when the button comes u
 over a tool picks it); picking a tool from the list makes it the one the cell
 shows, and keys that pick a tool (A for Subselection, O for Oval) change what its cell shows too.
 The "…" button (More tools) opens a list of the tools that are not in the strip:
-Flare's own Mirror and Ruler, Smudge and Blur (see Blur and Smudge above), the Camera and the Bone tool, and 3D Rotation, 3D Translation, Deco, Bind and
-Width, which are not built. Tools that are not built are dimmed with a note, like the menu's planned commands.
+Flare's own Mirror and Ruler, Smudge and Blur (see Blur and Smudge above), the Camera and the Bone tool, and 3D Rotation, 3D Translation, Deco and Bind, which are not built; Width is built (see Width below). Tools that are not built are dimmed with a note, like the menu's planned commands.
 Escape, a pick or a click elsewhere closes a list. The strip scrolls
 when it is taller than its panel.
 Any tool in the dots list can be dragged out of it onto the strip, where it becomes a cell of its own just above the dots (the tools not built too, dimmed); a right click on it offers Remove from toolbar, and it is in the list again. The tools put there are kept with the preferences, and Restore defaults empties them. Escape, or letting go away from the strip, drops the tool being dragged.

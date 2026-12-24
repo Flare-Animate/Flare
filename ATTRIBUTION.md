@@ -14,6 +14,16 @@ Source: <https://github.com/storytold/anicraft> (its `docs/parity.md`, its decis
 Rebuilt in Flare's own code, following the behaviour those documents describe (no source file was
 copied; the Flare code is new and fitted to Flare's document model):
 
+Adapted from AniCraft, not only read: its variable-width strokes, the width profile and its monotone
+interpolation, the built-in profiles, and the Width tool's gestures (its ADR 0018, `crates/doc/src/width.rs`,
+`crates/engine/src/cmds_width.rs` and `src/widthtool.rs`). The code is fitted to Flare's document model and
+command batches: `crates/foundation/flare-document/src/width/`, `crates/editing/flare-tools/src/width/` and
+`crates/presentation/flare-animate/src/workspace/tools/width.rs`. The licence texts are kept in
+[third_party/anicraft](third_party/anicraft/README.md).
+
+Rebuilt in Flare's own code, following the behaviour those documents describe (no source file was
+copied; the Flare code is new and fitted to Flare's document model):
+
 - Find and Replace panel (its ADR 0058, the Find window): `crates/presentation/flare-animate/src/workspace/find_panel.rs`
   on the engine `crates/editing/flare-editor/src/find`.
 - Combine Objects, Union, Intersect, Punch and Crop (its ADR 0073, groups and combine objects):
