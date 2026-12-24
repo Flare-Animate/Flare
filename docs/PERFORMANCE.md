@@ -74,6 +74,15 @@ goes and what a change bought, not what any other machine will do.
 Seven threads were no better than four (20 000 shapes: 9.2 ms against 8.6 ms) and slower on
 small frames (100 shapes: 2.0 ms against 0.9 ms), so the cap is four and the threshold 800.
 
+## Merge Drawing and tapered strokes
+
+`cargo bench -p flare-tools --bench reshape -- merge/ --quick` measured the time to plan a line
+crossing 100 of the benchmark's 24-point strokes. Planning took 0.70 ms with 100 strokes on
+the layer and 2.16 ms with 1,000. The new line must yield 101 pieces in each case. The plan
+limits intersection work to one million comparisons and rejects an oversized edit as a unit.
+The same run measured the two sides of a tapered brush stroke at width 8 and smoothing 2.
+Two samples took 3.45 µs and 2,000 took 116 µs. These are release measurements on one machine.
+
 ## Libraries: where they are used, and why not elsewhere
 
 - **The Paint Bucket's area search** runs on the UI thread, on the click, because it is one

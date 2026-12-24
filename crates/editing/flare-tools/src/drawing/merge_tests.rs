@@ -134,3 +134,73 @@ fn a_tweened_keyframe_is_refused_as_for_any_drawing() {
         Err(DrawRefusal::Held)
     );
 }
+
+fn ink(a: (f64, f64), b: (f64, f64)) -> Shape {
+    Shape::line(
+        ShapeId::new(),
+        a,
+        b,
+        flare_document::Stroke::new(1., RED).expect("stroke"),
+    )
+    .expect("line")
+    .merged(true)
+}
+
+#[test]
+fn crossing_and_t_joints_make_individually_editable_lines_in_one_step() {
+    for (start, count) in [(-10., 4), (10., 3)] {
+        let mut f = fixture();
+        draw(&mut f, 0, vec![ink((0., 10.), (20., 10.))]).expect("base");
+        let before = span_at(&f, 0);
+        let plan = draw(&mut f, 0, vec![ink((10., start), (10., 20.))]).expect("cross");
+        assert_eq!(plan.placed.len(), count - 2);
+        let span = span_at(&f, 0);
+        assert_eq!(span.elements().count(), count);
+        for c in span.elements() {
+            let Content::Shape(s) = c else { panic!("line") };
+            assert!(s.path().iter().any(|p|matches!(p,flare_document::PathSegment::MoveTo(p)|flare_document::PathSegment::LineTo(p) if p.as_vec()==glamx::DVec2::splat(10.))));
+        }
+        f.session.undo();
+        assert_eq!(span_at(&f, 0), before);
+    }
+}
+
+#[test]
+fn only_a_complete_cut_divides_a_fill() {
+    for (end, count) in [(10., 2), (20., 3), (30., 3)] {
+        let mut f = fixture();
+        draw(&mut f, 0, vec![merged(0., BLUE)]).expect("fill");
+        let plan = draw(&mut f, 0, vec![ink((0., 10.), (end, 10.))]).expect("stroke");
+        assert_eq!(plan.placed[0].element, count - 1);
+        assert_eq!(span_at(&f, 0).elements().count(), count);
+    }
+}
+
+#[test]
+fn touching_fills_and_straight_continuations_join_but_corners_remain() {
+    let mut f = fixture();
+    draw(&mut f, 0, vec![merged(0., BLUE), merged(20., BLUE)]).expect("touching");
+    assert_eq!(span_at(&f, 0).elements().count(), 1);
+    let plan = draw(
+        &mut f,
+        0,
+        vec![
+            ink((0., 40.), (10., 40.)),
+            ink((10., 40.), (20., 40.)),
+            ink((20., 40.), (20., 60.)),
+        ],
+    )
+    .expect("corner");
+    assert_eq!(plan.placed.len(), 2);
+    assert_eq!(span_at(&f, 0).elements().count(), 3);
+}
+
+#[test]
+fn a_fractional_crossing_is_not_mistaken_for_a_straight_continuation() {
+    let mut f = fixture();
+    let y = 250.6569865987188;
+    draw(&mut f, 0, vec![ink((0., y), (16., y))]).expect("base");
+    let plan = draw(&mut f, 0, vec![ink((8., -5.), (8., 1005.))]).expect("cross");
+    assert_eq!(plan.placed.len(), 2);
+    assert_eq!(span_at(&f, 0).elements().count(), 4);
+}

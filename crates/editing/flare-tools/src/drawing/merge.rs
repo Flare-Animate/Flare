@@ -124,14 +124,6 @@ fn joins(piece: &Shape, fill: &Shape) -> bool {
         && piece.fill() == fill.fill()
 }
 
-fn overlap(a: &[Contour], b: &[Contour]) -> bool {
-    boxes_meet(a, b)
-        && !a
-            .to_vec()
-            .overlay(&b.to_vec(), OverlayRule::Intersect, FillRule::NonZero)
-            .is_empty()
-}
-
 /// `pieces` with the new `fill` drawn over them: the same colour joined into it, everything else
 /// cut where it covers it, and the fill itself on top.
 fn cover(pieces: Vec<(Shape, bool)>, fill: Shape) -> Vec<(Shape, bool)> {
@@ -151,12 +143,17 @@ fn cover(pieces: Vec<(Shape, bool)>, fill: Shape) -> Vec<(Shape, bool)> {
         };
         if near && joins(piece, &fill) {
             let theirs = areas(piece);
-            if overlap(&theirs, &joined) {
-                joined = joined
-                    .overlay(&theirs, OverlayRule::Union, FillRule::NonZero)
-                    .into_iter()
-                    .flatten()
-                    .collect();
+            if !boxes_meet(&theirs, &joined) {
+                continue;
+            }
+            let union = joined.overlay(&theirs, OverlayRule::Union, FillRule::NonZero);
+            // A shared edge connects two fills even though its area is zero.
+            if union.len() == 1
+                || !joined
+                    .overlay(&theirs, OverlayRule::Intersect, FillRule::NonZero)
+                    .is_empty()
+            {
+                joined = union.into_iter().flatten().collect();
                 absorbed[index] = true;
                 joined_reach = match (joined_reach, hull(piece.path())) {
                     (Some(a), Some(b)) => Some((

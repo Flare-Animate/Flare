@@ -12,6 +12,7 @@ use glamx::DAffine2;
 
 use crate::common::{SpanRef, fresh_content, scene_timeline};
 
+mod intersections;
 mod merge;
 pub use merge::{Merged, TooManyPieces, merge_into, merged_count};
 
@@ -115,7 +116,8 @@ fn merge_plan(mut plan: DrawPlan) -> Result<DrawPlan, DrawRefusal> {
             other => kept.push(other.clone()),
         }
     }
-    let merged = merge_into(kept, drawn).map_err(|_| DrawRefusal::TooMany)?;
+    let merged =
+        intersections::subdivide(merge_into(kept, drawn).map_err(|_| DrawRefusal::TooMany)?)?;
     *span = span
         .with_elements(merged.elements)
         .ok()
