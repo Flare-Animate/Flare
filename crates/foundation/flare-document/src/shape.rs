@@ -6,6 +6,7 @@ use thiserror::Error;
 
 use crate::text::TextSource;
 use crate::warp::{Warp, warp_path};
+use crate::width::{WidthProfile, variable_outline};
 
 /// Upper bound on segments per shape; imports and edits cannot exceed it.
 pub const MAX_SEGMENTS: usize = 1_000_000;
@@ -62,6 +63,9 @@ pub struct Shape {
     /// Asset Warp's pins over this outline, when it is bent. The path stays as drawn; the warp is
     /// applied when the shape is drawn.
     warp: Option<Box<Warp>>,
+    /// The stroke's width points, when it varies along its length (Animate's Width tool). Only
+    /// meaningful with a stroke; a uniform stroke has none, so this is `None` for it.
+    width: Option<Box<WidthProfile>>,
 }
 
 impl Shape {
@@ -97,7 +101,59 @@ impl Shape {
             text: None,
             merged: false,
             warp: None,
+            width: None,
         })
+    }
+
+    /// This shape's stroke varying in width by `profile`.
+    #[must_use]
+    pub fn with_width(mut self, profile: WidthProfile) -> Self {
+        self.width = Some(Box::new(profile));
+        self
+    }
+
+    /// This shape's stroke at one width, as a uniform stroke has it.
+    #[must_use]
+    pub fn without_width(mut self) -> Self {
+        self.width = None;
+        self
+    }
+
+    /// The width points of this shape's stroke, when it varies along its length.
+    pub fn width(&self) -> Option<&WidthProfile> {
+        self.width.as_deref()
+    }
+
+    /// The outline a variable-width stroke is drawn as, in the shape's own units, filled in the
+    /// stroke's color. `None` when the stroke is uniform or its outline is too large to make; the
+    /// stroke is then drawn at its nominal width.
+    pub fn width_outline(&self) -> Option<Vec<PathSegment>> {
+        self.width_outline_of(&self.drawn_path())
+    }
+
+    /// [`width_outline`](Self::width_outline) for a `path` the caller has already drawn (its
+    /// `drawn_path`), so the outline is not bent twice.
+    pub fn width_outline_of(&self, path: &[PathSegment]) -> Option<Vec<PathSegment>> {
+        let stroke = self.stroke?;
+        let profile = self.width()?;
+        variable_outline(
+            path,
+            stroke.width() / 2.0,
+            profile,
+            stroke.cap() != Cap::Butt,
+        )
+    }
+
+    /// How far the stroke can reach from its path, in the shape's own units: its nominal half-width
+    /// at the widest a width profile makes it. Picking and bounds use this, as a superset.
+    pub fn stroke_reach(&self) -> f64 {
+        let Some(stroke) = self.stroke else {
+            return 0.0;
+        };
+        let widest = self
+            .width()
+            .map_or(1.0, |p| f64::from(p.max_factor()).max(1.0));
+        stroke.width() / 2.0 * widest
     }
 
     /// This shape bent by `warp`, or straight again with an empty one.
@@ -161,6 +217,9 @@ impl Shape {
     /// This shape with its outline replaced, or removed with `None`.
     #[must_use]
     pub fn restroked(mut self, stroke: Option<Stroke>) -> Self {
+        if stroke.is_none() {
+            self.width = None;
+        }
         self.stroke = stroke;
         self
     }
@@ -170,6 +229,7 @@ impl Shape {
     #[must_use]
     pub fn painted_like(mut self, other: &Shape) -> Self {
         self.stroke = other.stroke;
+        self.width = other.width.clone();
         self.gradient = other.gradient.clone();
         self.bitmap = other.bitmap.clone();
         self.merged = other.merged;

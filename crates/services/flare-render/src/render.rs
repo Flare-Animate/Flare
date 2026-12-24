@@ -305,7 +305,8 @@ fn draw_shape(
     }
     let [a, b, c, d, e, f] = drawn.transform.to_cols_array();
     ctx.set_transform(base * Affine::new([a, b, c, d, e, f]));
-    let path = bez_path(&drawn.shape.drawn_path());
+    let segments = drawn.shape.drawn_path();
+    let path = bez_path(&segments);
     match (drawn.shape.bitmap_fill(), drawn.fill_bitmap) {
         // A bitmap fill whose picture is missing keeps the solid fill, as a missing picture does.
         (Some(fill), Some(bitmap)) => fill_with_bitmap(ctx, &path, &fill, bitmap),
@@ -318,12 +319,22 @@ fn draw_shape(
         }
     }
     if let Some(stroke) = drawn.shape.stroke() {
-        ctx.set_stroke(stroke_style(stroke.width(), stroke));
-        ctx.set_paint(color(stroke.color()));
-        // A geometric style is drawn as the path it builds from the line, not the line.
-        match pattern(&path, stroke.width(), stroke.style()) {
-            Some(built) => ctx.stroke_path(&built),
-            None => ctx.stroke_path(&path),
+        match drawn.shape.width_outline_of(&segments) {
+            // A stroke that varies in width is the outline it makes, filled (non-zero, so the
+            // pieces it is made of join without cancelling).
+            Some(outline) => {
+                ctx.set_paint(color(stroke.color()));
+                ctx.fill_path(&bez_path(&outline));
+            }
+            None => {
+                ctx.set_stroke(stroke_style(stroke.width(), stroke));
+                ctx.set_paint(color(stroke.color()));
+                // A geometric style is drawn as the path it builds from the line, not the line.
+                match pattern(&path, stroke.width(), stroke.style()) {
+                    Some(built) => ctx.stroke_path(&built),
+                    None => ctx.stroke_path(&path),
+                }
+            }
         }
     }
     for _ in 0..pushed {

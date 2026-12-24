@@ -40,6 +40,7 @@ mod validate;
 mod validate_layers;
 mod video_source;
 mod warp;
+mod width;
 
 pub use armature::{Armature, ArmatureError, Joint, JointPose, MAX_JOINTS, RigEdit};
 pub use attachment::{
@@ -103,6 +104,10 @@ pub use warp::{
     DEFAULT_WARP_GRID, MAX_WARP_GRID, MAX_WARP_PINS, MAX_WARP_POINTS, MIN_WARP_GRID, MeshCell,
     Polyline, Warp, WarpError, WarpPin, flatten as flatten_outline, mesh as warp_mesh, warp_path,
     warp_point, warp_points,
+};
+pub use width::{
+    MAX_WIDTH_FACTOR, MAX_WIDTH_POINTS, ProfilePreset, StrokePlace, WidthError, WidthPoint,
+    WidthProfile, place_on_stroke, section_at, sections_at, variable_outline,
 };
 
 use flare_core::{DocumentId, FrameRate, SceneId, SymbolId};

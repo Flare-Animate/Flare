@@ -222,4 +222,17 @@ pub struct ShapeKind {
 pub struct Stroke {
     pub color: Rgba,
     pub width: f32,
+    /// How the width varies along each subpath (AniCraft's width profile); absent for a uniform
+    /// stroke, and in files written before profiles existed.
+    #[serde(default)]
+    pub profile: Option<Vec<WidthPointWire>>,
+}
+
+/// One width point of a profile: a position along the subpath and the half-width factors on each
+/// side, as factors of the stroke's width.
+#[derive(Deserialize)]
+pub struct WidthPointWire {
+    pub t: f32,
+    pub left: f32,
+    pub right: f32,
 }

@@ -49,6 +49,7 @@ mod text;
 mod video_symbols;
 mod view_opacity;
 mod warp;
+mod width;
 use records::{
     edit_sound, edit_text, edit_values, json, rows, set_json, set_key, set_raw, strip_key,
 };

@@ -107,6 +107,13 @@ pub(super) fn write_shape(
             message: "an Asset Warp was written as its bent outline; its pins are not kept".into(),
         });
     }
+    if shape.width().is_some() {
+        notes.push(Diagnostic {
+            severity: Severity::Info,
+            location: place.to_owned(),
+            message: "a stroke that varies in width was written at its nominal width; its width points are not kept".into(),
+        });
+    }
     let stroke = shape.stroke();
     if !has_fill && stroke.is_none() {
         notes.push(Diagnostic {

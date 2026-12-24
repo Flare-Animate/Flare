@@ -252,3 +252,23 @@ fn a_file_over_the_size_limit_is_refused_before_it_is_parsed() {
         Err(ImportError::TooLarge(_))
     ));
 }
+
+#[test]
+fn a_stroke_with_a_width_profile_keeps_its_points_and_a_uniform_one_has_none() {
+    let imported = import("width.anicraft");
+    let layers = imported.document.scenes()[0].timeline().layers();
+    let Content::Shape(tapered) = layers[0].spans()[0].content() else {
+        panic!("a shape");
+    };
+    let profile = tapered.width().expect("a width profile");
+    assert_eq!(profile.points().len(), 3);
+    assert_eq!(profile.at(0.5), (1.0, 1.0));
+    assert_eq!(profile.at(0.0), (0.0, 0.0));
+    // The profile's factors are of the stroke's width, which the element's scale has already set.
+    assert_eq!(tapered.stroke().expect("a stroke").width(), 8.0);
+    let Content::Shape(plain) = layers[1].spans()[0].content() else {
+        panic!("a shape");
+    };
+    assert!(plain.width().is_none(), "a uniform stroke is no profile");
+    assert!(!has_note(&imported, "width"), "{:?}", notes(&imported));
+}

@@ -147,6 +147,7 @@ fn parts_from_js(rows: &JsValue) -> Result<Parts, StorageError> {
         records: out,
         newer_fills: false,
         newer_warp: false,
+        newer_width: false,
     })
 }
 

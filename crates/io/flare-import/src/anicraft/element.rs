@@ -5,7 +5,7 @@
 use flare_core::{DocumentPoint, InstanceId, ShapeId, Transform2D};
 use flare_document::{
     BitmapFill, Content, Gradient, GradientKind, GradientStop, Instance, PathSegment, Shape,
-    Spread, Stroke,
+    Spread, Stroke, WidthPoint, WidthProfile,
 };
 use glamx::{DAffine2, DVec2};
 use serde_json::Value;
@@ -215,11 +215,25 @@ impl Converter<'_> {
         }
         if let Some(stroke) = shape.stroke {
             // A stroke is drawn at the scale of its shape: its width follows the transform's scale.
+            // Its width points are factors of that width, so they need no scaling.
             let scale = xf.matrix2.determinant().abs().sqrt();
             let width = f64::from(stroke.width) * scale;
+            let profile = stroke.profile.as_ref().and_then(|points| {
+                WidthProfile::new(
+                    points
+                        .iter()
+                        .map(|p| WidthPoint::new(p.t, p.left, p.right))
+                        .collect(),
+                )
+            });
             if width > 0.0 {
                 match Stroke::new(width, rgba8(stroke.color)) {
-                    Ok(stroke) => built = built.with_stroke(stroke),
+                    Ok(stroke) => {
+                        built = built.with_stroke(stroke);
+                        if let Some(profile) = profile {
+                            built = built.with_width(profile);
+                        }
+                    }
                     Err(e) => self.note(
                         Severity::Unsupported,
                         location,

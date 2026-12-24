@@ -1,0 +1,41 @@
+{
+  "format": "anicraft",
+  "version": 6,
+  "generator": "AniCraft test fixture",
+  "paths": ["M0 0L100 0"],
+  "document": {
+    "stage": {"width": 640, "height": 480, "fps": 12.0, "background": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}},
+    "scenes": [
+      {"name": "Main", "timeline": {"layers": [
+        {"id": 1, "name": "Ink", "kind": "Normal", "visible": true, "locked": false,
+         "keyframes": [
+           {"start": 0, "duration": 2, "label": "",
+            "elements": [
+              {"id": 10, "name": "tapered", "transform": {"m": [2.0, 0.0, 0.0, 2.0, 10.0, 20.0]},
+               "color": null,
+               "kind": {"Shape": {"path": 0,
+                 "fill": {"Solid": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 0.0}},
+                 "stroke": {"color": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}, "width": 4.0,
+                   "profile": [{"t": 0.0, "left": 0.0, "right": 0.0}, {"t": 0.5, "left": 1.0, "right": 1.0}, {"t": 1.0, "left": 0.0, "right": 0.0}]},
+                 "fill_rule": "NonZero", "merge": true}}}
+            ],
+            "tween": null}
+         ]},
+        {"id": 2, "name": "Plain", "kind": "Normal", "visible": true, "locked": false,
+         "keyframes": [
+           {"start": 0, "duration": 2, "label": "",
+            "elements": [
+              {"id": 11, "name": "plain", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+               "color": null,
+               "kind": {"Shape": {"path": 0,
+                 "fill": {"Solid": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 0.0}},
+                 "stroke": {"color": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}, "width": 2.0},
+                 "fill_rule": "NonZero", "merge": false}}}
+            ],
+            "tween": null}
+         ]}
+      ]}}
+    ],
+    "symbols": []
+  }
+}

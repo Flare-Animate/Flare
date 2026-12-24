@@ -15,6 +15,7 @@ use super::timeline::{
 };
 use super::uuid;
 use super::warp::{build_warp, wire_warp};
+use super::width::{build_width, wire_width};
 
 pub(super) fn wire_content(content: &Content) -> ContentWire {
     match content {
@@ -43,6 +44,7 @@ pub(super) fn wire_content(content: &Content) -> ContentWire {
                 })
             }),
             warp: shape.warp().map(|warp| Box::new(wire_warp(warp))),
+            width: shape.width().map(wire_width),
         },
         Content::Instance(instance) => ContentWire::Instance {
             id: instance.id().as_uuid().to_string(),
@@ -151,6 +153,7 @@ pub(super) fn build_content(content: ContentWire) -> Result<Content, StorageErro
             merged,
             bitmap_fill,
             warp,
+            width,
         } => {
             let path = path
                 .iter()
@@ -198,6 +201,9 @@ pub(super) fn build_content(content: ContentWire) -> Result<Content, StorageErro
             }
             if let Some(warp) = warp {
                 shape = shape.with_warp(build_warp(*warp)?);
+            }
+            if let Some(profile) = width.map(build_width).transpose()?.flatten() {
+                shape = shape.with_width(profile);
             }
             Content::Shape(shape.merged(merged))
         }

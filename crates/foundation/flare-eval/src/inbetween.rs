@@ -54,21 +54,37 @@ fn shape_between(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
         }
         _ => {
             let morphed = crate::morph(a, b, t)?;
-            return renewed(&morphed, morphed.path().to_vec(), morphed.warp().cloned());
+            return renewed(
+                &morphed,
+                morphed.path().to_vec(),
+                morphed.warp().cloned(),
+                morphed.width().cloned(),
+            );
         }
     };
-    renewed(a, path, crate::morph::warp_between(a, b, t))
+    renewed(
+        a,
+        path,
+        crate::morph::warp_between(a, b, t),
+        crate::morph::width_between(a, b, t),
+    )
 }
 
-/// `like`'s paint on `path`, under a new identity, bent by `warp` when it has one.
+/// `like`'s paint on `path`, under a new identity, bent by `warp` when it has one and with the
+/// stroke width `width` (its own when `None`, as a uniform stroke has none).
 fn renewed(
     like: &Shape,
     path: Vec<PathSegment>,
     warp: Option<flare_document::Warp>,
+    width: Option<flare_document::WidthProfile>,
 ) -> Option<Shape> {
     let shape = Shape::new(ShapeId::new(), path, like.fill())
         .ok()?
         .painted_like(like);
+    let shape = match width {
+        Some(width) => shape.with_width(width),
+        None => shape.without_width(),
+    };
     Some(match warp {
         Some(warp) => shape.with_warp(warp),
         None => shape,

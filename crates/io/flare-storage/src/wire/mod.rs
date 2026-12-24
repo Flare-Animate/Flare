@@ -25,6 +25,7 @@ mod sound;
 mod span;
 mod timeline;
 mod warp;
+pub(crate) mod width;
 
 pub(crate) use attachment::AttachmentWire;
 #[allow(unused_imports)]

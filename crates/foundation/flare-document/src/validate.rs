@@ -436,6 +436,17 @@ impl Document {
         })
     }
 
+    /// Whether a shape's stroke varies in width, which needs `WIDTH_SCHEMA_VERSION` to read.
+    pub fn uses_width(&self) -> bool {
+        timelines(self).any(|timeline| {
+            timeline.layers().iter().any(|layer| {
+                layer.spans().iter().any(|span| {
+                    span.elements().any(|content| matches!(content, Content::Shape(shape) if shape.width().is_some()))
+                })
+            })
+        })
+    }
+
     pub fn uses_newer_fills(&self) -> bool {
         timelines(self).any(|timeline| {
             timeline.layers().iter().any(|layer| {

@@ -57,7 +57,9 @@ fn a_warped_shape_round_trips_with_its_pins_and_needs_the_warp_version() {
     assert_eq!(load(&path).expect("load"), document);
     assert_eq!(version_of(&path), crate::records::WARP_SCHEMA_VERSION);
     assert!(crate::records::check_schema_version(crate::records::WARP_SCHEMA_VERSION).is_ok());
-    assert!(crate::records::check_schema_version(crate::records::WARP_SCHEMA_VERSION + 1).is_err());
+    assert!(
+        crate::records::check_schema_version(crate::records::WIDTH_SCHEMA_VERSION + 1).is_err()
+    );
 }
 
 #[test]

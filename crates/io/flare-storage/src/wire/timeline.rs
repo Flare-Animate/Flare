@@ -137,6 +137,10 @@ pub(super) enum ContentWire {
         /// Asset Warp's pins over the outline; absent when the shape is straight.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         warp: Option<Box<super::warp::WarpWire>>,
+        /// The width points of a stroke that varies in width, `[position, left, right]` each;
+        /// absent for a uniform stroke and in files written before variable widths existed.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        width: Option<Vec<[f32; 3]>>,
     },
     Instance {
         id: String,

@@ -66,7 +66,7 @@ pub fn hit_test_near(frame: &Frame<'_>, point: glamx::DVec2, reach: f64) -> Vec<
             let path = bez_path(drawn.shape.path());
             // A line is picked by where it is drawn; a fill by its edge, closed as it is painted.
             let (edge, half) = match stroke {
-                Some(stroke) => (path, stroke.width() / 2.0),
+                Some(_) => (path, drawn.shape.stroke_reach()),
                 None => (closed(&path), 0.0),
             };
             let slack = reach / scale + half;
@@ -173,6 +173,12 @@ fn local_point(
 }
 
 fn on_stroke(drawn: &DrawnShape<'_>, path: &BezPath, local: Point, scale: f64) -> bool {
+    // A stroke that varies in width is picked by the outline it is drawn as.
+    if drawn.shape.stroke().is_some()
+        && let Some(outline) = drawn.shape.width_outline()
+    {
+        return bez_path(&outline).winding(local) != 0;
+    }
     drawn.shape.stroke().is_some_and(|stroke| {
         // Flatten finely relative to how big a local unit is on screen.
         let tolerance = 0.1 / scale;

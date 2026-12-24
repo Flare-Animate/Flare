@@ -179,7 +179,11 @@ fn shape_element(drawn: &DrawnShape<'_>, out: &mut ShapeOut<'_>) -> Result<(), S
             None => paint("fill", shape.fill(), 1.0),
         },
     };
+    // SVG cannot vary a stroke's width, so a stroke that varies is written as the outline it is
+    // drawn as, filled in its colour, right after the shape (same clips and group).
+    let variable = shape.stroke().and(shape.width_outline());
     let stroke = match shape.stroke() {
+        Some(_) if variable.is_some() => String::new(),
         Some(stroke) => {
             if stroke.style() != StrokeStyle::Solid {
                 out.notes.push(
@@ -205,11 +209,20 @@ fn shape_element(drawn: &DrawnShape<'_>, out: &mut ShapeOut<'_>) -> Result<(), S
         }
         None => String::new(),
     };
-    let element = format!(
+    let mut element = format!(
         r#"<path d="{}" {fill}{stroke} transform="{}"/>"#,
         outline_data(shape),
         matrix(&drawn.transform.to_cols_array())
     );
+    if let (Some(outline), Some(stroke)) = (variable, shape.stroke()) {
+        element.push('\n');
+        element.push_str(&format!(
+            r#"<path d="{}" {} transform="{}"/>"#,
+            path_data(&outline),
+            paint("fill", stroke.color(), stroke.opacity()),
+            matrix(&drawn.transform.to_cols_array())
+        ));
+    }
     out.body.push_str(&before);
     out.body.push_str(&wrap_in_masks(&element, &drawn.clips));
     out.body.push('\n');

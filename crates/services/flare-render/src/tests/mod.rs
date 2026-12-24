@@ -24,6 +24,7 @@ mod stroke_patterns;
 mod view_alpha;
 mod viewport;
 mod warp;
+mod width;
 
 const RED: Rgba8 = Rgba8::opaque(255, 0, 0);
 

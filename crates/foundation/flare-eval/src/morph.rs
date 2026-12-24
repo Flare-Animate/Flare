@@ -9,7 +9,9 @@
 //! choose which points match, are not supported.
 
 use flare_core::{DocumentPoint, Rgba8};
-use flare_document::{Gradient, GradientStop, MAX_EASE, PathSegment, Shape, Stroke, Warp};
+use flare_document::{
+    Gradient, GradientStop, MAX_EASE, PathSegment, Shape, Stroke, Warp, WidthProfile,
+};
 use glamx::DVec2;
 
 /// The most contours and the most segments in a contour a morph will take, so a huge shape cannot
@@ -359,7 +361,19 @@ pub fn morph(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
     if let Some(warp) = warp_between(a, b, t) {
         made = made.with_warp(warp);
     }
+    if let Some(width) = width_between(a, b, t) {
+        made = made.with_width(width);
+    }
     Some(made)
+}
+
+/// The width profile `t` of the way from `a`'s to `b`'s: its points blend as the widths do, so a
+/// stroke can taper in over a tween. `None` when neither stroke varies in width.
+pub(crate) fn width_between(a: &Shape, b: &Shape, t: f64) -> Option<WidthProfile> {
+    if a.width().is_none() && b.width().is_none() {
+        return None;
+    }
+    WidthProfile::lerp(a.width(), b.width(), t as f32)
 }
 
 /// The Asset Warp pins `t` of the way from `a`'s to `b`'s: each pin's place moves between its two
