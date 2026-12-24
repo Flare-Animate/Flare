@@ -21,6 +21,13 @@ pub enum EditError {
     NoSuchSpan(u32),
     #[error("the span at frame {0} holds no symbol instance")]
     NotAnInstance(u32),
+    #[error("the span at frame {0} is not the start of a shape tween, so it takes no shape hints")]
+    NotShapeTween(u32),
+    #[error(
+        "a shape tween holds at most {} shape hints",
+        flare_document::MAX_SHAPE_HINTS
+    )]
+    TooManyHints,
     #[error(transparent)]
     Timeline(#[from] TimelineError),
     #[error(transparent)]

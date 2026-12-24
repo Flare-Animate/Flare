@@ -126,6 +126,11 @@ pub(crate) enum Command {
         #[command(subcommand)]
         op: crate::width::WidthCommand,
     },
+    /// Shape hints: the points that steer a shape tween's morph, added, moved, removed and listed.
+    Hint {
+        #[command(subcommand)]
+        op: crate::hint::HintCommand,
+    },
     /// Vector Eraser: take what a tip touches from the lines and shapes.
     VectorErase(crate::vector_erase::VectorEraseArgs),
     /// Erase along a path: Animate's Eraser modes, a square tip, Faucet.

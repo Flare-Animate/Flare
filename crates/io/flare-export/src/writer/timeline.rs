@@ -71,6 +71,13 @@ pub(super) fn write_frame(
         (Tween::Shape, Content::Shape(_)) => attrs.push(a("tweenType", "shape")),
         _ => {}
     }
+    if !span.hints().is_empty() {
+        ctx.notes.push(Diagnostic {
+            severity: Severity::Info,
+            location: place.to_owned(),
+            message: "the shape hints of this shape tween were not written, so Animate morphs it without them".into(),
+        });
+    }
     if span.tween() != Tween::None && span.ease() != 0 {
         attrs.push(a("acceleration", span.ease()));
     }

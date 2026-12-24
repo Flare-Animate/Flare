@@ -18,6 +18,7 @@ pub mod deform;
 mod freeze;
 mod game;
 mod gradient;
+mod hints;
 mod interp;
 mod layer_queries;
 mod mark;
@@ -62,6 +63,7 @@ pub use deform::{
 };
 pub use freeze::{FreezeError, Frozen, MAX_FROZEN_ORIGINALS};
 pub use gradient::{MAX_GRADIENT_STOPS, MIN_GRADIENT_STOPS};
+pub use hints::{HintError, MAX_SHAPE_HINTS, ShapeHint, hint_index, hint_letter};
 pub use interp::{SpanInterp, SpanInterpError};
 pub use mark::{KEYFRAME_MARKS, keyframe_mark_name, parse_keyframe_mark};
 pub use model::{
@@ -426,6 +428,8 @@ mod blend_tests;
 mod effects_tests;
 #[cfg(test)]
 mod freeze_tests;
+#[cfg(test)]
+mod hints_tests;
 #[cfg(test)]
 mod mark_tests;
 #[cfg(test)]

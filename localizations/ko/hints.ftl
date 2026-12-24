@@ -1,0 +1,12 @@
+menu-item-add-shape-hint = 모양 힌트 추가
+menu-item-remove-shape-hint = 힌트 제거
+menu-item-remove-all-shape-hints = 모든 힌트 제거
+hint-err-no-tween = 모양 트위닝의 프레임이나 트위닝이 끝나는 키프레임을 선택해야 모양 힌트를 편집할 수 있습니다.
+hint-err-locked = 이 레이어는 잠겨 있습니다. 모양 힌트를 편집하려면 잠금을 해제하세요.
+hint-err-full = 모양 트위닝에는 모양 힌트를 최대 26개(a부터 z까지) 둘 수 있습니다.
+hint-err-no-shape = 이 키프레임에는 모양 힌트를 둘 도형이 없습니다.
+hint-err-no-hint = 그런 모양 힌트는 없습니다.
+hint-added = 두 도형의 가운데에 모양 힌트를 추가했습니다. 점을 가장자리로 끌어다 놓으세요.
+hint-moved = 모양 힌트를 옮겼습니다.
+hint-removed = 모양 힌트를 제거했습니다.
+hint-cleared = 모든 모양 힌트를 제거했습니다.

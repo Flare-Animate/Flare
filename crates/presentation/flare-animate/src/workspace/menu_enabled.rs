@@ -232,6 +232,8 @@ impl Workspace {
             MenuAction::ExpandFill
             | MenuAction::SoftenFillEdges
             | MenuAction::ConvertLinesToFills => self.can_grow(),
+            MenuAction::AddShapeHint => self.can_add_shape_hint(),
+            MenuAction::RemoveAllShapeHints => self.has_shape_hints(),
             MenuAction::SwapColors => true,
         }
     }

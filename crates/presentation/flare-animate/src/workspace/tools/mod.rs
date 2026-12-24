@@ -47,4 +47,5 @@ pub(in crate::workspace) struct Springs {
     pub(in crate::workspace) edge_bend: edge_bend::EdgeBendState,
     pub(in crate::workspace) warp: warp::WarpState,
     pub(in crate::workspace) pen_button: Option<super::Tool>,
+    pub(in crate::workspace) hints: super::shape_hints::HintState,
 }

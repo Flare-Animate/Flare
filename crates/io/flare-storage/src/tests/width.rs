@@ -49,7 +49,7 @@ fn a_varying_stroke_round_trips_and_needs_the_width_version() {
     assert_eq!(version_of(&path), crate::records::WIDTH_SCHEMA_VERSION);
     assert!(crate::records::check_schema_version(crate::records::WIDTH_SCHEMA_VERSION).is_ok());
     assert!(
-        crate::records::check_schema_version(crate::records::WIDTH_SCHEMA_VERSION + 1).is_err()
+        crate::records::check_schema_version(crate::records::HINTS_SCHEMA_VERSION + 1).is_err()
     );
 }
 

@@ -272,3 +272,25 @@ fn a_stroke_with_a_width_profile_keeps_its_points_and_a_uniform_one_has_none() {
     assert!(plain.width().is_none(), "a uniform stroke is no profile");
     assert!(!has_note(&imported, "width"), "{:?}", notes(&imported));
 }
+
+#[test]
+fn shape_hints_of_a_shape_tween_are_kept_and_the_rest_are_reported() {
+    let imported = import("hints.anicraft");
+    let layers = imported.document.scenes()[0].timeline().layers();
+    let morph = &layers[0].spans()[0];
+    assert_eq!(morph.tween(), flare_document::Tween::Shape);
+    let hints = morph.hints();
+    assert_eq!(hints.len(), 2, "{:?}", notes(&imported));
+    assert_eq!(hints[0].start().as_vec(), glamx::DVec2::new(10.0, 5.0));
+    assert_eq!(hints[0].end().as_vec(), glamx::DVec2::new(55.0, 10.0));
+    assert_eq!(hints[1].end().as_vec(), glamx::DVec2::new(50.0, 0.0));
+    assert!(
+        has_note(&imported, "2 shape hints are imported"),
+        "{:?}",
+        notes(&imported)
+    );
+    // A keyframe that starts no shape tween cannot steer one: its hint is reported, not kept.
+    let stray = &layers[1].spans()[0];
+    assert!(stray.hints().is_empty());
+    assert!(has_note(&imported, "starts none"), "{:?}", notes(&imported));
+}

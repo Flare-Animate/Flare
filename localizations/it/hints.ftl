@@ -1,0 +1,12 @@
+menu-item-add-shape-hint = Aggiungi suggerimento di forma
+menu-item-remove-shape-hint = Rimuovi suggerimento
+menu-item-remove-all-shape-hints = Rimuovi tutti i suggerimenti
+hint-err-no-tween = Seleziona un fotogramma di un tween di forma, o il keyframe in cui termina, per modificarne i suggerimenti di forma.
+hint-err-locked = Questo livello è bloccato; sbloccalo per modificare i suggerimenti di forma.
+hint-err-full = Un tween di forma può avere al massimo 26 suggerimenti di forma (da a a z).
+hint-err-no-shape = Questo keyframe non ha una forma su cui mettere un suggerimento di forma.
+hint-err-no-hint = Non c'è un suggerimento di forma così.
+hint-added = Suggerimento di forma aggiunto al centro di entrambe le forme; trascina i suoi punti sui bordi.
+hint-moved = Suggerimento di forma spostato.
+hint-removed = Suggerimento di forma rimosso.
+hint-cleared = Tutti i suggerimenti di forma rimossi.

@@ -447,6 +447,16 @@ impl Document {
         })
     }
 
+    /// Whether a shape tween holds shape hints, which need `HINTS_SCHEMA_VERSION` to read.
+    pub fn uses_hints(&self) -> bool {
+        timelines(self).any(|timeline| {
+            timeline
+                .layers()
+                .iter()
+                .any(|layer| layer.spans().iter().any(|span| !span.hints().is_empty()))
+        })
+    }
+
     pub fn uses_newer_fills(&self) -> bool {
         timelines(self).any(|timeline| {
             timeline.layers().iter().any(|layer| {

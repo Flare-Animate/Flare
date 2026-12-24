@@ -14,6 +14,14 @@ Source: <https://github.com/storytold/anicraft> (its `docs/parity.md`, its decis
 Rebuilt in Flare's own code, following the behaviour those documents describe (no source file was
 copied; the Flare code is new and fitted to Flare's document model):
 
+Adapted from AniCraft, not only read: its shape hints (its ADR 0023, `crates/doc/src/hints.rs`,
+`crates/geom/src/morph.rs` for the hinted morph, `crates/engine/src/cmds_hints.rs` and `src/shape_hints.rs`).
+The code is fitted to Flare's contour morph and command batches: `crates/foundation/flare-document/src/hints.rs`,
+`crates/foundation/flare-eval/src/morph_hints.rs`, `crates/editing/flare-tools/src/hints/` and
+`crates/presentation/flare-animate/src/workspace/shape_hints.rs` with `shape_hints_view.rs`. Copyright (c) 2026
+ArtCraft Team and the AniCraft contributors, MIT OR Apache-2.0; the licence texts are in
+[third_party/anicraft](third_party/anicraft/README.md).
+
 Adapted from AniCraft, not only read: its variable-width strokes, the width profile and its monotone
 interpolation, the built-in profiles, and the Width tool's gestures (its ADR 0018, `crates/doc/src/width.rs`,
 `crates/engine/src/cmds_width.rs` and `src/widthtool.rs`). The code is fitted to Flare's document model and

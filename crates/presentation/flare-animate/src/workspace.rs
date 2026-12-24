@@ -56,6 +56,8 @@ mod keyframe_marks;
 mod menu_enabled;
 mod movie_explorer;
 mod rig_overlay;
+mod shape_hints;
+mod shape_hints_view;
 pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
 pub use media_import::{MediaKind, media_kind};
 mod fault;

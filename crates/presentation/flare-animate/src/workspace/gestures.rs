@@ -61,6 +61,9 @@ impl Workspace {
             | Tool::Blur
             | Tool::Smudge => None,
             Tool::Subselection | Tool::ConvertAnchor => {
+                if !additive && self.begin_hint_drag(point) {
+                    return;
+                }
                 self.begin_anchor_drag(point);
                 None
             }
@@ -87,6 +90,10 @@ impl Workspace {
             // These two act on a click; see `anchor_click`.
             Tool::AddAnchor | Tool::DeleteAnchor => None,
             Tool::Select | Tool::FreeTransform => {
+                // A shape hint's dot is held before anything else under the pointer.
+                if !additive && self.begin_hint_drag(point) {
+                    return;
+                }
                 // Only the free transform tool has a frame to grab; the hover pointer asks the
                 // same question, so it always shows what a press here does.
                 if !additive && self.begin_pivot_drag(point) {
@@ -309,6 +316,7 @@ impl Workspace {
     }
 
     pub(super) fn update_drag(&mut self, point: Pos2) {
+        self.update_hint_drag(point);
         self.update_anchor_drag(point);
         self.update_pivot_drag(point);
         self.update_magnet(point);
@@ -325,6 +333,7 @@ impl Workspace {
 
     pub(super) fn end_drag(&mut self) {
         let cancelled = std::mem::take(&mut self.drag_cancelled);
+        self.end_hint_drag(cancelled);
         self.end_anchor_drag(cancelled);
         self.end_pivot_drag(cancelled);
         self.end_magnet(cancelled);
@@ -397,6 +406,9 @@ impl Workspace {
     pub(super) fn cancel_drag(&mut self) {
         self.timeline_grab = None;
         self.bone_drag = None;
+        if self.cancel_hint_drag() {
+            self.drag_cancelled = true;
+        }
         self.lasso.clear();
         self.freehand.clear();
         self.steady_stroke = None;

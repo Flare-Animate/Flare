@@ -143,7 +143,7 @@ pub fn create_inbetweens(
     let mut offset = first;
     for i in 1..parts {
         let t = span_fraction(span, f64::from(offset) / f64::from(total));
-        let content = inbetween_content(span.content(), next.content(), t)
+        let content = inbetween_content(span.content(), next.content(), span.hints(), t)
             .ok_or(InbetweenError::Incompatible)?;
         let len = NonZeroU32::new(length(i)).ok_or(InbetweenError::Incompatible)?;
         commands.push(Command::InsertSpan {

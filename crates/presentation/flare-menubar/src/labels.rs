@@ -344,6 +344,8 @@ impl MenuAction {
             Self::ExpandFill => "menu-item-expand-fill",
             Self::SoftenFillEdges => "menu-item-soften-fill-edges",
             Self::ConvertLinesToFills => "menu-item-convert-lines-to-fills",
+            Self::AddShapeHint => "menu-item-add-shape-hint",
+            Self::RemoveAllShapeHints => "menu-item-remove-all-shape-hints",
             Self::SwapColors => "menu-item-swap-colors",
             Self::WorkspaceEssentials => "menu-item-workspace-essentials",
             Self::WorkspaceAnimator => "menu-item-workspace-animator",

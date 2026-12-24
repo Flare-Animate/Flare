@@ -64,7 +64,7 @@ fn a_build_that_knows_only_version_one_would_name_the_version() {
         .pragma_update(
             None,
             "user_version",
-            crate::records::WIDTH_SCHEMA_VERSION + 1,
+            crate::records::HINTS_SCHEMA_VERSION + 1,
         )
         .expect("set");
     let error = load(&path).expect_err("refused");

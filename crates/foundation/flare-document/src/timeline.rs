@@ -210,6 +210,8 @@ pub struct FrameSpan {
     pub(crate) mark: Option<Rgba8>,
     /// What bends everything the keyframe holds, in the layer's space.
     pub(crate) deformer: Option<Box<Deformer>>,
+    /// The shape hints steering the shape tween this keyframe starts; only ever set on one.
+    pub(crate) hints: Vec<crate::ShapeHint>,
     /// The keyframes this one replaced when it was frozen for export; see `freeze`.
     pub(crate) frozen: Option<Box<crate::Frozen>>,
 }
@@ -227,6 +229,7 @@ impl FrameSpan {
             eases: None,
             mark: None,
             deformer: None,
+            hints: Vec::new(),
             frozen: None,
         }
     }
@@ -244,9 +247,33 @@ impl FrameSpan {
     }
 
     /// The same span tweening: its first element, the others of a keyframe of several are held.
+    /// A tween that is not a shape tween takes the span's shape hints with it, since they only
+    /// steer a shape tween.
     pub fn with_tween(mut self, tween: Tween) -> Self {
+        if tween != Tween::Shape {
+            self.hints.clear();
+        }
         self.tween = tween;
         self
+    }
+
+    /// The same span with its shape hints set, `a` first. Refused when there are more than
+    /// [`MAX_SHAPE_HINTS`](crate::MAX_SHAPE_HINTS), or when hints are given to a span that is not
+    /// a shape tween.
+    pub fn with_hints(mut self, hints: Vec<crate::ShapeHint>) -> Result<Self, crate::HintError> {
+        if hints.len() > crate::MAX_SHAPE_HINTS {
+            return Err(crate::HintError::TooMany);
+        }
+        if !hints.is_empty() && self.tween != Tween::Shape {
+            return Err(crate::HintError::NotShapeTween);
+        }
+        self.hints = hints;
+        Ok(self)
+    }
+
+    /// The shape hints of the shape tween this span starts, `a` first; empty for any other span.
+    pub fn hints(&self) -> &[crate::ShapeHint] {
+        &self.hints
     }
 
     /// The same span with the easing set, kept within `-MAX_EASE..=MAX_EASE`.
@@ -260,13 +287,16 @@ impl FrameSpan {
     /// around new content or a new time range.
     #[must_use]
     pub fn with_motion_of(self, other: &FrameSpan) -> Self {
-        self.with_tween(other.tween)
+        let mut span = self
+            .with_tween(other.tween)
             .with_ease(other.ease)
             .with_interp(other.interp)
             .with_property_eases(other.property_eases())
             .with_mark(other.mark)
             .with_deformer(other.deformer().cloned())
-            .with_frozen(other.frozen().cloned())
+            .with_frozen(other.frozen().cloned());
+        span.hints = other.hints.clone();
+        span
     }
 
     /// The same span marked with `mark` in the timeline (`None` takes the mark off). The mark is

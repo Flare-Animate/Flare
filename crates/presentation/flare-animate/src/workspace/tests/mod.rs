@@ -143,6 +143,7 @@ mod selected_frames_edited;
 mod selection_follows_playhead;
 mod shader_editor;
 mod shaders_panel;
+mod shape_hints;
 mod shape_shift;
 mod shortcut_editor;
 mod sound_scrub;

@@ -153,9 +153,6 @@ impl Converter<'_> {
                     "a motion path is not imported; the keyframe keeps its place",
                 );
             }
-            if !key.hints.is_empty() {
-                self.note(Severity::Info, &at, "shape hints are not imported");
-            }
             if key.sound.is_some() {
                 self.sounds += 1;
             }
@@ -175,9 +172,80 @@ impl Converter<'_> {
             };
             let Some(content) = content else { continue };
             let tween = tween_of(key.tween.as_ref(), &at, self);
-            spans.push(FrameSpan::new(key.start, duration, content).with_tween(tween));
+            let hints = self.shape_hints(key, tween, &content, &at);
+            let base = FrameSpan::new(key.start, duration, content).with_tween(tween);
+            // Only a shape tween of at most MAX_SHAPE_HINTS hints gets them, so this keeps them.
+            spans.push(base.clone().with_hints(hints).unwrap_or(base));
         }
         spans
+    }
+
+    /// The shape hints a keyframe carries, as the shape tween it starts takes them: a hint on a
+    /// keyframe that starts no shape tween, or on one whose content is not a single shape, cannot
+    /// steer anything and is reported; past the last letter, the rest are reported.
+    fn shape_hints(
+        &mut self,
+        key: &wire::Keyframe,
+        tween: Tween,
+        content: &Content,
+        location: &str,
+    ) -> Vec<flare_document::ShapeHint> {
+        if key.hints.is_empty() {
+            return Vec::new();
+        }
+        if tween != Tween::Shape {
+            self.note(
+                Severity::Warning,
+                location,
+                "shape hints steer a shape tween, and this keyframe starts none; they are not imported",
+            );
+            return Vec::new();
+        }
+        if !matches!(content, Content::Shape(_)) {
+            self.note(
+                Severity::Warning,
+                location,
+                "shape hints need a single shape, and this keyframe holds something else; they are not imported",
+            );
+            return Vec::new();
+        }
+        if key.hints.len() > flare_document::MAX_SHAPE_HINTS {
+            self.note(
+                Severity::Warning,
+                location,
+                format!(
+                    "a shape tween holds at most {} shape hints; the rest are not imported",
+                    flare_document::MAX_SHAPE_HINTS
+                ),
+            );
+        }
+        let mut out = Vec::new();
+        for hint in key.hints.iter().take(flare_document::MAX_SHAPE_HINTS) {
+            let (s, e) = (hint.start, hint.end);
+            let finite = [s.x, s.y, e.x, e.y].iter().all(|v| v.is_finite());
+            let point = |x: f64, y: f64| flare_core::DocumentPoint::new(x, y).ok();
+            match (finite, point(s.x, s.y), point(e.x, e.y)) {
+                (true, Some(start), Some(end)) => {
+                    out.push(flare_document::ShapeHint::new(start, end));
+                }
+                _ => self.note(
+                    Severity::Warning,
+                    location,
+                    "a shape hint with no position is not imported",
+                ),
+            }
+        }
+        if !out.is_empty() {
+            self.note(
+                Severity::Info,
+                location,
+                format!(
+                    "{} shape hints are imported; they steer this shape tween",
+                    out.len()
+                ),
+            );
+        }
+        out
     }
 
     /// Several elements of one keyframe, as a Graphic symbol: one layer for each, at its place.

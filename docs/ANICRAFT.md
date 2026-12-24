@@ -35,6 +35,10 @@ absolute `M`, `L`, `Q`, `C` and `Z` only; a relative or arc command drops its sh
 - Layers: name, visibility, lock, outline colour, folder layers and parents. The layer order is the
   file's: index 0 is the bottom.
 - Keyframes: each becomes a frame span lasting the keyframe's length.
+- Shape hints: a keyframe's hints, kept on the shape tween it starts (at most 26, `a` to `z`), where the
+  keyframe holds one shape. A hint on a keyframe that starts no shape tween, or on a group or a frame of
+  several elements, is reported and not kept. Points are in the layer's space, as AniCraft writes them, so
+  they land on the outline without conversion; a hint that is not placed on its outline changes nothing.
 - Shapes: the path (moved by the element's transform), a solid fill, a linear or radial gradient
   (spread Pad, Reflect or Repeat), a picture fill from the library (tiled or once, with its matrix),
   and a solid stroke whose width follows the transform's scale. A stroke's width profile (its width
@@ -55,7 +59,7 @@ Each one is a note in the import's report, with the place it is in:
 - Text elements, camera elements, camera, guide and armature layers. A mask layer imports as a normal
   layer and is noted.
 - Sounds (the count is reported) and the sound on a keyframe.
-- Motion paths, shape hints, frame scripts, filters and events on instances, blend modes other than
+- Motion paths, frame scripts, filters and events on instances, blend modes other than
   Normal, and colour effects on instances.
 - Warps and primitives on shapes: the shape keeps its plain outline.
 - A radial gradient's focus and matrix: the gradient is drawn round.

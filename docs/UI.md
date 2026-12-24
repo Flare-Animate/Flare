@@ -408,6 +408,8 @@ text worker, so a font that is not on the machine waits for it as text does else
 ## Width
 
 The Width tool is in the "…" (More tools) list, where Animate keeps it (`workspace/tools/width.rs`, drawn by
+
+Shape hints (Modify > Shape > Add Shape Hint, Ctrl+Shift+H; Remove All Hints; and Remove Hint in the stage's menu on a dot) work on the shape tween at the playhead, as `flare_tools::hints` defines them (`workspace/shape_hints.rs`, drawn by `shape_hints_view.rs`). A hint is a lettered dot: on the tween's first frame its start point shows, and on the frame it ends on its end point, under the selection tools only. A dot is rose while it is not on an outline, amber once placed on the first keyframe and mint once placed on the last. Dragging a dot moves it to where it is let go, snapped to the outline, and a press that does not move changes nothing; each change is one undo step. Hints are the points Animate's shape hints are, see [decisions/SHAPE-HINTS.md](decisions/SHAPE-HINTS.md).
 `assets/ui/icons/tool-width.svg`). It has no letter key: U is the Ink Bottle here. The stroke the tool works on (the one selected, or else the bottom element of the active layer at this
 frame) shows its width points: each is a cross-section across the stroke, with a
 diamond handle on either side and a dot on the line. A press on a handle and a drag sizes the stroke there,

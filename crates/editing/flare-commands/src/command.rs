@@ -148,6 +148,15 @@ pub enum Command {
         start: u32,
         interp: Option<SpanInterp>,
     },
+    /// Sets the shape hints of the shape tween that starts at the keyframe at `start`, `a` first,
+    /// replacing any it had (an empty list takes them all off). Refused when no span starts there,
+    /// when it is not a shape tween, or with more than the letters a to z.
+    SetShapeHints {
+        scene: SceneId,
+        layer: LayerId,
+        start: u32,
+        hints: Vec<flare_document::ShapeHint>,
+    },
     /// Marks the keyframe at `start` with a color in the timeline, or takes its mark off with
     /// `None`. Nothing else about the span changes. Refused when no span starts there.
     SetKeyframeMark {

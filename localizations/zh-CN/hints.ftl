@@ -1,0 +1,12 @@
+menu-item-add-shape-hint = 添加形状提示
+menu-item-remove-shape-hint = 移除提示
+menu-item-remove-all-shape-hints = 移除所有提示
+hint-err-no-tween = 请选择形状补间的一帧，或它结束的关键帧，以编辑其形状提示。
+hint-err-locked = 此图层已锁定；请先解锁再编辑形状提示。
+hint-err-full = 一个形状补间最多只能有 26 个形状提示（a 到 z）。
+hint-err-no-shape = 此关键帧没有可放置形状提示的图形。
+hint-err-no-hint = 没有这个形状提示。
+hint-added = 已在两个图形的中心添加形状提示；把它的点拖到边缘上。
+hint-moved = 已移动形状提示。
+hint-removed = 已移除形状提示。
+hint-cleared = 已移除所有形状提示。

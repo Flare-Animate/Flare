@@ -32,6 +32,7 @@ mod freeze;
 mod fx;
 mod game;
 mod grow;
+mod hint;
 mod import_into;
 mod keyframe_marks;
 mod layer_ops;

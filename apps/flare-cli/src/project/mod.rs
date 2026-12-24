@@ -18,6 +18,7 @@ mod camera;
 mod draw;
 mod erase;
 mod freeze;
+mod hint;
 mod import_into;
 mod interchange;
 mod magic_wand;
@@ -49,6 +50,7 @@ use draw::*;
 pub use draw::{PlaceArgs, add_layer, add_symbol, eval, place, rename_scene, set_stage};
 pub use erase::{EraseRequestArgs, erase};
 pub use freeze::{FreezeArgs, freeze};
+pub use hint::{HintAction, HintTarget, hint_edit, hint_show};
 pub use import_into::{ImportIntoArgs, import_into};
 #[allow(unused_imports)]
 use interchange::*;

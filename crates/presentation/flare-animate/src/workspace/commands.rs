@@ -127,6 +127,8 @@ impl Workspace {
             MenuAction::ExpandFill
             | MenuAction::SoftenFillEdges
             | MenuAction::ConvertLinesToFills => self.grow_selection_action(action),
+            MenuAction::AddShapeHint => self.add_shape_hint(),
+            MenuAction::RemoveAllShapeHints => self.clear_shape_hints(),
             MenuAction::Publish => self.windows.publish = true,
             MenuAction::DocumentSettings => {
                 self.show_props_context(PropsContext::Document);

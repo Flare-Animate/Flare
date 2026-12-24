@@ -9,6 +9,7 @@ All notable changes are listed here. The format follows
 The first release of the Rust rewrite. An early alpha: see docs/releases/v0.1.0.md for what it does not do yet.
 
 ### Added
+- Shape hints, as Animate's: Modify > Shape > Add Shape Hint (Ctrl+Shift+H) puts a lettered hint on the shape tween at the playhead, on the centre of both shapes until it is dragged onto an edge. The dots show on the tween's first and last keyframes; dropped on an outline they snap there and steer the morph, which pins each hint's start point to its end point. Remove All Hints and the stage menu's Remove Hint take them away, each an undo step. `flare hint` and the `hint_*` MCP tools make the same edits. An `.anicraft` file's shape hints are imported (schema 13, older builds refuse a file with hints by name). Adapted from AniCraft (see ATTRIBUTION.md).
 - The Width tool, as Animate's: select a stroke to see its width points, drag a handle to make the stroke wider or narrower there (Alt for one side), drag a dot to slide a point, drag the stroke to add one, and Delete takes the chosen point away. The Tool tab has the built-in profiles (taper both ends, taper start, taper end, bulge, pinch, uniform). A varying stroke is drawn, exported to SVG, tweened between keyframes and saved (schema 12, older builds refuse it by name). `flare width` and the `width_*` MCP tools make the same edits, and an `.anicraft` stroke's width profile is imported. Adapted from AniCraft (see ATTRIBUTION.md).
 
 ### Changed

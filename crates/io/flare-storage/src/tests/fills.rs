@@ -120,7 +120,7 @@ fn plain_fills_keep_the_version_older_builds_read() {
 fn a_fill_version_is_refused_by_an_older_schema_reader() {
     assert!(crate::records::check_schema_version(crate::records::FILL_SCHEMA_VERSION).is_ok());
     assert!(
-        crate::records::check_schema_version(crate::records::WIDTH_SCHEMA_VERSION + 1).is_err()
+        crate::records::check_schema_version(crate::records::HINTS_SCHEMA_VERSION + 1).is_err()
     );
 }
 

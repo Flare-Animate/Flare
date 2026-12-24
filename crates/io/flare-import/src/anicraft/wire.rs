@@ -137,12 +137,26 @@ pub struct Keyframe {
     /// Counted, not read: motion paths are not imported.
     #[serde(default)]
     pub motion: Option<IgnoredAny>,
+    /// The shape hints of the shape tween this keyframe starts, `a` first.
     #[serde(default)]
-    pub hints: Vec<IgnoredAny>,
+    pub hints: Vec<ShapeHint>,
     #[serde(default)]
     pub sound: Option<IgnoredAny>,
     #[serde(default)]
     pub script: Option<IgnoredAny>,
+}
+
+/// One shape hint: its point on this keyframe and the point on the next keyframe it becomes.
+#[derive(Clone, Copy, Deserialize)]
+pub struct ShapeHint {
+    pub start: Point,
+    pub end: Point,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
 }
 
 #[derive(Deserialize)]

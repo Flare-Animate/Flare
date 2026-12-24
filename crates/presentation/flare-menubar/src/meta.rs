@@ -13,6 +13,7 @@ impl MenuAction {
             Self::Open => "CmdOrCtrl+O",
             Self::Save => "CmdOrCtrl+S",
             Self::SaveAs => "CmdOrCtrl+Shift+S",
+            Self::AddShapeHint => "CmdOrCtrl+Shift+H",
             Self::Quit => "CmdOrCtrl+Q",
             Self::Undo => "CmdOrCtrl+Z",
             // Ctrl+Y, as Animate and Windows have it; Ctrl+Shift+Z also redoes (`chords.rs`).
@@ -183,6 +184,7 @@ impl MenuAction {
             Self::UnionShapes => "shapes-union",
             // Text only: no icon is drawn for these yet.
             Self::ExpandFill | Self::SoftenFillEdges | Self::ConvertLinesToFills => return None,
+            Self::AddShapeHint | Self::RemoveAllShapeHints => return None,
             Self::SwapColors => "swap-colors",
             Self::WorkspaceEssentials
             | Self::WorkspaceAnimator

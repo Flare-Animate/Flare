@@ -34,6 +34,7 @@ pub mod gradient_transform;
 pub mod grouping;
 pub mod grow;
 pub mod guide;
+pub mod hints;
 pub mod lasso;
 pub mod layer_link;
 pub mod library;

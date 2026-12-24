@@ -182,6 +182,7 @@ impl Workspace {
             if response.secondary_clicked()
                 && let Some(p) = response.interact_pointer_pos()
             {
+                self.springs.hints.picked = self.shape_hint_dot_at(to_doc(p));
                 self.pick_for_stage_menu(to_doc(p));
             }
             response.context_menu(|ui| self.stage_menu(ui));

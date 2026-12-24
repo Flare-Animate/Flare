@@ -29,6 +29,7 @@ mod failures;
 mod fills;
 mod frozen;
 mod game;
+mod hints;
 mod instance_settings;
 mod keyframe_marks;
 mod layer_blend;

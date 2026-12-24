@@ -1,0 +1,12 @@
+menu-item-add-shape-hint = Añadir pista de forma
+menu-item-remove-shape-hint = Quitar pista
+menu-item-remove-all-shape-hints = Quitar todas las pistas
+hint-err-no-tween = Selecciona un fotograma de una interpolación de forma, o el fotograma clave en el que termina, para editar sus pistas de forma.
+hint-err-locked = Esta capa está bloqueada; desbloquéala para editar sus pistas de forma.
+hint-err-full = Una interpolación de forma admite como máximo 26 pistas de forma (de la a a la z).
+hint-err-no-shape = Este fotograma clave no tiene una forma donde poner una pista de forma.
+hint-err-no-hint = No hay tal pista de forma.
+hint-added = Pista de forma añadida en el centro de ambas formas; arrastra sus puntos hasta los bordes.
+hint-moved = Pista de forma movida.
+hint-removed = Pista de forma quitada.
+hint-cleared = Se quitaron todas las pistas de forma.

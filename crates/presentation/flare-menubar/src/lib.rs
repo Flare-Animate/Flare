@@ -229,6 +229,10 @@ pub enum MenuAction {
     SoftenFillEdges,
     /// Modify > Shape > Convert Lines to Fills: each selected line becomes a filled outline.
     ConvertLinesToFills,
+    /// Modify > Shape > Add Shape Hint: a hint on the shape tween at the playhead.
+    AddShapeHint,
+    /// Modify > Shape > Remove All Hints: every shape hint of the shape tween at the playhead.
+    RemoveAllShapeHints,
     /// The fill and stroke colors swapped, as the button under the color wells does.
     SwapColors,
     /// Window > Workspaces: switch to a built-in workspace (Animate's names).
@@ -266,7 +270,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 188] = [
+    pub const ALL: [MenuAction; 190] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -434,6 +438,8 @@ impl MenuAction {
         Self::ExpandFill,
         Self::SoftenFillEdges,
         Self::ConvertLinesToFills,
+        Self::AddShapeHint,
+        Self::RemoveAllShapeHints,
         Self::SwapColors,
         Self::WorkspaceEssentials,
         Self::WorkspaceAnimator,

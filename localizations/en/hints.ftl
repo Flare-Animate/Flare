@@ -1,0 +1,12 @@
+menu-item-add-shape-hint = Add Shape Hint
+menu-item-remove-shape-hint = Remove Hint
+menu-item-remove-all-shape-hints = Remove All Hints
+hint-err-no-tween = Select a frame of a shape tween, or the keyframe it ends on, to edit its shape hints.
+hint-err-locked = This layer is locked; unlock it to edit its shape hints.
+hint-err-full = A shape tween holds at most 26 shape hints (a to z).
+hint-err-no-shape = This keyframe has no shape to put a shape hint on.
+hint-err-no-hint = There is no such shape hint.
+hint-added = Added a shape hint at the centre of both shapes; drag its dots onto the edges.
+hint-moved = Moved a shape hint.
+hint-removed = Removed a shape hint.
+hint-cleared = Removed all the shape hints.

@@ -1,0 +1,52 @@
+{
+  "format": "anicraft",
+  "version": 6,
+  "generator": "AniCraft test fixture",
+  "paths": ["M0 0L10 0L10 10L0 10Z", "M50 0L60 0L60 10L50 10Z", "M0 0L10 0L10 10L0 10Z"],
+  "document": {
+    "stage": {"width": 640, "height": 480, "fps": 12.0, "background": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}},
+    "scenes": [
+      {"name": "Main", "timeline": {"layers": [
+        {"id": 1, "name": "Morph", "kind": "Normal", "visible": true, "locked": false,
+         "keyframes": [
+           {"start": 0, "duration": 2, "label": "",
+            "elements": [
+              {"id": 10, "name": "square", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+               "color": null,
+               "kind": {"Shape": {"path": 0,
+                 "fill": {"Solid": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}},
+                 "stroke": null, "fill_rule": "NonZero", "merge": true}}}
+            ],
+            "tween": {"easing": 0.0, "kind": "Shape"},
+            "hints": [
+              {"start": {"x": 10.0, "y": 5.0}, "end": {"x": 55.0, "y": 10.0}},
+              {"start": {"x": 0.0, "y": 0.0}, "end": {"x": 50.0, "y": 0.0}}
+            ]},
+           {"start": 2, "duration": 1, "label": "",
+            "elements": [
+              {"id": 11, "name": "square", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+               "color": null,
+               "kind": {"Shape": {"path": 1,
+                 "fill": {"Solid": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}},
+                 "stroke": null, "fill_rule": "NonZero", "merge": true}}}
+            ],
+            "tween": null}
+         ]},
+        {"id": 2, "name": "Stray", "kind": "Normal", "visible": true, "locked": false,
+         "keyframes": [
+           {"start": 0, "duration": 2, "label": "",
+            "elements": [
+              {"id": 12, "name": "square", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+               "color": null,
+               "kind": {"Shape": {"path": 2,
+                 "fill": {"Solid": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}},
+                 "stroke": null, "fill_rule": "NonZero", "merge": true}}}
+            ],
+            "tween": null,
+            "hints": [{"start": {"x": 1.0, "y": 1.0}, "end": {"x": 2.0, "y": 2.0}}]}
+         ]}
+      ]}}
+    ],
+    "symbols": []
+  }
+}

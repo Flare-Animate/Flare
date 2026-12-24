@@ -471,13 +471,15 @@ mod inbetween;
 mod level;
 mod link;
 mod morph;
+mod morph_hints;
 mod sounds;
 
 pub use armature::armature_at;
 pub use camera::{camera_at, camera_view};
 pub use level::{Level, LevelContent, LevelItem, evaluate_level, symbol_frame};
 pub use link::{followed_instance, link_matrix};
-pub use morph::{eased, morph, span_fraction};
+pub use morph::{eased, morph, morph_hinted, span_fraction};
+pub use morph_hints::{HINT_TOLERANCE, nearest_outline_point};
 pub use sounds::{SoundStart, sound_starts};
 
 pub use guide::{flatten, point_along};

@@ -192,6 +192,8 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
                     Action(A::ExpandFill),
                     Action(A::SoftenFillEdges),
                     Action(A::ConvertLinesToFills),
+                    Action(A::AddShapeHint),
+                    Action(A::RemoveAllShapeHints),
                 ],
             ),
             Submenu(

@@ -66,7 +66,7 @@ Drawing and tools
 - Selecting objects inside a bitmap, as Photoshop's Object Selection does
 
 Timeline, symbols and library
-- Shape hints and more than one scene; a scene manager that reorders scenes by dragging and shows thumbnails
+- More than one scene; a scene manager that reorders scenes by dragging and shows thumbnails
 - Several named cameras and a shot track that picks the camera for each stretch of time, with hard cuts first, so a close-up can be framed without keyframes or a copy of the scene
 - Masking beyond mask layers: clipping groups, clip to base, and alpha and luminance masks, each with a defined order and no cycles
 - Effects beyond a scene layer's node graph (built: the Effects panel, `flare fx` and the MCP effect tools, see ARCHITECTURE.md): effects on symbols, folders and the scene's output, settings keyed over time, and more kinds of node (motion blur along real movement, rain, light rays)

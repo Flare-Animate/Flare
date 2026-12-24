@@ -327,6 +327,28 @@ fn step(
             *slot = slot.clone().with_mark(mark);
             Ok(())
         })?,
+        Command::SetShapeHints {
+            scene,
+            layer,
+            start,
+            hints,
+        } => edit_layer(scenes, scene, layer, |spans| {
+            let slot = spans
+                .iter_mut()
+                .find(|span| span.start() == start)
+                .ok_or(EditError::NoSuchSpan(start))?;
+            if hints.len() > flare_document::MAX_SHAPE_HINTS {
+                return Err(EditError::TooManyHints);
+            }
+            if !hints.is_empty() && slot.tween() != flare_document::Tween::Shape {
+                return Err(EditError::NotShapeTween(start));
+            }
+            *slot = slot
+                .clone()
+                .with_hints(hints)
+                .map_err(|_| EditError::NotShapeTween(start))?;
+            Ok(())
+        })?,
     }
     Ok(())
 }

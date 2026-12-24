@@ -18,6 +18,7 @@ mod frames;
 mod fx;
 mod game;
 mod grow;
+mod hint;
 mod lipsync;
 mod magic_wand;
 mod magnet;
@@ -286,6 +287,7 @@ fn run() -> Result<()> {
         Command::Magnet(args) => magnet::run(args)?,
         Command::Warp { op } => warp::run(op)?,
         Command::Width { op } => width::run(op)?,
+        Command::Hint { op } => hint::run(op)?,
         Command::Combine(args) => combine::run(args)?,
         Command::Smooth(args) => smooth::run(args)?,
         Command::Grow(args) => grow::run(args)?,

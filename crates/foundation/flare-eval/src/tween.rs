@@ -31,7 +31,7 @@ pub(crate) fn shape_at<'a>(
         span,
         f64::from(frame - span.start()) / f64::from(span.duration().get()),
     );
-    match morph::morph(shape, target, t) {
+    match morph::morph_hinted(shape, target, span.hints(), t) {
         // Not zero, so a step is never taken for the shape itself.
         Some(step) => (Cow::Owned(step), t.to_bits().max(1)),
         None => own,

@@ -2,8 +2,8 @@
 
 use std::num::NonZeroU32;
 
-use flare_core::Rgba8;
-use flare_document::{FrameSpan, Frozen, Tween};
+use flare_core::{DocumentPoint, Rgba8};
+use flare_document::{FrameSpan, Frozen, ShapeHint, Tween};
 use serde::{Deserialize, Serialize};
 
 use super::content::{build_content, wire_content};
@@ -38,6 +38,34 @@ pub(super) struct SpanWire {
     /// written before freezing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(super) frozen: Option<FrozenWire>,
+    /// The shape hints of the shape tween this keyframe starts, `a` first; absent when there are
+    /// none, and in files written before shape hints.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) hints: Vec<ShapeHintWire>,
+}
+
+/// One shape hint: its point on this keyframe and the point it becomes on the next.
+#[derive(Serialize, Deserialize)]
+pub(super) struct ShapeHintWire {
+    start: [f64; 2],
+    end: [f64; 2],
+}
+
+impl ShapeHintWire {
+    fn of(hint: &ShapeHint) -> Self {
+        Self {
+            start: hint.start().as_vec().to_array(),
+            end: hint.end().as_vec().to_array(),
+        }
+    }
+
+    fn build(self) -> Result<ShapeHint, StorageError> {
+        let point = |[x, y]: [f64; 2]| {
+            DocumentPoint::new(x, y)
+                .map_err(|_| StorageError::Corrupt("non-finite shape hint".into()))
+        };
+        Ok(ShapeHint::new(point(self.start)?, point(self.end)?))
+    }
 }
 
 /// A frozen keyframe: the keyframes its run replaced (on the run's first keyframe only) and
@@ -76,6 +104,7 @@ impl SpanWire {
                 original: f.original().iter().map(Self::of).collect(),
                 effects: f.effects_drawn(),
             }),
+            hints: span.hints().iter().map(ShapeHintWire::of).collect(),
         }
     }
 
@@ -109,7 +138,12 @@ impl SpanWire {
                 )
             }
         };
-        Ok(FrameSpan::new(self.start, duration, content)
+        let hints = self
+            .hints
+            .into_iter()
+            .map(ShapeHintWire::build)
+            .collect::<Result<Vec<_>, _>>()?;
+        FrameSpan::new(self.start, duration, content)
             .with_extras(extras)?
             .with_tween(tween)
             .with_ease(self.ease)
@@ -127,6 +161,8 @@ impl SpanWire {
             )
             .with_mark(self.mark.map(|[r, g, b]| Rgba8::opaque(r, g, b)))
             .with_deformer(self.deformer.map(|d| d.build()).transpose()?)
-            .with_frozen(frozen))
+            .with_frozen(frozen)
+            .with_hints(hints)
+            .map_err(|e| StorageError::Corrupt(e.to_string()))
     }
 }
