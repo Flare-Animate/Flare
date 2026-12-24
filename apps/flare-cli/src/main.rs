@@ -32,6 +32,7 @@ mod scripts;
 mod sequence;
 mod shader;
 mod shortcuts;
+mod smooth;
 mod stick_figure;
 mod stopmotion;
 mod stopmotion_project;
@@ -284,6 +285,7 @@ fn run() -> Result<()> {
         Command::Magnet(args) => magnet::run(args)?,
         Command::Warp { op } => warp::run(op)?,
         Command::Combine(args) => combine::run(args)?,
+        Command::Smooth(args) => smooth::run(args)?,
         Command::Grow(args) => grow::run(args)?,
         Command::VectorErase(args) => vector_erase::run(args)?,
         Command::Erase(args) => erase::run(args)?,

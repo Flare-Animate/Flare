@@ -59,6 +59,7 @@ mod save_formats;
 mod scripts;
 mod shader_edit;
 mod shortcuts;
+mod smooth;
 mod sound;
 mod still_images;
 mod stop_motion_project;

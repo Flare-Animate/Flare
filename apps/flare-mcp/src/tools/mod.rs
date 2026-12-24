@@ -37,6 +37,7 @@ mod scripts;
 mod shaders;
 mod shapes;
 mod shortcuts;
+mod smooth;
 mod sound;
 mod stop_motion;
 mod stopmotion;
@@ -106,6 +107,7 @@ impl FlareServer {
             + Self::warp_tools()
             + Self::combine_tools()
             + Self::grow_tools()
+            + Self::smooth_tools()
             + Self::outline_tools()
     }
 }

@@ -32,6 +32,7 @@ mod params_scripts;
 mod params_shader;
 mod params_shapes;
 mod params_shortcuts;
+mod params_smooth;
 mod params_strokes;
 mod params_timeline;
 mod params_vector_erase;
