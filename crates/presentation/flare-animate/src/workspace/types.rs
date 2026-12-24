@@ -192,6 +192,8 @@ pub(super) fn tool_places_points(tool: Tool) -> bool {
         tool,
         Tool::Rectangle
             | Tool::Ellipse
+            | Tool::RectanglePrimitive
+            | Tool::OvalPrimitive
             | Tool::Line
             | Tool::Pen
             | Tool::PolyStar

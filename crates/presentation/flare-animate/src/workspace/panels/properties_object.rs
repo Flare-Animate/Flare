@@ -65,6 +65,7 @@ impl Workspace {
                     self.character_section(ui, Some(source));
                 }
                 // Smooth is under the colors of the tool strip.
+                self.primitive_section(ui, *at, shape);
                 self.shape_paint_section(ui, *at, shape);
             }
             Picked::Instance { .. } => {

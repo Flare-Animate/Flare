@@ -32,14 +32,25 @@ impl Workspace {
                 | Tool::Brush
                 | Tool::Rectangle
                 | Tool::Ellipse
+                | Tool::RectanglePrimitive
+                | Tool::OvalPrimitive
                 | Tool::Line
                 | Tool::PolyStar
         ) {
             self.selected = None;
             self.also_selected.clear();
         }
+        // A handle of the selected primitive is taken before anything else under the pointer.
+        if !additive && self.begin_primitive(point) {
+            return;
+        }
         let mode = match self.tool {
-            Tool::Rectangle | Tool::Ellipse | Tool::Line | Tool::PolyStar => Some(DragMode::Draw),
+            Tool::Rectangle
+            | Tool::Ellipse
+            | Tool::RectanglePrimitive
+            | Tool::OvalPrimitive
+            | Tool::Line
+            | Tool::PolyStar => Some(DragMode::Draw),
             // The pen builds a path point by point; see `pen_press`.
             Tool::Pen | Tool::Text => None,
             Tool::Hand
@@ -333,6 +344,7 @@ impl Workspace {
         self.update_edge_bend(point);
         self.update_warp(point);
         self.update_bend(point);
+        self.update_primitive(point);
         self.update_gradient_transform(point);
         if let Some(drag) = &mut self.drag {
             drag.current = point;
@@ -351,6 +363,7 @@ impl Workspace {
         self.end_edge_bend(cancelled);
         self.end_warp(cancelled);
         self.end_bend(cancelled);
+        self.end_primitive(cancelled);
         self.end_gradient_transform(cancelled);
         if let Some(drag) = self.drag.take()
             && !cancelled
@@ -377,7 +390,7 @@ impl Workspace {
         }
         match self.tool {
             Tool::Line => flare_tools::line::constrain(drag.start, drag.current),
-            Tool::Rectangle | Tool::Ellipse => {
+            Tool::Rectangle | Tool::Ellipse | Tool::RectanglePrimitive | Tool::OvalPrimitive => {
                 flare_tools::square::square(drag.start, drag.current)
             }
             _ => drag.current,

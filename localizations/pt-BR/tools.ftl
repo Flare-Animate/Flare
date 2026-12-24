@@ -191,3 +191,5 @@ tools-help-vector-eraser-whole = Arraste sobre as formas: cada uma que a borrach
 tools-status-gradient-transform = Transformar degradê: clique num desenho com degradê e arraste as alças
 tools-help-gradient-transform = Clique num desenho preenchido com degradê. Arraste um quadradinho da ponta para mudar onde o degradê começa ou termina, o tamanho e o ângulo; arraste a alça redonda para mover o degradê inteiro. No degradê radial, o quadradinho na borda muda o tamanho e o giro.
 tools-gradient-none = Esse desenho não tem degradê: escolha um no painel Color antes
+tools-layer-oval-primitive = Oval primitivo
+tools-help-primitive-handles = Arraste um quadrado para arredondar um canto; arraste um círculo para definir o ângulo ou o furo de um oval.

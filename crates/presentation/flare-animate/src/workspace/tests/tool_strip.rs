@@ -42,6 +42,8 @@ fn every_tool_is_in_exactly_one_slot_and_the_strip_has_categories() {
         Tool::Warp,
         Tool::BendLine,
         Tool::Width,
+        Tool::RectanglePrimitive,
+        Tool::OvalPrimitive,
     ];
     let listed: Vec<Tool> = SLOT_GROUPS
         .iter()
@@ -85,8 +87,8 @@ fn a_slot_shows_the_tool_in_hand_then_the_one_picked_then_the_first_built() {
     assert_eq!(front(slot, Tool::Pen, Some(1)).name, "Oval");
     assert_eq!(front(slot, Tool::Ellipse, None).name, "Oval");
     assert_eq!(front(slot, Tool::PolyStar, Some(1)).name, "PolyStar");
-    // A choice of a tool that is not built is ignored.
-    assert_eq!(front(slot, Tool::Pen, Some(2)).name, "Rectangle");
+    // A built primitive can be picked from the cell, which then shows it.
+    assert_eq!(front(slot, Tool::Pen, Some(2)).name, "Rectangle Primitive");
     // Asset Warp's cell holds Bend Line too, and shows the one last picked.
     let warp = SLOT_GROUPS[2][4];
     assert_eq!(warp[0].name, "Asset Warp");

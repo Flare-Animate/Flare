@@ -275,6 +275,7 @@ impl Workspace {
         self.draw_width(painter, &to_screen);
         self.draw_warp(painter, &to_screen);
         self.draw_bend(painter, &to_screen);
+        self.draw_primitive(painter, &to_screen);
         self.draw_shape_hints(painter, &to_screen);
         self.draw_gradient_transform(painter, &to_screen);
         for joint in self.line_joint_rings() {
@@ -297,7 +298,7 @@ impl Workspace {
                         Stroke::new(self.paint.stroke_width * scale, self.paint.stroke_color),
                     );
                 }
-                Tool::Ellipse => {
+                Tool::Ellipse | Tool::OvalPrimitive => {
                     let radius = preview.size() / 2.0;
                     painter.add(egui::epaint::EllipseShape::filled(
                         preview.center(),

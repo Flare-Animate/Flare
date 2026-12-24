@@ -187,3 +187,5 @@ tools-help-vector-eraser-whole = 모양 위로 드래그하면 지우개가 닿�
 tools-status-gradient-transform = 그레이디언트 변형: 그레이디언트가 있는 도형을 클릭하고 핸들을 드래그하세요
 tools-help-gradient-transform = 그레이디언트로 채워진 도형을 클릭하세요. 네모난 끝을 드래그하면 시작이나 끝, 길이, 각도가 바뀌고, 둥근 핸들은 전체를 옮깁니다. 방사형 그레이디언트에서는 가장자리의 네모가 크기와 회전을 정합니다.
 tools-gradient-none = 이 도형에는 그레이디언트가 없습니다. 먼저 색상 패널에서 지정하세요
+tools-layer-oval-primitive = 타원 프리미티브
+tools-help-primitive-handles = 사각형을 드래그하면 모서리가 둥글어지고, 원을 드래그하면 타원의 각도나 구멍을 정합니다.

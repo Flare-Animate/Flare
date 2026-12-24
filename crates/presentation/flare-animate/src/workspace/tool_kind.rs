@@ -5,6 +5,11 @@ pub enum Tool {
     Select,
     Rectangle,
     Ellipse,
+    /// Drag out a box to draw a Rectangle Primitive: its corner radii stay editable by handles and
+    /// in Properties.
+    RectanglePrimitive,
+    /// Drag out a box to draw an Oval Primitive: its angles and inner radius stay editable.
+    OvalPrimitive,
     Line,
     Pen,
     /// Click the stage, type, and place: the text becomes ordinary shapes.
@@ -103,6 +108,8 @@ impl Tool {
             self,
             Self::Rectangle
                 | Self::Ellipse
+                | Self::RectanglePrimitive
+                | Self::OvalPrimitive
                 | Self::Line
                 | Self::Pen
                 | Self::Text

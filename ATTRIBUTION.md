@@ -70,6 +70,17 @@ profile, its settings and the layer commands), the Paint Brush's options in
 `crates/presentation/flare-animate/src/workspace/gestures_freehand.rs`. Copyright (c) 2026 ArtCraft Team and the AniCraft
 contributors, MIT OR Apache-2.0; the licence texts are in [third_party/anicraft](third_party/anicraft/README.md).
 
+Adapted from AniCraft, not only read: its Rectangle and Oval Primitives (its ADR 0142, `crates/doc/src/primitive.rs`,
+`crates/engine/src/cmds_primitive.rs` and `crates/geom/src/path.rs`, `corner_rect`, `oval_part` and `ellipse8`): the
+parameters, the outlines they draw, the checks that a path is still the outline they draw, and the commands that
+draw, set and read a primitive. The outlines are ported to Flare's path segments in
+`crates/foundation/flare-document/src/primitive/outline.rs`; the model and the placement check are in
+`crates/foundation/flare-document/src/primitive/mod.rs`; the commands are `crates/editing/flare-tools/src/primitive/`
+(the handles in `handles.rs`); the import of AniCraft's primitive is `crates/io/flare-import/src/anicraft/primitive.rs`;
+and the desktop and browser tools, handles and Properties section are in `crates/presentation/flare-animate/src/workspace/`
+(`tools/primitive.rs`, `tools/primitive_view.rs`, `panels/properties_primitive.rs`).
+Copyright (c) 2026 ArtCraft Team and the AniCraft contributors, MIT OR Apache-2.0; the licence texts are in [third_party/anicraft](third_party/anicraft/README.md).
+
 ## Other sources
 
 - Asset Warp's moving-least-squares deformation is from Schaefer, McPhee and Warren, "Image Deformation

@@ -78,6 +78,8 @@ pub(in crate::workspace) fn stage_pointer(tool: Tool, rubs: bool) -> StagePointe
         Tool::Zoom => picture("tool-zoom", 10.5, 10.5),
         Tool::Rectangle => marked("tool-rectangle"),
         Tool::Ellipse => marked("tool-oval"),
+        Tool::RectanglePrimitive => marked("tool-rectangle-primitive"),
+        Tool::OvalPrimitive => marked("tool-oval-primitive"),
         Tool::PolyStar => marked("tool-polystar"),
         Tool::Polygon => marked("tool-polygon"),
         Tool::Line => marked("tool-line"),

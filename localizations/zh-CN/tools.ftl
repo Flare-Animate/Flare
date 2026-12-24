@@ -187,3 +187,5 @@ tools-help-vector-eraser-whole = 在形状上拖动，橡皮擦碰到的每个�
 tools-status-gradient-transform = 渐变变形：单击带渐变的形状，再拖动手柄
 tools-help-gradient-transform = 单击用渐变填充的形状。拖动方形端点可设置渐变的起点或终点、长度和角度；拖动圆形手柄可整体移动。径向渐变边缘上的方块用于设置大小和旋转。
 tools-gradient-none = 该形状没有渐变：请先在颜色面板中设置
+tools-layer-oval-primitive = 椭圆图元
+tools-help-primitive-handles = 拖动方块可圆化一个角；拖动圆圈可设置椭圆的角度或孔洞。

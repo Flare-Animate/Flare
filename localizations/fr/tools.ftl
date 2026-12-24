@@ -191,3 +191,5 @@ tools-help-vector-eraser-whole = Faites glisser sur les formes : chacune que la 
 tools-status-gradient-transform = Transformation de dégradé : cliquez sur une forme dégradée, puis faites glisser ses poignées
 tools-help-gradient-transform = Cliquez sur une forme remplie d'un dégradé. Faites glisser une extrémité carrée pour fixer où il commence ou finit, sa longueur et son angle ; la poignée ronde le déplace en entier. Sur un dégradé radial, le carré sur le bord règle sa taille et sa rotation.
 tools-gradient-none = Cette forme n'a pas de dégradé : donnez-lui-en un d'abord dans le panneau Couleur
+tools-layer-oval-primitive = Ovale primitif
+tools-help-primitive-handles = Faites glisser un carré pour arrondir un coin ; un cercle pour régler l'angle ou le trou d'un ovale.

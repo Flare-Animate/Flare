@@ -55,6 +55,7 @@ pub(crate) mod mannequin_view;
 mod new_shape_picture;
 mod properties;
 mod properties_object;
+mod properties_primitive;
 pub(crate) mod rigs;
 pub(crate) mod shader_canvas;
 pub(crate) mod shader_editor;

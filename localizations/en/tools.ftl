@@ -191,3 +191,5 @@ tools-help-vector-eraser-whole = Drag over shapes: every one the eraser touches 
 tools-status-gradient-transform = Gradient Transform: click a shape with a gradient, then drag its handles
 tools-help-gradient-transform = Click a shape filled with a gradient. Drag a square end to set where the gradient starts or ends, how long it is and its angle; drag the round handle to move it whole. On a radial gradient the square on the rim sets its size and turn.
 tools-gradient-none = That shape has no gradient: give it one in the Color panel first
+tools-layer-oval-primitive = Oval Primitive
+tools-help-primitive-handles = Drag a square to round a corner; drag a circle to set an oval's angle or hole.

@@ -187,3 +187,5 @@ tools-help-vector-eraser-whole = シェイプの上をドラッグすると、�
 tools-status-gradient-transform = グラデーション変形：グラデーションのあるシェイプをクリックしてハンドルをドラッグ
 tools-help-gradient-transform = グラデーションで塗られたシェイプをクリックします。四角い端をドラッグすると始点・終点、長さ、角度が変わり、丸いハンドルで全体を移動します。円形グラデーションでは縁の四角でサイズと回転を変えます。
 tools-gradient-none = このシェイプにはグラデーションがありません。先にカラーパネルで設定してください
+tools-layer-oval-primitive = 楕円プリミティブ
+tools-help-primitive-handles = 四角をドラッグすると角を丸め、丸をドラッグすると楕円の角度や穴を設定します。

@@ -98,6 +98,8 @@ impl Workspace {
             Tool::FreeTransform => "tool-transform",
             Tool::Rectangle => "tool-rectangle",
             Tool::Ellipse => "tool-oval",
+            Tool::RectanglePrimitive => "tool-rectangle-primitive",
+            Tool::OvalPrimitive => "tool-oval-primitive",
             Tool::Line => "tool-line",
             Tool::Pen => "tool-pen",
             Tool::Text => "tool-text",
@@ -139,12 +141,12 @@ impl Workspace {
             Tool::Pen => {
                 ui.weak(tr!(self, "tools-help-pen"));
             }
-            Tool::Rectangle => {
+            Tool::Rectangle | Tool::RectanglePrimitive => {
                 let label = tr!(self, "opt-corners");
                 chrome::slider(ui, &label, &mut self.rect_radius, 0.0..=1000.0, " px", true);
                 ui.weak(tr!(self, "tools-help-drag"));
             }
-            Tool::Ellipse => {
+            Tool::Ellipse | Tool::OvalPrimitive => {
                 ui.weak(tr!(self, "tools-help-drag"));
             }
             Tool::PolyStar => {
@@ -328,8 +330,8 @@ impl Workspace {
             Tool::DeleteAnchor => "tools-status-delete-anchor",
             Tool::ConvertAnchor => "tools-status-convert-anchor",
             Tool::FreeTransform => "tools-status-free-transform",
-            Tool::Rectangle => "tools-status-rectangle",
-            Tool::Ellipse => "tools-status-oval",
+            Tool::Rectangle | Tool::RectanglePrimitive => "tools-status-rectangle",
+            Tool::Ellipse | Tool::OvalPrimitive => "tools-status-oval",
             Tool::Line => "tools-status-line",
             Tool::Pen => "tools-status-pen",
             Tool::Text => "tools-status-text",

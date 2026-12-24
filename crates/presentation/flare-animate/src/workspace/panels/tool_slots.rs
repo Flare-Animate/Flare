@@ -86,8 +86,18 @@ pub(crate) static SLOT_GROUPS: &[&[Slot]] = &[
         &[
             real("tool-rectangle", "Rectangle", "R", Tool::Rectangle),
             real("tool-oval", "Oval", "O", Tool::Ellipse),
-            mock("tool-rectangle-primitive", "Rectangle Primitive"),
-            mock("tool-oval-primitive", "Oval Primitive"),
+            real(
+                "tool-rectangle-primitive",
+                "Rectangle Primitive",
+                "",
+                Tool::RectanglePrimitive,
+            ),
+            real(
+                "tool-oval-primitive",
+                "Oval Primitive",
+                "",
+                Tool::OvalPrimitive,
+            ),
             real("tool-polystar", "PolyStar", "G", Tool::PolyStar),
             real("tool-polygon", "Polygon Shape", "", Tool::Polygon),
         ],

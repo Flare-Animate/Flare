@@ -191,3 +191,5 @@ tools-help-vector-eraser-whole = Arrastra sobre las formas: se quita entera cada
 tools-status-gradient-transform = Transformar degradado: haz clic en una forma con degradado y arrastra sus tiradores
 tools-help-gradient-transform = Haz clic en una forma rellena con degradado. Arrastra un extremo cuadrado para fijar dónde empieza o termina, su largo y su ángulo; arrastra el tirador redondo para moverlo entero. En un degradado radial el cuadrado del borde fija su tamaño y su giro.
 tools-gradient-none = Esa forma no tiene degradado: dale uno antes en el panel Color
+tools-layer-oval-primitive = Óvalo primitivo
+tools-help-primitive-handles = Arrastra un cuadrado para redondear una esquina; arrastra un círculo para fijar el ángulo o el hueco de un óvalo.

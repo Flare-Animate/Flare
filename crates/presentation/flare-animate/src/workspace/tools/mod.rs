@@ -23,6 +23,8 @@ pub(super) mod pen;
 pub(super) mod pen_button;
 pub(super) mod polygon;
 pub(super) mod preview_mesh;
+pub(super) mod primitive;
+pub(super) mod primitive_view;
 pub(super) mod raster_swatch;
 pub(super) mod rotate_view;
 pub(super) mod stage_pointer;
@@ -49,6 +51,7 @@ pub(in crate::workspace) struct Springs {
     pub(in crate::workspace) edge_bend: edge_bend::EdgeBendState,
     pub(in crate::workspace) warp: warp::WarpState,
     pub(in crate::workspace) bend: bend::BendState,
+    pub(in crate::workspace) primitive: primitive::PrimitiveState,
     pub(in crate::workspace) pen_button: Option<super::Tool>,
     pub(in crate::workspace) hints: super::shape_hints::HintState,
 }

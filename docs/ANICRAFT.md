@@ -41,6 +41,7 @@ absolute `M`, `L`, `Q`, `C` and `Z` only; a relative or arc command drops its sh
   keyframe holds one shape. A hint on a keyframe that starts no shape tween, or on a group or a frame of
   several elements, is reported and not kept. Points are in the layer's space, as AniCraft writes them, so
   they land on the outline without conversion; a hint that is not placed on its outline changes nothing.
+- Rectangle and Oval Primitives: a shape whose outline is the one its parameters draw (checked point by point, placed where the element's transform puts it) comes in as a primitive, with its corner radii, angles, hole and closing. An outline that is not the one its parameters draw, a merged shape, or a warped one comes in as a plain shape, with a note.
 - Shapes: the path (moved by the element's transform), a solid fill, a linear or radial gradient
   (spread Pad, Reflect or Repeat), a picture fill from the library (tiled or once, with its matrix),
   and a solid stroke whose width follows the transform's scale. A stroke's width profile (its width
@@ -63,7 +64,7 @@ Each one is a note in the import's report, with the place it is in:
 - Sounds (the count is reported) and the sound on a keyframe.
 - Motion paths, frame scripts, filters and events on instances, blend modes other than
   Normal, and colour effects on instances.
-- Warps and primitives on shapes: the shape keeps its plain outline.
+- Warps on shapes: the shape keeps its plain outline.
 - A radial gradient's focus and matrix: the gradient is drawn round.
 - The fill rule of a shape and a stroke's style (its caps, joins and dashes are read as the stroke's own).
 

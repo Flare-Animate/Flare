@@ -12,6 +12,8 @@ impl Tool {
             self,
             Tool::Rectangle
                 | Tool::Ellipse
+                | Tool::RectanglePrimitive
+                | Tool::OvalPrimitive
                 | Tool::Line
                 | Tool::PolyStar
                 | Tool::Polygon

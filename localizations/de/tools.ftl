@@ -191,3 +191,5 @@ tools-help-vector-eraser-whole = Ziehen Sie über Formen: jede, die der Radiergu
 tools-status-gradient-transform = Farbverlauf transformieren: auf eine Form mit Verlauf klicken, dann die Griffe ziehen
 tools-help-gradient-transform = Auf eine Form mit Farbverlauf klicken. Ein quadratisches Ende ziehen, um Anfang oder Ende, Länge und Winkel festzulegen; den runden Griff ziehen, um den Verlauf ganz zu verschieben. Bei einem radialen Verlauf ändert das Quadrat am Rand Größe und Drehung.
 tools-gradient-none = Diese Form hat keinen Farbverlauf: zuerst im Farbbedienfeld einen geben
+tools-layer-oval-primitive = Oval-Primitiv
+tools-help-primitive-handles = Ein Quadrat ziehen, um eine Ecke abzurunden; einen Kreis ziehen, um Winkel oder Loch eines Ovals zu setzen.

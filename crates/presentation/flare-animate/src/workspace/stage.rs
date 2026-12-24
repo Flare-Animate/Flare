@@ -364,7 +364,8 @@ impl Workspace {
             || self.gradient_transform_held()
             || self.edge_bend_held()
             || self.warp_held()
-            || self.bend_held();
+            || self.bend_held()
+            || self.primitive_held();
         if (response.dragged_by(primary) || (held && primary_down))
             && let Some(p) = response.interact_pointer_pos().or(pointer)
         {
@@ -379,6 +380,7 @@ impl Workspace {
                 || self.edge_bend_held()
                 || self.warp_held()
                 || self.bend_held()
+                || self.primitive_held()
             {
                 ui.ctx().request_repaint();
             }

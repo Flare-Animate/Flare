@@ -127,6 +127,7 @@ mod phone_window;
 mod polygon_lasso;
 mod polygon_tool;
 mod preferences_dialog;
+mod primitive_tools;
 mod properties_context;
 mod properties_tabs;
 mod publish_popup;

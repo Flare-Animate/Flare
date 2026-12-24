@@ -191,3 +191,5 @@ tools-help-vector-eraser-whole = Trascina sulle forme: ogni forma che la gomma t
 tools-status-gradient-transform = Trasforma sfumatura: fai clic su una forma con sfumatura e trascina le maniglie
 tools-help-gradient-transform = Fai clic su una forma riempita con una sfumatura. Trascina un estremo quadrato per stabilire dove inizia o finisce, la lunghezza e l'angolo; trascina la maniglia tonda per spostarla tutta. In una sfumatura radiale il quadrato sul bordo ne regola dimensione e rotazione.
 tools-gradient-none = Quella forma non ha una sfumatura: dagliene una prima nel pannello Colore
+tools-layer-oval-primitive = Ovale primitivo
+tools-help-primitive-handles = Trascina un quadrato per arrotondare un angolo; trascina un cerchio per impostare angolo o foro di un ovale.

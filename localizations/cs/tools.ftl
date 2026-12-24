@@ -192,3 +192,5 @@ tools-help-vector-eraser-whole = Táhněte přes tvary: každý, kterého se gum
 tools-status-gradient-transform = Transformace přechodu: klikněte na tvar s přechodem a táhněte úchyty
 tools-help-gradient-transform = Klikněte na tvar vyplněný přechodem. Tažením čtverečku na konci určíte, kde přechod začíná nebo končí, jeho délku a úhel; kulatým úchytem ho posunete celý. U kruhového přechodu čtvereček na okraji mění velikost a otočení.
 tools-gradient-none = Tento tvar nemá přechod: nejprve mu ho dejte v panelu Barva
+tools-layer-oval-primitive = Elipsa primitiv
+tools-help-primitive-handles = Přetažením čtverce zaoblíte roh; přetažením kruhu nastavíte úhel nebo otvor elipsy.

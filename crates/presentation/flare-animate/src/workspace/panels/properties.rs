@@ -85,6 +85,8 @@ impl Workspace {
             self.tool,
             Tool::Rectangle
                 | Tool::Ellipse
+                | Tool::RectanglePrimitive
+                | Tool::OvalPrimitive
                 | Tool::Line
                 | Tool::Pen
                 | Tool::Text

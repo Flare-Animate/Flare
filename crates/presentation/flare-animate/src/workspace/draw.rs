@@ -76,6 +76,33 @@ impl Workspace {
                 Shape::ellipse(id, x0 + w / 2.0, y0 + h / 2.0, w / 2.0, h / 2.0, fill),
                 tr!(self, "tools-layer-ellipse"),
             ),
+            // A primitive is drawn as its own parameters draw it; its corners and angles stay
+            // editable by the handles and in Properties.
+            Tool::RectanglePrimitive => {
+                let primitive = flare_document::Primitive::Rect {
+                    w,
+                    h,
+                    radii: [f64::from(self.rect_radius); 4],
+                };
+                match self.primitive_shape(primitive, x0, y0, fill) {
+                    Some(shape) => (Some(shape), rectangle_name),
+                    None => return,
+                }
+            }
+            Tool::OvalPrimitive => {
+                let primitive = flare_document::Primitive::Oval {
+                    w,
+                    h,
+                    start: 0.0,
+                    end: 0.0,
+                    inner: 0.0,
+                    closed: true,
+                };
+                match self.primitive_shape(primitive, x0, y0, fill) {
+                    Some(shape) => (Some(shape), tr!(self, "tools-layer-oval-primitive")),
+                    None => return,
+                }
+            }
             Tool::Line => {
                 let from = (f64::from(a.x), f64::from(a.y));
                 let to = (f64::from(b.x), f64::from(b.y));
@@ -103,6 +130,26 @@ impl Workspace {
         self.draw_shape(shape, &name);
         if self.status.is_none() {
             self.settle_committed_shape(tool, a, b);
+        }
+    }
+
+    /// `primitive` drawn in the box at (`x0`, `y0`) in `fill`, as a drawing object of its own; its
+    /// outline is then painted as the stroke and gradient in hand have it. `None`, said in the
+    /// status line, when it cannot be drawn.
+    pub(super) fn primitive_shape(
+        &mut self,
+        primitive: flare_document::Primitive,
+        x0: f64,
+        y0: f64,
+        fill: Rgba8,
+    ) -> Option<Shape> {
+        let paint = flare_tools::shape_tools::Paint { fill, stroke: None };
+        match flare_tools::primitive::draw(primitive, x0, y0, &paint) {
+            Ok(shape) => Some(shape),
+            Err(error) => {
+                self.report(error.to_string());
+                None
+            }
         }
     }
 
@@ -264,7 +311,7 @@ impl Workspace {
                     Vec::new(),
                 );
             }
-            Tool::Rectangle => self.settle_geometry(
+            Tool::Rectangle | Tool::RectanglePrimitive => self.settle_geometry(
                 Vec::new(),
                 vec![SettleShape::Rect {
                     rect,
@@ -273,7 +320,7 @@ impl Workspace {
                     outline,
                 }],
             ),
-            Tool::Ellipse => self.settle_geometry(
+            Tool::Ellipse | Tool::OvalPrimitive => self.settle_geometry(
                 Vec::new(),
                 vec![SettleShape::Ellipse {
                     center: rect.center(),
