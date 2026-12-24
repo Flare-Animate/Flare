@@ -27,7 +27,7 @@ pub(super) struct LibraryState {
     /// The picture or video chosen in the Media section.
     pub(super) selected_media: Option<flare_editor::media::AssetId>,
     /// The chosen asset's picture, made once per asset.
-    pub(super) media_preview: Option<(flare_editor::media::AssetId, egui::TextureHandle)>,
+    pub(super) media_preview: Option<(flare_editor::media::AssetId, [u8; 32], egui::TextureHandle)>,
 }
 
 /// The parts of the Library panel.

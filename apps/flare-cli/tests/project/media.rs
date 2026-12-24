@@ -172,3 +172,23 @@ fn a_picture_imported_with_a_frame_goes_straight_onto_the_timeline() {
         "sea.png stays out"
     );
 }
+
+#[test]
+fn a_shared_picture_can_be_updated_and_reopened() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    json(&["new", &file]);
+    for (name, level) in [("old.png", 100), ("new.png", 200)] {
+        let picture = dir.path().join(name);
+        write_png(&picture, 8, 8, level);
+        json(&["media", "import", &file, &picture.to_string_lossy()]);
+    }
+    json(&["media", "replace-image", &file, "old.png", "new.png"]);
+    let doc = flare_storage::load(Path::new(&file)).expect("load");
+    assert_eq!(doc.bitmaps()[0].pixels()[0], 200);
+    assert!(
+        !run(&["media", "replace-image", &file, "old.png", "old.png"])
+            .status
+            .success()
+    );
+}

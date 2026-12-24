@@ -46,3 +46,4 @@ video-sound-left-out = Zvuk byl vynechán: { $why }
 media-audio = Zvuk
 media-about-audio = Zvuk, { $seconds } s
 media-cannot-move-sound = Zvuk nelze přesunout: { $error }
+media-replace = Nahradit obrázek…

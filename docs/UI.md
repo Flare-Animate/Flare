@@ -1107,6 +1107,11 @@ the browser the menu item is dimmed: reading a movie needs ffmpeg, which a page 
 
 ## The Library's Media section
 
+To update artwork shared by several placements, import its revision into the Library, select
+the old image, then choose **Replace image with…** and the revision. The menu appears when
+another still image has the same dimensions. All placements keep their transforms and the
+original Library name. Undo restores the previous image. Each project embeds its own copy.
+
 The Library panel has two parts, switched at its top: **Symbols** (the symbols, as before) and
 **Media**, with the count of what it holds: every picture, video and sound brought into the
 document, so they can be placed on the timeline and animated over, as a video editor's media bin.

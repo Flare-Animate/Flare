@@ -82,6 +82,12 @@ pub(crate) enum MediaCommand {
         #[arg(long)]
         new_layer: bool,
     },
+    /// Update all placements of a Library image with another same-size image (names or IDs).
+    ReplaceImage {
+        path: PathBuf,
+        asset: String,
+        source: String,
+    },
     /// Take a picture, video or sound out of the Library (a video with its sound, unless a sound
     /// layer plays it too); refused while the timeline shows it.
     Remove { path: PathBuf, asset: String },
@@ -178,6 +184,22 @@ pub(crate) fn run(command: MediaCommand) -> Result<Value> {
             session.apply(commands)?;
             project::commit_session(&session, &path)?;
             Ok(json!({ "layer": onto.as_uuid(), "start": to }))
+        }
+        MediaCommand::ReplaceImage {
+            path,
+            asset,
+            source,
+        } => {
+            let mut session = project::open_session(&path)?;
+            let target = find(session.document(), &asset)?;
+            let source = find(session.document(), &source)?;
+            session.apply(media::replace_image(
+                session.document(),
+                target.id,
+                source.id,
+            )?)?;
+            project::commit_session(&session, &path)?;
+            Ok(json!({"updated":asset_json(&target)}))
         }
         MediaCommand::Remove { path, asset } => {
             let mut session = project::open_session(&path)?;

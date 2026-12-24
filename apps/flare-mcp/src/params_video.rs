@@ -124,3 +124,12 @@ pub struct MoveClip {
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ReplaceImage {
+    /// Image in the library to update (name or id).
+    pub asset: String,
+    /// A same-size replacement in the library (name or id).
+    pub source: String,
+    pub expected_revision: Option<u64>,
+}

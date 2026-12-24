@@ -46,3 +46,4 @@ video-sound-left-out = Звук не добавлен: { $why }
 media-audio = Аудио
 media-about-audio = Звук, { $seconds } с
 media-cannot-move-sound = Не удалось переместить звук: { $error }
+media-replace = Заменить изображение на…

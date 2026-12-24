@@ -203,3 +203,14 @@ async fn a_picture_imported_with_a_frame_goes_straight_onto_the_timeline_in_one_
         "nothing in"
     );
 }
+
+#[tokio::test]
+async fn replacing_a_picture_rejects_non_image_sources() {
+    let f = fixture_with_video_tools(tools).await;
+    f.ok("import_media", json!({"source":"sky.png"})).await;
+    f.ok("import_media", json!({"source":"walk.mp4"})).await;
+    let (failed, err) = f
+        .tool("replace_image", json!({"asset":"sky.png","source":"walk"}))
+        .await;
+    assert!(failed && err.to_string().contains("still images"), "{err}");
+}

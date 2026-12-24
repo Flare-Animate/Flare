@@ -44,3 +44,4 @@ video-sound-left-out = Der Ton wurde weggelassen: { $why }
 media-audio = Audio
 media-about-audio = Ton, { $seconds } s
 media-cannot-move-sound = Der Ton kann nicht verschoben werden: { $error }
+media-replace = Bild ersetzen durch…

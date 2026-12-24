@@ -99,6 +99,15 @@ impl Bitmap {
         Ok(count)
     }
 
+    /// Keep this library entry and share the replacement's pixels, hash and photo.
+    pub fn with_picture(&self, picture: &Self) -> Self {
+        Self {
+            id: self.id,
+            name: self.name.clone(),
+            ..picture.clone()
+        }
+    }
+
     pub fn id(&self) -> BitmapId {
         self.id
     }
