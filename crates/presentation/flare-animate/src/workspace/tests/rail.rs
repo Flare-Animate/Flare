@@ -183,3 +183,42 @@ fn a_screen_reader_finds_the_strip_icons_and_the_workspace_switcher_by_name() {
         assert!(labels.iter().any(|l| l == wanted), "{wanted}: {labels:?}");
     }
 }
+
+fn in_a_stack(ws: &Workspace, pane: Pane) -> bool {
+    let tree = &ws.panels.layout.tree;
+    let tile = tree.tiles.find_pane(&pane).expect("docked");
+    matches!(
+        tree.tiles.parent_of(tile).and_then(|p| tree.tiles.get(p)),
+        Some(egui_tiles::Tile::Container(egui_tiles::Container::Tabs(_)))
+    )
+}
+
+#[test]
+fn a_docked_panel_on_its_own_keeps_its_tab_row_so_it_can_be_collapsed() {
+    let mut ws = workspace();
+    let ctx = egui::Context::default();
+    // Properties left alone in its stack, and Info dropped bare beside it, as a drag onto the
+    // edge of a split leaves a panel.
+    ws.panels.layout.collapse(Pane::Library).expect("collapses");
+    ws.panels.layout.collapse(Pane::Assets).expect("collapses");
+    ws.panels.layout.dock(Pane::Info);
+    let tree = &mut ws.panels.layout.tree;
+    let info = tree.tiles.find_pane(&Pane::Info).expect("docked");
+    let stack = tree.tiles.parent_of(info).expect("stack");
+    let row = tree.tiles.parent_of(stack).expect("row");
+    if let Some(egui_tiles::Tile::Container(c)) = tree.tiles.get_mut(stack) {
+        c.remove_child(info);
+    }
+    if let Some(egui_tiles::Tile::Container(c)) = tree.tiles.get_mut(row) {
+        c.add_child(info);
+    }
+    assert!(!in_a_stack(&ws, Pane::Info));
+    run(&mut ws, &ctx, 0.0);
+    run(&mut ws, &ctx, 0.1);
+    assert!(in_a_stack(&ws, Pane::Info), "Info has its tab row back");
+    assert!(
+        in_a_stack(&ws, Pane::Properties),
+        "a one-panel stack is kept"
+    );
+    assert!(!in_a_stack(&ws, Pane::Stage));
+}

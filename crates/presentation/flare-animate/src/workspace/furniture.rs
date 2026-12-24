@@ -96,6 +96,8 @@ impl Workspace {
                     &mut self.panels.layout.tree,
                     egui_tiles::Tree::empty(egui::Id::unique("taken")),
                 );
+                // A panel dropped on the edge of a split last frame gets its tab row back.
+                flare_dock::stack_lone_panels(&mut tree);
                 // A resized window resizes the stage; the panels keep their size, as in Animate.
                 flare_dock::keep_panel_sizes(
                     &mut tree,

@@ -87,6 +87,10 @@ impl egui_tiles::Behavior<Pane> for Dock<'_> {
         }
     }
 
+    fn simplification_options(&self) -> egui_tiles::SimplificationOptions {
+        flare_dock::simplification()
+    }
+
     // Panel tabs are labels, smaller than the panel's own text, so the panel reads first.
     fn tab_title_for_pane(&mut self, pane: &Pane) -> egui::WidgetText {
         egui::RichText::new(self.workspace.tr(pane.key()))
