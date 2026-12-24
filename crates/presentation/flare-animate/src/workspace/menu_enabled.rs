@@ -222,6 +222,12 @@ impl Workspace {
             | MenuAction::ToggleRulers
             | MenuAction::ToggleGrid
             | MenuAction::ToggleSnap
+            | MenuAction::ToggleSnapAlign
+            | MenuAction::ToggleSnapAlignEdges
+            | MenuAction::ToggleSnapAlignCenters
+            | MenuAction::SnapAlignClose
+            | MenuAction::SnapAlignNormal
+            | MenuAction::SnapAlignDistant
             | MenuAction::ToggleLoop
             | MenuAction::ToggleMute => true,
             MenuAction::TestMovie => true,

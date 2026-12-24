@@ -296,7 +296,13 @@ impl MenuAction {
             Self::ToggleRulers => "ruler",
             Self::ToggleGuides | Self::ClearGuides => "ruler",
             Self::ToggleGrid => "grid",
-            Self::ToggleSnap => "snap",
+            Self::ToggleSnap
+            | Self::ToggleSnapAlign
+            | Self::ToggleSnapAlignEdges
+            | Self::ToggleSnapAlignCenters
+            | Self::SnapAlignClose
+            | Self::SnapAlignNormal
+            | Self::SnapAlignDistant => "snap",
             Self::ToggleLoop => "transport-loop",
             Self::ToggleMute => "sound-mute",
             Self::FlipHorizontal => "flip-horizontal",

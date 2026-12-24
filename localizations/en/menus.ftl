@@ -43,3 +43,4 @@ menu-mock-step-out = Step Out
 menu-mock-remove-all-breakpoints = Remove All Breakpoints
 menu-mock-movie-scripts = Movie Scripts...
 menu-submenu-mannequin = Mannequin
+menu-submenu-snapping = Snapping

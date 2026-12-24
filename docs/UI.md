@@ -472,6 +472,22 @@ Guides belong to the view of one document tab and are not saved in the file (at 
 Points placed by the shape, pen, Ruler and Mirror tools are pulled onto a guide whether or not the
 grid is on.
 
+## Snap Align
+
+View > Snapping > Snap Align (off to start, as in Animate) makes a selection line up while the
+Selection tool moves it. As the selection's box comes near the edge or the centre of other artwork
+on the frame, the move is pulled onto it, one axis at a time, and a magenta guide line runs across
+the stage from the box to the artwork it lines up with, for as long as the drag lasts. Nothing is
+drawn when nothing lines up, and the release is one undo step. View > Snapping has the options:
+Align to Edges and Align to Centers (both on to start), and the reach, Must Be Close (3 screen
+pixels), Normal (6, the start) or Can Be Distant (12). The options are the editor's preferences,
+kept with the preferences and never in the file. Only the edges and centres of the artwork on
+visible layers of the frame are lined up with; folders, guide and camera layers and masks are not.
+A selection moved by the arrow keys is not pulled (the arrows move a set amount). Snap Align
+works with Snap to Grid too: a line-up wins over the grid, and the grid rounds the move when no
+line-up does. It is not built yet for the Free Transform handles, where scaling or skewing does not
+line up. The design is in [decisions/SNAP-ALIGN.md](decisions/SNAP-ALIGN.md).
+
 ## Menu bar
 
 The menus are Animate's, in its order: File, Edit, View, Insert, Modify, Text, Commands, Control,

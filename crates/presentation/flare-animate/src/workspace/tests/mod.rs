@@ -147,6 +147,7 @@ mod shaders_panel;
 mod shape_hints;
 mod shape_shift;
 mod shortcut_editor;
+mod snap_align;
 mod sound_scrub;
 mod space_hand;
 mod span_drop;

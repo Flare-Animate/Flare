@@ -31,6 +31,11 @@ pub struct LabelState {
     pub rulers_shown: bool,
     pub grid_shown: bool,
     pub snapping: bool,
+    /// Snap Align: on, what it lines up with, and the reach in use (0 close, 1 normal, 2 distant).
+    pub snap_align: bool,
+    pub snap_align_edges: bool,
+    pub snap_align_centers: bool,
+    pub snap_align_tolerance: u8,
     pub loop_playback: bool,
     pub muted: bool,
     /// Exports leave the stage colour out, so what is not drawn is see-through.
@@ -60,6 +65,10 @@ impl Default for LabelState {
             rulers_shown: false,
             grid_shown: false,
             snapping: false,
+            snap_align: false,
+            snap_align_edges: true,
+            snap_align_centers: true,
+            snap_align_tolerance: 1,
             loop_playback: false,
             muted: false,
             transparent_export: false,
@@ -198,6 +207,30 @@ impl MenuAction {
                     "menu-item-toggle-snap-off"
                 }
             }
+            Self::ToggleSnapAlign => {
+                if state.snap_align {
+                    "menu-item-toggle-snap-align-on"
+                } else {
+                    "menu-item-toggle-snap-align-off"
+                }
+            }
+            Self::ToggleSnapAlignEdges => {
+                if state.snap_align_edges {
+                    "menu-item-toggle-snap-align-edges-on"
+                } else {
+                    "menu-item-toggle-snap-align-edges-off"
+                }
+            }
+            Self::ToggleSnapAlignCenters => {
+                if state.snap_align_centers {
+                    "menu-item-toggle-snap-align-centers-on"
+                } else {
+                    "menu-item-toggle-snap-align-centers-off"
+                }
+            }
+            Self::SnapAlignClose => snap_reach_key("close", state.snap_align_tolerance == 0),
+            Self::SnapAlignNormal => snap_reach_key("normal", state.snap_align_tolerance == 1),
+            Self::SnapAlignDistant => snap_reach_key("distant", state.snap_align_tolerance == 2),
             Self::ToggleLoop => {
                 if state.loop_playback {
                     "menu-item-toggle-loop-on"
@@ -422,4 +455,16 @@ fn slug_key(prefix: &str, name: &str) -> String {
 fn english() -> &'static Translator {
     static ENGLISH: OnceLock<Translator> = OnceLock::new();
     ENGLISH.get_or_init(|| Translator::new(Language::English))
+}
+
+/// The key of a Snap Align reach, marked when it is the one in use.
+fn snap_reach_key(reach: &str, in_use: bool) -> &'static str {
+    match (reach, in_use) {
+        ("close", true) => "menu-item-snap-align-close-on",
+        ("close", false) => "menu-item-snap-align-close-off",
+        ("normal", true) => "menu-item-snap-align-normal-on",
+        ("normal", false) => "menu-item-snap-align-normal-off",
+        ("distant", true) => "menu-item-snap-align-distant-on",
+        _ => "menu-item-snap-align-distant-off",
+    }
 }

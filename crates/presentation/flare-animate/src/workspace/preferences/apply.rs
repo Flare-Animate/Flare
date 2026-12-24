@@ -15,6 +15,7 @@ impl Workspace {
             show_grid: self.display.show_grid,
             grid_over_artwork: self.display.grid_over_artwork,
             snap_to_grid: self.display.snap_to_grid,
+            snap_align: self.display.align,
             grid_size: self.display.grid_size.x,
             grid_size_down: Some(self.display.grid_size.y),
             grid_color: self.display.grid_color.map(|c| c.to_srgba_unmultiplied()),
@@ -133,6 +134,7 @@ impl Workspace {
         self.display.show_grid = preferences.show_grid;
         self.display.grid_over_artwork = preferences.grid_over_artwork;
         self.display.snap_to_grid = preferences.snap_to_grid;
+        self.display.align = preferences.snap_align;
         self.set_grid_spacing(
             preferences.grid_size,
             preferences.grid_size_down.unwrap_or(preferences.grid_size),

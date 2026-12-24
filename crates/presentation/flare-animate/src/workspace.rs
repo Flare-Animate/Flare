@@ -58,6 +58,7 @@ mod movie_explorer;
 mod rig_overlay;
 mod shape_hints;
 mod shape_hints_view;
+mod snap_align;
 pub use import_into::{IMPORT_INTO_EXTENSIONS, MAX_IMPORT_INTO_BYTES};
 pub use media_import::{MediaKind, media_kind};
 mod fault;

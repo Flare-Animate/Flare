@@ -282,6 +282,22 @@ impl Workspace {
             MenuAction::ToggleRulers => self.display.show_rulers = !self.display.show_rulers,
             MenuAction::ToggleGrid => self.display.show_grid = !self.display.show_grid,
             MenuAction::ToggleSnap => self.display.snap_to_grid = !self.display.snap_to_grid,
+            MenuAction::ToggleSnapAlign => self.display.align.enabled = !self.display.align.enabled,
+            MenuAction::ToggleSnapAlignEdges => {
+                self.display.align.edges = !self.display.align.edges;
+            }
+            MenuAction::ToggleSnapAlignCenters => {
+                self.display.align.centers = !self.display.align.centers;
+            }
+            MenuAction::SnapAlignClose => {
+                self.display.align.tolerance = flare_tools::snap_align::Tolerance::Close;
+            }
+            MenuAction::SnapAlignNormal => {
+                self.display.align.tolerance = flare_tools::snap_align::Tolerance::Normal;
+            }
+            MenuAction::SnapAlignDistant => {
+                self.display.align.tolerance = flare_tools::snap_align::Tolerance::Distant;
+            }
             MenuAction::ToggleObjectDrawing => self.paint.object_drawing ^= true,
             MenuAction::SwapColors => self.swap_colors(),
             MenuAction::ToggleLoop => self.looping.on = !self.looping.on,

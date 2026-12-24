@@ -181,6 +181,10 @@ pub(super) struct Display {
     pub(super) grid_over_artwork: bool,
     /// Points drawn and moves are rounded to the grid.
     pub(super) snap_to_grid: bool,
+    /// Snap Align: smart guides while a selection moves.
+    pub(super) align: flare_tools::snap_align::AlignSettings,
+    /// Screen pixels per stage unit of the stage as it is drawn, for Snap Align's tolerance.
+    pub(super) stage_zoom: f32,
     /// Grid spacing in stage units, across and down.
     pub(super) grid_size: Vec2,
     /// The grid's color; `None` picks one that shows on the stage's background.
@@ -213,6 +217,8 @@ impl Default for Display {
             show_grid: false,
             grid_over_artwork: true,
             snap_to_grid: false,
+            align: Default::default(),
+            stage_zoom: 1.0,
             grid_size: Vec2::splat(super::stage_furniture::DEFAULT_GRID),
             grid_color: None,
             guides: Vec::new(),

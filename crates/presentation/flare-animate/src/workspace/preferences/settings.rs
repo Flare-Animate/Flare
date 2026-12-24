@@ -20,6 +20,9 @@ pub struct Preferences {
     /// The grid is drawn over the artwork rather than under it.
     pub grid_over_artwork: bool,
     pub snap_to_grid: bool,
+    /// Snap Align: smart guides while a selection moves (View > Snapping).
+    #[serde(default)]
+    pub snap_align: flare_tools::snap_align::AlignSettings,
     /// Grid spacing in stage units: across, and down when it differs (files from before the two
     /// were apart have one spacing for both).
     pub grid_size: f32,
@@ -137,6 +140,7 @@ impl Default for Preferences {
             show_grid: false,
             grid_over_artwork: true,
             snap_to_grid: false,
+            snap_align: Default::default(),
             grid_size: 20.0,
             grid_size_down: None,
             grid_color: None,

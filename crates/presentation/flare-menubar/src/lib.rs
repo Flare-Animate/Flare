@@ -166,6 +166,16 @@ pub enum MenuAction {
     ToggleRulers,
     ToggleGrid,
     ToggleSnap,
+    /// View > Snapping > Snap Align: smart guides while a selection moves.
+    ToggleSnapAlign,
+    /// Snap Align lines up with the edges of the artwork around a selection.
+    ToggleSnapAlignEdges,
+    /// Snap Align lines up with the centres of the artwork around a selection.
+    ToggleSnapAlignCenters,
+    /// Snap Align's reach: Must Be Close, Normal or Can Be Distant (3, 6 and 12 screen pixels).
+    SnapAlignClose,
+    SnapAlignNormal,
+    SnapAlignDistant,
     ToggleLoop,
     ToggleMute,
     /// Object Drawing on the drawing tools: on, each shape is a drawing object of its own; off,
@@ -274,7 +284,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 192] = [
+    pub const ALL: [MenuAction; 198] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -394,6 +404,12 @@ impl MenuAction {
         Self::ToggleRulers,
         Self::ToggleGrid,
         Self::ToggleSnap,
+        Self::ToggleSnapAlign,
+        Self::ToggleSnapAlignEdges,
+        Self::ToggleSnapAlignCenters,
+        Self::SnapAlignClose,
+        Self::SnapAlignNormal,
+        Self::SnapAlignDistant,
         Self::ToggleLoop,
         Self::ToggleMute,
         Self::ToggleObjectDrawing,

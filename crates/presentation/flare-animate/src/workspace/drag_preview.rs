@@ -129,18 +129,23 @@ impl Workspace {
     pub(super) fn drag_edit(&self, drag: &Drag) -> Option<DragEdit> {
         match drag.mode {
             DragMode::Draw | DragMode::Marquee { .. } => None,
-            DragMode::Move => {
-                let mut delta = drag.current - drag.start;
-                if self.display.snap_to_grid {
-                    delta = snap_point(delta.to_pos2(), self.display.grid_size).to_vec2();
-                }
-                Some(DragEdit::Move(delta))
-            }
+            DragMode::Move => Some(DragEdit::Move(self.snapped_move(self.move_delta(drag)).0)),
             DragMode::Scale(handle) => drag
                 .frame
                 .scale_matrix(handle, drag.current, self.uniform_scale)
                 .map(DragEdit::Transform),
             DragMode::Rotate | DragMode::Skew(_) => self.drag_matrix(drag).map(DragEdit::Transform),
+        }
+    }
+
+    /// How far a move drag has carried the selection, in stage units: the pointer's travel,
+    /// rounded to the grid when the grid snaps. Snap Align then corrects it (`snapped_move`).
+    pub(super) fn move_delta(&self, drag: &Drag) -> Vec2 {
+        let delta = drag.current - drag.start;
+        if self.display.snap_to_grid {
+            snap_point(delta.to_pos2(), self.display.grid_size).to_vec2()
+        } else {
+            delta
         }
     }
 

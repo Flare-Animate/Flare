@@ -59,6 +59,7 @@ pub mod ruler;
 pub mod selection;
 pub mod shape_tools;
 pub mod smooth;
+pub mod snap_align;
 pub mod square;
 pub mod stacking;
 pub mod stick_figure;

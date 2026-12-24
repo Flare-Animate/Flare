@@ -51,6 +51,13 @@ Read for the file format only, and written again in Flare's code (no source file
 definitions in AniCraft's `crates/doc`, `crates/engine/src/format.rs` and its `path_table.rs`, and
 the path data format in `crates/geom`. The document is described in [docs/ANICRAFT.md](docs/ANICRAFT.md).
 
+- Snap Align, the smart guides a selection lines up by while it is moved, and View > Snapping's options. AniCraft's
+  snap engine (its ADR 0076, `crates/engine/src/snap.rs`) gives the snap order, the reach in screen pixels and the
+  Must Be Close, Normal and Can Be Distant steps; AniCraft's own parity document lists Snap Align as not built, so its
+  alignment is Flare's own, designed in [docs/decisions/SNAP-ALIGN.md](docs/decisions/SNAP-ALIGN.md). Code:
+  `crates/editing/flare-tools/src/snap_align/` and `crates/presentation/flare-animate/src/workspace/snap_align.rs`.
+  Copyright (c) 2026 ArtCraft Team and the AniCraft contributors, MIT OR Apache-2.0; no AniCraft source file was copied.
+
 If a future change copies a file from AniCraft, this file gets its licence text and the copied file's
 path, and the licence text is kept in the repository next to it.
 

@@ -71,6 +71,7 @@ impl Workspace {
         // grid and guides belong to the stage; the picture, the tools and what they draw to
         // what is edited.
         let stage_scale = self.stage_view.scale(response.rect, extent);
+        self.display.stage_zoom = stage_scale;
         let stage_rect = self.stage_view.image_rect(response.rect, extent);
         let scale = self.content_scale(stage_scale);
         let image_rect =
@@ -466,6 +467,7 @@ impl Workspace {
             let rect = Rect::from_min_max(to_screen(shown.min), to_screen(shown.max));
             painter.rect_stroke(rect, 0.0, outline, StrokeKind::Outside);
         }
+        self.draw_align_lines(painter, to_screen);
         if matches!(
             self.tool,
             Tool::Subselection | Tool::AddAnchor | Tool::DeleteAnchor | Tool::ConvertAnchor
