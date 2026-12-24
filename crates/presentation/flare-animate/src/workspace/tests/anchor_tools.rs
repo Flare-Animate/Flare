@@ -184,3 +184,52 @@ fn a_chosen_point_that_the_shape_no_longer_has_is_not_deleted_blindly() {
     assert!(!ws.delete_selected_anchor());
     assert_eq!(points(&ws), 5);
 }
+
+#[test]
+fn dragging_a_control_previews_the_curve_and_can_be_cancelled_or_undone() {
+    let mut ws = with(Tool::ConvertAnchor);
+    ws.begin_drag(Pos2::new(110., 10.));
+    ws.update_drag(Pos2::new(130., 10.));
+    ws.end_drag();
+    ws.set_tool(Tool::Subselection);
+    assert!(ws.select_anchor_at(Pos2::new(110., 10.)));
+    let handles = ws.curve_controls();
+    assert_eq!(handles.len(), 2);
+    let before = path(&ws);
+    let (_, _, _, tip) = handles[0];
+    let target = tip + Vec2::new(5., 20.);
+    ws.begin_drag(tip);
+    ws.update_drag(target);
+    let (_, preview) = ws.previewed_document().expect("live control");
+    assert_ne!(preview.as_ref(), ws.document());
+    ws.cancel_drag();
+    ws.end_drag();
+    assert_eq!(path(&ws), before);
+    ws.begin_drag(tip);
+    ws.update_drag(target);
+    ws.end_drag();
+    assert_eq!(ws.document(), preview.as_ref());
+    let PathSegment::CubicTo(_, control, anchor) = path(&ws)[1] else {
+        panic!("curve")
+    };
+    assert_eq!(
+        control.as_vec(),
+        DVec2::new(target.x as f64, target.y as f64)
+    );
+    assert_eq!(anchor.as_vec(), DVec2::new(110., 10.));
+    ws.active_mut().undo();
+    assert_eq!(path(&ws), before);
+}
+
+#[test]
+fn repeated_arrow_nudges_move_only_the_selected_anchor() {
+    let mut ws = with(Tool::Subselection);
+    assert!(ws.select_anchor_at(Pos2::new(110., 10.)));
+    let before = ws.anchor_points();
+    ws.nudge_selection(1, 0, false);
+    ws.nudge_selection(1, 0, true);
+    let after = ws.anchor_points();
+    assert!(((after[1].1.x - before[1].1.x) * ws.stage_scale() - 11.).abs() < 0.001);
+    assert_eq!(before[0], after[0]);
+    assert_eq!(before[2..], after[2..]);
+}

@@ -1,15 +1,17 @@
 //! The subselection tool: dragging the points of a selected shape.
 
-use flare_document::Content;
+use flare_document::{Content, PathSegment};
+use flare_tools::subselection::{Control, move_control};
 use glamx::DVec2;
 
 use crate::workspace::*;
 
 /// A point being dragged: which shape, which segment's end, and where it is now.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::workspace) struct AnchorDrag {
     pub(in crate::workspace) at: SpanRef,
     pub(in crate::workspace) segment: usize,
+    pub(in crate::workspace) control: Option<Control>,
     /// Where the point was when it was grabbed.
     pub(in crate::workspace) from: Pos2,
     pub(in crate::workspace) to: Pos2,
@@ -76,6 +78,22 @@ impl Workspace {
     pub(in crate::workspace) fn begin_anchor_drag(&mut self, point: Pos2) {
         let Some(at) = self.selected else { return };
         let grab = self.handle_radius.max(f32::EPSILON);
+        if self.tool == Tool::Subselection
+            && let Some((segment, control, _, from)) = self
+                .curve_controls()
+                .into_iter()
+                .filter(|(_, _, _, p)| p.distance(point) <= grab)
+                .min_by(|a, b| a.3.distance(point).total_cmp(&b.3.distance(point)))
+        {
+            self.anchor_drag = Some(AnchorDrag {
+                at,
+                segment,
+                control: Some(control),
+                from,
+                to: from,
+            });
+            return;
+        }
         let nearest = self
             .anchor_points()
             .into_iter()
@@ -86,6 +104,7 @@ impl Workspace {
             self.anchor_drag = Some(AnchorDrag {
                 at,
                 segment,
+                control: None,
                 from,
                 to: from,
             });
@@ -116,11 +135,115 @@ impl Workspace {
             }
             return;
         }
-        let to = DVec2::new(f64::from(drag.to.x), f64::from(drag.to.y));
-        if let Some(commands) = ops::move_anchor(self.document(), scene, drag.at, drag.segment, to)
-        {
+        if let Some(commands) = self.anchor_commands(drag) {
             self.run_batch(commands, "move the point");
+            if let Some((at, segment, _)) = self.selected_anchor
+                && at == drag.at
+            {
+                self.selected_anchor = Some((at, segment, self.active().revision()));
+            }
         }
+    }
+
+    pub(in crate::workspace) fn anchor_commands(
+        &self,
+        drag: AnchorDrag,
+    ) -> Option<Vec<flare_commands::Command>> {
+        let scene = self.scene_id()?;
+        let to = DVec2::new(f64::from(drag.to.x), f64::from(drag.to.y));
+        match drag.control {
+            Some(control) => {
+                move_control(self.document(), scene, drag.at, drag.segment, control, to)
+            }
+            None => ops::move_anchor(self.document(), scene, drag.at, drag.segment, to),
+        }
+    }
+
+    fn chosen_anchor(&self) -> Option<(SpanRef, usize)> {
+        let (at, i, revision) = self.selected_anchor?;
+        (self.tool == Tool::Subselection
+            && Some(at) == self.selected
+            && revision == self.active().revision())
+        .then_some((at, i))
+    }
+
+    pub(in crate::workspace) fn nudge_anchor(&mut self, delta: egui::Vec2) -> bool {
+        let Some((at, segment)) = self.chosen_anchor() else {
+            return false;
+        };
+        let Some((_, from)) = self
+            .anchor_points()
+            .into_iter()
+            .find(|(i, _)| *i == segment)
+        else {
+            return false;
+        };
+        let target = from + delta;
+        let snap = self.scene_id().and_then(|scene| {
+            flare_tools::reshape::nudge_snap(
+                self.document(),
+                scene,
+                at,
+                segment,
+                DVec2::new(f64::from(target.x), f64::from(target.y)),
+                0.5 / f64::from(self.stage_scale()),
+            )
+        });
+        let drag = AnchorDrag {
+            at,
+            segment,
+            control: None,
+            from,
+            to: snap.map_or(target, |p| Pos2::new(p.x as f32, p.y as f32)),
+        };
+        if let Some(commands) = self.anchor_commands(drag) {
+            self.run_batch(commands, "move the point");
+            self.selected_anchor = Some((at, segment, self.active().revision()));
+        }
+        true
+    }
+
+    pub(in crate::workspace) fn curve_controls(&self) -> Vec<(usize, Control, Pos2, Pos2)> {
+        let mut controls = Vec::new();
+        let Some((at, i)) = self.chosen_anchor() else {
+            return controls;
+        };
+        let Some(scene) = self.scene_id() else {
+            return controls;
+        };
+        let Some(Content::Shape(shape)) = ops::find_element(self.document(), scene, at) else {
+            return controls;
+        };
+        let pos =
+            |p: flare_core::DocumentPoint| Pos2::new(p.as_vec().x as f32, p.as_vec().y as f32);
+        let Some(PathSegment::MoveTo(p) | PathSegment::LineTo(p) | PathSegment::CubicTo(_, _, p)) =
+            shape.path().get(i)
+        else {
+            return controls;
+        };
+        let mut add = |segment, control, handle| {
+            let (mut base, mut tip) = (pos(*p), pos(handle));
+            if base.distance(tip) < self.handle_radius {
+                return;
+            }
+            if let Some(d) = self.anchor_drag {
+                if d.control == Some(control) && d.segment == segment {
+                    tip = d.to;
+                }
+                if d.control.is_none() && d.segment == i {
+                    base += d.to - d.from;
+                    tip += d.to - d.from;
+                }
+            }
+            controls.push((segment, control, base, tip));
+        };
+        if let Some(PathSegment::CubicTo(_, h, _)) = shape.path().get(i) {
+            add(i, Control::Incoming, *h);
+        }
+        if let Some(PathSegment::CubicTo(h, _, _)) = shape.path().get(i + 1) {
+            add(i + 1, Control::Outgoing, *h);
+        }
+        controls
     }
 }
 

@@ -789,6 +789,12 @@ same keyframe. Double-click a fill to include the strokes on its border and insi
 tool looks for an edge in reach when it finds no anchor. Matching straight solid strokes can
 become one at a shared endpoint when no other stroke joins them there.
 
+With Subselection, click an anchor to see its incoming and outgoing curve handles. Drag a round
+handle to change that side of the curve. Arrow keys move the selected point one screen pixel,
+or ten with Shift. A merged endpoint snaps when it approaches another stroke on the same
+layer and lands within half a screen pixel. A press away detaches it. Dragging shows a preview
+and releasing commits a single edit.
+
 A brush stroke with only two pen samples can still reach its full pressure between tapered
 tips. Speed-sensitive brushes taper the speed contribution as well.
 

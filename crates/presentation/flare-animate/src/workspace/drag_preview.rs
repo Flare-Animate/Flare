@@ -26,6 +26,11 @@ pub(super) enum DragEdit {
 /// collide and show, then commit, the picture of one held state for another.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum PreviewKey {
+    Anchor {
+        context: u64,
+        revision: u64,
+        drag: anchors::AnchorDrag,
+    },
     Drag {
         context: u64,
         revision: u64,
@@ -154,6 +159,18 @@ impl Workspace {
         if self.magnet_held() {
             return self.magnet_preview();
         }
+        if self.tool == Tool::Subselection
+            && !self.drag_cancelled
+            && let Some(drag) = self.anchor_drag
+            && drag.from != drag.to
+        {
+            let key = PreviewKey::Anchor {
+                context: self.context_serial,
+                revision: self.active().revision(),
+                drag,
+            };
+            return self.cached_drag_preview(key, |ws| ws.anchor_commands(drag));
+        }
         let edit = self
             .drag
             .filter(|_| !self.drag_cancelled)
@@ -168,6 +185,14 @@ impl Workspace {
             revision: self.active().revision(),
             edit,
         };
+        self.cached_drag_preview(key, |ws| ws.drag_edit_commands(edit))
+    }
+
+    fn cached_drag_preview(
+        &mut self,
+        key: PreviewKey,
+        commands: impl FnOnce(&Self) -> Option<Vec<Command>>,
+    ) -> Option<(u64, Arc<Document>)> {
         if let Some(kept) = self
             .drag_preview
             .held
@@ -176,8 +201,7 @@ impl Workspace {
         {
             return Some(kept);
         }
-        let document = self
-            .drag_edit_commands(edit)
+        let document = commands(self)
             .and_then(|commands| flare_commands::apply_all(self.document(), commands).ok())
             .flatten()
             .map(Arc::new);

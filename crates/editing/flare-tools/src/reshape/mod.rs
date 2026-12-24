@@ -25,7 +25,7 @@ use crate::common::{SpanRef, find_element, replace_element, scene_timeline};
 
 pub use bend::bend_shape;
 pub use joint::{
-    CornerGrab, JOIN, MAX_JOINED, corner_at, joint_near, move_corner, move_corner_near,
+    CornerGrab, JOIN, MAX_JOINED, corner_at, joint_near, move_corner, move_corner_near, nudge_snap,
 };
 
 /// Why an edge was not reshaped.

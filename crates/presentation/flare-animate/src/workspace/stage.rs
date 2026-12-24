@@ -357,6 +357,7 @@ impl Workspace {
             if self.drag.is_some_and(|d| d.mode != DragMode::Draw)
                 || self.magnet_held()
                 || self.edge_bend_held()
+                || self.anchor_drag.is_some()
             {
                 ui.ctx().request_repaint();
             }
@@ -436,12 +437,20 @@ impl Workspace {
             Tool::Subselection | Tool::AddAnchor | Tool::DeleteAnchor | Tool::ConvertAnchor
         ) {
             let ink = Stroke::new(1.5, crate::workspace::ANCHOR_INK);
+            for (_, _, base, tip) in self.curve_controls() {
+                painter.line_segment([to_screen(base), to_screen(tip)], ink);
+                painter.circle_filled(to_screen(tip), 4., ink.color);
+            }
             for (segment, point) in self.anchor_points() {
                 // Dragging a point with the Subselection tool moves it; with the Convert tool
                 // it pulls a handle out of it, drawn below, and the point stays.
                 let at = self
                     .anchor_drag
-                    .filter(|d| d.segment == segment && self.tool == Tool::Subselection)
+                    .filter(|d| {
+                        d.control.is_none()
+                            && d.segment == segment
+                            && self.tool == Tool::Subselection
+                    })
                     .map_or(point, |d| d.to);
                 let centre = to_screen(at);
                 let square = Rect::from_center_size(centre, Vec2::splat(8.0));
