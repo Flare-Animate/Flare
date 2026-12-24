@@ -265,3 +265,75 @@ fn a_press_on_a_line_that_hardly_moves_picks_it_so_its_width_can_be_changed() {
     ws.end_drag();
     assert_ne!(ws.document(), &before);
 }
+
+#[test]
+fn a_line_snaps_to_the_middle_and_selecting_the_chain_stops_at_a_gap() {
+    let mut ws = workspace();
+    ws.paint.object_drawing = false;
+    ws.paint.stroke_color = Color32::BLACK;
+    draw_line(&mut ws, Pos2::new(100., 20.), Pos2::new(100., 220.));
+    draw_line(&mut ws, Pos2::new(104., 120.), Pos2::new(200., 120.));
+    draw_line(&mut ws, Pos2::new(200., 120.), Pos2::new(225., 180.));
+    draw_line(&mut ws, Pos2::new(300., 120.), Pos2::new(375., 180.));
+    let lines = drawings(&ws);
+    assert_eq!(lines.len(), 5);
+    assert_eq!(line_ends(&lines[2])[0], Pos2::new(100., 120.));
+    ws.set_tool(Tool::Select);
+    ws.select_at(Pos2::new(100., 50.), false);
+    let hit = ws.selected.expect("one segment");
+    let others =
+        flare_tools::selection::connected(ws.document(), ws.scene_id().expect("scene"), hit)
+            .expect("chain");
+    assert_eq!(others.len(), 3);
+    assert!(
+        others
+            .iter()
+            .all(|s| s.element < 4 && s.element != hit.element)
+    );
+}
+
+#[test]
+fn only_merged_selection_gets_dots_and_they_stay_in_the_view() {
+    let mut ws = workspace();
+    merged_square(&mut ws);
+    ws.select_at(Pos2::new(50., 50.), false);
+    let clip = Rect::from_min_max(Pos2::new(30., 40.), Pos2::new(80., 75.));
+    let mesh = ws.selection_dots(clip, Pos2::ZERO, 1.).expect("fill");
+    assert!(mesh.vertices.len() >= 200);
+    assert!(
+        mesh.vertices
+            .iter()
+            .all(|v| clip.expand(1.).contains(v.pos))
+    );
+    ws.set_tool(Tool::FreeTransform);
+    assert!(ws.selection_dots(clip, Pos2::ZERO, 1.).is_none());
+    let mut objects = workspace();
+    rect(&mut objects);
+    objects.set_tool(Tool::Select);
+    objects.select_at(Pos2::new(50., 30.), false);
+    assert!(objects.selection_dots(clip, Pos2::ZERO, 1.).is_none());
+}
+
+#[test]
+fn a_nudged_endpoint_snaps_across_a_subpixel_gap_and_can_leave_again() {
+    let mut ws = workspace();
+    ws.paint.object_drawing = false;
+    ws.paint.stroke_color = Color32::BLACK;
+    ws.set_tool(Tool::Line);
+    let step = 1. / ws.stage_scale();
+    let x = 100. + 1.25 * step;
+    ws.commit_shape(Tool::Line, Pos2::new(x, 20.), Pos2::new(x, 220.));
+    ws.commit_shape(Tool::Line, Pos2::new(20., 120.), Pos2::new(100., 120.));
+    ws.set_tool(Tool::Select);
+    ws.select_at(Pos2::new(60., 120.), false);
+    ws.set_tool(Tool::Subselection);
+    assert!(ws.select_anchor_at(Pos2::new(100., 120.)));
+    let before = ws.document().clone();
+    ws.nudge_selection(1, 0, false);
+    assert_eq!(ws.anchor_points()[1].1, Pos2::new(x, 120.));
+    ws.nudge_selection(-1, 0, false);
+    assert!((ws.anchor_points()[1].1.x - (x - step)).abs() < 0.001);
+    ws.undo();
+    ws.undo();
+    assert_eq!(ws.document(), &before);
+}

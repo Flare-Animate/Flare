@@ -394,6 +394,11 @@ impl Workspace {
             } else if self.selected.is_some() {
                 if let Some(symbol) = self.selected_instance_symbol() {
                     self.enter_symbol(symbol);
+                } else if let (Some(scene), Some(at)) = (self.scene_id(), self.selected)
+                    && let Some(others) =
+                        flare_tools::selection::connected(self.document(), scene, at)
+                {
+                    self.also_selected = others;
                 }
             } else {
                 self.exit_symbol();
@@ -412,6 +417,11 @@ impl Workspace {
         };
         // While text is typed the box around it is the editor's, not the stored text's.
         let boxes = if self.text.edit.is_some() {
+            Vec::new()
+        } else if let Some(mesh) =
+            self.selection_dots(reach, image_rect.min + moving * scale, scale)
+        {
+            painter.add(mesh);
             Vec::new()
         } else {
             self.selection_rects()

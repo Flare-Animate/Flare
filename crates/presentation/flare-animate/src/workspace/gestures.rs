@@ -381,6 +381,17 @@ impl Workspace {
             at,
             f64::from(self.handle_radius * LINE_JOIN_REACH),
         )
+        .or_else(|| {
+            flare_tools::reshape::edge_at(
+                self.document(),
+                self.scene_id()?,
+                self.frame,
+                Some(self.active_layer_id()?),
+                at,
+                f64::from(self.handle_radius * LINE_JOIN_REACH),
+            )
+            .map(|edge| edge.point)
+        })
         .map(|p| Pos2::new(p.x as f32, p.y as f32))
     }
 

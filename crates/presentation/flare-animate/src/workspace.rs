@@ -84,6 +84,7 @@ mod render;
 mod scene_name;
 mod selection;
 mod selection_check;
+mod selection_dots;
 mod shell;
 mod shortcut_editor;
 mod sound;

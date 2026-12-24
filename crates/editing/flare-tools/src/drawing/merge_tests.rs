@@ -204,3 +204,25 @@ fn a_fractional_crossing_is_not_mistaken_for_a_straight_continuation() {
     assert_eq!(plan.placed.len(), 2);
     assert_eq!(span_at(&f, 0).elements().count(), 4);
 }
+
+#[test]
+fn selecting_a_fill_includes_its_border_and_inside_ink_only() {
+    let mut f = fixture();
+    draw(
+        &mut f,
+        0,
+        vec![
+            merged(0., BLUE),
+            ink((0., 0.), (20., 0.)),
+            ink((5., 5.), (12., 14.)),
+            ink((25., 0.), (28., 10.)),
+        ],
+    )
+    .expect("draw");
+    let selected =
+        crate::selection::connected(f.session.document(), f.scene, at(&f, 0)).expect("fill");
+    assert_eq!(
+        selected.iter().map(|a| a.element).collect::<Vec<_>>(),
+        vec![1, 2]
+    );
+}
