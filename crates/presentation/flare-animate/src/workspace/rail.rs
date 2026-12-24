@@ -60,6 +60,8 @@ pub(crate) struct Panels {
     pub(crate) new_workspace: String,
     /// The widths panels beside the strip were dragged to.
     pub(crate) flyout_widths: Vec<(Pane, f32)>,
+    /// The panel moved last, lit for a moment where it landed (see `arrival`).
+    pub(crate) arrival: Option<super::arrival::Arrival>,
     /// Stacks folded out of the way and the one expanded, for the session.
     pub(crate) folds: flare_dock::Folds,
     /// When a click on a tab last opened a folded stack (see `panel_fold`).
@@ -78,6 +80,7 @@ impl Default for Panels {
             workspaces: flare_dock::Workspaces::default(),
             new_workspace: String::new(),
             flyout_widths: Vec::new(),
+            arrival: None,
             folds: flare_dock::Folds::default(),
             unfolded_at: f64::NEG_INFINITY,
         }
@@ -108,11 +111,17 @@ impl Workspace {
                 if self.panels.layout.collapse(pane).is_ok() && self.panels.flyout == Some(pane) {
                     self.panels.flyout = None;
                 }
+                if self.panels.layout.in_strip(pane) {
+                    self.panels.arrival = Some(super::arrival::Arrival::new(pane));
+                }
             }
             Some(PanelChange::Dock(pane)) => {
                 self.panels.layout.dock(pane);
                 if self.panels.flyout == Some(pane) {
                     self.panels.flyout = None;
+                }
+                if !self.panels.layout.in_strip(pane) {
+                    self.panels.arrival = Some(super::arrival::Arrival::new(pane));
                 }
             }
             Some(PanelChange::Hide(pane)) => {
@@ -142,9 +151,18 @@ impl Workspace {
                 continue;
             };
             let open = self.pane_is_front(pane);
+            let glow = self.arrival_glow(ui.ctx(), pane);
             let response = ui
                 .vertical_centered(|ui| {
-                    rail_button(ui, icon, open, &self.tr(pane.key()), button, icon_size)
+                    rail_button(
+                        ui,
+                        icon,
+                        open,
+                        glow,
+                        &self.tr(pane.key()),
+                        button,
+                        icon_size,
+                    )
                 })
                 .inner;
             if response.clicked() {
@@ -335,6 +353,7 @@ fn rail_button(
     ui: &mut Ui,
     icon: &str,
     open: bool,
+    glow: f32,
     hint: &str,
     button: f32,
     icon_size: f32,
@@ -346,7 +365,10 @@ fn rail_button(
         ui.painter()
             .rect_filled(rect, 5.0, theme::hover().gamma_multiply(0.6));
     }
-    let tint = if open || response.hovered() {
+    super::arrival::paint_glow(ui.painter(), rect, 5.0, glow);
+    let tint = if glow > 0.0 {
+        theme::text_strong()
+    } else if open || response.hovered() {
         theme::text()
     } else {
         theme::text_dim()

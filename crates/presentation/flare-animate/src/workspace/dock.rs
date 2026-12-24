@@ -53,6 +53,15 @@ impl egui_tiles::Behavior<Pane> for Dock<'_> {
         let pane = *pane;
         self.workspace
             .fold_on_tab(&self.folds, tile_id, pane, &button_response);
+        // A panel just docked from the strip lights its tab, so the eye finds where it went.
+        let glow = self.workspace.arrival_glow(&button_response.ctx, pane);
+        if glow > 0.0 {
+            let painter = button_response
+                .ctx
+                .layer_painter(button_response.layer_id)
+                .with_clip_rect(button_response.rect);
+            super::arrival::paint_glow(&painter, button_response.rect, 2.0, glow);
+        }
         if pane.can_hide() {
             let label = self.workspace.tr("dock-hide-panel");
             button_response.context_menu(|ui| {

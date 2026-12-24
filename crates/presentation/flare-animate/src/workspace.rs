@@ -18,6 +18,7 @@ use std::path::PathBuf;
 use flare_input::{InputSample, PenFeed};
 
 mod arrange;
+mod arrival;
 mod assist;
 mod background_work;
 mod bitmap_store;

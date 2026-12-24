@@ -515,7 +515,9 @@ a press on the stage or another panel puts it away (a list or picker the panel o
 Its title row has two buttons: dock it, which moves it into the stack on the right, in front, and
 collapse it. A docked panel goes the other way from the collapse button at the right of its
 stack's tabs, or Collapse to icon on its tab's right-click menu; it is added at the end of the
-strip. The tool strip, the stage, the timeline and Output always stay docked, but the timeline
+strip. Either way the panel is lit in the accent where it lands, its icon in the strip or its tab
+in the stack, pulsing twice and fading out over 1.6 seconds, so the eye finds it among the others
+(`workspace/arrival.rs`). The tool strip, the stage, the timeline and Output always stay docked, but the timeline
 and Output can be hidden in their place, for someone who only draws: Window > Timeline
 (Ctrl/Cmd+Alt+T) and Window > Output (F2) turn them off and on as Animate's do (a panel behind
 another tab comes to the front first), and the hide button at the right of their stack's tabs, or
