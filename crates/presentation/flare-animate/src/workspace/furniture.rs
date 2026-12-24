@@ -73,7 +73,7 @@ impl Workspace {
             .frame(egui::Frame::new().fill(flare_ui::theme::chrome()))
             .show(ui, |ui| self.menu_bar(ui));
         self.apply_phone_arrangement(ui.ctx().content_rect().width());
-        if self.document_controls_shown() {
+        if self.document_controls_shown() && !self.panels.collapsed {
             egui::Panel::right("panel_rail")
                 .exact_size(rail::rail_width(self.touch))
                 .frame(egui::Frame::new().fill(flare_ui::theme::chrome()))
@@ -89,6 +89,10 @@ impl Workspace {
             .show(ui, |ui| {
                 if self.windows.home {
                     self.home_page(ui);
+                    return;
+                }
+                if self.panels.collapsed {
+                    self.pane_contents(ui, Pane::Stage);
                     return;
                 }
                 // The dock needs `&mut self` to draw panel contents, so take it out while it runs.
@@ -109,7 +113,7 @@ impl Workspace {
                 self.apply_panel_change();
             });
 
-        if self.document_controls_shown() {
+        if self.document_controls_shown() && !self.panels.collapsed {
             self.panel_flyout(&ctx);
         }
         self.preferences_window(&ctx);

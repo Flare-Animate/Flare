@@ -204,6 +204,14 @@ On macOS the bar is 28 px high with room at the left for the window's own button
 
 ### Folding menus, panels and sections
 
+Where Flare draws the menus, click the chevron beside Home to put all the menus under **»**.
+Click the chevron again to spread them across the bar. The native macOS menu stays in place.
+
+The **Hide panels** button beside the playback and publishing controls gives the stage the space
+used by the tool strip, docked panels, timeline and icon strip. Click **Show panels** in the same
+spot to return to the previous layout. Choosing a panel from Window also brings the dock back.
+Hiding the panels closes any open flyout and leaves the saved workspace unchanged.
+
 In Properties, Align, Transform, Info, Effects, Preferences and Publish, click anywhere on a
 heading with a chevron to fold or reopen that section. Sections start open and fold independently.
 A screen reader gets the heading and its expanded state. These switches last for the session.

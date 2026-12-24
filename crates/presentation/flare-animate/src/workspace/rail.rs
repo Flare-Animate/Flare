@@ -39,6 +39,9 @@ pub(crate) enum PanelChange {
 
 /// The arrangement, the panel open beside the strip, and where its icons were drawn last.
 pub(crate) struct Panels {
+    /// A temporary stage-only view leaves the dock tree and saved layout intact.
+    pub(crate) collapsed: bool,
+    pub(crate) menus_collapsed: bool,
     pub(crate) layout: flare_dock::Layout,
     pub(crate) flyout: Option<Pane>,
     pub(crate) change: Option<PanelChange>,
@@ -54,6 +57,8 @@ pub(crate) struct Panels {
 impl Default for Panels {
     fn default() -> Self {
         Self {
+            collapsed: false,
+            menus_collapsed: false,
             layout: flare_dock::default_layout(),
             flyout: None,
             change: None,
@@ -68,6 +73,9 @@ impl Default for Panels {
 impl Workspace {
     /// Whether `pane` is showing: the front tab of its stack, or open beside the strip.
     pub(crate) fn pane_is_front(&self, pane: Pane) -> bool {
+        if self.panels.collapsed {
+            return pane == Pane::Stage;
+        }
         if self.panels.layout.in_strip(pane) {
             return self.panels.flyout == Some(pane);
         }

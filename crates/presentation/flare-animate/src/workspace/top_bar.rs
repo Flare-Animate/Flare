@@ -125,7 +125,22 @@ impl Workspace {
             .collect();
         let more_tip = tr!(self, "bar-more-menus");
         egui::MenuBar::new().ui(ui, |ui| {
-            let shown = menus_that_fit(ui, &titles, ui.available_width());
+            // On a phone leave room for the overflow menu itself before offering a toggle.
+            if ui.available_width() >= 64.0 {
+                let (icon, hint) = if self.panels.menus_collapsed {
+                    ("chevron-right", tr!(self, "bar-expand-menus"))
+                } else {
+                    ("chevron-left", tr!(self, "bar-collapse-menus"))
+                };
+                if flare_ui::chrome::icon_button(ui, icon, 16.0, false, true, &hint).clicked() {
+                    self.panels.menus_collapsed = !self.panels.menus_collapsed;
+                }
+            }
+            let shown = if self.panels.menus_collapsed {
+                0
+            } else {
+                menus_that_fit(ui, &titles, ui.available_width())
+            };
             for ((name, entries), title) in MENU_LAYOUT.iter().zip(&titles).take(shown) {
                 let menu = ui.menu_button(title.as_str(), |ui| self.menu_entries(ui, entries));
                 self.tour_register_menu(name, menu.response.rect);
@@ -181,6 +196,24 @@ impl Workspace {
             self.perform(MenuAction::PlayPause);
         }
         play.context_menu(|ui| self.transport_menu(ui));
+        self.panels_button(ui);
+    }
+
+    pub(super) fn panels_button(&mut self, ui: &mut egui::Ui) {
+        let collapsed = self.panels.collapsed;
+        let hint = if collapsed {
+            tr!(self, "bar-show-panels")
+        } else {
+            tr!(self, "bar-hide-panels")
+        };
+        if flare_ui::chrome::icon_button(ui, "panels", 16.0, collapsed, true, &hint).clicked() {
+            self.panels.collapsed = !collapsed;
+            if self.panels.collapsed {
+                self.panels.flyout = None;
+                self.panels.icons.clear();
+                self.frame_focus.on_frames = false;
+            }
+        }
     }
 }
 

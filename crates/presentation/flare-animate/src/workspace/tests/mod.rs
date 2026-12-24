@@ -35,6 +35,7 @@ mod brush_textures;
 mod camera;
 mod chord_dispatch;
 mod close_prompt;
+mod collapse;
 mod color_section;
 mod command_palette;
 mod drawing_alone;

@@ -21,6 +21,8 @@ impl Workspace {
     /// workspace without a panel.
     pub fn restore_layout(&mut self, json: &str) -> Result<(), LayoutError> {
         let (workspaces, layout) = flare_dock::workspaces_from_json(json)?;
+        self.panels.collapsed = false;
+        self.panels.menus_collapsed = false;
         self.phone_stash = None;
         self.panels.workspaces = workspaces;
         self.panels.layout = layout;
@@ -30,6 +32,8 @@ impl Workspace {
 
     /// The workspace in use back as it was built in or saved. Never touches the document.
     pub fn reset_layout(&mut self) {
+        self.panels.collapsed = false;
+        self.panels.menus_collapsed = false;
         self.phone_stash = None;
         self.panels.layout = self.panels.workspaces.reset();
         self.panels.flyout = None;
@@ -69,6 +73,7 @@ impl Workspace {
     /// Brings a panel's tab to the front of its stack, or opens it beside the strip when it is
     /// kept there.
     pub(super) fn show_pane(&mut self, pane: Pane) {
+        self.panels.collapsed = false;
         if self.panels.layout.in_strip(pane) {
             self.panels.flyout = Some(pane);
             return;
