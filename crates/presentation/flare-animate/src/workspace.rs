@@ -33,6 +33,7 @@ mod dock;
 mod drag_preview;
 mod draw;
 mod effects;
+mod enabled;
 mod files;
 mod frame_focus;
 mod frame_ranges;
