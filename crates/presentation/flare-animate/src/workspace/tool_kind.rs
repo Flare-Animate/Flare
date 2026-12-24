@@ -72,6 +72,9 @@ pub enum Tool {
     /// Click artwork to put a bend line through it, then drag the line's points: it follows like
     /// a rubber hose.
     BendLine,
+    /// Shows the width points of a stroke: drag a handle to make the stroke wider or narrower
+    /// there, drag the stroke to add a point, Delete takes the chosen point away.
+    Width,
 }
 
 impl Tool {

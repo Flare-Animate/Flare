@@ -151,6 +151,7 @@ impl Workspace {
             | MenuAction::ToolMirror
             | MenuAction::ToolMagnet
             | MenuAction::ToolAssetWarp
+            | MenuAction::ToolWidth
             | MenuAction::ToolWarp
             | MenuAction::ToolBendLine
             | MenuAction::ToolGradientTransform

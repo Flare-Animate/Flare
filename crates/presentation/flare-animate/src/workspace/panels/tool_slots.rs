@@ -146,7 +146,7 @@ pub(crate) static EXTRA: Slot = &[
     mock("tool-deco", "Deco"),
     real("tool-bone", "Bone", "", Tool::Bone),
     mock("tool-bind", "Bind"),
-    mock("tool-width", "Width"),
+    real("tool-width", "Width", "", Tool::Width),
     real("tool-camera", "Camera", "", Tool::Camera),
 ];
 

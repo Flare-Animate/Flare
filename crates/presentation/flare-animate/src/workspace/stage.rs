@@ -358,6 +358,7 @@ impl Workspace {
             || self.anchor_drag.is_some()
             || self.magnet_held()
             || self.asset_warp_held()
+            || self.width_held()
             || self.gradient_transform_held()
             || self.edge_bend_held()
             || self.warp_held();
@@ -370,6 +371,7 @@ impl Workspace {
             if self.drag.is_some_and(|d| d.mode != DragMode::Draw)
                 || self.magnet_held()
                 || self.asset_warp_held()
+                || self.width_held()
                 || self.gradient_transform_held()
                 || self.edge_bend_held()
                 || self.warp_held()

@@ -77,6 +77,7 @@ mod video_import;
 mod video_sound;
 mod warp;
 mod wick;
+mod width;
 
 fn run(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_flare"))

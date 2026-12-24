@@ -72,6 +72,10 @@ impl Workspace {
                 self.begin_asset_warp(point);
                 None
             }
+            Tool::Width => {
+                self.begin_width(point);
+                None
+            }
             Tool::Warp | Tool::BendLine => {
                 self.begin_warp(point);
                 None
@@ -309,6 +313,7 @@ impl Workspace {
         self.update_pivot_drag(point);
         self.update_magnet(point);
         self.update_asset_warp(point);
+        self.update_width(point);
         self.update_gradient_transform(point);
         self.update_edge_bend(point);
         self.update_warp(point);
@@ -324,6 +329,7 @@ impl Workspace {
         self.end_pivot_drag(cancelled);
         self.end_magnet(cancelled);
         self.end_asset_warp(cancelled);
+        self.end_width(cancelled);
         self.end_gradient_transform(cancelled);
         self.end_edge_bend(cancelled);
         self.end_warp(cancelled);
@@ -400,6 +406,7 @@ impl Workspace {
             || self.pivot_drag.take().is_some()
             || self.cancel_magnet()
             || self.cancel_asset_warp()
+            || self.cancel_width()
             || self.cancel_gradient_transform()
             || self.cancel_edge_bend()
             || self.cancel_warp()

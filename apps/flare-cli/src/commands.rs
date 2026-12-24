@@ -121,6 +121,11 @@ pub(crate) enum Command {
         #[command(subcommand)]
         op: crate::warp::WarpCommand,
     },
+    /// Width tool: a stroke's width varied along its length, by a profile or by width points.
+    Width {
+        #[command(subcommand)]
+        op: crate::width::WidthCommand,
+    },
     /// Vector Eraser: take what a tip touches from the lines and shapes.
     VectorErase(crate::vector_erase::VectorEraseArgs),
     /// Erase along a path: Animate's Eraser modes, a square tip, Faucet.

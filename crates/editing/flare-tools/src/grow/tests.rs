@@ -294,3 +294,72 @@ fn replace_span_commands(f: &Fixture, shape: Shape) -> Vec<flare_commands::Comma
     crate::common::replace_element(f.session.document(), f.scene, at, Content::Shape(shape))
         .expect("replaced")
 }
+
+#[test]
+fn a_varying_line_converts_to_its_variable_outline() {
+    use flare_document::{ProfilePreset, WidthProfile};
+    let line = |profile: Option<WidthProfile>| {
+        let path = vec![
+            PathSegment::MoveTo(flare_core::DocumentPoint::new(0.0, 0.0).expect("point")),
+            PathSegment::LineTo(flare_core::DocumentPoint::new(100.0, 0.0).expect("point")),
+        ];
+        let shape = Shape::new(ShapeId::new(), path, BLUE)
+            .expect("line")
+            .with_stroke(Stroke::new(4.0, BLUE).expect("stroke"));
+        match profile {
+            Some(profile) => shape.with_width(profile),
+            None => shape,
+        }
+    };
+    let taper = super::lines_to_fills(&line(ProfilePreset::TaperBoth.profile()))
+        .expect("converts")
+        .expect("fills");
+    let outline = taper.last().expect("outline");
+    assert!(
+        outline.stroke().is_none() && outline.fill() == BLUE,
+        "a filled outline in the colour"
+    );
+    // The pieces overlap, so the test asks where the fill is, not how much area it covers: the
+    // wide middle is filled, and the thin end is not.
+    let inside = |x: f64, y: f64| {
+        let mut crossings = 0;
+        let (mut first, mut prev) = (None::<(f64, f64)>, None::<(f64, f64)>);
+        let mut edges = Vec::new();
+        for seg in outline.path() {
+            match *seg {
+                PathSegment::MoveTo(p) => {
+                    if let (Some(f), Some(l)) = (first, prev) {
+                        edges.push((l, f));
+                    }
+                    first = Some((p.as_vec().x, p.as_vec().y));
+                    prev = first;
+                }
+                PathSegment::LineTo(p) => {
+                    let q = (p.as_vec().x, p.as_vec().y);
+                    if let Some(l) = prev {
+                        edges.push((l, q));
+                    }
+                    prev = Some(q);
+                }
+                PathSegment::Close => {
+                    if let (Some(f), Some(l)) = (first, prev) {
+                        edges.push((l, f));
+                    }
+                    prev = first;
+                }
+                PathSegment::CubicTo(..) => {}
+            }
+        }
+        for ((ax, ay), (bx, by)) in edges {
+            let cross = (bx - ax) * (y - ay) - (x - ax) * (by - ay);
+            if ay <= y && by > y && cross > 0.0 {
+                crossings += 1;
+            } else if by <= y && ay > y && cross < 0.0 {
+                crossings -= 1;
+            }
+        }
+        crossings != 0
+    };
+    assert!(inside(50.0, 1.5), "the wide middle is filled");
+    assert!(!inside(5.0, 1.5), "the thin end is not");
+}

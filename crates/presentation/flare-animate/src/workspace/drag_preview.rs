@@ -52,6 +52,13 @@ pub(super) enum PreviewKey {
         from: Pos2,
         to: Pos2,
     },
+    Width {
+        context: u64,
+        revision: u64,
+        frame: u32,
+        from: Pos2,
+        to: Pos2,
+    },
     GradientTransform {
         context: u64,
         revision: u64,
@@ -170,6 +177,9 @@ impl Workspace {
         }
         if self.asset_warp_held() {
             return self.asset_warp_preview();
+        }
+        if self.width_held() {
+            return self.width_preview();
         }
         if self.gradient_transform_held() {
             return self.gradient_transform_preview();

@@ -136,6 +136,7 @@ impl MenuAction {
                 Self::ToolMagnet
                     | Self::ToolPolygon
                     | Self::ToolAssetWarp
+                    | Self::ToolWidth
                     | Self::ToolWarp
                     | Self::ToolBendLine
                     | Self::ToolInkBottle
@@ -247,6 +248,7 @@ impl MenuAction {
             Self::ToolRuler => "tool-ruler",
             Self::ToolMagnet => "tool-magnet",
             Self::ToolAssetWarp => "tool-asset-warp",
+            Self::ToolWidth => "tool-width",
             Self::ToolGradientTransform => "tool-gradient-transform",
             Self::ToolWarp => "tool-warp-grid",
             Self::ToolBendLine => "tool-bend-line",

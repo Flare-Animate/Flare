@@ -53,7 +53,10 @@ impl Workspace {
             MenuAction::Undo => self.undo(),
             MenuAction::Redo => self.redo(),
             MenuAction::Delete => {
-                if !self.wand_clear() && !self.asset_warp_remove_selected() {
+                if !self.wand_clear()
+                    && !self.asset_warp_remove_selected()
+                    && !self.width_remove_selected()
+                {
                     self.delete_selection();
                 }
             }
@@ -160,6 +163,7 @@ impl Workspace {
             MenuAction::ToolMirror => self.set_tool(Tool::Mirror),
             MenuAction::ToolMagnet => self.set_tool(Tool::Magnet),
             MenuAction::ToolAssetWarp => self.set_tool(Tool::AssetWarp),
+            MenuAction::ToolWidth => self.set_tool(Tool::Width),
             MenuAction::ToolWarp | MenuAction::ToolBendLine => self.set_tool(Tool::warp(action)),
             MenuAction::ToolGradientTransform => self.set_tool(Tool::GradientTransform),
             MenuAction::MirrorCopyHorizontal => self.mirror_copy_selection(true),

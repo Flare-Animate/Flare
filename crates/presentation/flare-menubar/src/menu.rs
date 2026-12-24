@@ -370,6 +370,7 @@ pub const OFF_MENU: &[MenuAction] = &[
     A::ToolMirror,
     A::ToolMagnet,
     A::ToolAssetWarp,
+    A::ToolWidth,
     A::ToolGradientTransform,
     A::ToolWarp,
     A::ToolBendLine,

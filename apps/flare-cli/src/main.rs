@@ -44,6 +44,7 @@ mod tween;
 mod vector_erase;
 mod video;
 mod warp;
+mod width;
 
 use std::fs::File;
 use std::io::{Read, Write};
@@ -284,6 +285,7 @@ fn run() -> Result<()> {
         Command::MoveCorner(args) => move_corner::run(args)?,
         Command::Magnet(args) => magnet::run(args)?,
         Command::Warp { op } => warp::run(op)?,
+        Command::Width { op } => width::run(op)?,
         Command::Combine(args) => combine::run(args)?,
         Command::Smooth(args) => smooth::run(args)?,
         Command::Grow(args) => grow::run(args)?,

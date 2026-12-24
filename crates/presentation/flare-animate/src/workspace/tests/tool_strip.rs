@@ -40,6 +40,7 @@ fn every_tool_is_in_exactly_one_slot_and_the_strip_has_categories() {
         Tool::Smudge,
         Tool::Warp,
         Tool::BendLine,
+        Tool::Width,
     ];
     let listed: Vec<Tool> = SLOT_GROUPS
         .iter()
@@ -207,7 +208,7 @@ fn subselection_is_in_the_selection_slot_and_the_strip_has_animates_other_tools(
     // Those not built are marked so, never selectable.
     for slot in &slots {
         for v in slot.iter() {
-            if ["Time scrub", "Paint Brush", "Width"].contains(&v.name) {
+            if ["Time scrub", "Paint Brush"].contains(&v.name) {
                 assert!(v.tool.is_none(), "{} is not built", v.name);
             }
         }

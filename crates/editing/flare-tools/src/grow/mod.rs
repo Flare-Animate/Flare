@@ -289,20 +289,27 @@ fn lines_to_fills(shape: &Shape) -> Result<Option<Vec<Shape>>, ()> {
     if !(width.is_finite() && width > 0.0) {
         return Ok(None);
     }
-    let loops: Vec<(Contour, bool)> = subpaths(shape.path())
-        .into_iter()
-        .filter(|(contour, _)| !contour.is_empty())
-        .collect();
-    if loops.is_empty() {
-        return Ok(None);
-    }
-    let outline = line_outline(&loops, width).ok_or(())?;
-    let cleaned = area(&outline, FillRule::NonZero);
-    if cleaned.is_empty() {
-        return Ok(None);
-    }
-    let Some(segments) = to_segments(&cleaned) else {
-        return Ok(None);
+    // A stroke that varies in width is already the outline it is drawn as.
+    let segments = match shape.width_outline() {
+        Some(outline) => outline,
+        None => {
+            let loops: Vec<(Contour, bool)> = subpaths(shape.path())
+                .into_iter()
+                .filter(|(contour, _)| !contour.is_empty())
+                .collect();
+            if loops.is_empty() {
+                return Ok(None);
+            }
+            let outline = line_outline(&loops, width).ok_or(())?;
+            let cleaned = area(&outline, FillRule::NonZero);
+            if cleaned.is_empty() {
+                return Ok(None);
+            }
+            let Some(segments) = to_segments(&cleaned) else {
+                return Ok(None);
+            };
+            segments
+        }
     };
     let Ok(line) = Shape::new(ShapeId::new(), segments, stroke.color()) else {
         return Ok(None);

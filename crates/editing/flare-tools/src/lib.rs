@@ -70,3 +70,4 @@ pub mod trace;
 pub mod tween;
 pub mod video;
 pub mod warp;
+pub mod width;
