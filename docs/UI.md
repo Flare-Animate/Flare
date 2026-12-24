@@ -192,7 +192,7 @@ Still planned (everything else in the menus and panels is built):
 
 - Library: folders.
 - Edit, Modify, Text, Commands and Help entries still listed dimmed in the menus (Window and the Help windows are real now: panels come to the front, About and a read-only shortcut list).
-- Debug > Movie Scripts... reads a movie's classes and strings (a window over `flare_as3`); replacing strings is still only in the command line and the MCP server.
+- Debug > Movie Scripts... reads a movie's classes and strings. Showing instructions also shows recovered statements for supported methods; replacing strings is still only in the command line and the MCP server.
 
 ## Top bar
 

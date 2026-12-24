@@ -43,7 +43,7 @@ impl FlareServer {
     }
 
     #[tool(
-        description = "Write one ActionScript 3 class of a Flash movie in the export directory out as a declaration: package, class, members with types and values, method signatures. Method bodies are compiled code: with `code` each is listed as instructions (pushstring, callproperty, branches to labels) in comments, otherwise only its size is given. It is not source that compiles. Returns `class`, `block`, `text` and `truncated`."
+        description = "Write one ActionScript 3 class of a Flash movie in the export directory out as a declaration: package, class, members with types and values, method signatures. Method bodies are compiled code: with `code` each shows commented instructions and recovered statements for simple methods. Otherwise only its size is given. It is not source that compiles. Returns `class`, `block`, `text` and `truncated`."
     )]
     fn movie_script_class(&self, Parameters(args): Parameters<ScriptClass>) -> Outcome {
         self.read(|state| {

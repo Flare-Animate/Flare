@@ -214,7 +214,7 @@ pub(crate) fn quoted(text: &str) -> String {
     out
 }
 
-fn is_identifier(text: &str) -> bool {
+pub(crate) fn is_identifier(text: &str) -> bool {
     let mut chars = text.chars();
     chars
         .next()

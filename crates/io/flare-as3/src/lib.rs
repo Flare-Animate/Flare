@@ -15,8 +15,8 @@
 //!   other tag is kept, so the movie runs as before except for the text changed. A string the
 //!   code also links by is refused unless asked for, as renaming it breaks the link.
 //!
-//! This is not a decompiler: method bodies are listed as instructions, not rebuilt into
-//! statements, and nothing here compiles ActionScript. Everything read is untrusted; sizes and
+//! Simple methods show recovered statements alongside the listing. Other methods keep
+//! the instructions alone. Nothing compiles ActionScript. Everything read is untrusted; sizes and
 //! counts are bounded and nothing panics on a crafted movie.
 #![forbid(unsafe_code)]
 
@@ -28,6 +28,7 @@ mod names;
 mod outline;
 mod pool;
 mod source;
+mod statements;
 mod strings;
 
 pub use disasm::Instruction;
