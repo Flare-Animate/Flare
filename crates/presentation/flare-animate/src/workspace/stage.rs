@@ -98,9 +98,11 @@ impl Workspace {
                 Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
                 Color32::WHITE,
             );
-            if self.desired_texture_view(ui.ctx().pixels_per_point(), texture_side_limit(ui.ctx()))
-                != Some(texture.view)
+            if let Some(wanted) =
+                self.desired_texture_view(ui.ctx().pixels_per_point(), texture_side_limit(ui.ctx()))
+                && wanted != texture.view
             {
+                self.paint_exposed(painter, texture, wanted.region, image_rect.min, scale);
                 ui.ctx().request_repaint();
             }
         } else {

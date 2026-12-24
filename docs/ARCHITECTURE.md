@@ -135,6 +135,11 @@ shown. Saving applies pending symbol edits first.
 
 ## Evaluation and rendering
 
+While the stage pans, a render already in progress for the same drawing can finish before
+the latest viewport is requested. The workspace fills newly exposed strips from up to six
+cached views of the same snapshot and frame signature. It subtracts covered rectangles as
+it goes to avoid painting translucent pixels twice. Uncached areas await the worker.
+
 `evaluate_frame` is pure: no I/O, rendering or UI state. Instances are identified by their
 instance path, so two uses of one symbol keep separate clocks and transforms. Hidden layers
 are skipped. A span may also carry a `SpanInterp` (`flare-document`: a `flare-tween` family, easing and handles, optional in the project file so old files load unchanged). `flare_eval::span_fraction` uses it in place of the Ease slider, `inbetween_content` makes in-between keys (strokes through `interpolate_sequence`, other shapes through the contour morph, instances and cameras by their transform), and `flare_tools::tween` sets it and creates in-betweens as command batches. Linear tweens work for any finite 2D affine matrix, as Animate's do (`flare-eval`'s `affine` module): a matrix is split into translation, rotation, a skew and two signed scales (a reflection is a negative scale), and each is interpolated on its own, the rotation by the shortest arc. The ends and equal matrices come back exactly, and a change of handedness passes through a collapsed axis. Only a non-finite matrix fails, and the evaluator then holds the keyframe's own matrix and adds a message to `Frame::warnings` instead of failing the frame. A motion tween blends the instance's color effect too, as a `ColorTransform`, by the same eased fraction as the matrix, so color and motion keep step; an instance's effect is combined with its parents' on the way down, and each shape is recolored on its own (as Flash does: a faded symbol's overlapping parts show through each other), keeping its identity for picking and taking a new `phase`, so caches keyed on shape and phase never mix two colors. Pictures carry the combined transform to the renderer, which applies it to each pixel before premultiplying. `evaluate_level` gives each instance its own blended transform, which the SWF publisher writes on the placement. Depth (64) and node

@@ -92,7 +92,8 @@ impl Workspace {
             p.key == key
                 && p.onion == onion
                 && p.ghost_layer == ghost_layer
-                && p.view == view
+                // Panning can produce a new viewport on every pass. Let the worker finish
+                // this picture, then ask for the newest viewport, or every result can be stale.
                 && p.text_epoch == text_epoch
                 && p.preview == preview_stamp
         }) {
@@ -297,4 +298,80 @@ impl Workspace {
             self.frame_cache.remove(0);
         }
     }
+}
+
+/// During a pan the last texture can be missing the strip just uncovered. Reuse those
+/// pixels from earlier views of this exact drawing. Each pixel must be painted only once
+/// even where views overlap, because a layer may be translucent.
+impl Workspace {
+    pub(super) fn paint_exposed(
+        &self,
+        painter: &egui::Painter,
+        texture: &StageTexture,
+        wanted: Rect,
+        origin: Pos2,
+        scale: f32,
+    ) {
+        let Some(current) = self
+            .frame_cache
+            .iter()
+            .find(|c| c.handle.id() == texture.handle.id())
+        else {
+            return;
+        };
+        let mut missing = outside(wanted, texture.view.region);
+        for old in self
+            .frame_cache
+            .iter()
+            .rev()
+            .filter(|old| {
+                old.signature == current.signature
+                    && old.context == current.context
+                    && std::sync::Arc::ptr_eq(&old.document, &current.document)
+                    && old.handle.id() != current.handle.id()
+            })
+            .take(6)
+        {
+            if missing.is_empty() || missing.len() > 32 {
+                break;
+            }
+            let region = old.view.region;
+            let uv = |p: Pos2| ((p - region.min) / region.size()).to_pos2();
+            let screen = |p: Pos2| origin + p.to_vec2() * scale;
+            let mut next = Vec::new();
+            for hole in missing {
+                let patch = hole.intersect(region);
+                if patch.is_positive() {
+                    painter.image(
+                        old.handle.id(),
+                        Rect::from_min_max(screen(patch.min), screen(patch.max)),
+                        Rect::from_min_max(uv(patch.min), uv(patch.max)),
+                        egui::Color32::WHITE,
+                    );
+                }
+                next.extend(outside(hole, region));
+            }
+            missing = next;
+        }
+    }
+}
+
+pub(super) fn outside(area: Rect, covered: Rect) -> Vec<Rect> {
+    let cut = area.intersect(covered);
+    if !cut.is_positive() {
+        return vec![area];
+    }
+    let mut result = Vec::with_capacity(4);
+    for (x, y) in [
+        (area.x_range(), (area.top()..=cut.top()).into()),
+        (area.x_range(), (cut.bottom()..=area.bottom()).into()),
+        ((area.left()..=cut.left()).into(), cut.y_range()),
+        ((cut.right()..=area.right()).into(), cut.y_range()),
+    ] {
+        let strip = Rect::from_x_y_ranges(x, y);
+        if strip.is_positive() {
+            result.push(strip);
+        }
+    }
+    result
 }
