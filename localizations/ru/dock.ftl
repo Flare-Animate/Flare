@@ -38,3 +38,6 @@ swatches-remove = Удалить образец
 swatches-full = Ваши образцы заполнены ({ $max }).
 strip-resize = Перетащите, чтобы сделать панель шире или уже
 dock-hide-panel = Скрыть (меню «Окно» покажет снова)
+workspace-drawing = Рисование
+workspace-rigging = Риггинг
+workspace-compositing = Композитинг

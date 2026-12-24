@@ -38,3 +38,6 @@ swatches-remove = 견본 삭제
 swatches-full = 내 견본이 가득 찼습니다({ $max }).
 strip-resize = 드래그해 패널 너비를 바꿉니다
 dock-hide-panel = 숨기기 (창 메뉴에서 다시 표시)
+workspace-drawing = 그리기
+workspace-rigging = 리깅
+workspace-compositing = 합성

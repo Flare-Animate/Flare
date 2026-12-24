@@ -170,3 +170,6 @@ menu-item-command-palette = コマンドを検索…
 menu-item-show-swatches = スウォッチ
 menu-item-tool-magnet = マグネット
 menu-item-export-sprite-sheet = スプライトシートを書き出し...
+menu-item-workspace-drawing = 作画
+menu-item-workspace-rigging = リギング
+menu-item-workspace-compositing = 合成

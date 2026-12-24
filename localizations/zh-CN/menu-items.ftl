@@ -170,3 +170,6 @@ menu-item-command-palette = 查找命令…
 menu-item-show-swatches = 色板
 menu-item-tool-magnet = 磁铁
 menu-item-export-sprite-sheet = 导出精灵图...
+menu-item-workspace-drawing = 绘图
+menu-item-workspace-rigging = 绑定
+menu-item-workspace-compositing = 合成

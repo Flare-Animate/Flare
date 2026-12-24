@@ -170,3 +170,6 @@ menu-item-command-palette = Najít příkaz…
 menu-item-show-swatches = Vzorník
 menu-item-tool-magnet = Magnet
 menu-item-export-sprite-sheet = Exportovat sprite sheet...
+menu-item-workspace-drawing = Kreslení
+menu-item-workspace-rigging = Tvorba kostry
+menu-item-workspace-compositing = Kompozice

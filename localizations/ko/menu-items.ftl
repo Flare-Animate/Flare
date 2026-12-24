@@ -170,3 +170,6 @@ menu-item-command-palette = 명령 찾기…
 menu-item-show-swatches = 견본
 menu-item-tool-magnet = 자석
 menu-item-export-sprite-sheet = 스프라이트 시트 내보내기...
+menu-item-workspace-drawing = 그리기
+menu-item-workspace-rigging = 리깅
+menu-item-workspace-compositing = 합성

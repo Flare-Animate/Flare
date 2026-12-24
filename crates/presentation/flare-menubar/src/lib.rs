@@ -204,6 +204,9 @@ pub enum MenuAction {
     WorkspaceDesigner,
     WorkspaceClassic,
     WorkspaceGame,
+    WorkspaceDrawing,
+    WorkspaceRigging,
+    WorkspaceCompositing,
     WorkspaceSmallScreen,
     /// Help > Find a Command: a field that finds any command by its name, id or keys, and runs it.
     CommandPalette,
@@ -232,7 +235,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 167] = [
+    pub const ALL: [MenuAction; 170] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -386,6 +389,9 @@ impl MenuAction {
         Self::WorkspaceDesigner,
         Self::WorkspaceClassic,
         Self::WorkspaceGame,
+        Self::WorkspaceDrawing,
+        Self::WorkspaceRigging,
+        Self::WorkspaceCompositing,
         Self::WorkspaceSmallScreen,
         Self::CommandPalette,
         Self::ShowSwatches,

@@ -38,3 +38,6 @@ swatches-remove = Smazat vzorek
 swatches-full = Vaše vzorky jsou plné ({ $max }).
 strip-resize = Tažením panel rozšíříte nebo zúžíte
 dock-hide-panel = Skrýt (nabídka Okno jej znovu zobrazí)
+workspace-drawing = Kreslení
+workspace-rigging = Tvorba kostry
+workspace-compositing = Kompozice

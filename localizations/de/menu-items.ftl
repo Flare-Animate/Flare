@@ -170,3 +170,6 @@ menu-item-command-palette = Befehl suchen…
 menu-item-show-swatches = Farbfelder
 menu-item-tool-magnet = Magnet
 menu-item-export-sprite-sheet = Sprite-Sheet exportieren...
+menu-item-workspace-drawing = Zeichnen
+menu-item-workspace-rigging = Skelettaufbau
+menu-item-workspace-compositing = Bildkomposition

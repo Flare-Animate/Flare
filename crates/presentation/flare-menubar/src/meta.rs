@@ -159,6 +159,9 @@ impl MenuAction {
             | Self::WorkspaceDesigner
             | Self::WorkspaceClassic
             | Self::WorkspaceGame
+            | Self::WorkspaceDrawing
+            | Self::WorkspaceRigging
+            | Self::WorkspaceCompositing
             | Self::WorkspaceSmallScreen => "interface",
             Self::CommandPalette => "search",
             Self::ShowSwatches => "panel-swatches",

@@ -170,3 +170,6 @@ menu-item-command-palette = Buscar un comando…
 menu-item-show-swatches = Muestras
 menu-item-tool-magnet = Imán
 menu-item-export-sprite-sheet = Exportar hoja de sprites...
+menu-item-workspace-drawing = Dibujo
+menu-item-workspace-rigging = Creación de esqueletos
+menu-item-workspace-compositing = Composición

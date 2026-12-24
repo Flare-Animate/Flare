@@ -171,6 +171,9 @@ impl Workspace {
             | MenuAction::WorkspaceDesigner
             | MenuAction::WorkspaceClassic
             | MenuAction::WorkspaceGame
+            | MenuAction::WorkspaceDrawing
+            | MenuAction::WorkspaceRigging
+            | MenuAction::WorkspaceCompositing
             | MenuAction::WorkspaceSmallScreen => true,
             MenuAction::TextBold
             | MenuAction::TextItalic

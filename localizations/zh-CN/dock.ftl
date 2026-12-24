@@ -38,3 +38,6 @@ swatches-remove = 删除色板
 swatches-full = 你的色板已满（{ $max }）。
 strip-resize = 拖动可调整面板宽度
 dock-hide-panel = 隐藏（可从“窗口”菜单重新显示）
+workspace-drawing = 绘图
+workspace-rigging = 绑定
+workspace-compositing = 合成

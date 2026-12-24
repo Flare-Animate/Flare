@@ -38,3 +38,6 @@ swatches-remove = スウォッチを削除
 swatches-full = 自分のスウォッチがいっぱいです（{ $max }）。
 strip-resize = ドラッグしてパネルの幅を変更します
 dock-hide-panel = 非表示 (ウィンドウメニューで再表示)
+workspace-drawing = 作画
+workspace-rigging = リギング
+workspace-compositing = 合成

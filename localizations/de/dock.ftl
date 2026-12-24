@@ -38,3 +38,6 @@ swatches-remove = Farbfeld löschen
 swatches-full = Die eigenen Farbfelder sind voll ({ $max }).
 strip-resize = Ziehen, um das Bedienfeld breiter oder schmaler zu machen
 dock-hide-panel = Ausblenden (das Menü Fenster zeigt es wieder an)
+workspace-drawing = Zeichnen
+workspace-rigging = Skelettaufbau
+workspace-compositing = Bildkomposition

@@ -170,3 +170,6 @@ menu-item-command-palette = Найти команду…
 menu-item-show-swatches = Образцы
 menu-item-tool-magnet = Магнит
 menu-item-export-sprite-sheet = Экспорт спрайт-листа...
+menu-item-workspace-drawing = Рисование
+menu-item-workspace-rigging = Риггинг
+menu-item-workspace-compositing = Композитинг
