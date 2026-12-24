@@ -10,6 +10,7 @@ use glamx::DAffine2;
 
 use super::color::ColorWire;
 use super::fills::{BitmapFillWire, GradientWire, StopWire};
+use super::primitive::{build_primitive, wire_primitive};
 use super::timeline::{
     ContentWire, SegmentWire, StrokeWire, TextWire, cap_from, cap_name, join_from, join_name,
 };
@@ -45,6 +46,7 @@ pub(super) fn wire_content(content: &Content) -> ContentWire {
             }),
             warp: shape.warp().map(|warp| Box::new(wire_warp(warp))),
             width: shape.width().map(wire_width),
+            primitive: shape.live_primitive().as_ref().map(wire_primitive),
         },
         Content::Instance(instance) => ContentWire::Instance {
             id: instance.id().as_uuid().to_string(),
@@ -154,6 +156,7 @@ pub(super) fn build_content(content: ContentWire) -> Result<Content, StorageErro
             bitmap_fill,
             warp,
             width,
+            primitive,
         } => {
             let path = path
                 .iter()
@@ -204,6 +207,9 @@ pub(super) fn build_content(content: ContentWire) -> Result<Content, StorageErro
             }
             if let Some(profile) = width.map(build_width).transpose()?.flatten() {
                 shape = shape.with_width(profile);
+            }
+            if let Some(primitive) = primitive {
+                shape = shape.with_primitive(build_primitive(primitive));
             }
             Content::Shape(shape.merged(merged))
         }

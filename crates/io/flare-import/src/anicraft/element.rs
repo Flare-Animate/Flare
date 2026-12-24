@@ -189,13 +189,23 @@ impl Converter<'_> {
         let m = xf.to_cols_array();
         path::transform(&mut cmds, m);
         let segments = to_segments(&cmds).ok()?;
-        if shape.warp.is_some() || shape.primitive.is_some() {
+        if shape.warp.is_some() {
             self.note(
                 Severity::Warning,
                 location,
-                "a warped or primitive shape is kept as its plain outline",
+                "a warped shape is kept as its plain outline",
             );
         }
+        let primitive = match &shape.primitive {
+            Some(value) => match super::primitive::primitive_of(value) {
+                Ok(primitive) => Some(primitive),
+                Err(message) => {
+                    self.note(Severity::Warning, location, message);
+                    None
+                }
+            },
+            None => None,
+        };
         let paint = shape
             .fill
             .as_ref()
@@ -212,6 +222,18 @@ impl Converter<'_> {
             Paint::Gradient(gradient, _) => built = built.with_gradient(gradient),
             Paint::Bitmap(fill) => built = built.with_bitmap_fill(fill),
             _ => {}
+        }
+        if let Some(primitive) = primitive {
+            // The parameters are kept only if the outline is the one they draw; a merged or warped
+            // shape, or an outline that differs, stays as its plain outline, as in AniCraft.
+            built = built.with_primitive(primitive);
+            if built.live_primitive().is_none() {
+                self.note(
+                    Severity::Warning,
+                    location,
+                    "a primitive whose outline does not match its parameters is kept as its plain outline",
+                );
+            }
         }
         if let Some(stroke) = shape.stroke {
             // A stroke is drawn at the scale of its shape: its width follows the transform's scale.

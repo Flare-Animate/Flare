@@ -20,6 +20,7 @@ mod link;
 pub(crate) mod model;
 mod origin;
 pub(crate) mod photo;
+mod primitive;
 mod settings;
 mod sound;
 mod span;

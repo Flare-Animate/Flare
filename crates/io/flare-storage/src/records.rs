@@ -45,6 +45,9 @@ pub const WIDTH_SCHEMA_VERSION: i64 = 12;
 /// Written by a project whose shape tweens hold shape hints (Animate's shape hints): older readers
 /// refuse it by name rather than morph without them.
 pub const HINTS_SCHEMA_VERSION: i64 = 13;
+/// Written by a project with a Rectangle or Oval Primitive (its corners and angles are kept): older
+/// readers refuse it by name rather than draw the outline and forget the parameters.
+pub const PRIMITIVE_SCHEMA_VERSION: i64 = 14;
 
 /// The tables of a project file, the same for the desktop app and the browser (which gets them
 /// from here, so the two cannot drift apart).
@@ -82,7 +85,8 @@ pub fn check_schema_version(version: i64) -> Result<(), StorageError> {
         | FILL_SCHEMA_VERSION
         | WARP_SCHEMA_VERSION
         | WIDTH_SCHEMA_VERSION
-        | HINTS_SCHEMA_VERSION => Ok(()),
+        | HINTS_SCHEMA_VERSION
+        | PRIMITIVE_SCHEMA_VERSION => Ok(()),
         other => Err(StorageError::UnsupportedVersion(other)),
     }
 }
@@ -90,7 +94,9 @@ pub fn check_schema_version(version: i64) -> Result<(), StorageError> {
 impl Parts {
     /// The schema version these rows need to be read.
     pub fn schema_version(&self) -> i64 {
-        if self.newer_hints {
+        if self.newer_primitives {
+            PRIMITIVE_SCHEMA_VERSION
+        } else if self.newer_hints {
             HINTS_SCHEMA_VERSION
         } else if self.newer_width {
             WIDTH_SCHEMA_VERSION
@@ -164,6 +170,9 @@ pub struct Parts {
     /// Whether a shape tween holds shape hints, which needs [`HINTS_SCHEMA_VERSION`]. Set like
     /// `newer_fills`.
     pub newer_hints: bool,
+    /// Whether a shape is a live Rectangle or Oval Primitive, which needs
+    /// [`PRIMITIVE_SCHEMA_VERSION`]. Set like `newer_fills`.
+    pub newer_primitives: bool,
 }
 
 /// The most a record of `kind` may hold once unpacked. Loading refuses a bigger one, so saving
@@ -311,6 +320,7 @@ pub(crate) fn to_parts_within(
         newer_warp: document.uses_warp(),
         newer_width: document.uses_width(),
         newer_hints: document.uses_hints(),
+        newer_primitives: document.uses_primitives(),
     })
 }
 

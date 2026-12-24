@@ -447,6 +447,20 @@ impl Document {
         })
     }
 
+    /// Whether a shape is a live Rectangle or Oval Primitive, which needs `PRIMITIVE_SCHEMA_VERSION`
+    /// to read: an older build would draw the outline and forget its corners and angles.
+    pub fn uses_primitives(&self) -> bool {
+        timelines(self).any(|timeline| {
+            timeline.layers().iter().any(|layer| {
+                layer.spans().iter().any(|span| {
+                    span.elements().any(|content| {
+                        matches!(content, Content::Shape(shape) if shape.live_primitive().is_some())
+                    })
+                })
+            })
+        })
+    }
+
     /// Whether a shape tween holds shape hints, which need `HINTS_SCHEMA_VERSION` to read.
     pub fn uses_hints(&self) -> bool {
         timelines(self).any(|timeline| {

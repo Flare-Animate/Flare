@@ -67,7 +67,7 @@ fn shape_hints_round_trip_and_need_the_hints_version() {
     assert_eq!(version_of(&path), crate::records::HINTS_SCHEMA_VERSION);
     assert!(crate::records::check_schema_version(crate::records::HINTS_SCHEMA_VERSION).is_ok());
     assert!(
-        crate::records::check_schema_version(crate::records::HINTS_SCHEMA_VERSION + 1).is_err()
+        crate::records::check_schema_version(crate::records::PRIMITIVE_SCHEMA_VERSION + 1).is_err()
     );
 }
 

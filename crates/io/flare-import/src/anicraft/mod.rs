@@ -14,6 +14,7 @@
 mod convert;
 mod element;
 mod path;
+mod primitive;
 mod wire;
 
 use std::collections::{HashMap, HashSet};

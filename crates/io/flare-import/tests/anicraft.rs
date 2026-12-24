@@ -313,3 +313,63 @@ fn shape_hints_of_a_shape_tween_are_kept_and_the_rest_are_reported() {
     assert!(stray.hints().is_empty());
     assert!(has_note(&imported, "starts none"), "{:?}", notes(&imported));
 }
+
+#[test]
+fn rectangle_and_oval_primitives_come_in_as_primitives_when_their_outline_matches() {
+    // AniCraft's Rectangle and Oval Primitives keep their parameters: an outline that is the one
+    // they draw is a primitive (placed where the element's transform puts it), and an outline
+    // that is not is kept as a plain shape with a note.
+    let imported = import("primitives.anicraft");
+    let layers = imported.document.scenes()[0].timeline().layers();
+    let elements: Vec<&Content> = layers[0]
+        .spans()
+        .iter()
+        .map(|span| span.content())
+        .collect();
+    let Content::Shape(rect) = elements[0] else {
+        panic!("a shape")
+    };
+    let (primitive, placement) = rect.primitive_frame().expect("a live rectangle");
+    assert_eq!(
+        primitive,
+        flare_document::Primitive::Rect {
+            w: 120.0,
+            h: 80.0,
+            radii: [0.0; 4]
+        }
+    );
+    assert!(
+        (placement.translation.x - 200.0).abs() < 1e-9
+            && (placement.translation.y - 100.0).abs() < 1e-9
+    );
+
+    let Content::Shape(oval) = elements[1] else {
+        panic!("a shape")
+    };
+    let (primitive, _) = oval.primitive_frame().expect("a live oval part");
+    assert_eq!(
+        primitive,
+        flare_document::Primitive::Oval {
+            w: 60.0,
+            h: 40.0,
+            start: 0.0,
+            end: 90.0,
+            inner: 0.0,
+            closed: false
+        }
+    );
+
+    let Content::Shape(changed) = elements[2] else {
+        panic!("a shape")
+    };
+    assert_eq!(
+        changed.live_primitive(),
+        None,
+        "an outline that is not its own is plain"
+    );
+    assert!(
+        has_note(&imported, "does not match"),
+        "{:?}",
+        notes(&imported)
+    );
+}

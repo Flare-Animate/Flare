@@ -39,6 +39,7 @@ mod merged;
 mod models;
 mod origin;
 mod photos;
+mod primitive;
 mod property_eases;
 mod records;
 mod rigs;

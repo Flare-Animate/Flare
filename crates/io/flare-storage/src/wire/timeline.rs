@@ -137,6 +137,10 @@ pub(super) enum ContentWire {
         /// Asset Warp's pins over the outline; absent when the shape is straight.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         warp: Option<Box<super::warp::WarpWire>>,
+        /// The parameters of a live Rectangle or Oval Primitive; absent otherwise, and in files
+        /// written before primitives existed.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        primitive: Option<super::primitive::PrimitiveWire>,
         /// The width points of a stroke that varies in width, `[position, left, right]` each;
         /// absent for a uniform stroke and in files written before variable widths existed.
         #[serde(default, skip_serializing_if = "Option::is_none")]

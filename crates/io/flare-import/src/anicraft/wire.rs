@@ -228,8 +228,9 @@ pub struct ShapeKind {
     pub merge: bool,
     #[serde(default)]
     pub warp: Option<IgnoredAny>,
+    /// AniCraft's Rectangle or Oval Primitive parameters, read by `primitive::primitive_of`.
     #[serde(default)]
-    pub primitive: Option<IgnoredAny>,
+    pub primitive: Option<Value>,
 }
 
 #[derive(Deserialize)]

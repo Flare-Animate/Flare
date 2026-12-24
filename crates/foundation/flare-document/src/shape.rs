@@ -4,6 +4,7 @@ use std::sync::Arc;
 use flare_core::{DocumentPoint, Rgba8, ShapeId};
 use thiserror::Error;
 
+use crate::primitive::Primitive;
 use crate::text::TextSource;
 use crate::warp::{Warp, warp_path};
 use crate::width::{WidthProfile, variable_outline};
@@ -66,6 +67,9 @@ pub struct Shape {
     /// The stroke's width points, when it varies along its length (Animate's Width tool). Only
     /// meaningful with a stroke; a uniform stroke has none, so this is `None` for it.
     width: Option<Box<WidthProfile>>,
+    /// The parameters a Rectangle or Oval Primitive was drawn with. Live only while the outline
+    /// still is the one they draw (see `primitive`); an edited outline leaves them unused.
+    pub(crate) primitive: Option<Box<Primitive>>,
 }
 
 impl Shape {
@@ -102,6 +106,7 @@ impl Shape {
             merged: false,
             warp: None,
             width: None,
+            primitive: None,
         })
     }
 
@@ -254,6 +259,9 @@ impl Shape {
         self.gradient = other.gradient.clone();
         self.bitmap = other.bitmap.clone();
         self.merged = other.merged;
+        // The parameters only count while the outline still draws them, so a rebuilt outline
+        // that no longer does is an ordinary shape without any change here.
+        self.primitive = other.primitive.clone();
         self
     }
 

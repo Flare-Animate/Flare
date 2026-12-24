@@ -118,6 +118,7 @@ pub fn load(path: &Path) -> Result<Document, StorageError> {
             newer_warp: false,
             newer_width: false,
             newer_hints: false,
+            newer_primitives: false,
         },
         &mut NativeZstd::new()?,
     )
