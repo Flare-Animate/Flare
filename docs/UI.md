@@ -687,8 +687,8 @@ Motion Editor does not scroll: its graph takes whatever height is left.
 
 All of these are the design size. The interface is drawn larger than that by default, at 115%,
 since at its design size it read as small beside Animate's. Preferences > General > Interface size
-offers 90%, 100%, 115%, 125%, 150%, 175% and 200%, kept with the preferences (`interface_size`, a
-factor brought into 0.75 to 2 when read). It is applied as egui's zoom (`flare_ui::scale`), so every
+offers 50%, 60%, 70%, 75%, 80%, 90%, 100%, 115%, 125%, 150%, 175% and 200%. The preference
+(`interface_size`) is limited to 0.5 through 2 when read. It is applied as egui's zoom (`flare_ui::scale`), so every
 panel, row, icon and text grows together and nothing is sized twice. A size above 100% is lowered
 as far as it has to be for the window to keep the workspace's smallest layout
 (`MIN_WINDOW_SIZE`, 960 by 600 points), but never below 100% for that reason, so a small window
