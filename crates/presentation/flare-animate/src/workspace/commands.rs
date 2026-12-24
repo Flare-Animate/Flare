@@ -162,6 +162,7 @@ impl Workspace {
             MenuAction::ToolPolygon => self.set_tool(Tool::Polygon),
             MenuAction::ToolLasso => self.set_tool(Tool::Lasso),
             MenuAction::ToolPencil => self.set_tool(Tool::Pencil),
+            MenuAction::ToolPaintBrush => self.set_tool(Tool::PaintBrush),
             MenuAction::ToolBrush => self.set_tool(Tool::Brush),
             MenuAction::ToolRuler => self.set_tool(Tool::Ruler),
             MenuAction::ToolMirror => self.set_tool(Tool::Mirror),

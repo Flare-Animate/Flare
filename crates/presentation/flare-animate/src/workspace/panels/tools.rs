@@ -116,6 +116,7 @@ impl Workspace {
             Tool::Camera => "tool-camera",
             Tool::Bone => "tool-bone",
             Tool::Pencil => "tool-pencil",
+            Tool::PaintBrush => "tool-paint-brush",
             Tool::Brush => "tool-brush",
             Tool::Ruler => "tool-ruler",
             Tool::Mirror => "tool-mirror",
@@ -190,6 +191,11 @@ impl Workspace {
                 self.pencil_pressure_options(ui);
                 self.stroke_assists(ui);
                 ui.weak(tr!(self, "tools-help-pencil"));
+            }
+            Tool::PaintBrush => {
+                self.paint_brush_options(ui);
+                self.stroke_assists(ui);
+                ui.weak(tr!(self, "tools-help-paint-brush"));
             }
             Tool::Brush if self.blend_kind().is_some() => self.blend_options(ui),
             Tool::Brush => {
@@ -344,6 +350,7 @@ impl Workspace {
             Tool::Camera => "tools-status-camera",
             Tool::Bone => "tools-status-bone",
             Tool::Pencil => "tools-status-pencil",
+            Tool::PaintBrush => "tools-status-paint-brush",
             Tool::Brush if self.on_raster_layer() => "tools-status-raster-brush",
             Tool::Brush => "tools-status-brush",
             Tool::Ruler => "tools-status-ruler",

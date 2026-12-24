@@ -45,6 +45,11 @@ pub struct Preferences {
     pub smoothing: f32,
     /// The brush: its size and nib, so a session starts as the last one ended.
     pub brush_size: f32,
+    /// The Paint Brush: its width, its lightest touch (0 to 1) and its tapers in stage units.
+    pub paint_brush_size: f32,
+    pub paint_brush_light: f32,
+    pub paint_brush_taper_start: f32,
+    pub paint_brush_taper_end: f32,
     pub brush_nib_square: bool,
     pub brush_nib_angle: f32,
     pub brush_nib_flatness: f32,
@@ -154,6 +159,10 @@ impl Default for Preferences {
             onion_after_color: rgb(ONION_AFTER_COLOR),
             smoothing: 2.0,
             brush_size: 12.0,
+            paint_brush_size: 4.0,
+            paint_brush_light: 0.15,
+            paint_brush_taper_start: 0.0,
+            paint_brush_taper_end: 0.0,
             brush_nib_square: false,
             brush_nib_angle: 0.0,
             brush_nib_flatness: 100.0,

@@ -142,6 +142,7 @@ menu-item-tool-poly-star = 多角星形
 menu-item-tool-polygon = 多边形
 menu-item-tool-lasso = 套索
 menu-item-tool-pencil = 铅笔
+menu-item-tool-paint-brush = 画笔线
 menu-item-tool-brush = 画笔
 menu-item-tool-ruler = 标尺
 menu-item-tool-mirror = 镜像

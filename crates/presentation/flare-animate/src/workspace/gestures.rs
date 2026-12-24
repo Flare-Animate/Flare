@@ -28,6 +28,7 @@ impl Workspace {
         if matches!(
             self.tool,
             Tool::Pencil
+                | Tool::PaintBrush
                 | Tool::Brush
                 | Tool::Rectangle
                 | Tool::Ellipse
@@ -55,6 +56,7 @@ impl Workspace {
             | Tool::Camera
             | Tool::Bone
             | Tool::Pencil
+            | Tool::PaintBrush
             | Tool::Brush
             | Tool::Ruler
             | Tool::Mirror
@@ -244,6 +246,7 @@ impl Workspace {
         for stroke in &strokes {
             let shape = match self.tool {
                 Tool::Brush => self.brush_shape(stroke, f64::from(tolerance)),
+                Tool::PaintBrush => self.paint_brush_shape(stroke, f64::from(tolerance)),
                 _ => self.pencil_shape(stroke, tolerance),
             };
             match shape {
@@ -255,10 +258,10 @@ impl Workspace {
                 Err(error) => return self.report(error),
             }
         }
-        let name = self.tr(if self.tool == Tool::Brush {
-            "msg-brush-stroke"
-        } else {
-            "msg-pencil-line"
+        let name = self.tr(match self.tool {
+            Tool::Brush => "msg-brush-stroke",
+            Tool::PaintBrush => "msg-paint-brush-line",
+            _ => "msg-pencil-line",
         });
         let preview = if shapes.is_empty() {
             Vec::new()

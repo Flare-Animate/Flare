@@ -101,6 +101,7 @@ msg-paint-inside-symbol = Cet élément est dans un groupe ou un symbole : doubl
 msg-brush-stroke = Trait de pinceau
 msg-erase = Gommer
 msg-pencil-line = Ligne au crayon
+msg-paint-brush-line = Trait du pinceau de peinture
 msg-select-to-mirror = Sélectionnez un élément à copier en miroir
 msg-scene-needs-name = Une séquence a besoin d’un nom
 msg-paste-symbol-missing = Impossible de coller : son symbole n’est pas dans ce document

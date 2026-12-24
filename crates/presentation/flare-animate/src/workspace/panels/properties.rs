@@ -91,6 +91,7 @@ impl Workspace {
                 | Tool::PolyStar
                 | Tool::Polygon
                 | Tool::Pencil
+                | Tool::PaintBrush
                 | Tool::Brush
                 | Tool::Bucket
                 | Tool::InkBottle
@@ -474,7 +475,7 @@ impl Workspace {
 pub(in crate::workspace) fn tool_paint(tool: Tool) -> (bool, bool) {
     match tool {
         Tool::Bucket => (true, false),
-        Tool::InkBottle | Tool::Line | Tool::Pencil => (false, true),
+        Tool::InkBottle | Tool::Line | Tool::Pencil | Tool::PaintBrush => (false, true),
         _ => (true, true),
     }
 }

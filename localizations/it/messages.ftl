@@ -101,6 +101,7 @@ msg-paint-inside-symbol = Si trova in un gruppo o in un simbolo: fai doppio clic
 msg-brush-stroke = Tratto di pennello
 msg-erase = Cancella
 msg-pencil-line = Linea a matita
+msg-paint-brush-line = Linea del pennello a tratto
 msg-select-to-mirror = Seleziona qualcosa da specchiare
 msg-scene-needs-name = Una scena deve avere un nome
 msg-paste-symbol-missing = Impossibile incollare: il suo simbolo non è in questo documento

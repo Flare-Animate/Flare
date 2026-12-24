@@ -97,6 +97,7 @@ msg-paint-inside-symbol = 它在组或元件内部：用选择工具双击它进
 msg-brush-stroke = 画笔笔触
 msg-erase = 擦除
 msg-pencil-line = 铅笔线条
+msg-paint-brush-line = 画笔线
 msg-select-to-mirror = 请选择要镜像的内容
 msg-scene-needs-name = 场景需要名称
 msg-paste-symbol-missing = 无法粘贴：其元件不在此文档中

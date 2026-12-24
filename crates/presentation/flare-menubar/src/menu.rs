@@ -383,6 +383,7 @@ pub const OFF_MENU: &[MenuAction] = &[
     A::ToolPolygon,
     A::ToolLasso,
     A::ToolPencil,
+    A::ToolPaintBrush,
     A::ToolBrush,
     A::ToolRuler,
     A::ToolMirror,

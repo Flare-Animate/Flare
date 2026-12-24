@@ -102,6 +102,7 @@ msg-paint-inside-symbol = Toto je uvnitř skupiny nebo symbolu: otevřete ji k �
 msg-brush-stroke = Tah štětcem
 msg-erase = Gumovat
 msg-pencil-line = Čára tužkou
+msg-paint-brush-line = Čára štětce čáry
 msg-select-to-mirror = Vyberte něco k zrcadlení
 msg-scene-needs-name = Scéna potřebuje název
 msg-paste-symbol-missing = Nelze vložit: jeho symbol není v tomto dokumentu

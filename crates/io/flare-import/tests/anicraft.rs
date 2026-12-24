@@ -274,6 +274,25 @@ fn a_stroke_with_a_width_profile_keeps_its_points_and_a_uniform_one_has_none() {
 }
 
 #[test]
+fn a_paint_brush_line_is_a_clear_fill_stroke_with_its_width_profile() {
+    // The Paint Brush (AniCraft's Y tool) lays a line with no fill and a stroke whose width
+    // follows the pen: it must come in as a stroke with its profile, not as a fill.
+    let imported = import("paint_brush.anicraft");
+    let layers = imported.document.scenes()[0].timeline().layers();
+    let Content::Shape(line) = layers[0].spans()[0].content() else {
+        panic!("a shape");
+    };
+    assert_eq!(line.fill().a, 0, "no fill: the line is its stroke");
+    let stroke = line.stroke().expect("a stroke");
+    assert_eq!(stroke.width(), 6.0);
+    assert_eq!(stroke.color(), flare_core::Rgba8::opaque(0, 0, 255));
+    let profile = line.width().expect("a width profile");
+    assert_eq!(profile.points().len(), 3);
+    assert_eq!(profile.at(0.4), (1.0, 1.0));
+    assert!(!has_note(&imported, "width"), "{:?}", notes(&imported));
+}
+
+#[test]
 fn shape_hints_of_a_shape_tween_are_kept_and_the_rest_are_reported() {
     let imported = import("hints.anicraft");
     let layers = imported.document.scenes()[0].timeline().layers();

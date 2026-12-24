@@ -68,6 +68,24 @@ impl Workspace {
             .map_err(|e| e.to_string())
     }
 
+    /// The Paint Brush's line through `samples`: a stroke in the stroke colour, as wide as the
+    /// Paint Brush's settings at the pen's pressure, that the Width tool can reshape afterwards.
+    pub(super) fn paint_brush_shape(
+        &self,
+        samples: &[InputSample],
+        tolerance: f64,
+    ) -> Result<Option<Shape>, String> {
+        let c = self.paint.stroke_color.to_array();
+        flare_tools::paint_brush::paint_stroke_shape(
+            &self.paint_brush.stroke(),
+            samples,
+            Rgba8::new(c[0], c[1], c[2], c[3]),
+            1.0,
+            tolerance,
+        )
+        .map_err(|e| e.to_string())
+    }
+
     pub(super) fn brush_shape(
         &self,
         samples: &[InputSample],

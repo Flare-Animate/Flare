@@ -147,17 +147,9 @@ pub struct Placement {
     pub merge: bool,
 }
 
-/// The commands that lay `strokes` with `brush` and `paint` at `placement`, as one batch and so
-/// one undo step, above what is there and in order. A layer gets "Layer 1" when there is none;
-/// the layer rules are [`draw_shapes`]'s. Clicks are skipped and listed; strokes past the bounds,
-/// an outline that is not a valid shape, or nothing drawn at all, are refused whole.
-pub fn lay_strokes(
-    document: &Document,
-    placement: Placement,
-    brush: &BrushStroke,
-    paint: Paint,
-    strokes: &[Vec<InputSample>],
-) -> Result<LayPlan, LayRefusal> {
+/// Refuses strokes that are none, too many, too long or too many together: the limits every
+/// way of laying strokes shares (the Brush's and the Paint Brush's).
+pub(crate) fn check_strokes(strokes: &[Vec<InputSample>]) -> Result<(), LayRefusal> {
     if strokes.is_empty() {
         return Err(LayRefusal::NoStrokes);
     }
@@ -177,6 +169,21 @@ pub fn lay_strokes(
     if total > MAX_TOTAL_SAMPLES {
         return Err(LayRefusal::TooManyTotalSamples(total));
     }
+    Ok(())
+}
+
+/// The commands that lay `strokes` with `brush` and `paint` at `placement`, as one batch and so
+/// one undo step, above what is there and in order. A layer gets "Layer 1" when there is none;
+/// the layer rules are [`draw_shapes`]'s. Clicks are skipped and listed; strokes past the bounds,
+/// an outline that is not a valid shape, or nothing drawn at all, are refused whole.
+pub fn lay_strokes(
+    document: &Document,
+    placement: Placement,
+    brush: &BrushStroke,
+    paint: Paint,
+    strokes: &[Vec<InputSample>],
+) -> Result<LayPlan, LayRefusal> {
+    check_strokes(strokes)?;
     let mut shapes = Vec::with_capacity(strokes.len());
     let mut skipped = Vec::new();
     for (index, stroke) in strokes.iter().enumerate() {

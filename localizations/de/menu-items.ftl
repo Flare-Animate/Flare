@@ -142,6 +142,7 @@ menu-item-tool-poly-star = Polystern
 menu-item-tool-polygon = Polygon
 menu-item-tool-lasso = Lasso
 menu-item-tool-pencil = Bleistift
+menu-item-tool-paint-brush = Malpinsel
 menu-item-tool-brush = Pinsel
 menu-item-tool-ruler = Lineal
 menu-item-tool-mirror = Spiegeln

@@ -99,6 +99,12 @@ pub struct BrushArgs {
     /// starts in, under the lines; started on the empty stage, as behind).
     #[arg(long, value_name = "MODE")]
     pub mode: Option<String>,
+    /// Draw as the Paint Brush instead: each stroke is a variable-width line in the color (the
+    /// width follows the pressure and the profile's pressure curve and tapers, and the Width
+    /// tool can reshape it), not a filled outline. The Paint Brush has no modes, so --mode
+    /// normal only; the tip, texture and stabilizer settings do not apply to it.
+    #[arg(long)]
+    pub paint_brush: bool,
 }
 
 /// The strokes `args` give: one from `--along`, or every one in the `--strokes` file.
@@ -182,6 +188,12 @@ pub fn brush_strokes(args: &BrushArgs) -> Result<Value> {
         mode: args.mode.clone(),
     };
     let (stroke, paint) = request.resolve().map_err(|e| anyhow!(e))?;
+    if args.paint_brush && args.mode.as_deref().is_some_and(|m| m != "normal") {
+        bail!(
+            "the Paint Brush has no modes: --mode {} needs the Brush",
+            args.mode.as_deref().unwrap_or_default()
+        );
+    }
     let strokes = strokes(args)?;
     let mut session = open(&args.path)?;
     let scene = session
@@ -219,8 +231,19 @@ pub fn brush_strokes(args: &BrushArgs) -> Result<Value> {
         duration,
         merge: args.merge,
     };
-    let plan = brush::lay_strokes(session.document(), placement, &stroke, paint, &strokes)
-        .map_err(|e| anyhow!("Brush: {e}"))?;
+    let plan = if args.paint_brush {
+        flare_tools::paint_brush::lay_paint_strokes(
+            session.document(),
+            placement,
+            &stroke,
+            paint,
+            &strokes,
+        )
+        .map_err(|e| anyhow!("Paint Brush: {e}"))?
+    } else {
+        brush::lay_strokes(session.document(), placement, &stroke, paint, &strokes)
+            .map_err(|e| anyhow!("Brush: {e}"))?
+    };
     let elements: Vec<usize> = plan.draw.placed.iter().map(|at| at.element).collect();
     session.apply(plan.draw.commands)?;
     commit(&session, &args.path)?;

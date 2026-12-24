@@ -806,6 +806,23 @@ This does not read or write native `.kpp`, `.abr` or other application-specific 
 containers: those formats can contain engine-specific textures and settings that Flare's vector
 brush model cannot preserve. A Blender-style sculpt/deformation tool is not implemented yet.
 
+## Paint Brush
+
+The Paint Brush is in the Pencil's slot of the tool strip, as Animate keeps it (`workspace/panels/tool_slots.rs`;
+`workspace/gestures.rs` commits the drag). A drag lays a line in the stroke colour, not a filled outline: the
+line is a stroke whose width follows the pen's pressure, and the Width tool reshapes it afterwards like any
+stroke with a width profile. A mouse presses fully, so it draws a line of the set size.
+
+Its tool options (`workspace/panels/paint_brush_options.rs`) are Size, Light touch (the width at the lightest
+press, as a share of the size), and Taper start and end (the stroke narrows toward each end, in stage units).
+The stabilizer and the Object Drawing switch are the shared ones. A live preview draws the centre line as wide as
+the line will be. These settings are kept with the preferences. The Paint Brush has no modes and no tip shape:
+it is a width profile over a centre line, as AniCraft's Paint Brush is (its ADR 0068). Art and pattern brushes,
+which paint with artwork along the path, are not built; AniCraft does not build them either.
+
+The command line and the MCP server lay the same lines: `flare brush --paint-brush` and `brush_stroke` with
+`paint_brush`, both one undo step (`flare_tools::paint_brush::lay_paint_strokes`).
+
 ## Tool strip
 
 The tools are in two columns, in the order Animate's toolbar has them, divided by a line into

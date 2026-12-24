@@ -102,6 +102,7 @@ msg-paint-inside-symbol = Это внутри группы или символа
 msg-brush-stroke = Мазок кистью
 msg-erase = Стереть
 msg-pencil-line = Линия карандашом
+msg-paint-brush-line = Линия кисти-линии
 msg-select-to-mirror = Выделите что-нибудь для отражения
 msg-scene-needs-name = У сцены должно быть имя
 msg-paste-symbol-missing = Не удаётся вставить: его символа нет в этом документе

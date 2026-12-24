@@ -142,6 +142,7 @@ menu-item-tool-poly-star = Многоугольник и звезда
 menu-item-tool-polygon = Многоугольник
 menu-item-tool-lasso = Лассо
 menu-item-tool-pencil = Карандаш
+menu-item-tool-paint-brush = Кисть-линия
 menu-item-tool-brush = Кисть
 menu-item-tool-ruler = Линейка
 menu-item-tool-mirror = Зеркало

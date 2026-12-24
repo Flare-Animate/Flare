@@ -22,6 +22,7 @@ mod frame_picker;
 mod grid_settings;
 mod history;
 mod layers_panel;
+mod paint_brush_options;
 mod sound_trim;
 mod stroke_style;
 pub(crate) use ease_editor::EaseEditor;

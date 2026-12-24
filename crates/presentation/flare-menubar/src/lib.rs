@@ -110,6 +110,8 @@ pub enum MenuAction {
     ToolPolygon,
     ToolLasso,
     ToolPencil,
+    /// The Paint Brush: a variable-width line in the stroke colour, shaped with the Width tool.
+    ToolPaintBrush,
     ToolBrush,
     ToolRuler,
     ToolMirror,
@@ -284,7 +286,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 198] = [
+    pub const ALL: [MenuAction; 199] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -353,6 +355,7 @@ impl MenuAction {
         Self::ToolPolygon,
         Self::ToolLasso,
         Self::ToolPencil,
+        Self::ToolPaintBrush,
         Self::ToolBrush,
         Self::ToolRuler,
         Self::ToolMirror,

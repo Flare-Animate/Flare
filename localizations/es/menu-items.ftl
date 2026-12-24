@@ -142,6 +142,7 @@ menu-item-tool-poly-star = Polígono/estrella
 menu-item-tool-polygon = Polígono
 menu-item-tool-lasso = Lazo
 menu-item-tool-pencil = Lápiz
+menu-item-tool-paint-brush = Pincel de trazo
 menu-item-tool-brush = Pincel
 menu-item-tool-ruler = Regla
 menu-item-tool-mirror = Espejo

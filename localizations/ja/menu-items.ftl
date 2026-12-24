@@ -142,6 +142,7 @@ menu-item-tool-poly-star = 多角形・星形
 menu-item-tool-polygon = 多角形
 menu-item-tool-lasso = 投げ縄
 menu-item-tool-pencil = 鉛筆
+menu-item-tool-paint-brush = ペイントブラシ
 menu-item-tool-brush = ブラシ
 menu-item-tool-ruler = 定規
 menu-item-tool-mirror = ミラー

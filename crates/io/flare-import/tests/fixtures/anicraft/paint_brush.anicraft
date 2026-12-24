@@ -1,0 +1,28 @@
+{
+  "format": "anicraft",
+  "version": 6,
+  "generator": "AniCraft test fixture (a Paint Brush line)",
+  "paths": ["M0 0L100 0"],
+  "document": {
+    "stage": {"width": 640, "height": 480, "fps": 12.0, "background": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}},
+    "scenes": [
+      {"name": "Main", "timeline": {"layers": [
+        {"id": 1, "name": "Ink", "kind": "Normal", "visible": true, "locked": false,
+         "keyframes": [
+           {"start": 0, "duration": 2, "label": "",
+            "elements": [
+              {"id": 10, "name": "paint brush line", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 20.0, 40.0]},
+               "color": null,
+               "kind": {"Shape": {"path": 0,
+                 "fill": null,
+                 "stroke": {"color": {"r": 0.0, "g": 0.0, "b": 1.0, "a": 1.0}, "width": 6.0,
+                   "profile": [{"t": 0.0, "left": 0.2, "right": 0.2}, {"t": 0.4, "left": 1.0, "right": 1.0}, {"t": 1.0, "left": 0.4, "right": 0.4}]},
+                 "fill_rule": "NonZero", "merge": true}}}
+            ],
+            "tween": null}
+         ]}
+      ]}}
+    ],
+    "symbols": []
+  }
+}

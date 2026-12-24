@@ -61,6 +61,15 @@ the path data format in `crates/geom`. The document is described in [docs/ANICRA
 If a future change copies a file from AniCraft, this file gets its licence text and the copied file's
 path, and the licence text is kept in the repository next to it.
 
+Adapted from AniCraft, not only read: its Paint Brush (its ADR 0068 and ADR 0093, `crates/engine/src/cmds_brush.rs`
+`paint_stroke` and `simplify_profile`, and the Paint Brush's options in `src/brushtool.rs`): a drag laid as a
+variable-width line in the stroke colour, its width profile simplified from the pressure and tapers. The code is
+fitted to Flare's brush model and width profiles: `crates/editing/flare-tools/src/paint_brush/` (the line, its
+profile, its settings and the layer commands), the Paint Brush's options in
+`crates/presentation/flare-animate/src/workspace/panels/paint_brush_options.rs` and the stroke it lays in
+`crates/presentation/flare-animate/src/workspace/gestures_freehand.rs`. Copyright (c) 2026 ArtCraft Team and the AniCraft
+contributors, MIT OR Apache-2.0; the licence texts are in [third_party/anicraft](third_party/anicraft/README.md).
+
 ## Other sources
 
 - Asset Warp's moving-least-squares deformation is from Schaefer, McPhee and Warren, "Image Deformation

@@ -213,7 +213,7 @@ impl Workspace {
         }
         if matches!(
             self.tool,
-            Tool::Pencil | Tool::Brush | Tool::Blur | Tool::Smudge
+            Tool::Pencil | Tool::PaintBrush | Tool::Brush | Tool::Blur | Tool::Smudge
         ) || self.eraser_rubs()
             || self.vector_encloses()
             || self.blend_kind().is_some()

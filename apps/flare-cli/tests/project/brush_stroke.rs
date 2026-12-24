@@ -275,3 +275,67 @@ fn an_unknown_mode_is_refused() {
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("no brush mode is called"));
 }
+
+#[test]
+fn a_paint_brush_line_is_a_stroke_in_its_color_and_its_width_follows_the_pen() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    stage(&file);
+    let out = json(&[
+        "brush",
+        &file,
+        "--along",
+        "10",
+        "15",
+        "--along",
+        "50",
+        "15",
+        "--along",
+        "90",
+        "15",
+        "--pressure",
+        "1",
+        "0.2",
+        "0.2",
+        "--size",
+        "20",
+        "--color",
+        "ff0000",
+        "--paint-brush",
+        "--stabilizer",
+        "0",
+    ]);
+    assert_eq!(out["drawn"], 1);
+    assert_eq!(element_count(&file), 1);
+    let png = dir.path().join("t.png").to_string_lossy().into_owned();
+    json(&["export", &file, &png]);
+    let image = read_png(&png);
+    // A line of the paint colour, its width at full pressure at the left end (about 20 across)
+    // and thin where the pen is light, on the right.
+    assert_eq!(pixel(&image, 15, 15), [255, 0, 0, 255]);
+    assert_eq!(pixel(&image, 15, 22), [255, 0, 0, 255]);
+    assert_eq!(pixel(&image, 85, 15), [255, 0, 0, 255]);
+    assert_eq!(pixel(&image, 85, 20), [255, 255, 255, 255]);
+}
+
+#[test]
+fn the_paint_brush_has_no_modes_and_says_so() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    stage(&file);
+    let out = run(&[
+        "brush",
+        &file,
+        "--along",
+        "10",
+        "30",
+        "--along",
+        "90",
+        "30",
+        "--paint-brush",
+        "--mode",
+        "behind",
+    ]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("no modes"));
+}

@@ -56,6 +56,9 @@ pub enum Tool {
     FreeTransform,
     /// Drag to draw a smoothed line in the stroke color and width.
     Pencil,
+    /// Drag to lay a variable-width line in the stroke color: its width follows the pen's
+    /// pressure, and the Width tool reshapes it afterwards.
+    PaintBrush,
     /// Drag to paint a thick round stroke in the fill color.
     Brush,
     /// Drag to read the distance and angle between two points.

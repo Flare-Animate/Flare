@@ -72,6 +72,7 @@ impl Workspace {
             steady_stroke: None,
             pen_feed: PenFeed::default(),
             brush_size: 12.0,
+            paint_brush: Default::default(),
             eraser_size: 20.0,
             eraser_faucet: false,
             eraser_mode: flare_tools::eraser::EraseMode::Normal,

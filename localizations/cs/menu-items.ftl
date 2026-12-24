@@ -142,6 +142,7 @@ menu-item-tool-poly-star = Mnohoúhelník a hvězda
 menu-item-tool-polygon = Mnohoúhelník
 menu-item-tool-lasso = Laso
 menu-item-tool-pencil = Tužka
+menu-item-tool-paint-brush = Štětec čáry
 menu-item-tool-brush = Štětec
 menu-item-tool-ruler = Pravítko
 menu-item-tool-mirror = Zrcadlo

@@ -101,6 +101,7 @@ msg-paint-inside-symbol = Das liegt in einer Gruppe oder einem Symbol: Doppelkli
 msg-brush-stroke = Pinselstrich
 msg-erase = Radieren
 msg-pencil-line = Bleistiftlinie
+msg-paint-brush-line = Malpinsel-Linie
 msg-select-to-mirror = Wählen Sie etwas zum Spiegeln aus
 msg-scene-needs-name = Eine Szene braucht einen Namen
 msg-paste-symbol-missing = Einfügen nicht möglich: Das zugehörige Symbol ist nicht in diesem Dokument

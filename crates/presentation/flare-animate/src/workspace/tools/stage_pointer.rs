@@ -51,7 +51,9 @@ pub(in crate::workspace) fn stage_pointer(tool: Tool, rubs: bool) -> StagePointe
     // Every tool is named, so a new one has to choose its pointer.
     match tool {
         Tool::Select => StagePointer::Arrow,
-        Tool::Brush | Tool::Pencil | Tool::Blur | Tool::Smudge => StagePointer::Tip,
+        Tool::Brush | Tool::Pencil | Tool::PaintBrush | Tool::Blur | Tool::Smudge => {
+            StagePointer::Tip
+        }
         Tool::Eraser if rubs => StagePointer::Tip,
         // Faucet deletes what is clicked; a vector eraser's Rectangle and Freehand draw a box or
         // loop round what they take.

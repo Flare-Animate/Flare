@@ -215,6 +215,33 @@ impl Workspace {
                 .map(|p| Pos2::new(p.x as f32, p.y as f32))
                 .collect()
         };
+        if self.tool == Tool::PaintBrush {
+            // The centre line the line is laid on, as wide as it will be at each point.
+            let brush = self.paint_brush.stroke();
+            let width = brush.width as f32;
+            return strokes
+                .iter()
+                .filter_map(|stroke| {
+                    let line =
+                        flare_tools::paint_brush::paint_line(&brush, stroke, f64::from(tolerance))?;
+                    Some(PreviewStroke {
+                        area: Vec::new(),
+                        halves: line
+                            .factors
+                            .iter()
+                            .map(|f| width / 2.0 * *f as f32)
+                            .collect(),
+                        points: line
+                            .centre
+                            .iter()
+                            .map(|p| Pos2::new(p.x as f32, p.y as f32))
+                            .collect(),
+                        color: self.paint.stroke_color,
+                        sides: None,
+                    })
+                })
+                .collect();
+        }
         if self.tool != Tool::Brush {
             // The curve the Pencil commits, not the points the pointer passed through; under a
             // pen, the pressed outline it commits instead.

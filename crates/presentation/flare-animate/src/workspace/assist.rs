@@ -83,6 +83,7 @@ impl Workspace {
         let (nib, size) = match self.tool {
             Tool::Brush => (self.brush_shelf.nib(), self.brush_size),
             Tool::Pencil => (flare_tools::brush::Nib::ROUND, self.paint.stroke_width),
+            Tool::PaintBrush => (flare_tools::brush::Nib::ROUND, self.paint_brush.size as f32),
             Tool::Eraser if self.eraser_rubs() => {
                 (flare_tools::brush::Nib::ROUND, self.eraser_size)
             }
@@ -195,8 +196,10 @@ impl Workspace {
                 Stroke::new(1.0, Color32::WHITE),
             ));
         }
-        let drawing =
-            matches!(self.tool, Tool::Pencil | Tool::Brush | Tool::Mirror) || self.eraser_rubs();
+        let drawing = matches!(
+            self.tool,
+            Tool::Pencil | Tool::PaintBrush | Tool::Brush | Tool::Mirror
+        ) || self.eraser_rubs();
         let (vertical, horizontal) = self.paint.symmetry.axes();
         if drawing && (vertical || horizontal) {
             let center = self.symmetry_center();

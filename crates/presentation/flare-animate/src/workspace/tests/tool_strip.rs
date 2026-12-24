@@ -33,6 +33,7 @@ fn every_tool_is_in_exactly_one_slot_and_the_strip_has_categories() {
         Tool::ConvertAnchor,
         Tool::FreeTransform,
         Tool::Pencil,
+        Tool::PaintBrush,
         Tool::Brush,
         Tool::Ruler,
         Tool::Mirror,
@@ -205,10 +206,16 @@ fn subselection_is_in_the_selection_slot_and_the_strip_has_animates_other_tools(
         .find(|slot| slot[0].tool == Some(Tool::Hand))
         .expect("the Hand's slot");
     assert_eq!(hand[1].tool, Some(Tool::RotateView));
+    // The Paint Brush is built: it is the Pencil's slot's other tool, as in Animate.
+    let pencil = slots
+        .iter()
+        .find(|slot| slot[0].tool == Some(Tool::Pencil))
+        .expect("the Pencil's slot");
+    assert_eq!(pencil[1].tool, Some(Tool::PaintBrush));
     // Those not built are marked so, never selectable.
     for slot in &slots {
         for v in slot.iter() {
-            if ["Time scrub", "Paint Brush"].contains(&v.name) {
+            if ["Time scrub"].contains(&v.name) {
                 assert!(v.tool.is_none(), "{} is not built", v.name);
             }
         }

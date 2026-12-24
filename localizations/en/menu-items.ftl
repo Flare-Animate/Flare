@@ -142,6 +142,7 @@ menu-item-tool-poly-star = PolyStar
 menu-item-tool-polygon = Polygon
 menu-item-tool-lasso = Lasso
 menu-item-tool-pencil = Pencil
+menu-item-tool-paint-brush = Paint Brush
 menu-item-tool-brush = Brush
 menu-item-tool-ruler = Ruler
 menu-item-tool-mirror = Mirror

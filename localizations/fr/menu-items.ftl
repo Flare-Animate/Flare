@@ -142,6 +142,7 @@ menu-item-tool-poly-star = Polygone/Étoile
 menu-item-tool-polygon = Polygone
 menu-item-tool-lasso = Lasso
 menu-item-tool-pencil = Crayon
+menu-item-tool-paint-brush = Pinceau de peinture
 menu-item-tool-brush = Pinceau
 menu-item-tool-ruler = Règle
 menu-item-tool-mirror = Miroir

@@ -66,7 +66,7 @@ impl Workspace {
     /// the Brush and the rubbing Eraser, on a drawing or a raster layer.
     pub(in crate::workspace) fn steadies(&self) -> bool {
         match self.tool {
-            Tool::Pencil | Tool::Brush => true,
+            Tool::Pencil | Tool::PaintBrush | Tool::Brush => true,
             Tool::Eraser => self.eraser_rubs() || self.blend_kind() == Some(BlendKind::Erase),
             _ => false,
         }

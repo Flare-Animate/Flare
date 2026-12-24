@@ -281,6 +281,8 @@ pub struct Workspace {
     /// A pen's pressure from a native source, for windowing that passes the pen as a mouse.
     pen_feed: PenFeed,
     brush_size: f32,
+    /// The Paint Brush's width, light touch and tapers, kept while the tool is in hand.
+    paint_brush: flare_tools::paint_brush::PaintBrushOptions,
     /// How wide the Eraser rubs, in stage units, and whether it deletes whole shapes instead.
     eraser_size: f32,
     eraser_faucet: bool,

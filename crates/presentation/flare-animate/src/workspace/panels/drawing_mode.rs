@@ -16,6 +16,7 @@ impl Tool {
                 | Tool::PolyStar
                 | Tool::Polygon
                 | Tool::Pencil
+                | Tool::PaintBrush
                 | Tool::Brush
                 | Tool::Pen
         )

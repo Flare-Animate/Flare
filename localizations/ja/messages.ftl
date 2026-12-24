@@ -97,6 +97,7 @@ msg-paint-inside-symbol = グループまたはシンボルの中にあります
 msg-brush-stroke = ブラシストローク
 msg-erase = 消去
 msg-pencil-line = 鉛筆の線
+msg-paint-brush-line = ペイントブラシの線
 msg-select-to-mirror = ミラーコピーするものを選択してください
 msg-scene-needs-name = シーンには名前が必要です
 msg-paste-symbol-missing = ペーストできません: そのシンボルはこのドキュメントにありません

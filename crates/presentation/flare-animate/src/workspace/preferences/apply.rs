@@ -37,6 +37,10 @@ impl Workspace {
             ],
             smoothing: self.smoothing,
             brush_size: self.brush_size,
+            paint_brush_size: self.paint_brush.size as f32,
+            paint_brush_light: self.paint_brush.light,
+            paint_brush_taper_start: self.paint_brush.taper.start() as f32,
+            paint_brush_taper_end: self.paint_brush.taper.end() as f32,
             brush_nib_square: self.brush_shelf.nib().shape()
                 == flare_tools::brush::NibShape::Square,
             brush_nib_angle: self.brush_shelf.nib().angle_degrees() as f32,
@@ -158,6 +162,19 @@ impl Workspace {
         );
         self.smoothing = finite(f64::from(preferences.smoothing), 2.0).clamp(0.0, 20.0) as f32;
         self.brush_size = finite(f64::from(preferences.brush_size), 12.0).clamp(1.0, 200.0) as f32;
+        let paint = flare_tools::paint_brush::PaintBrushOptions::default();
+        self.paint_brush = flare_tools::paint_brush::PaintBrushOptions {
+            size: finite(f64::from(preferences.paint_brush_size), paint.size).clamp(1.0, 200.0),
+            light: finite(
+                f64::from(preferences.paint_brush_light),
+                f64::from(paint.light),
+            )
+            .clamp(0.0, 1.0) as f32,
+            taper: flare_tools::brush::Taper::new(
+                finite(f64::from(preferences.paint_brush_taper_start), 0.0),
+                finite(f64::from(preferences.paint_brush_taper_end), 0.0),
+            ),
+        };
         let loose = flare_tools::brush::Nib::new(
             if preferences.brush_nib_square {
                 flare_tools::brush::NibShape::Square

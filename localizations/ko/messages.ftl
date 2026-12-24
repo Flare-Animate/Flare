@@ -97,6 +97,7 @@ msg-paint-inside-symbol = 그룹이나 심볼 안에 있습니다. 선택 도구
 msg-brush-stroke = 브러시 획
 msg-erase = 지우기
 msg-pencil-line = 연필 선
+msg-paint-brush-line = 페인트 브러시 선
 msg-select-to-mirror = 미러 복사할 항목을 선택하세요
 msg-scene-needs-name = 장면에는 이름이 필요합니다
 msg-paste-symbol-missing = 붙여넣을 수 없습니다: 해당 심볼이 이 문서에 없습니다

@@ -45,6 +45,7 @@ that this documentation change resolves them.
 - Editable keyboard shortcuts: done (registry, nine sets, editor, CLI and MCP, up to four shortcuts to a command or tool; every chord - a command on Ctrl, Cmd, Alt or a function key - is dispatched from the map in the window, see SURFACES)
 - The Magnet, for bending line art by pulling it: done (library, desktop and browser tool, CLI and MCP; after OpenToonz's)
 - Free Transform's Envelope and Distort (Modify > Transform): done (`flare_document::envelope` and `flare_tools::envelope`, the handles and previews on desktop and browser, `flare envelope` and `flare distort`, `envelope_bend` and `distort_bend`; after AniCraft's ADR 0080 and ADR 0142)
+- The Paint Brush, as Animate's: a drag lays a variable-width line in the stroke colour whose width follows the pen's pressure, with a light touch, tapers and a width profile the Width tool reshapes, in the Pencil's slot, on every surface (`flare_tools::paint_brush`, `flare brush --paint-brush`, `brush_stroke` with `paint_brush`; after AniCraft's ADR 0068 and its Paint Brush)
 - Vector erasers in the Eraser's list (Segment, which erases a line out to where other lines cross it; Whole Line; Rectangle; Freehand): done (library, desktop and browser, CLI and MCP; after OpenToonz's; Polyline open)
 
 ### Lower priority
@@ -53,7 +54,7 @@ Where Animate already has a feature (mask layers, the Width tool, Asset Warp rig
 
 Drawing and tools
 - The rest of Animate's tools: 3D Rotation and Translation and Deco
-- Art and pattern brushes for the Paint Brush, and tablet tilt
+- Art and pattern brushes for the Paint Brush (the Paint Brush itself is in: see UI.md), and tablet tilt
 - Layer depth (2.5D with the camera), and, for the camera, layers attached to it, following frames added to the movie and XFL import and export
 - Rich text (mixed styles in one field) and text menu commands
 - Bitmap compression settings; importing Illustrator (`.ai`) files

@@ -35,6 +35,8 @@ absolute `M`, `L`, `Q`, `C` and `Z` only; a relative or arc command drops its sh
 - Layers: name, visibility, lock, outline colour, folder layers and parents. The layer order is the
   file's: index 0 is the bottom.
 - Keyframes: each becomes a frame span lasting the keyframe's length.
+- Paint Brush lines (a shape with no fill and a stroke, width profile and all) come in as strokes with their width
+  profile, so the Width tool still reshapes them.
 - Shape hints: a keyframe's hints, kept on the shape tween it starts (at most 26, `a` to `z`), where the
   keyframe holds one shape. A hint on a keyframe that starts no shape tween, or on a group or a frame of
   several elements, is reported and not kept. Points are in the layer's space, as AniCraft writes them, so

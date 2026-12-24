@@ -49,6 +49,7 @@ pub mod multi_frame;
 pub mod not_yet;
 pub mod ops;
 pub mod paint;
+pub mod paint_brush;
 pub mod pen;
 pub mod pencil;
 pub mod pivot;

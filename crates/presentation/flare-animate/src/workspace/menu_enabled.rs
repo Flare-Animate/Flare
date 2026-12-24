@@ -146,6 +146,7 @@ impl Workspace {
             | MenuAction::ToolPolygon
             | MenuAction::ToolLasso
             | MenuAction::ToolPencil
+            | MenuAction::ToolPaintBrush
             | MenuAction::ToolBrush
             | MenuAction::ToolRuler
             | MenuAction::ToolMirror

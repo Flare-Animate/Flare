@@ -101,6 +101,7 @@ msg-paint-inside-symbol = That is inside a group or symbol: double-click it with
 msg-brush-stroke = Brush stroke
 msg-erase = Erase
 msg-pencil-line = Pencil line
+msg-paint-brush-line = Paint Brush line
 msg-select-to-mirror = Select something to mirror
 msg-scene-needs-name = A scene needs a name
 msg-paste-symbol-missing = Cannot paste: its symbol is not in this document

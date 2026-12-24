@@ -137,6 +137,7 @@ impl MenuAction {
             || matches!(
                 self,
                 Self::ToolMagnet
+                    | Self::ToolPaintBrush
                     | Self::ToolPolygon
                     | Self::ToolAssetWarp
                     | Self::ToolWarp
@@ -249,6 +250,7 @@ impl MenuAction {
             Self::ToolPolygon => "tool-polygon",
             Self::ToolLasso => "tool-lasso",
             Self::ToolPencil => "tool-pencil",
+            Self::ToolPaintBrush => "tool-paint-brush",
             Self::ToolBrush => "tool-brush",
             Self::ToolRuler => "tool-ruler",
             Self::ToolMagnet => "tool-magnet",

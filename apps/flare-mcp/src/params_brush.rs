@@ -62,6 +62,11 @@ pub struct BrushStrokes {
     /// layer has nothing painted, under its drawing) or `inside` (only within the fill each
     /// stroke starts in, under the lines; started on the empty stage, as `behind`).
     pub mode: Option<String>,
+    /// Draw as the Paint Brush instead: each stroke is a variable-width line in `color`, its
+    /// width following the pressure, the profile's pressure curve and tapers (the Width tool can
+    /// reshape it), not a filled outline. The Paint Brush has no modes, so `mode` must be normal
+    /// or left out; the tip, texture and stabilizer settings do not apply to it.
+    pub paint_brush: Option<bool>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }

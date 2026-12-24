@@ -25,6 +25,7 @@ mod texture;
 mod thin;
 /// What a stroke is made of, for callers that build one from numbers.
 pub use flare_input::{InputSample, PointerKind};
+pub(crate) use lay::check_strokes;
 pub use lay::{
     LayPlan, LayRefusal, MAX_STROKE_SAMPLES, MAX_STROKES, MAX_TOTAL_SAMPLES, Paint, Placement,
     lay_strokes, steady, steady_and_guide, stroke_shape,

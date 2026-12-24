@@ -225,3 +225,53 @@ async fn a_stroke_inside_paints_only_the_fill_it_starts_in() {
     );
     assert_eq!(f.revision().await, before);
 }
+
+#[tokio::test]
+async fn paint_brush_lines_are_strokes_in_the_color_with_a_width_profile_and_no_modes() {
+    let f = fixture(true, false).await;
+    let before = f.revision().await;
+    let done = f
+        .ok(
+            "brush_stroke",
+            json!({
+                "strokes": [[[2.0, 5.0, 1.0], [20.0, 5.0, 0.2], [38.0, 5.0, 0.2]]],
+                "size": 4,
+                "color": "ff0000",
+                "paint_brush": true,
+                "expected_revision": before,
+            }),
+        )
+        .await;
+    assert_eq!(done["drawn"], 1);
+    f.ok("save", json!({})).await;
+    let doc = flare_storage::load(&f.path).expect("load");
+    let span = doc.scenes()[0].timeline().layers()[0]
+        .span_at(0)
+        .expect("keyframe");
+    let shape = match span.element(0) {
+        Some(Content::Shape(shape)) => shape.clone(),
+        _ => panic!("a shape"),
+    };
+    assert_eq!(shape.fill().a, 0, "a line is painted by its stroke alone");
+    assert!(
+        shape
+            .stroke()
+            .is_some_and(|s| (s.width() - 4.0).abs() < 1e-9)
+    );
+    assert!(shape.width().is_some(), "pressure makes a width profile");
+    let (refused, message) = f
+        .tool(
+            "brush_stroke",
+            json!({
+                "strokes": [[[2.0, 5.0], [38.0, 5.0]]],
+                "paint_brush": true,
+                "mode": "behind",
+                "expected_revision": f.revision().await,
+            }),
+        )
+        .await;
+    assert!(
+        refused && message.to_string().contains("no modes"),
+        "{message}"
+    );
+}

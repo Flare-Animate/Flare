@@ -341,6 +341,7 @@ impl MenuAction {
             Self::ToolPolygon => "menu-item-tool-polygon",
             Self::ToolLasso => "menu-item-tool-lasso",
             Self::ToolPencil => "menu-item-tool-pencil",
+            Self::ToolPaintBrush => "menu-item-tool-paint-brush",
             Self::ToolBrush => "menu-item-tool-brush",
             Self::ToolRuler => "menu-item-tool-ruler",
             Self::ToolMirror => "menu-item-tool-mirror",

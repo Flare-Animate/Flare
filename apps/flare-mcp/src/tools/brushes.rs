@@ -56,7 +56,7 @@ impl FlareServer {
         })
     }
     #[tool(
-        description = "Brush: lay brush strokes on a layer of the first scene, as the desktop's Brush lays a drag when the pen lifts, all of them as one undo step. Each stroke is a filled outline in `color` whose width follows the pressure given with each point, shaped by the ready-made `profile` (its nib, pressure curve, taper and texture) and the settings given. They join the layer's keyframe at `frame` as more elements, or start a keyframe there; with `merge` they are Merge Drawing, as for `draw_rect`. `mode` paints them over everything (normal), only where the layer is empty and under its drawing (behind), or only inside the fill each stroke starts in (inside). Locked, hidden, folder, mask, guide and camera layers, and keyframes that tween, are refused, as are settings out of range and points that are not numbers; a refusal changes nothing (needs write access)."
+        description = "Brush: lay brush strokes on a layer of the first scene, as the desktop's Brush lays a drag when the pen lifts, all of them as one undo step. Each stroke is a filled outline in `color` whose width follows the pressure given with each point, shaped by the ready-made `profile` (its nib, pressure curve, taper and texture) and the settings given. They join the layer's keyframe at `frame` as more elements, or start a keyframe there; with `merge` they are Merge Drawing, as for `draw_rect`. `mode` paints them over everything (normal), only where the layer is empty and under its drawing (behind), or only inside the fill each stroke starts in (inside). With `paint_brush` true the strokes are Paint Brush lines instead: variable-width lines in `color` (the width follows the pressure, the profile's pressure curve and tapers), with no modes. Locked, hidden, folder, mask, guide and camera layers, and keyframes that tween, are refused, as are settings out of range and points that are not numbers; a refusal changes nothing (needs write access)."
     )]
     fn brush_stroke(&self, Parameters(args): Parameters<BrushStrokes>) -> Outcome {
         self.write(args.expected_revision, |state| {
@@ -92,6 +92,13 @@ impl FlareServer {
                 },
                 mode: args.mode.clone(),
             };
+            let paint_brush = args.paint_brush.unwrap_or(false);
+            if paint_brush && args.mode.as_deref().is_some_and(|m| m != "normal") {
+                return Err(
+                    "Paint Brush: the Paint Brush has no modes; use mode normal or leave it out"
+                        .into(),
+                );
+            }
             let (stroke, paint) = request.resolve().map_err(|e| format!("Brush: {e}"))?;
             let strokes = args
                 .strokes
@@ -117,14 +124,25 @@ impl FlareServer {
                 duration,
                 merge: args.merge.unwrap_or(false),
             };
-            let plan = brush::lay_strokes(
-                state.session.document(),
-                placement,
-                &stroke,
-                paint,
-                &strokes,
-            )
-            .map_err(|e| format!("Brush: {e}"))?;
+            let plan = if paint_brush {
+                flare_tools::paint_brush::lay_paint_strokes(
+                    state.session.document(),
+                    placement,
+                    &stroke,
+                    paint,
+                    &strokes,
+                )
+                .map_err(|e| format!("Paint Brush: {e}"))?
+            } else {
+                brush::lay_strokes(
+                    state.session.document(),
+                    placement,
+                    &stroke,
+                    paint,
+                    &strokes,
+                )
+                .map_err(|e| format!("Brush: {e}"))?
+            };
             let elements: Vec<usize> = plan.draw.placed.iter().map(|at| at.element).collect();
             let layer = plan.draw.layer;
             let mut out = apply(state, plan.draw.commands)?;
