@@ -119,7 +119,9 @@ impl Workspace {
             (false, true) => tr!(self, "opt-stroke"),
             _ => tr!(self, "opt-fill-stroke"),
         };
-        chrome::section(ui, "fill-color", &title);
+        if !chrome::section(ui, "tool_paint", "fill-color", &title) {
+            return;
+        }
         if fill {
             self.fill_controls(ui);
         }
@@ -219,8 +221,17 @@ impl Workspace {
 
     /// The current frame and layer.
     pub(crate) fn frame_tab(&mut self, ui: &mut Ui) {
+        self.frame_details(ui);
+        if chrome::section(ui, "frame_tween", "frame-tween", &tr!(self, "prop-tween")) {
+            self.tween_controls(ui);
+        }
+    }
+
+    fn frame_details(&mut self, ui: &mut Ui) {
         let frame_label = tr!(self, "prop-frame");
-        chrome::section(ui, "playhead", &frame_label);
+        if !chrome::section(ui, "frame", "playhead", &frame_label) {
+            return;
+        }
         chrome::row(ui, &frame_label, |ui| {
             ui.label(format!("{} / {}", self.frame + 1, self.scene_frames()));
         });
@@ -261,8 +272,6 @@ impl Workspace {
                 ui.weak(tr!(self, "prop-no-layer"));
             }
         }
-        chrome::section(ui, "frame-tween", &tr!(self, "prop-tween"));
-        self.tween_controls(ui);
     }
 
     /// Whether the selected span is tweened and by how much it eases, with the controls to change
@@ -322,14 +331,18 @@ impl Workspace {
     /// The SWF publish choices, with the button for the rest.
     fn publish_section(&mut self, ui: &mut Ui) {
         let title = tr!(self, "doc-publish-settings");
-        chrome::section(ui, "file-publish", &title);
+        if !chrome::section(ui, "publish_settings", "file-publish", &title) {
+            return;
+        }
         self.publish_settings_ui(ui);
     }
 
     /// Stage size, background and the facts about the document.
     pub(crate) fn document_section(&mut self, ui: &mut Ui) {
         let title = tr!(self, "doc-title");
-        chrome::section(ui, "document", &title);
+        if !chrome::section(ui, "document", "document", &title) {
+            return;
+        }
         self.stage_settings(ui);
         let label = tr!(self, "doc-frame-rate");
         chrome::row(ui, &label, |ui| {

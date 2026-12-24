@@ -89,36 +89,80 @@ pub fn mock_icon_button(ui: &mut Ui, icon: &str, size: f32, hint: &str) -> Respo
     icon_button_for(ui, icon, size, false, false, hint, true)
 }
 
-/// A small heading that opens a group of controls in a panel.
-pub fn section(ui: &mut Ui, icon: &str, title: &str) {
-    ui.add_space(6.0);
-    ui.horizontal(|ui| {
-        ui.add(icons::image(icon, 14.0, theme::text_dim()));
-        ui.label(egui::RichText::new(title).strong().color(theme::text()));
+/// The whole row toggles, including the space after the title. Keep its identity independent
+/// of translated labels, layer names and the number of controls in earlier sections.
+fn disclosure(ui: &mut Ui, key: &str, icon: &str, title: &str, large: bool) -> bool {
+    let id = ui.make_persistent_id(("section", key));
+    let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(true));
+    let size = if large { 16.0 } else { 14.0 };
+    let height = ui.spacing().interact_size.y.max(size + 6.0);
+    let (_, rect) = ui.allocate_space(egui::vec2(ui.available_width(), height));
+    let mut response = ui.interact(rect, id, Sense::click());
+    if response.clicked() {
+        open = !open;
+        ui.data_mut(|d| d.insert_temp(id, open));
+        response.mark_changed();
+    }
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::DisclosureTriangle, ui.is_enabled(), title)
     });
-    ui.add_space(2.0);
+    ui.ctx()
+        .accesskit_node_builder(id, |node| node.set_expanded(open));
+    if ui.is_rect_visible(rect) {
+        if response.hovered() || response.has_focus() {
+            ui.painter().rect_filled(rect, 3.0, theme::hover());
+        }
+        let arrow = if open {
+            "chevron-down"
+        } else {
+            "chevron-right"
+        };
+        let at = |x, side| {
+            egui::Rect::from_center_size(rect.left_center() + egui::vec2(x, 0.0), Vec2::splat(side))
+        };
+        icons::image(arrow, 14.0, theme::text()).paint_at(ui, at(8.0, 14.0));
+        icons::image(icon, size, theme::text_dim()).paint_at(ui, at(18.0 + size / 2.0, size));
+        let text = egui::RichText::new(title).strong().color(theme::text());
+        let text = if large { text.size(15.0) } else { text };
+        let inset = 24.0 + size;
+        let galley = egui::WidgetText::from(text).into_galley(
+            ui,
+            Some(egui::TextWrapMode::Truncate),
+            (rect.width() - inset).max(0.0),
+            egui::TextStyle::Body,
+        );
+        let pos = rect.left_center() + egui::vec2(inset, -galley.size().y / 2.0);
+        if galley.elided {
+            response.on_hover_text(title);
+        }
+        ui.painter().galley(pos, galley, theme::text());
+    }
+    open
+}
+
+/// Draws the section heading and returns whether to show its controls.
+#[must_use]
+pub fn section(ui: &mut Ui, key: &str, icon: &str, title: &str) -> bool {
+    ui.add_space(6.0);
+    let open = disclosure(ui, key, icon, title, false);
     let rect = ui.available_rect_before_wrap();
     ui.painter().hline(
         rect.x_range(),
         rect.top(),
         egui::Stroke::new(1.0, theme::border()),
     );
-    ui.add_space(4.0);
+    if open {
+        ui.add_space(4.0);
+    }
+    open
 }
 
-/// A category in a dialog: a heading with its picture, and under it the controls in a box that
-/// sits lower than the dialog around it, so each category reads as its own.
-pub fn group<R>(ui: &mut Ui, icon: &str, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+/// A category in a dialog, with its controls in a box below the heading.
+pub fn group(ui: &mut Ui, icon: &str, title: &str, add: impl FnOnce(&mut Ui)) {
     ui.add_space(12.0);
-    ui.horizontal(|ui| {
-        ui.add(icons::image(icon, 16.0, theme::text_dim()));
-        ui.label(
-            egui::RichText::new(title)
-                .strong()
-                .size(15.0)
-                .color(theme::text()),
-        );
-    });
+    if !disclosure(ui, icon, icon, title, true) {
+        return;
+    }
     ui.add_space(4.0);
     egui::Frame::new()
         .fill(theme::field())
@@ -127,9 +171,8 @@ pub fn group<R>(ui: &mut Ui, icon: &str, title: &str, add: impl FnOnce(&mut Ui) 
         .inner_margin(egui::Margin::symmetric(10, 8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            add(ui)
-        })
-        .inner
+            add(ui);
+        });
 }
 
 /// A row of "label: control" with the label in a fixed column so controls line up. Controls that

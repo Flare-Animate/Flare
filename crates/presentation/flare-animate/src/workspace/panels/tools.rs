@@ -114,7 +114,9 @@ impl Workspace {
             Tool::Smudge => "tool-smudge",
         };
         let title = tr!(self, "tools-title", &[("name", &self.tr(&name_key(icon)))]);
-        chrome::section(ui, icon, &title);
+        if !chrome::section(ui, icon, icon, &title) {
+            return;
+        }
         self.drawing_mode_switch(ui);
         self.stroke_style_options(ui);
         match self.tool {

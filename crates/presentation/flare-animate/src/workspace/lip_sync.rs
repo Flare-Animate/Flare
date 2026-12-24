@@ -153,7 +153,9 @@ impl Workspace {
         let Some((_, frames)) = self.selected_playback() else {
             return;
         };
-        flare_ui::chrome::section(ui, "waveform", &tr!(self, "lipsync-title"));
+        if !flare_ui::chrome::section(ui, "lip_sync", "waveform", &tr!(self, "lipsync-title")) {
+            return;
+        }
         let sounds = self.lip_sync_sounds();
         if sounds.is_empty() {
             ui.weak(tr!(self, "lipsync-no-sound"));

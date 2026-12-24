@@ -12,9 +12,20 @@ impl Workspace {
     // ---- align -------------------------------------------------------------------------
 
     pub(crate) fn align_panel(&mut self, ui: &mut Ui) {
+        self.alignment_controls(ui);
+        self.distribution_controls(ui);
+        self.arrange_controls(ui);
+        ui.add_space(6.0);
+        let to_stage = tr!(self, "al-to-stage");
+        ui.checkbox(&mut self.align_to_stage, to_stage);
+    }
+
+    fn alignment_controls(&mut self, ui: &mut Ui) {
         use flare_tools::ops::Align;
-        chrome::section(ui, "panel-align", &tr!(self, "al-title"));
         let has = self.has_selection();
+        if !chrome::section(ui, "align", "panel-align", &tr!(self, "al-title")) {
+            return;
+        }
         for group in [
             [
                 ("align-left", "al-left", Align::Left),
@@ -36,7 +47,17 @@ impl Workspace {
                 }
             });
         }
-        chrome::section(ui, "distribute-h", &tr!(self, "al-distribute"));
+    }
+
+    fn distribution_controls(&mut self, ui: &mut Ui) {
+        if !chrome::section(
+            ui,
+            "distribute",
+            "distribute-h",
+            &tr!(self, "al-distribute"),
+        ) {
+            return;
+        }
         let three = self.selection_all().len() >= 3;
         ui.horizontal(|ui| {
             if chrome::icon_button(
@@ -64,7 +85,13 @@ impl Workspace {
                 self.distribute_selection(false);
             }
         });
-        chrome::section(ui, "bring-front", &tr!(self, "al-arrange"));
+    }
+
+    fn arrange_controls(&mut self, ui: &mut Ui) {
+        let has = self.has_selection();
+        if !chrome::section(ui, "arrange", "bring-front", &tr!(self, "al-arrange")) {
+            return;
+        }
         ui.horizontal(|ui| {
             let front = tr!(self, "al-front");
             if chrome::icon_button(ui, "bring-front", BAR_ICON, false, has, &front).clicked() {
@@ -86,15 +113,19 @@ impl Workspace {
                 self.perform(MenuAction::Ungroup);
             }
         });
-        ui.add_space(6.0);
-        let to_stage = tr!(self, "al-to-stage");
-        ui.checkbox(&mut self.align_to_stage, to_stage);
     }
 
     // ---- transform ---------------------------------------------------------------------
 
     pub(crate) fn transform_panel(&mut self, ui: &mut Ui) {
-        chrome::section(ui, "panel-transform", &tr!(self, "tf-title"));
+        self.transform_fields(ui);
+        self.quick_transform_controls(ui);
+    }
+
+    fn transform_fields(&mut self, ui: &mut Ui) {
+        if !chrome::section(ui, "transform", "panel-transform", &tr!(self, "tf-title")) {
+            return;
+        }
         let (scale, rotate, skew) = (
             tr!(self, "tf-scale"),
             tr!(self, "tf-rotate"),
@@ -148,7 +179,12 @@ impl Workspace {
                 self.transform_edit = TransformEdit::default();
             }
         });
-        chrome::section(ui, "rotate-cw", &tr!(self, "tf-quick"));
+    }
+
+    fn quick_transform_controls(&mut self, ui: &mut Ui) {
+        if !chrome::section(ui, "quick_transform", "rotate-cw", &tr!(self, "tf-quick")) {
+            return;
+        }
         let enabled = self.has_selection();
         ui.horizontal(|ui| {
             for (icon, key, action) in [

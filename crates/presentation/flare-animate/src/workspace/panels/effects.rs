@@ -119,7 +119,9 @@ impl Workspace {
     /// shown on the stage; it is applied as one undo step when let go.
     fn effect_settings(&mut self, ui: &mut Ui, node: &Node) {
         let title = self.tr(&format!("fx-kind-{}", node.kind().name()));
-        chrome::section(ui, "panel-effects", &title);
+        if !chrome::section(ui, "effect_settings", "panel-effects", &title) {
+            return;
+        }
         let specs = node.kind().params();
         if specs.is_empty() {
             ui.label(egui::RichText::new(tr!(self, "fx-no-settings")).color(theme::text_dim()));

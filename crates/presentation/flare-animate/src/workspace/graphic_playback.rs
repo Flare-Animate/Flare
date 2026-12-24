@@ -40,7 +40,9 @@ impl Workspace {
         let Some((current, frames)) = self.selected_playback() else {
             return;
         };
-        flare_ui::chrome::section(ui, "transport-loop", &tr!(self, "msg-looping"));
+        if !flare_ui::chrome::section(ui, "looping", "transport-loop", &tr!(self, "msg-looping")) {
+            return;
+        }
         let mut mode = current.mode;
         let label_of = |mode: PlayMode| {
             self.tr(match mode {

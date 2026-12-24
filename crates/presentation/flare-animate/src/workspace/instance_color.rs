@@ -68,7 +68,14 @@ impl Workspace {
             self.color_effect_edit = None;
         }
         let mut effect = self.color_effect_edit.map_or(current, |(_, held)| held);
-        chrome::section(ui, "fill-color", &tr!(self, "opt-color-effect"));
+        if !chrome::section(
+            ui,
+            "instance_color",
+            "fill-color",
+            &tr!(self, "opt-color-effect"),
+        ) {
+            return;
+        }
         let (mut changed, mut immediate, mut typing) = (false, false, false);
         let label_of = |ws: &Self, style: &str| {
             let key = STYLES

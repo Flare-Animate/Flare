@@ -61,8 +61,10 @@ impl Workspace {
         self.position_size_section(ui, bounds);
         // The tween the selected object's span carries is reached from the object, not only from
         // a frame selection, so the picker and curve preview are where the person already is.
-        if count == 1 && self.selection_tween().is_some() {
-            chrome::section(ui, "frame-tween", &tr!(self, "prop-tween"));
+        if count == 1
+            && self.selection_tween().is_some()
+            && chrome::section(ui, "object_tween", "frame-tween", &tr!(self, "prop-tween"))
+        {
             self.tween_controls(ui);
         }
         match &picked {
@@ -81,7 +83,9 @@ impl Workspace {
                     ("eye", "opt-display", "opt-blend"),
                     ("gradient", "opt-filters", "opt-filters"),
                 ] {
-                    chrome::section(ui, icon, &self.tr(title));
+                    if !chrome::section(ui, title, icon, &self.tr(title)) {
+                        continue;
+                    }
                     chrome::row(ui, &self.tr(label), |ui| {
                         ui.add_enabled(false, egui::Button::new(&none))
                             .on_disabled_hover_text(chrome::NOT_YET);
@@ -122,7 +126,14 @@ impl Workspace {
         name: &str,
         kind: SymbolKind,
     ) {
-        chrome::section(ui, "symbol-movie-clip", &tr!(self, "opt-instance"));
+        if !chrome::section(
+            ui,
+            "instance",
+            "symbol-movie-clip",
+            &tr!(self, "opt-instance"),
+        ) {
+            return;
+        }
         chrome::row(ui, &tr!(self, "opt-symbol"), |ui| {
             ui.label(name);
         });
@@ -157,7 +168,14 @@ impl Workspace {
 
     /// Position and size of the selection, editable.
     fn position_size_section(&mut self, ui: &mut Ui, bounds: egui::Rect) {
-        chrome::section(ui, "stage-size", &tr!(self, "opt-position-size"));
+        if !chrome::section(
+            ui,
+            "position_size",
+            "stage-size",
+            &tr!(self, "opt-position-size"),
+        ) {
+            return;
+        }
         let mut v = self.object_edit.unwrap_or([
             bounds.min.x,
             bounds.min.y,
@@ -206,7 +224,14 @@ impl Workspace {
             style: stroke.map_or(self.paint.stroke_style, |s| s.style()),
             stroke_changed: false,
         });
-        chrome::section(ui, "fill-color", &tr!(self, "opt-fill-stroke"));
+        if !chrome::section(
+            ui,
+            "shape_paint",
+            "fill-color",
+            &tr!(self, "opt-fill-stroke"),
+        ) {
+            return;
+        }
         let (gradient_word, outline_word) = (tr!(self, "opt-gradient"), tr!(self, "opt-outline"));
         let texts = self.color_texts();
         let (none, round, square) = (
