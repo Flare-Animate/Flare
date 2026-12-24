@@ -218,3 +218,37 @@ fn a_wide_stroke_is_still_simplified() {
         sides.left.len()
     );
 }
+
+#[test]
+fn two_samples_still_draw_the_middle_and_both_tapered_tips() {
+    for length in [12., 100.] {
+        let stroke = BrushStroke {
+            taper: Taper::new(20., 20.),
+            ..BrushStroke::new(8., PressureCurve::new(0., 1.))
+        };
+        let samples = mouse_run(length, length);
+        let sides = stroke.sides(&samples, 2.).expect("sides");
+        assert!(sides.left.iter().any(|p| p.y.abs() > 3.9));
+        assert!(sides.left[0].y.abs() < 0.001);
+        assert!(sides.left.last().expect("end").y.abs() < 0.001);
+        assert!(stroke.outline(&samples, 2.).is_some());
+    }
+}
+
+#[test]
+fn velocity_cannot_blunt_a_taper_or_change_when_width_knots_are_added() {
+    let stroke = BrushStroke {
+        taper: Taper::new(6., 6.),
+        velocity: 1.,
+        ..BrushStroke::new(8., PressureCurve::new(0., 1.))
+    };
+    let samples = mouse_run(20., 10.);
+    let line = stroke.width_samples(&samples, true);
+    assert_eq!(line[0].half, 0.);
+    assert_eq!(line.last().expect("end").half, 0.);
+    let centre = line
+        .iter()
+        .find(|s| s.at.x == 10.)
+        .expect("original sample");
+    assert!((centre.half - (1. - 10. / SPEED_REACH)).abs() < 1e-6);
+}
