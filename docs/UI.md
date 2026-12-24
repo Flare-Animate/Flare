@@ -212,6 +212,18 @@ used by the tool strip, docked panels, timeline and icon strip. Click **Show pan
 spot to return to the previous layout. Choosing a panel from Window also brings the dock back.
 Hiding the panels closes any open flyout and leaves the saved workspace unchanged.
 
+For room without losing the whole dock, a stack of panels can be minimized or expanded from the
+buttons at the right of its tabs. **Minimize** (or a double click on any of its tabs) folds a stack
+in a column, such as the timeline, down to its row of tabs, and a stack beside the stage, such as
+Properties, to a column of its panels' icons as narrow as the icon strip; the stage or the panels
+beside it take the room. A click on one of its tabs or icons, or the same button, opens it again
+as big as it was, with that panel in front. A stack cannot be minimized when nothing beside it
+would stay open to take the room (the button is dimmed). **Expand** makes one stack fill the
+dock, hiding the tool strip, the stage and the other panels until **Put the panels back**.
+Choosing a panel from the Window menu opens it when it is minimized or out of sight. Folds last
+for the session: nothing saved changes, and a change of workspace or Reset Layout forgets them
+(`flare_dock::Folds`).
+
 In Properties, Align, Transform, Info, Effects, Preferences and Publish, click anywhere on a
 heading with a chevron to fold or reopen that section. Sections start open and fold independently.
 A screen reader gets the heading and its expanded state. These switches last for the session.

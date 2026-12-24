@@ -35,6 +35,14 @@ pub(crate) enum PanelChange {
     Dock(Pane),
     /// Hide the timeline or the output in its place.
     Hide(Pane),
+    /// Fold the panel's stack out of the way, or open it when it is folded.
+    Fold(Pane),
+    /// Open the panel's folded stack with the panel in front.
+    Unfold(Pane),
+    /// Make the panel's stack fill the dock for now.
+    Expand(Pane),
+    /// Put the dock back as it was before a stack was expanded.
+    Unexpand,
 }
 
 /// The arrangement, the panel open beside the strip, and where its icons were drawn last.
@@ -52,6 +60,10 @@ pub(crate) struct Panels {
     pub(crate) new_workspace: String,
     /// The widths panels beside the strip were dragged to.
     pub(crate) flyout_widths: Vec<(Pane, f32)>,
+    /// Stacks folded out of the way and the one expanded, for the session.
+    pub(crate) folds: flare_dock::Folds,
+    /// When a click on a tab last opened a folded stack (see `panel_fold`).
+    pub(crate) unfolded_at: f64,
 }
 
 impl Default for Panels {
@@ -66,6 +78,8 @@ impl Default for Panels {
             workspaces: flare_dock::Workspaces::default(),
             new_workspace: String::new(),
             flyout_widths: Vec::new(),
+            folds: flare_dock::Folds::default(),
+            unfolded_at: f64::NEG_INFINITY,
         }
     }
 }
@@ -105,6 +119,12 @@ impl Workspace {
                 // Only panels that can be hidden are offered.
                 let _ = self.panels.layout.set_hidden(pane, true);
             }
+            Some(
+                change @ (PanelChange::Fold(_)
+                | PanelChange::Unfold(_)
+                | PanelChange::Expand(_)
+                | PanelChange::Unexpand),
+            ) => self.apply_fold_change(change),
             None => {}
         }
     }

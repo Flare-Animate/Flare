@@ -41,3 +41,7 @@ dock-hide-panel = 숨기기 (창 메뉴에서 다시 표시)
 workspace-drawing = 그리기
 workspace-rigging = 리깅
 workspace-compositing = 합성
+dock-fold = 최소화 (탭을 두 번 클릭해도 됨)
+dock-unfold = 다시 열기
+dock-expand = 창 전체로 확장
+dock-unexpand = 패널 되돌리기

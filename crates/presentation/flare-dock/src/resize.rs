@@ -26,12 +26,23 @@ pub const MIN_TIMELINE: f32 = 110.0;
 /// [`MIN_STAGE_SIDE`]. A split without the stage shares its size in proportion, as before. A
 /// tree not drawn yet has no sizes to keep and is left alone.
 pub fn keep_panel_sizes(tree: &mut Tree<Pane>, area: Rect, gap: f32) {
+    keep_sizes_with(tree, area, gap, &[]);
+}
+
+/// [`keep_panel_sizes`], with each tile in `fixed` held at its length along its split: a folded
+/// stack (see [`crate::Folds`]).
+pub(crate) fn keep_sizes_with(
+    tree: &mut Tree<Pane>,
+    area: Rect,
+    gap: f32,
+    fixed: &[(TileId, f32)],
+) {
     if let Some(root) = tree.root() {
-        fit(&mut tree.tiles, root, area, gap);
+        fit(&mut tree.tiles, root, area, gap, fixed);
     }
 }
 
-fn fit(tiles: &mut Tiles<Pane>, tile: TileId, area: Rect, gap: f32) {
+fn fit(tiles: &mut Tiles<Pane>, tile: TileId, area: Rect, gap: f32, fixed: &[(TileId, f32)]) {
     let Some(old) = tiles.rect(tile) else {
         return;
     };
@@ -58,9 +69,17 @@ fn fit(tiles: &mut Tiles<Pane>, tile: TileId, area: Rect, gap: f32) {
             let gaps = gap * children.len().saturating_sub(1) as f32;
             let room = (along(area) - gaps).max(0.0);
             let old_lengths: Vec<f32> = before.iter().map(|r| along(*r)).collect();
+            let held: Vec<Option<f32>> = children
+                .iter()
+                .map(|c| fixed.iter().find(|(t, _)| t == c).map(|(_, l)| *l))
+                .collect();
             let least: Vec<f32> = children
                 .iter()
-                .map(|c| least_width(tiles, *c, horizontal))
+                .zip(&held)
+                .map(|(c, h)| match h {
+                    Some(_) => 0.0,
+                    None => least_width(tiles, *c, horizontal),
+                })
                 .collect();
             let stage = children.iter().position(|c| holds(tiles, *c, Pane::Stage));
             let squeezed = old_lengths.iter().zip(&least).any(|(l, m)| *l + 0.5 < *m);
@@ -75,6 +94,17 @@ fn fit(tiles: &mut Tiles<Pane>, tile: TileId, area: Rect, gap: f32) {
             } else {
                 old_lengths
             };
+            let lengths = if held.iter().any(Option::is_some) {
+                let lengths = lengths_around(&lengths, &held, stage, room);
+                if let Some(Tile::Container(Container::Linear(linear))) = tiles.get_mut(tile) {
+                    for (child, length) in children.iter().zip(&lengths) {
+                        linear.shares.set_share(*child, length.max(1.0));
+                    }
+                }
+                lengths
+            } else {
+                lengths
+            };
             let mut start = if horizontal { area.left() } else { area.top() };
             for (child, length) in children.iter().zip(lengths) {
                 let rect = if horizontal {
@@ -82,7 +112,7 @@ fn fit(tiles: &mut Tiles<Pane>, tile: TileId, area: Rect, gap: f32) {
                 } else {
                     Rect::from_x_y_ranges(area.x_range(), start..=start + length)
                 };
-                fit(tiles, *child, rect, gap);
+                fit(tiles, *child, rect, gap, fixed);
                 start += length + gap;
             }
         }
@@ -95,7 +125,7 @@ fn fit(tiles: &mut Tiles<Pane>, tile: TileId, area: Rect, gap: f32) {
                         area.min + (inner.min - old.min),
                         area.max + (inner.max - old.max),
                     );
-                    fit(tiles, child, rect, gap);
+                    fit(tiles, child, rect, gap, fixed);
                 }
             }
         }
@@ -128,6 +158,112 @@ pub(crate) fn lengths_for(old: &[f32], least: &[f32], stage: Option<usize>, room
     let others: f32 = lengths.iter().sum();
     lengths[stage] = (room - others).max(0.0);
     lengths
+}
+
+/// The lengths of a split's children with each `held` one at its length: the stage, when it is
+/// open, takes what the held ones give up or ask for, down to [`MIN_STAGE_SIDE`], and the other
+/// open ones keep theirs; without it the open ones share what is left in proportion.
+pub(crate) fn lengths_around(
+    old: &[f32],
+    held: &[Option<f32>],
+    stage: Option<usize>,
+    room: f32,
+) -> Vec<f32> {
+    let mut lengths = old.to_vec();
+    let stage_open = stage.is_some_and(|s| held.get(s).is_some_and(Option::is_none));
+    // A stack given back its length still leaves the stage its least.
+    let reserve = if stage_open {
+        MIN_STAGE_SIDE.min(room)
+    } else {
+        0.0
+    };
+    let mut taken = 0.0;
+    for (length, hold) in lengths.iter_mut().zip(held) {
+        if let Some(hold) = hold {
+            *length = hold.clamp(0.0, (room - reserve - taken).max(0.0));
+            taken += *length;
+        }
+    }
+    let free = (room - taken).max(0.0);
+    let open: Vec<usize> = (0..lengths.len()).filter(|i| held[*i].is_none()).collect();
+    if open.is_empty() {
+        return lengths;
+    }
+    match stage.filter(|s| open.contains(s)) {
+        Some(stage) => {
+            let others = |lengths: &[f32]| -> f32 {
+                open.iter()
+                    .filter(|i| **i != stage)
+                    .map(|i| lengths[*i])
+                    .sum()
+            };
+            let floor = MIN_STAGE_SIDE.min(free);
+            let before = others(&lengths);
+            if free - before < floor && before > 0.0 {
+                let scale = (free - floor).max(0.0) / before;
+                for i in open.iter().filter(|i| **i != stage) {
+                    lengths[*i] *= scale;
+                }
+            }
+            lengths[stage] = (free - others(&lengths)).max(0.0);
+        }
+        None => {
+            let total: f32 = open.iter().map(|i| old[*i]).sum();
+            for i in &open {
+                lengths[*i] = if total > 0.0 {
+                    free * old[*i] / total
+                } else {
+                    free / open.len() as f32
+                };
+            }
+        }
+    }
+    lengths
+}
+
+/// Opens `stack`, a child of the row or column `split`, at `length` (a quarter of the split when
+/// it had none), as [`lengths_around`] shares the rest, from the sizes last drawn.
+pub(crate) fn give_back(
+    tiles: &mut Tiles<Pane>,
+    split: TileId,
+    stack: TileId,
+    length: f32,
+    gap: f32,
+) {
+    let Some(Tile::Container(Container::Linear(linear))) = tiles.get(split) else {
+        return;
+    };
+    let horizontal = linear.dir == LinearDir::Horizontal;
+    let children: Vec<TileId> = linear
+        .children
+        .iter()
+        .copied()
+        .filter(|c| tiles.is_visible_in_layout(*c))
+        .collect();
+    let (Some(area), Some(rects)) = (
+        tiles.rect(split),
+        children
+            .iter()
+            .map(|c| tiles.rect(*c))
+            .collect::<Option<Vec<Rect>>>(),
+    ) else {
+        return;
+    };
+    let along = |r: Rect| if horizontal { r.width() } else { r.height() };
+    let room = (along(area) - gap * children.len().saturating_sub(1) as f32).max(0.0);
+    let length = if length > 1.0 { length } else { room / 4.0 };
+    let old: Vec<f32> = rects.iter().map(|r| along(*r)).collect();
+    let held: Vec<Option<f32>> = children
+        .iter()
+        .map(|c| (*c == stack).then_some(length))
+        .collect();
+    let stage = children.iter().position(|c| holds(tiles, *c, Pane::Stage));
+    let lengths = lengths_around(&old, &held, stage, room);
+    if let Some(Tile::Container(Container::Linear(linear))) = tiles.get_mut(split) {
+        for (child, length) in children.iter().zip(&lengths) {
+            linear.shares.set_share(*child, length.max(1.0));
+        }
+    }
 }
 
 /// Whether `tile` is `wanted` or holds it, shown: a hidden timeline asks for no room.

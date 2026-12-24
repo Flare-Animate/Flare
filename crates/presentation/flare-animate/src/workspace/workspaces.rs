@@ -27,6 +27,7 @@ impl Workspace {
                 self.panels.collapsed = false;
                 self.panels.layout = layout;
                 self.panels.flyout = None;
+                self.panels.folds.clear();
             }
             Err(error) => {
                 let reason = error.to_string();
@@ -65,6 +66,7 @@ impl Workspace {
                 self.panels.collapsed = false;
                 self.panels.layout = layout;
                 self.panels.flyout = None;
+                self.panels.folds.clear();
             }
             Ok(None) => {}
             Err(error) => {

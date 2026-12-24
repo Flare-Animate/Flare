@@ -97,6 +97,7 @@ mod paint_areas;
 mod paint_frames;
 mod paint_gap_size;
 mod paint_tools;
+mod panel_fold;
 mod panel_scrolling;
 mod panels_and_view;
 mod paste_into_layer;

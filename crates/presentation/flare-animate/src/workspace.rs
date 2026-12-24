@@ -68,6 +68,7 @@ mod motion_tween;
 mod open_any;
 mod outlines;
 mod palette;
+mod panel_fold;
 mod panels;
 mod pen_overlay;
 mod phone;

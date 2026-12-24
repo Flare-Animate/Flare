@@ -41,3 +41,7 @@ dock-hide-panel = 隐藏（可从“窗口”菜单重新显示）
 workspace-drawing = 绘图
 workspace-rigging = 绑定
 workspace-compositing = 合成
+dock-fold = 最小化（或双击标签页）
+dock-unfold = 重新打开
+dock-expand = 展开以填满窗口
+dock-unexpand = 恢复面板

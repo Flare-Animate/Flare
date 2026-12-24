@@ -41,3 +41,7 @@ dock-hide-panel = 非表示 (ウィンドウメニューで再表示)
 workspace-drawing = 作画
 workspace-rigging = リギング
 workspace-compositing = 合成
+dock-fold = 最小化 (タブをダブルクリックでも可)
+dock-unfold = もう一度開く
+dock-expand = ウィンドウ全体に広げる
+dock-unexpand = パネルを元に戻す

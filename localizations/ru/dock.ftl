@@ -41,3 +41,7 @@ dock-hide-panel = Скрыть (меню «Окно» покажет снова)
 workspace-drawing = Рисование
 workspace-rigging = Риггинг
 workspace-compositing = Композитинг
+dock-fold = Свернуть (или дважды щёлкните вкладку)
+dock-unfold = Развернуть снова
+dock-expand = Развернуть на всё окно
+dock-unexpand = Вернуть панели

@@ -41,3 +41,7 @@ dock-hide-panel = Skrýt (nabídka Okno jej znovu zobrazí)
 workspace-drawing = Kreslení
 workspace-rigging = Tvorba kostry
 workspace-compositing = Kompozice
+dock-fold = Minimalizovat (nebo poklepejte na kartu)
+dock-unfold = Znovu otevřít
+dock-expand = Rozbalit na celé okno
+dock-unexpand = Vrátit panely zpět

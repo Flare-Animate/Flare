@@ -41,3 +41,7 @@ dock-hide-panel = Ocultar (el menú Ventana lo vuelve a mostrar)
 workspace-drawing = Dibujo
 workspace-rigging = Creación de esqueletos
 workspace-compositing = Composición
+dock-fold = Minimizar (o doble clic en una pestaña)
+dock-unfold = Volver a abrir
+dock-expand = Expandir para llenar la ventana
+dock-unexpand = Devolver los paneles

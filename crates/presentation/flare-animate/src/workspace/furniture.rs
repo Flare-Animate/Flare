@@ -100,15 +100,25 @@ impl Workspace {
                     &mut self.panels.layout.tree,
                     egui_tiles::Tree::empty(egui::Id::unique("taken")),
                 );
-                // A panel dropped on the edge of a split last frame gets its tab row back.
-                flare_dock::stack_lone_panels(&mut tree);
-                // A resized window resizes the stage; the panels keep their size, as in Animate.
-                flare_dock::keep_panel_sizes(
+                // Every panel keeps its tab row, a resized window resizes the stage while the
+                // panels keep their size, as in Animate, folded stacks stay folded and an
+                // expanded one is all that is drawn.
+                let sizes = self.fold_sizes();
+                let hidden = self.panels.folds.before_drawing(
                     &mut tree,
                     ui.available_rect_before_wrap(),
                     flare_ui::theme::GUTTER,
+                    sizes,
                 );
-                tree.ui(&mut Dock { workspace: self }, ui);
+                let folds = panel_fold::FoldView::of(&self.panels.folds, &tree);
+                tree.ui(
+                    &mut Dock {
+                        workspace: self,
+                        folds,
+                    },
+                    ui,
+                );
+                flare_dock::Folds::after_drawing(&mut tree, hidden);
                 self.panels.layout.tree = tree;
                 self.apply_panel_change();
             });

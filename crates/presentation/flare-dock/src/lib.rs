@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 mod arrange;
+mod fold;
 mod layout;
 mod migrate;
 mod resize;
@@ -19,6 +20,7 @@ pub use arrange::{
     DEFAULT_SIDE, DEFAULT_STRIP, Plan, TIMELINE_SHARE, arrange, arrangement, simplification,
     stack_lone_panels,
 };
+pub use fold::{FoldSizes, FoldWay, Folds, Hidden, stack_of};
 pub use layout::{Layout, check, default_layout, from_json, to_json};
 pub use resize::{MIN_STAGE_SIDE, MIN_TIMELINE, MIN_TOOL_STRIP, keep_panel_sizes};
 pub use workspaces::{

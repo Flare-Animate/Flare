@@ -41,3 +41,7 @@ dock-hide-panel = Nascondi (il menu Finestra lo mostra di nuovo)
 workspace-drawing = Disegno
 workspace-rigging = Scheletro
 workspace-compositing = Composizione
+dock-fold = Riduci (o fai doppio clic su una scheda)
+dock-unfold = Riapri
+dock-expand = Espandi a tutta la finestra
+dock-unexpand = Rimetti i pannelli

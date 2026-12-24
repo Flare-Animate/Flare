@@ -41,3 +41,7 @@ dock-hide-panel = Ausblenden (das Menü Fenster zeigt es wieder an)
 workspace-drawing = Zeichnen
 workspace-rigging = Skelettaufbau
 workspace-compositing = Bildkomposition
+dock-fold = Minimieren (oder Doppelklick auf einen Reiter)
+dock-unfold = Wieder öffnen
+dock-expand = Auf das ganze Fenster vergrößern
+dock-unexpand = Bedienfelder zurücksetzen
