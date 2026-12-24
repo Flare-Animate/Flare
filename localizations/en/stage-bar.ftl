@@ -40,3 +40,5 @@ bar-frame-picker = Go to a frame
 bar-frame-number = Frame
 bar-frame-previous-keyframe = Previous keyframe
 bar-frame-next-keyframe = Next keyframe
+bar-grid-over = Show over objects
+bar-grid-reach = Snap px (0 = always)

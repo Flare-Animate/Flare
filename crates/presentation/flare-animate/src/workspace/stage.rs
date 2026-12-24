@@ -78,6 +78,15 @@ impl Workspace {
                 0.0,
                 Color32::from_rgba_unmultiplied(bg[0], bg[1], bg[2], bg[3]),
             );
+            if self.display.show_grid && !self.display.grid_over {
+                self.stage_grid(
+                    painter,
+                    self.stage_view.upright_reach(response.rect),
+                    image_rect,
+                    extent,
+                    scale,
+                );
+            }
             let region = texture.view.region;
             let shown = Rect::from_min_max(
                 image_rect.min + region.min.to_vec2() * scale,
@@ -110,7 +119,7 @@ impl Workspace {
             StrokeKind::Outside,
         );
 
-        if self.display.show_grid {
+        if self.display.show_grid && self.display.grid_over {
             let reach = self.stage_view.upright_reach(response.rect);
             self.stage_grid(painter, reach, image_rect, extent, scale);
         }
@@ -137,9 +146,21 @@ impl Workspace {
         };
         // Guides pull points to them whether or not the grid does.
         let (view, panel) = (self.stage_view, response.rect);
+        let grid_reach = self.display.grid_reach;
         let to_doc = |p: Pos2| {
             let at = screen_to_stage(&view, panel, extent, p);
-            guides::snap_for_drawing(at, snap, &guides, 6.0 / scale.max(f32::EPSILON))
+            let reach = 6.0 / scale.max(f32::EPSILON);
+            if let Some(size) = snap
+                && grid_reach != 0
+            {
+                guides::snap_to_guides(
+                    guides::snap_within(at, size, grid_reach, scale),
+                    &guides,
+                    reach,
+                )
+            } else {
+                guides::snap_for_drawing(at, snap, &guides, reach)
+            }
         };
         self.pointer_stage = response.hover_pos().map(to_doc);
         let to_screen = |p: Pos2| image_rect.min + p.to_vec2() * scale;

@@ -13,6 +13,8 @@ impl Workspace {
             autosave_seconds: self.recovery.interval,
             show_rulers: self.display.show_rulers,
             show_grid: self.display.show_grid,
+            grid_over: self.display.grid_over,
+            grid_reach: self.display.grid_reach,
             snap_to_grid: self.display.snap_to_grid,
             grid_size: self.display.grid_size.x,
             grid_size_down: Some(self.display.grid_size.y),
@@ -120,6 +122,8 @@ impl Workspace {
         self.recovery.interval = finite(preferences.autosave_seconds, 30.0).clamp(5.0, 3600.0);
         self.display.show_rulers = preferences.show_rulers;
         self.display.show_grid = preferences.show_grid;
+        self.display.grid_over = preferences.grid_over;
+        self.display.grid_reach = preferences.grid_reach.min(32);
         self.display.snap_to_grid = preferences.snap_to_grid;
         self.set_grid_spacing(
             preferences.grid_size,

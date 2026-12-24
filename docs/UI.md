@@ -359,6 +359,10 @@ server use too.
 
 ## Grid
 
+In Grid settings, turn off **Show over objects** to put grid lines between the stage background
+and the artwork. **Snap px** limits snapping separately on each axis to a distance of 1 to 32
+screen points. Zero always snaps. Reset grid restores zero and puts the grid on top.
+
 View > Show Grid, or the grid button in the stage's bar, draws lines over the stage. The arrow just
 after the grid button opens the grid's settings, as Animate's Edit Grid has them: Show grid, Snap to
 grid, Horizontal spacing and Vertical spacing (each 1 to 500 units, 20 to start, as slider rows with

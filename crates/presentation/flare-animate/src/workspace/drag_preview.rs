@@ -94,7 +94,13 @@ impl Workspace {
             DragMode::Move => {
                 let mut delta = drag.current - drag.start;
                 if self.display.snap_to_grid {
-                    delta = snap_point(delta.to_pos2(), self.display.grid_size).to_vec2();
+                    delta = guides::snap_within(
+                        delta.to_pos2(),
+                        self.display.grid_size,
+                        self.display.grid_reach,
+                        self.stage_view.scale(self.stage_panel, self.stage_extent()),
+                    )
+                    .to_vec2();
                 }
                 Some(DragEdit::Move(delta))
             }

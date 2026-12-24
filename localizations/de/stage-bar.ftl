@@ -40,3 +40,5 @@ bar-frame-picker = Zu einem Bild springen
 bar-frame-number = Bild
 bar-frame-previous-keyframe = Vorheriges Schlüsselbild
 bar-frame-next-keyframe = Nächstes Schlüsselbild
+bar-grid-over = Über Objekten anzeigen
+bar-grid-reach = Radius px (0 = immer)

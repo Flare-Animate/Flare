@@ -17,6 +17,8 @@ pub struct Preferences {
     pub autosave_seconds: f64,
     pub show_rulers: bool,
     pub show_grid: bool,
+    pub grid_over: bool,
+    pub grid_reach: u8,
     pub snap_to_grid: bool,
     /// Grid spacing in stage units: across, and down when it differs (files from before the two
     /// were apart have one spacing for both).
@@ -117,6 +119,8 @@ impl Default for Preferences {
             autosave_seconds: 30.0,
             show_rulers: true,
             show_grid: false,
+            grid_over: true,
+            grid_reach: 0,
             snap_to_grid: false,
             grid_size: 20.0,
             grid_size_down: None,

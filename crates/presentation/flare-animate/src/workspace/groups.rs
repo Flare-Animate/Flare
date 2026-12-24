@@ -143,6 +143,8 @@ impl Default for Paint {
 pub(super) struct Display {
     pub(super) show_rulers: bool,
     pub(super) show_grid: bool,
+    pub(super) grid_over: bool,
+    pub(super) grid_reach: u8,
     /// Points drawn and moves are rounded to the grid.
     pub(super) snap_to_grid: bool,
     /// Grid spacing in stage units, across and down.
@@ -172,6 +174,8 @@ impl Default for Display {
         Self {
             show_rulers: true,
             show_grid: false,
+            grid_over: true,
+            grid_reach: 0,
             snap_to_grid: false,
             grid_size: Vec2::splat(super::stage_furniture::DEFAULT_GRID),
             grid_color: None,

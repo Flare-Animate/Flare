@@ -40,3 +40,5 @@ bar-frame-picker = 프레임으로 이동
 bar-frame-number = 프레임
 bar-frame-previous-keyframe = 이전 키프레임
 bar-frame-next-keyframe = 다음 키프레임
+bar-grid-over = 오브젝트 위에 표시
+bar-grid-reach = 범위 px (0 = 항상)
