@@ -189,3 +189,5 @@ menu-item-tool-gradient-transform = グラデーション変形
 menu-item-expand-fill = 塗りを拡張
 menu-item-soften-fill-edges = 塗りの縁をぼかす
 menu-item-convert-lines-to-fills = 線を塗りに変換
+menu-item-distort = 歪め
+menu-item-envelope = エンベロープ

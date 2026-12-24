@@ -60,3 +60,11 @@ path, and the licence text is kept in the repository next to it.
   Using Moving Least Squares" (SIGGRAPH 2006), implemented from the paper.
 - The original Flare archive under `original/` is re-implemented from, never linked or copied; see
   [AGENTS.md](AGENTS.md).
+
+Adapted from AniCraft, not only read: Envelope and Distort, the bicubic Bézier patch that bends an outline and the
+distortion frame, and the Free Transform tool's handles for both (its ADR 0080 and ADR 0142, `crates/geom/src/envelope.rs`,
+`crates/engine/src/cmds_envelope.rs`, `src/shape_envelope.rs` and `src/shape_distort.rs`). The code is fitted to Flare's
+document model, where a bend is baked into a shape's outline and each release is one undo step:
+`crates/foundation/flare-document/src/envelope/`, `crates/editing/flare-tools/src/envelope/`,
+`crates/presentation/flare-animate/src/workspace/tools/bend.rs` and `bend_view.rs`. Copyright (c) 2026 ArtCraft Team and
+the AniCraft contributors, MIT OR Apache-2.0; the licence texts are in [third_party/anicraft](third_party/anicraft/README.md).

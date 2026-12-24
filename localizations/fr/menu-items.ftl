@@ -189,3 +189,5 @@ menu-item-tool-gradient-transform = Transformation de dégradé
 menu-item-expand-fill = Agrandir le remplissage
 menu-item-soften-fill-edges = Adoucir les bords du remplissage
 menu-item-convert-lines-to-fills = Convertir les traits en remplissages
+menu-item-distort = Déformer
+menu-item-envelope = Enveloppe

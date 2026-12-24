@@ -339,6 +339,8 @@ impl MenuAction {
             Self::AddInstanceToSymbol => "menu-item-add-instance-to-symbol",
             Self::BakeTransform => "menu-item-bake-transform",
             Self::RemoveTransform => "menu-item-remove-transform",
+            Self::Distort => "menu-item-distort",
+            Self::Envelope => "menu-item-envelope",
             Self::SmoothShape => "menu-item-smooth-shape",
             Self::UnionShapes => "menu-item-union-shapes",
             Self::ExpandFill => "menu-item-expand-fill",

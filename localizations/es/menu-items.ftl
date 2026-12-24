@@ -189,3 +189,5 @@ menu-item-tool-gradient-transform = Transformar degradado
 menu-item-expand-fill = Expandir relleno
 menu-item-soften-fill-edges = Suavizar bordes del relleno
 menu-item-convert-lines-to-fills = Convertir líneas en rellenos
+menu-item-distort = Distorsionar
+menu-item-envelope = Envolvente

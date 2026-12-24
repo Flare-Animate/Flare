@@ -22,6 +22,10 @@ impl Workspace {
     /// The Free Transform frame of the selection: along the sides of a lone instance that was
     /// turned or skewed, as in Animate, else the upright box around the selection.
     pub(super) fn transform_box(&self) -> Option<Frame> {
+        // An envelope or distortion has its own handles in place of the box.
+        if self.bend_open() {
+            return None;
+        }
         let bounds = self.selection_bounds()?;
         Some(self.turned_box().unwrap_or(Frame::upright(bounds)))
     }

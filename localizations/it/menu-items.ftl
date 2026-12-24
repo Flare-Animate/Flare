@@ -189,3 +189,5 @@ menu-item-tool-gradient-transform = Trasforma sfumatura
 menu-item-expand-fill = Espandi riempimento
 menu-item-soften-fill-edges = Ammorbidisci i bordi del riempimento
 menu-item-convert-lines-to-fills = Converti linee in riempimenti
+menu-item-distort = Distorci
+menu-item-envelope = Inviluppo

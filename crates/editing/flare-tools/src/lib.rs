@@ -26,6 +26,7 @@ pub mod drawing;
 pub mod effects;
 #[cfg(test)]
 mod elements_tests;
+pub mod envelope;
 pub mod eraser;
 pub mod free_transform;
 pub mod freeze;

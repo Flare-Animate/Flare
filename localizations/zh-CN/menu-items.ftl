@@ -189,3 +189,5 @@ menu-item-tool-gradient-transform = 渐变变形
 menu-item-expand-fill = 扩展填充
 menu-item-soften-fill-edges = 柔化填充边缘
 menu-item-convert-lines-to-fills = 将线条转换为填充
+menu-item-distort = 扭曲
+menu-item-envelope = 包络

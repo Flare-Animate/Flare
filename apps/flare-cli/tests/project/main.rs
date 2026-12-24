@@ -20,6 +20,7 @@ mod draw_fill;
 mod draw_shapes;
 mod editing;
 mod elements;
+mod envelope;
 mod erase;
 mod explorer;
 mod fills;

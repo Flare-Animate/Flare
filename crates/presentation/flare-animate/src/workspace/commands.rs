@@ -123,6 +123,8 @@ impl Workspace {
             MenuAction::AddInstanceToSymbol => self.add_selection_to_symbol(),
             MenuAction::BakeTransform => self.bake_selection_transform(),
             MenuAction::RemoveTransform => self.remove_selection_transform(),
+            MenuAction::Envelope => self.open_bend(flare_tools::envelope::Kind::Envelope),
+            MenuAction::Distort => self.open_bend(flare_tools::envelope::Kind::Distort),
             MenuAction::SmoothShape | MenuAction::UnionShapes => self.reshape(action),
             MenuAction::ExpandFill
             | MenuAction::SoftenFillEdges

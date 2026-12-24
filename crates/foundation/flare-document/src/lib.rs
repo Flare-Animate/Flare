@@ -15,6 +15,7 @@ mod camera;
 mod clip_sound;
 mod color_effect;
 pub mod deform;
+pub mod envelope;
 mod freeze;
 mod game;
 mod gradient;

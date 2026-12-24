@@ -106,6 +106,10 @@ pub(crate) enum Command {
     MagicWand(crate::magic_wand::MagicWandArgs),
     /// Bend Edge: drag the merged edge nearest a stage point (first scene); one undo step.
     BendEdge(crate::bend_edge::BendEdgeArgs),
+    /// Modify > Transform > Envelope: bend a keyframe's shapes by one of the 16 handles of a mesh.
+    Envelope(crate::envelope::EnvelopeArgs),
+    /// Modify > Transform > Distort: reshape a keyframe's shapes by one corner or side of a frame.
+    Distort(crate::distort::DistortArgs),
     /// Move Corner: move the merged end or corner nearest a stage point (first scene) to another.
     MoveCorner(crate::move_corner::MoveCornerArgs),
     /// Magnet: pull the lines and shapes near a stage point (first scene) toward another.

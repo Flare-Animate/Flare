@@ -16,6 +16,7 @@ impl Workspace {
         let ctx = ui.ctx().clone();
         flare_ui::theme::set_mode(self.theme_mode);
         self.rejoin_untouched_cut();
+        self.bend_settle();
         if !self.chrome_ready {
             flare_ui::theme::apply(&ctx);
             flare_ui::icons::install(&ctx);

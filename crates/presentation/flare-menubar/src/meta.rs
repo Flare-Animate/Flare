@@ -180,7 +180,9 @@ impl MenuAction {
             Self::ConvertToBitmap => "bitmap",
             Self::AddInstanceToSymbol => "duplicate",
             Self::IncrementInstances => "frame-insert",
-            Self::BakeTransform | Self::RemoveTransform => "tool-transform",
+            Self::BakeTransform | Self::RemoveTransform | Self::Distort | Self::Envelope => {
+                "tool-transform"
+            }
             Self::SmoothShape => "stroke-smooth",
             Self::UnionShapes => "shapes-union",
             // Text only: no icon is drawn for these yet.

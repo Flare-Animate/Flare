@@ -271,6 +271,7 @@ impl Workspace {
         self.draw_asset_warp(painter, &to_screen);
         self.draw_width(painter, &to_screen);
         self.draw_warp(painter, &to_screen);
+        self.draw_bend(painter, &to_screen);
         self.draw_shape_hints(painter, &to_screen);
         self.draw_gradient_transform(painter, &to_screen);
         for joint in self.line_joint_rings() {

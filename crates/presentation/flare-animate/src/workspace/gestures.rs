@@ -94,6 +94,10 @@ impl Workspace {
                 if !additive && self.begin_hint_drag(point) {
                     return;
                 }
+                // An open envelope or distortion takes its handles first.
+                if self.begin_bend(point) {
+                    return;
+                }
                 // Only the free transform tool has a frame to grab; the hover pointer asks the
                 // same question, so it always shows what a press here does.
                 if !additive && self.begin_pivot_drag(point) {
@@ -325,6 +329,7 @@ impl Workspace {
         self.update_gradient_transform(point);
         self.update_edge_bend(point);
         self.update_warp(point);
+        self.update_bend(point);
         self.update_gradient_transform(point);
         if let Some(drag) = &mut self.drag {
             drag.current = point;
@@ -342,6 +347,7 @@ impl Workspace {
         self.end_gradient_transform(cancelled);
         self.end_edge_bend(cancelled);
         self.end_warp(cancelled);
+        self.end_bend(cancelled);
         self.end_gradient_transform(cancelled);
         if let Some(drag) = self.drag.take()
             && !cancelled
@@ -422,6 +428,7 @@ impl Workspace {
             || self.cancel_gradient_transform()
             || self.cancel_edge_bend()
             || self.cancel_warp()
+            || self.cancel_bend()
         {
             self.drag_cancelled = true;
         }

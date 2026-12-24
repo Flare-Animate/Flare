@@ -3,6 +3,8 @@
 
 pub(super) mod anchors;
 pub(super) mod asset_warp;
+pub(super) mod bend;
+pub(super) mod bend_view;
 pub(super) mod blend;
 pub(super) mod bone;
 pub(super) mod brush;
@@ -46,6 +48,7 @@ pub(in crate::workspace) struct Springs {
     pub(in crate::workspace) gradient_transform: gradient_transform::GradientState,
     pub(in crate::workspace) edge_bend: edge_bend::EdgeBendState,
     pub(in crate::workspace) warp: warp::WarpState,
+    pub(in crate::workspace) bend: bend::BendState,
     pub(in crate::workspace) pen_button: Option<super::Tool>,
     pub(in crate::workspace) hints: super::shape_hints::HintState,
 }

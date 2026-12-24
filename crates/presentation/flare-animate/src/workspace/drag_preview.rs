@@ -74,6 +74,16 @@ pub(super) enum PreviewKey {
         from: Pos2,
         to: Pos2,
     },
+    /// An Envelope or Distort handle held: which handle, where the drag began and is now, and
+    /// whether Shift tapers it. The revision stands for the mesh the drag started from.
+    Bend {
+        context: u64,
+        revision: u64,
+        index: usize,
+        from: Pos2,
+        to: Pos2,
+        taper: bool,
+    },
     /// A layer effect setting held in the Effects panel; `serial` numbers each held value.
     Effects {
         context: u64,
@@ -186,6 +196,9 @@ impl Workspace {
         }
         if self.warp_held() {
             return self.warp_preview();
+        }
+        if self.bend_held() {
+            return self.bend_preview();
         }
         let edit = self
             .drag

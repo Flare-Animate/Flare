@@ -189,3 +189,5 @@ menu-item-tool-gradient-transform = 그레이디언트 변형
 menu-item-expand-fill = 채우기 확장
 menu-item-soften-fill-edges = 채우기 가장자리 부드럽게
 menu-item-convert-lines-to-fills = 선을 채우기로 변환
+menu-item-distort = 왜곡
+menu-item-envelope = 엔벨로프

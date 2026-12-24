@@ -189,3 +189,5 @@ menu-item-tool-gradient-transform = Transformace přechodu
 menu-item-expand-fill = Rozšířit výplň
 menu-item-soften-fill-edges = Změkčit okraje výplně
 menu-item-convert-lines-to-fills = Převést čáry na výplně
+menu-item-distort = Zkreslit
+menu-item-envelope = Obálka

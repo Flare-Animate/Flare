@@ -189,3 +189,5 @@ menu-item-tool-gradient-transform = Farbverlauf transformieren
 menu-item-expand-fill = Füllung erweitern
 menu-item-soften-fill-edges = Füllungskanten weich machen
 menu-item-convert-lines-to-fills = Linien in Füllungen umwandeln
+menu-item-distort = Verzerren
+menu-item-envelope = Hülle

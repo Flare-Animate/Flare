@@ -16,6 +16,7 @@ mod bones;
 mod brush_stroke;
 mod camera;
 mod draw;
+mod envelope;
 mod erase;
 mod freeze;
 mod hint;
@@ -48,6 +49,7 @@ pub use camera::{CameraArgs, camera};
 #[allow(unused_imports)]
 use draw::*;
 pub use draw::{PlaceArgs, add_layer, add_symbol, eval, place, rename_scene, set_stage};
+pub use envelope::{BendRequest, bend_shapes};
 pub use erase::{EraseRequestArgs, erase};
 pub use freeze::{FreezeArgs, freeze};
 pub use hint::{HintAction, HintTarget, hint_edit, hint_show};

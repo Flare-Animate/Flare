@@ -9,6 +9,7 @@ mod combine;
 mod deform;
 mod draw;
 mod effects;
+mod envelope;
 mod erase;
 mod export;
 mod fill;
@@ -112,6 +113,7 @@ impl FlareServer {
             + Self::combine_tools()
             + Self::grow_tools()
             + Self::smooth_tools()
+            + Self::envelope_tools()
             + Self::outline_tools()
     }
 }

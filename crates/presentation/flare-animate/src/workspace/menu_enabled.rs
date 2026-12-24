@@ -228,6 +228,7 @@ impl Workspace {
             MenuAction::FreezeEffects | MenuAction::UnfreezeEffects => self.can_freeze(action),
             MenuAction::SplitSound => self.can_split_sound(),
             MenuAction::RemoveTransform => self.selection_has_transform(),
+            MenuAction::Envelope | MenuAction::Distort => self.selection_has_shape(),
             MenuAction::SmoothShape | MenuAction::UnionShapes => self.can_reshape(action),
             MenuAction::ExpandFill
             | MenuAction::SoftenFillEdges

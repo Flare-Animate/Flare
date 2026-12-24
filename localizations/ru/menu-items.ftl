@@ -189,3 +189,5 @@ menu-item-tool-gradient-transform = Трансформация градиент�
 menu-item-expand-fill = Расширить заливку
 menu-item-soften-fill-edges = Смягчить края заливки
 menu-item-convert-lines-to-fills = Преобразовать линии в заливки
+menu-item-distort = Искажение
+menu-item-envelope = Оболочка

@@ -9,8 +9,10 @@ mod combine;
 mod commands;
 mod commands_media;
 mod deform;
+mod distort;
 mod draw_fill;
 mod draw_shapes;
+mod envelope;
 mod erase;
 mod fill;
 mod find;
@@ -283,6 +285,8 @@ fn run() -> Result<()> {
         Command::Draw { op } => draw_shapes::run(op)?,
         Command::MagicWand(args) => magic_wand::run(args)?,
         Command::BendEdge(args) => bend_edge::run(args)?,
+        Command::Envelope(args) => envelope::run(args)?,
+        Command::Distort(args) => distort::run(args)?,
         Command::MoveCorner(args) => move_corner::run(args)?,
         Command::Magnet(args) => magnet::run(args)?,
         Command::Warp { op } => warp::run(op)?,

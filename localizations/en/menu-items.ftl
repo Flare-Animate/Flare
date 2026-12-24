@@ -189,3 +189,5 @@ menu-item-tool-gradient-transform = Gradient Transform
 menu-item-expand-fill = Expand Fill
 menu-item-soften-fill-edges = Soften Fill Edges
 menu-item-convert-lines-to-fills = Convert Lines to Fills
+menu-item-distort = Distort
+menu-item-envelope = Envelope

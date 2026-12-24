@@ -218,6 +218,10 @@ pub enum MenuAction {
     BakeTransform,
     /// Modify > Transform > Remove Transform: an instance back to its own size, unrotated.
     RemoveTransform,
+    /// Modify > Transform > Distort: a frame round the selected shapes, dragged by its handles.
+    Distort,
+    /// Modify > Transform > Envelope: a mesh of handles round the selected shapes, dragged to bend them.
+    Envelope,
     /// Modify > Shape > Smooth: the selected drawing softened into curves.
     SmoothShape,
     /// Modify > Shape > Union: the selected pieces of drawing joined into one, as Animate's
@@ -270,7 +274,7 @@ pub enum MenuAction {
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 190] = [
+    pub const ALL: [MenuAction; 192] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -433,6 +437,8 @@ impl MenuAction {
         Self::AddInstanceToSymbol,
         Self::BakeTransform,
         Self::RemoveTransform,
+        Self::Distort,
+        Self::Envelope,
         Self::SmoothShape,
         Self::UnionShapes,
         Self::ExpandFill,

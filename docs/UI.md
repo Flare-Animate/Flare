@@ -479,7 +479,7 @@ Window, Help (Debug is for ActionScript and is left out). A command sits where A
 from Adobe's Help pages: File > Import and Export, Publish Settings and Publish; Edit > Timeline
 (Remove, Cut, Copy and Paste Frames, Select All Frames); Insert > Timeline (Layer, Layer Folder, Frame, Keyframe, Blank
 Keyframe) with Create Motion Tween and Create Shape Tween beside it; Modify > Timeline (the layer
-commands, Clear Keyframe, Convert to Keyframes, Reverse Frames) and Modify > Transform (Flip, Rotate, Scale, and Flare's
+commands, Clear Keyframe, Convert to Keyframes, Reverse Frames) and Modify > Transform (Flip, Rotate, Scale, Envelope, Distort, and Flare's
 Mirror Copy); Control > Test. There is no Tools, Layer or Timeline menu, because Animate has none: the
 tools are picked from the tool strip or by their keys (listed in Help > Keyboard Shortcuts), and
 Home is the house in the top bar. Planned commands stay in their Animate places, dimmed. New
@@ -635,6 +635,11 @@ is saved with the project and is one undo step (`Instance::pivot`, `flare_tools:
 drawing that is not a symbol, or several things selected together, get a temporary one: it stays
 while the same things are selected, goes along when they are moved or transformed, and is gone
 once the selection changes. Scaling still holds the opposite handle still, as before.
+
+
+### Envelope and Distort
+
+Modify > Transform > Envelope and Distort (the two modes Animate's Free Transform has beside its scale, rotate and skew) lay a shape of handles over the selected shapes and pick the Free Transform tool, which then shows those handles in place of its box. An envelope is a mesh of sixteen handles: squares move a corner and the circles either side of each corner move its tangent (the sides bend as the curve between the corners does), and the inside follows the boundary as a smooth patch does. A distortion is a frame of four corner squares and four side circles: a corner moves alone, Shift with a corner tapers it (its neighbour along the drag goes the other way by as much), and a side's circle moves its two corners. The shape bends as the handle is held, from the batch the release would commit (what is let go is what was shown); each release is one undo step. The handles are not kept in the project: the bend ends when the selection changes, another tool is picked or any other edit is made, including an undo, and the shapes stay as they were bent. Gradient and picture fills stay where they were, unless a distortion's frame is a parallelogram, when they move with it exactly; the status bar says how many stayed. Symbols, bitmaps and groups must be broken apart first. Interface text is in every language.
 
 ## Subselection
 

@@ -18,6 +18,7 @@ mod params_brush;
 mod params_combine;
 mod params_draw_fill;
 mod params_effects;
+mod params_envelope;
 mod params_erase;
 mod params_export;
 mod params_find;

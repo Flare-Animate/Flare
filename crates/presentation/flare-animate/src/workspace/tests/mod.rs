@@ -26,6 +26,7 @@ use waiting::wait_until;
 mod anchor_tools;
 mod asset_warp;
 mod basics;
+mod bend_tool;
 mod bitmap_store;
 mod blend;
 mod bone;
