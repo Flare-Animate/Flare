@@ -29,6 +29,7 @@ mod params_magnet;
 mod params_mannequin;
 mod params_move_corner;
 mod params_pixels;
+mod params_primitive;
 mod params_rigs;
 mod params_scripts;
 mod params_shader;

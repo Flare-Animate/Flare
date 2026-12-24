@@ -53,6 +53,7 @@ mod movies;
 mod multi_frame;
 mod open;
 mod polygon;
+mod primitive;
 mod raster_brush;
 mod raster_layers;
 mod rendering;

@@ -28,6 +28,7 @@ mod mannequin;
 mod media;
 mod move_corner;
 mod parent;
+mod primitive;
 mod project;
 mod rate;
 mod rig_project;
@@ -291,6 +292,7 @@ fn run() -> Result<()> {
         Command::Magnet(args) => magnet::run(args)?,
         Command::Warp { op } => warp::run(op)?,
         Command::Width { op } => width::run(op)?,
+        Command::Primitive(op) => primitive::run(op)?,
         Command::Hint { op } => hint::run(op)?,
         Command::Combine(args) => combine::run(args)?,
         Command::Smooth(args) => smooth::run(args)?,

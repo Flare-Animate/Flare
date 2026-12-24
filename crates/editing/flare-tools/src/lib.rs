@@ -55,6 +55,7 @@ pub mod pencil;
 pub mod pivot;
 pub mod playback;
 pub mod polygon;
+pub mod primitive;
 pub mod reshape;
 pub mod ruler;
 pub mod selection;

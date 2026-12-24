@@ -14,7 +14,7 @@ use crate::server::{FlareServer, Outcome, State};
 
 /// The fill and outline `look` describes. An open path (`filled` false) is a line, so with no
 /// `stroke` it takes `color` for the line.
-fn paint(look: &ShapeLook, filled: bool) -> Result<Paint, String> {
+pub(super) fn paint(look: &ShapeLook, filled: bool) -> Result<Paint, String> {
     let fill = color_or(look.color.as_deref(), Rgba8::opaque(0, 0, 0))?;
     let outline = look
         .stroke
@@ -54,7 +54,7 @@ fn paint(look: &ShapeLook, filled: bool) -> Result<Paint, String> {
 
 /// Draws `shape` as `draw_rect` draws a rectangle and reports where it went and how it is
 /// stroked.
-fn place(
+pub(super) fn place(
     state: &mut State,
     look: &ShapeLook,
     shape: Shape,

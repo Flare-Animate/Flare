@@ -316,7 +316,10 @@ pub fn break_apart_many(
         }
         // Text becomes plain outlines in the same place (a second Break Apart makes them simple
         // drawing).
+        // A primitive first becomes a plain shape with the same outline; a second Break Apart
+        // makes it simple drawing, as for any drawing object.
         let commands = crate::text::break_text_apart(doc, scene, at)
+            .or_else(|| crate::primitive::break_apart(doc, scene, at))
             .or_else(|| merge_drawing_object(doc, scene, at))?;
         Some((commands, (at, vec![at])))
     })?;

@@ -125,6 +125,9 @@ pub(crate) enum Command {
         #[command(subcommand)]
         op: crate::warp::WarpCommand,
     },
+    /// Rectangle and Oval Primitives: `primitive set` and `primitive show`.
+    #[command(subcommand)]
+    Primitive(crate::primitive::PrimitiveCommand),
     /// Width tool: a stroke's width varied along its length, by a profile or by width points.
     Width {
         #[command(subcommand)]

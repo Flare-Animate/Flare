@@ -33,6 +33,7 @@ mod multi_frame;
 mod outline;
 mod pixels;
 mod polygon;
+mod primitive;
 mod read;
 mod rigs;
 mod scripts;
@@ -109,6 +110,7 @@ impl FlareServer {
             + Self::script_tools()
             + Self::warp_tools()
             + Self::width_tools()
+            + Self::primitive_tools()
             + Self::hint_tools()
             + Self::combine_tools()
             + Self::grow_tools()

@@ -9,6 +9,7 @@ use anyhow::{Context, Result, bail};
 use clap::{Args, Subcommand};
 use flare_document::{Shape, Stroke};
 use flare_tools::ops::{self, Target};
+use flare_tools::primitive;
 use flare_tools::shape_tools::{self, Paint};
 use serde_json::{Value, json};
 
@@ -23,6 +24,47 @@ pub enum DrawCommand {
     Oval(OvalArgs),
     /// The PolyStar: a regular polygon, or with --inner a star, around a center. One undo step.
     Polystar(PolystarArgs),
+    /// The Rectangle Primitive: a rectangle whose corner radii stay editable (`primitive set`).
+    /// One undo step.
+    RectPrimitive(RectPrimitiveArgs),
+    /// The Oval Primitive: an oval whose start and end angles and inner radius stay editable
+    /// (`primitive set`). One undo step.
+    OvalPrimitive(OvalPrimitiveArgs),
+}
+
+#[derive(Args)]
+pub struct RectPrimitiveArgs {
+    #[command(flatten)]
+    look: Look,
+    #[arg(long, num_args = 4, value_names = ["X", "Y", "W", "H"], allow_negative_numbers = true, required = true)]
+    rect: Vec<f64>,
+    /// The radius of every corner (stage units; negative turns the corners inwards).
+    #[arg(long, allow_negative_numbers = true, conflicts_with = "radii")]
+    radius: Option<f64>,
+    /// Each corner's radius, top-left, top-right, bottom-right, bottom-left.
+    #[arg(long, num_args = 4, value_names = ["TL", "TR", "BR", "BL"], allow_negative_numbers = true)]
+    radii: Option<Vec<f64>>,
+}
+
+#[derive(Args)]
+pub struct OvalPrimitiveArgs {
+    #[command(flatten)]
+    look: Look,
+    #[arg(long, num_args = 4, value_names = ["X", "Y", "W", "H"], allow_negative_numbers = true, required = true)]
+    rect: Vec<f64>,
+    /// Where the arc starts, in degrees clockwise from three o'clock (0 to 360). Not --start,
+    /// which is the frame.
+    #[arg(long = "arc-start", default_value_t = 0.0)]
+    arc_start: f64,
+    /// Where the arc ends, in degrees (equal to --arc-start: the whole oval).
+    #[arg(long = "arc-end", default_value_t = 0.0)]
+    arc_end: f64,
+    /// The hole's radius as a percentage of the oval's (0 to 99).
+    #[arg(long, default_value_t = 0.0)]
+    inner: f64,
+    /// Leave the part of the oval as an open arc: a line with no fill (needs --stroke).
+    #[arg(long)]
+    open: bool,
 }
 
 /// Where the shape goes and how it is painted; the same options as `draw-rect`.
@@ -132,6 +174,51 @@ pub fn run(op: DrawCommand) -> Result<Value> {
                 shape,
                 &paint,
                 json!({ "shape": kind, "sides": args.sides }),
+            )
+        }
+        DrawCommand::RectPrimitive(args) => {
+            let [x, y, w, h] = args.rect[..] else {
+                bail!("--rect takes X Y W H");
+            };
+            let radii = match (args.radius, &args.radii) {
+                (Some(r), _) => [r; 4],
+                (None, Some(list)) => list[..]
+                    .try_into()
+                    .map_err(|_| anyhow::anyhow!("--radii takes 4 values"))?,
+                (None, None) => [0.0; 4],
+            };
+            let paint = paint(&args.look, true)?;
+            let primitive = flare_document::Primitive::Rect { w, h, radii };
+            let shape = primitive::draw(primitive, x, y, &paint)?;
+            place(
+                &args.look,
+                shape,
+                &paint,
+                json!({ "shape": "rect_primitive" }),
+            )
+        }
+        DrawCommand::OvalPrimitive(args) => {
+            let [x, y, w, h] = args.rect[..] else {
+                bail!("--rect takes X Y W H");
+            };
+            if !(0.0..=99.0).contains(&args.inner) {
+                bail!("--inner is between 0 and 99 per cent of the radius");
+            }
+            let paint = paint(&args.look, !args.open)?;
+            let primitive = flare_document::Primitive::Oval {
+                w,
+                h,
+                start: args.arc_start,
+                end: args.arc_end,
+                inner: args.inner / 100.0,
+                closed: !args.open,
+            };
+            let shape = primitive::draw(primitive, x, y, &paint)?;
+            place(
+                &args.look,
+                shape,
+                &paint,
+                json!({ "shape": "oval_primitive", "open": args.open }),
             )
         }
         DrawCommand::Pen(args) => {
