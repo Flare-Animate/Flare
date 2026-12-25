@@ -92,7 +92,9 @@ fn shape_points(shape: &Shape, out: &mut Vec<DVec2>) -> f32 {
             out.push(from.lerp(to, i as f64 / CURVE_STEPS as f64));
         }
     };
-    for segment in shape.path() {
+    // The outline as it is drawn: bent by Asset Warp's pins when it has them, so the box follows.
+    let drawn = shape.drawn_path();
+    for segment in drawn.iter() {
         match segment {
             PathSegment::MoveTo(p) => {
                 current = p.as_vec();
@@ -147,7 +149,12 @@ pub fn bent_content_bounds(
     content: &Content,
     span_deformer: Option<&Deformer>,
 ) -> Option<Rect> {
-    let own = matches!(content, Content::Instance(instance) if instance.deformer().is_some());
+    let own = match content {
+        Content::Instance(instance) => instance.deformer().is_some(),
+        // A shape Asset Warp has bent is drawn bent, so its box goes round the bent outline.
+        Content::Shape(shape) => shape.warp().is_some(),
+        _ => false,
+    };
     if span_deformer.is_none() && !own {
         return None;
     }

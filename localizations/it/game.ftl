@@ -63,3 +63,12 @@ game-scene-hint = Trascina per spostare; trascina lo sfondo per scorrere; scorri
 game-keys-hint = Frecce, Spazio e Invio controllano il gioco mentre è in esecuzione.
 game-scene-empty = La scena è ancora vuota. Aggiungi un'entità dall'elenco.
 game-empty = Nessuna entità. Dai un nome a una qui sopra e aggiungila.
+
+pane-game-hierarchy = Gerarchia
+pane-game-assets = Risorse di gioco
+pane-game-inspector = Ispettore
+pane-game-events = Eventi
+menu-item-show-game-hierarchy = Gerarchia
+menu-item-show-game-assets = Risorse di gioco
+menu-item-show-game-inspector = Ispettore
+menu-item-show-game-events = Eventi

@@ -44,3 +44,4 @@ menu-mock-remove-all-breakpoints = すべてのブレークポイントを削除
 menu-mock-movie-scripts = ムービーのスクリプト...
 menu-submenu-mannequin = デッサン人形
 menu-submenu-snapping = スナップ
+menu-submenu-game = ゲーム

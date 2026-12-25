@@ -63,3 +63,12 @@ game-scene-hint = Arraste para mover; arraste o fundo para deslocar; role para a
 game-keys-hint = Setas, Espaço e Enter controlam o jogo durante a reprodução.
 game-scene-empty = A cena ainda está vazia. Adicione uma entidade pela lista.
 game-empty = Nenhuma entidade ainda. Dê um nome acima e adicione.
+
+pane-game-hierarchy = Hierarquia
+pane-game-assets = Recursos do jogo
+pane-game-inspector = Inspetor
+pane-game-events = Eventos
+menu-item-show-game-hierarchy = Hierarquia
+menu-item-show-game-assets = Recursos do jogo
+menu-item-show-game-inspector = Inspetor
+menu-item-show-game-events = Eventos

@@ -100,6 +100,8 @@ pub(super) struct Paint {
     pub(super) stroke_enabled: bool,
     pub(super) stroke_color: Color32,
     pub(super) stroke_width: f32,
+    /// The Paint Brush's art brush: Ink, Art or Pattern, and the artwork.
+    pub(super) art: super::tools::art_brush::ArtChoice,
     pub(super) stroke_cap: Cap,
     pub(super) stroke_join: Join,
     pub(super) stroke_style: flare_document::StrokeStyle,
@@ -153,6 +155,7 @@ impl Default for Paint {
             stroke_enabled: false,
             stroke_color: Color32::BLACK,
             stroke_width: 4.0,
+            art: Default::default(),
             stroke_cap: Cap::Round,
             stroke_join: Join::Round,
             stroke_style: flare_document::StrokeStyle::Solid,

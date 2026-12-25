@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use super::convert::{Converter, affine, rgba8};
 use super::path::{self, Cmd};
-use super::wire::{self, PathRef, ShapeKind};
+use super::wire::{self, ShapeKind};
 use crate::xfl::Severity;
 
 impl Converter<'_> {
@@ -166,37 +166,24 @@ impl Converter<'_> {
     }
 
     fn shape(&mut self, shape: ShapeKind, xf: DAffine2, location: &str) -> Option<Content> {
-        let mut cmds = match shape.path {
-            PathRef::Table(i) => match self.paths.get(i as usize) {
-                Some(Some(cmds)) => cmds.clone(),
-                _ => {
-                    self.note(
-                        Severity::Unsupported,
-                        location,
-                        format!("path {i} is not readable"),
-                    );
-                    return None;
-                }
-            },
-            PathRef::Inline(data) => match path::parse(&data) {
-                Ok(cmds) => cmds,
-                Err(e) => {
-                    self.note(Severity::Unsupported, location, e);
-                    return None;
-                }
-            },
+        let (own, shown) = self.read_path(&shape.path, location)?;
+        let warp = match &shape.warp {
+            Some(wire) => self.warp(wire, shown, xf, location),
+            None => None,
         };
-        let m = xf.to_cols_array();
-        path::transform(&mut cmds, m);
+        // A warped shape keeps the outline as drawn, which the warp bends when it is drawn.
+        let cmds = match &warp {
+            Some((rest, _)) => rest.clone(),
+            None => {
+                let mut own = own;
+                path::transform(&mut own, xf.to_cols_array());
+                own
+            }
+        };
         let segments = to_segments(&cmds).ok()?;
-        if shape.warp.is_some() {
-            self.note(
-                Severity::Warning,
-                location,
-                "a warped shape is kept as its plain outline",
-            );
-        }
+        // A warped shape is not a primitive (AniCraft keeps the parameters only for a plain one).
         let primitive = match &shape.primitive {
+            Some(_) if warp.is_some() => None,
             Some(value) => match super::primitive::primitive_of(value) {
                 Ok(primitive) => Some(primitive),
                 Err(message) => {
@@ -218,6 +205,9 @@ impl Converter<'_> {
         };
         let mut built = Shape::new(ShapeId::new(), segments, fill_colour).ok()?;
         built = built.merged(shape.merge);
+        if let Some((_, warp)) = warp {
+            built = built.with_warp(warp);
+        }
         match paint {
             Paint::Gradient(gradient, _) => built = built.with_gradient(gradient),
             Paint::Bitmap(fill) => built = built.with_bitmap_fill(fill),

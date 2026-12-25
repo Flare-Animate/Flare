@@ -71,14 +71,22 @@ pub enum Pane {
     Rigs,
     /// The project's stop-motion session: frames from picture files, holds, laid on a layer.
     StopMotion,
-    /// The game description: gravity, entities and their components, and a scripted run.
+    /// The game's scene view and its Play, Pause and Stop bar.
     Game,
+    /// The game's entities as a list, the scene's hierarchy.
+    GameHierarchy,
+    /// The game's own assets: the library's pictures and sounds to give an entity.
+    GameAssets,
+    /// The chosen entity's components and the world's physics (gravity).
+    GameInspector,
+    /// The game's event sheet: what happens when something starts, enters or is pressed.
+    GameEvents,
     /// Each layer's depth behind the stage, and the camera's parallax (Animate's Layer Depth).
     LayerDepth,
 }
 
 impl Pane {
-    pub const ALL: [Pane; 24] = [
+    pub const ALL: [Pane; 28] = [
         Pane::Tools,
         Pane::Stage,
         Pane::Library,
@@ -102,6 +110,10 @@ impl Pane {
         Pane::Rigs,
         Pane::StopMotion,
         Pane::Game,
+        Pane::GameHierarchy,
+        Pane::GameAssets,
+        Pane::GameInspector,
+        Pane::GameEvents,
         Pane::LayerDepth,
     ];
 
@@ -128,6 +140,10 @@ impl Pane {
             Self::Rigs => "panel-rigs",
             Self::StopMotion => "panel-stop-motion",
             Self::Game => "panel-game",
+            Self::GameHierarchy => "panel-game-hierarchy",
+            Self::GameAssets => "panel-game-assets",
+            Self::GameInspector => "panel-game-inspector",
+            Self::GameEvents => "panel-game-events",
             Self::LayerDepth => "panel-layer-depth",
             Self::Tools | Self::Stage | Self::Timeline | Self::Output => return None,
         })
@@ -179,6 +195,10 @@ impl Pane {
             Self::Rigs => "pane-rigs",
             Self::StopMotion => "pane-stop-motion",
             Self::Game => "pane-game",
+            Self::GameHierarchy => "pane-game-hierarchy",
+            Self::GameAssets => "pane-game-assets",
+            Self::GameInspector => "pane-game-inspector",
+            Self::GameEvents => "pane-game-events",
             Self::LayerDepth => "pane-layer-depth",
         }
     }
@@ -209,6 +229,10 @@ impl Pane {
             Self::Rigs => "Rigs",
             Self::StopMotion => "Stop Motion",
             Self::Game => "Game",
+            Self::GameHierarchy => "Hierarchy",
+            Self::GameAssets => "Game Assets",
+            Self::GameInspector => "Inspector",
+            Self::GameEvents => "Events",
             Self::LayerDepth => "Layer Depth",
         }
     }

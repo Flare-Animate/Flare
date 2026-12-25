@@ -12,6 +12,7 @@ const MAX_TAPER_OPTION: f64 = 500.0;
 
 impl Workspace {
     pub(super) fn paint_brush_options(&mut self, ui: &mut Ui) {
+        self.art_brush_options(ui);
         let mut options = self.paint_brush;
         let mut size = options.size;
         let label = tr!(self, "opt-size");

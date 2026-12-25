@@ -71,9 +71,21 @@ segments, over 200 runs; 300 such strokes in sequence take 27.6 ms. Not measured
 fill those segments for a whole frame. The outline is rebuilt on every draw of a varying stroke, which is the
 cost to watch if a drawing has thousands of them.
 
+## Saved profiles
+
+A profile the person names is kept in the **preferences**, not in a document: `Preferences.width_profiles`
+in `preferences.json` beside the other settings (the browser keeps the same text in its own storage). Why
+there and not in the document: a profile is the person's, and should be there for the next project, as the
+brush shelf's presets are. The rules are `flare_tools::width::saved` (a name of 1 to 40 characters, at most
+32 profiles, a profile stored as its points `[t, left, right]`, a saved profile re-checked when read, so an
+edited file cannot put a profile Flare would not draw into the Width tool). The command line and MCP server
+read and write the same file through `FLARE_CONFIG_DIR` or the platform's settings folder, keeping every
+other setting in it. The desktop app keeps its own copy while it runs and writes it back at its next change,
+so a profile saved from the command line shows in the window after the app restarts; the browser cannot see
+the file at all, so its profiles are its own.
+
 ## Not built
 
-- Saved profiles of one's own. AniCraft lists them as not yet in its ADR 0018 too.
 - Dash styles on a varying stroke, and joins and caps other than round on a varying stroke.
 - Other cuts that reuse the shared cut (the lasso split, the Brush, Combine and Smooth) keep their nominal stroke
   unless they go through the Eraser's line path. The Eraser's line cut keeps each piece's share of the profile

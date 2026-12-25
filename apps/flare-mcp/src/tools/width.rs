@@ -8,7 +8,9 @@ use rmcp::{handler::server::wrapper::Parameters, tool, tool_router};
 use serde_json::{Value, json};
 
 use crate::ops::{apply, first_scene, target_layer};
-use crate::params_width::{AddPoint, MovePoint, RemovePoint, SetProfile, WidthTarget};
+use crate::params_width::{
+    AddPoint, ForgetProfile, MovePoint, RemovePoint, SaveProfile, SetProfile, WidthTarget,
+};
 use crate::server::{FlareServer, Outcome, State};
 
 #[tool_router(router = width_tools, vis = "pub(super)")]
@@ -17,20 +19,87 @@ impl FlareServer {
         description = "Width tool: give a stroke a built-in width profile (\"taper_both\", \"taper_start\", \"taper_end\", \"bulge\", \"pinch\"), or \"uniform\" to make it one width all along, as one undo step. The stroke is a stroked shape on a keyframe. Refused for a shape with no stroke, or an unknown profile."
     )]
     fn width_set_profile(&self, Parameters(a): Parameters<SetProfile>) -> Outcome {
-        let preset = if a.preset.eq_ignore_ascii_case("uniform") {
-            None
-        } else {
-            Some(
-                ProfilePreset::from_key(&a.preset)
-                    .ok_or_else(|| format!("Width: no profile named '{}'", a.preset))?,
-            )
+        // The built-in name is checked before any write; a saved name is looked up inside the
+        // write, so a missing one changes nothing.
+        let preset = match (a.preset.as_deref(), a.saved.as_deref()) {
+            (_, Some(_)) => None,
+            (Some(name), None) if name.eq_ignore_ascii_case("uniform") => None,
+            (Some(name), None) => Some(
+                ProfilePreset::from_key(name)
+                    .ok_or_else(|| format!("Width: no profile named '{name}'"))?,
+            ),
+            (None, None) => return Err("Width: give preset or saved".to_owned()),
         };
         self.write(a.target.expected_revision, |state| {
-            edit(state, &a.target, |doc, scene, at| match preset {
-                Some(preset) => width::set_preset(doc, scene, &[at], preset),
-                None => width::set_profile(doc, scene, &[at], None),
+            let profile = match a.saved.as_deref() {
+                Some(name) => Some(
+                    width::saved::find(
+                        &crate::saved_widths::load(state.settings_file.as_deref())?,
+                        name,
+                    )
+                    .and_then(|p| p.profile())
+                    .ok_or_else(|| format!("Width: no saved profile named '{}'", name.trim()))?,
+                ),
+                None => None,
+            };
+            let saved = a.saved.is_some();
+            edit(state, &a.target, |doc, scene, at| {
+                if saved {
+                    width::set_profile(doc, scene, &[at], profile.clone())
+                } else {
+                    width::set_preset(doc, scene, &[at], preset.unwrap_or(ProfilePreset::Uniform))
+                }
             })
         })
+    }
+
+    #[tool(
+        description = "Width tool: keep a stroke's width profile under `name` in the settings file (not the project), so width_set_profile can give it to any stroke with `saved`. Refused when the stroke has no profile, the name is empty or over 40 characters, or 32 are kept already. The document is not changed."
+    )]
+    fn width_save_profile(&self, Parameters(a): Parameters<SaveProfile>) -> Outcome {
+        let state = self.lock();
+        let (scene, at) = stroke_at(&state, &a.target)?;
+        let profile = width::view(state.session.document(), scene, at)
+            .and_then(|v| v.profile)
+            .ok_or_else(|| {
+                "Width: the stroke has no width profile to save: give it one first".to_owned()
+            })?;
+        let entry = width::saved::SavedProfile::new(&a.name, &profile)
+            .map_err(|e| format!("Width: {e}"))?;
+        let list = width::saved::with_saved(
+            &crate::saved_widths::load(state.settings_file.as_deref())?,
+            entry.clone(),
+        )
+        .map_err(|e| format!("Width: {e}"))?;
+        crate::saved_widths::store(state.settings_file.as_deref(), &list)?;
+        Ok(json!({ "saved": entry.name, "points": profile.points().len(), "saved_profiles": list.len() }).to_string())
+    }
+
+    #[tool(
+        description = "Width tool: the saved profiles, by name and point count, read from the settings file. Changes nothing."
+    )]
+    fn width_saved_profiles(&self) -> Outcome {
+        let state = self.lock();
+        let list = crate::saved_widths::load(state.settings_file.as_deref())?;
+        let names: Vec<Value> = list
+            .iter()
+            .map(|p| json!({ "name": p.name, "points": p.points.len() }))
+            .collect();
+        Ok(json!({ "saved_profiles": names }).to_string())
+    }
+
+    #[tool(
+        description = "Width tool: take a saved profile out of the settings file. Refused when there is no profile of that name."
+    )]
+    fn width_forget_profile(&self, Parameters(a): Parameters<ForgetProfile>) -> Outcome {
+        let state = self.lock();
+        let list = crate::saved_widths::load(state.settings_file.as_deref())?;
+        if width::saved::find(&list, &a.name).is_none() {
+            return Err(format!("Width: no saved profile named '{}'", a.name.trim()));
+        }
+        let kept = width::saved::without_saved(&list, &a.name);
+        crate::saved_widths::store(state.settings_file.as_deref(), &kept)?;
+        Ok(json!({ "forgotten": a.name.trim(), "saved_profiles": kept.len() }).to_string())
     }
 
     #[tool(

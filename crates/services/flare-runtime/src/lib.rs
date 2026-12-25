@@ -68,6 +68,7 @@ pub use movie::{
 };
 pub use picture::{STILL_ENDINGS, is_still_ending, picture_bytes};
 pub use pixels::{PixelJob, WAND_PREVIEW_SIDE, WandPicked};
+use run::run_render_with;
 pub use run::{run_audio, run_io, run_render};
 pub use sound::{SoundImportError, SoundLayer, decode_sound, sound_layer};
 pub use sprites::{MAX_SHEET_FRAMES, MAX_SHEET_SIDE, SpriteSheet, sprite_sheet};
@@ -104,6 +105,8 @@ pub struct Runtime {
     pixels: pixels::Pixels,
     /// The ffmpeg and ffprobe videos are read with, when not those on PATH.
     video_tools: Option<flare_ffmpeg::Tools>,
+    /// The ghosts of onion skin drawn on this thread, when frames are drawn inline.
+    ghosts: flare_render::OnionCache,
 }
 
 struct Workers {
@@ -129,6 +132,7 @@ impl Runtime {
             fonts: Arc::default(),
             pixels: pixels::Pixels::default(),
             video_tools: None,
+            ghosts: flare_render::OnionCache::default(),
         }
     }
 
@@ -231,16 +235,18 @@ impl Runtime {
         id
     }
 
-    pub fn submit_render(&self, job: RenderJob) {
+    pub fn submit_render(&mut self, job: RenderJob) {
         match self.workers.as_ref().and_then(|w| w.render_tx.as_ref()) {
             Some(tx) => {
                 // A send fails only if the worker is gone; draw here instead.
                 if let Err(failed) = tx.send(job) {
-                    let _ = self.done_tx.send(run_render(&failed.0));
+                    let done = run_render_with(&failed.0, &mut self.ghosts);
+                    let _ = self.done_tx.send(done);
                 }
             }
             None => {
-                let _ = self.done_tx.send(run_render(&job));
+                let done = run_render_with(&job, &mut self.ghosts);
+                let _ = self.done_tx.send(done);
             }
         }
     }

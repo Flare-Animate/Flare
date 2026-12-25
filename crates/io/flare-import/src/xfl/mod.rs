@@ -8,12 +8,14 @@
 //! visibility and lock; keyframes and their durations; symbol instances with their matrix;
 //! solid-color fills and solid strokes of drawn shapes (lines and quadratic curves), and linear
 //! gradient fills of two colors;
-//! the library as Graphic symbols; classic motion tweens between instances; PNG and JPEG library bitmaps
-//! and the bitmap instances that show them (other formats are kept as source data).
+//! the library as Graphic symbols; classic motion tweens between instances; shape tweens and their
+//! shape hints; layer depth (`frameZDepth`) and layers attached to the camera; the camera layer of
+//! a scene; PNG and JPEG library bitmaps and the bitmap instances that show them (other formats are
+//! kept as source data). The layouts are in docs/FLASH-FORMATS.md.
 //! Reported and changed: a radial gradient, or one with more than two stops, or one the file places
 //! somewhere that does not fit its shape, is imported as one color (or, with more stops, its first and
 //! last). Reported and skipped: bitmap fills, text, video, sound, scripts, filters, color
-//! effects, masks, guides, primitives, shape tweens, 3D, and symbol runtime
+//! effects, masks, guides, primitives, 3D, and symbol runtime
 //! behaviour (movie clips and buttons become Graphic symbols).
 
 use crate::xml::{Node, XmlError};
@@ -24,10 +26,13 @@ use std::io::{self, Read};
 use thiserror::Error;
 
 mod bitmap_fill;
+mod camera;
 mod color;
+mod depth;
 mod elements;
 mod entry;
 mod gradient;
+mod hints;
 mod motion;
 mod shapes;
 

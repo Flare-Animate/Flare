@@ -63,3 +63,12 @@ game-scene-hint = Glisser pour déplacer ; glisser le fond pour panoramiquer ; m
 game-keys-hint = Les flèches, Espace et Entrée pilotent le jeu pendant la lecture.
 game-scene-empty = La scène est vide. Ajoutez une entité depuis la liste.
 game-empty = Aucune entité. Nommez-en une ci-dessus et ajoutez-la.
+
+pane-game-hierarchy = Hiérarchie
+pane-game-assets = Ressources du jeu
+pane-game-inspector = Inspecteur
+pane-game-events = Événements
+menu-item-show-game-hierarchy = Hiérarchie
+menu-item-show-game-assets = Ressources du jeu
+menu-item-show-game-inspector = Inspecteur
+menu-item-show-game-events = Événements

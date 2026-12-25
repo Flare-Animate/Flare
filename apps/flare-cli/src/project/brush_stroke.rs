@@ -105,6 +105,17 @@ pub struct BrushArgs {
     /// normal only; the tip, texture and stabilizer settings do not apply to it.
     #[arg(long)]
     pub paint_brush: bool,
+    /// Draw with an art brush: the library symbol (by name or id) is laid along each stroke. With
+    /// `--art-kind stretch` its shapes are bent along the line, as wide across it as `--size`; with
+    /// `pattern` its instances are repeated along it, each `--spacing` artwork-lengths apart.
+    #[arg(long, value_name = "SYMBOL", conflicts_with = "paint_brush")]
+    pub art: Option<String>,
+    /// `stretch` (the default) or `pattern`.
+    #[arg(long, default_value = "stretch", requires = "art")]
+    pub art_kind: String,
+    /// The gap between pattern instances, in artwork lengths (pattern only).
+    #[arg(long, default_value_t = 1.0, requires = "art")]
+    pub spacing: f64,
 }
 
 /// The strokes `args` give: one from `--along`, or every one in the `--strokes` file.
@@ -231,7 +242,22 @@ pub fn brush_strokes(args: &BrushArgs) -> Result<Value> {
         duration,
         merge: args.merge,
     };
-    let plan = if args.paint_brush {
+    let plan = if let Some(text) = &args.art {
+        let kind = flare_tools::art_brush::ArtKind::from_key(&args.art_kind)
+            .ok_or_else(|| anyhow!("--art-kind is stretch or pattern, not {:?}", args.art_kind))?;
+        let symbol = crate::find::symbol_by_text(session.document(), text)?;
+        let art = flare_tools::art_brush::ArtBrush::new(kind, symbol, args.size, args.spacing)
+            .context("--size and --spacing must be numbers")?;
+        flare_tools::art_brush::lay_art_strokes(
+            session.document(),
+            placement,
+            &stroke,
+            paint,
+            &strokes,
+            &art,
+        )
+        .map_err(|e| anyhow!("art brush: {e}"))?
+    } else if args.paint_brush {
         flare_tools::paint_brush::lay_paint_strokes(
             session.document(),
             placement,

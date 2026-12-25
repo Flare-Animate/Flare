@@ -14,9 +14,15 @@ pub enum Cmd {
 
 /// Parses SVG path data with absolute commands only. A relative or unknown command is an error:
 /// the shape it belongs to is then dropped, with a note, rather than drawn wrongly.
-pub fn parse(data: &str) -> Result<Vec<Cmd>, String> {
+/// A path as read, with AniCraft's fingerprint of it (see [`Fingerprint`]).
+pub type Parsed = (Vec<Cmd>, u64);
+
+/// Parses SVG path data, and fingerprints the path as AniCraft wrote it: quadratic curves are
+/// hashed as quadratics, though they are kept as cubics, so the fingerprint can match a warp's.
+pub fn parse_with_fingerprint(data: &str) -> Result<Parsed, String> {
     let mut tokens = Tokens::new(data);
     let mut out: Vec<Cmd> = Vec::new();
+    let mut fingerprint = Fingerprint::new();
     let mut current = [0.0f64; 2];
     let mut start = [0.0f64; 2];
     let mut command: Option<char> = None;
@@ -34,6 +40,7 @@ pub fn parse(data: &str) -> Result<Vec<Cmd>, String> {
         match c {
             'M' => {
                 let p = tokens.point()?;
+                fingerprint.command(1, &[p]);
                 push(&mut out, Cmd::Move(p))?;
                 current = p;
                 start = p;
@@ -42,12 +49,14 @@ pub fn parse(data: &str) -> Result<Vec<Cmd>, String> {
             }
             'L' => {
                 let p = tokens.point()?;
+                fingerprint.command(2, &[p]);
                 push(&mut out, Cmd::Line(p))?;
                 current = p;
             }
             'Q' => {
                 let control = tokens.point()?;
                 let end = tokens.point()?;
+                fingerprint.command(3, &[control, end]);
                 let c1 = lerp_towards(current, control);
                 let c2 = lerp_towards(end, control);
                 push(&mut out, Cmd::Cubic(c1, c2, end))?;
@@ -57,10 +66,12 @@ pub fn parse(data: &str) -> Result<Vec<Cmd>, String> {
                 let a = tokens.point()?;
                 let b = tokens.point()?;
                 let end = tokens.point()?;
+                fingerprint.command(4, &[a, b, end]);
                 push(&mut out, Cmd::Cubic(a, b, end))?;
                 current = end;
             }
             'Z' => {
+                fingerprint.command(5, &[]);
                 push(&mut out, Cmd::Close)?;
                 current = start;
                 command = None;
@@ -72,7 +83,38 @@ pub fn parse(data: &str) -> Result<Vec<Cmd>, String> {
             }
         }
     }
-    Ok(out)
+    Ok((out, fingerprint.value()))
+}
+
+/// AniCraft's fingerprint of a path (`warp::fingerprint` there): FNV-1a over each command's tag
+/// (move 1, line 2, quadratic 3, cubic 4, close 5) and its points' coordinates as `f32` bits. A
+/// warp keeps the fingerprint of the outline it bent; a shape whose outline no longer has it was
+/// edited since, and its warp is stale.
+pub struct Fingerprint(u64);
+
+impl Fingerprint {
+    fn new() -> Self {
+        Fingerprint(0xcbf2_9ce4_8422_2325)
+    }
+
+    fn eat(&mut self, bits: u32) {
+        for b in bits.to_le_bytes() {
+            self.0 ^= u64::from(b);
+            self.0 = self.0.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+
+    fn command(&mut self, tag: u32, points: &[[f64; 2]]) {
+        self.eat(tag);
+        for p in points {
+            self.eat((p[0] as f32).to_bits());
+            self.eat((p[1] as f32).to_bits());
+        }
+    }
+
+    fn value(&self) -> u64 {
+        self.0
+    }
 }
 
 /// The control point of a quadratic curve as the cubic's: two thirds of the way from `from`.

@@ -44,3 +44,4 @@ menu-mock-remove-all-breakpoints = Alle Haltepunkte entfernen
 menu-mock-movie-scripts = Filmskripte...
 menu-submenu-mannequin = Gliederpuppe
 menu-submenu-snapping = Einrasten
+menu-submenu-game = Spiel

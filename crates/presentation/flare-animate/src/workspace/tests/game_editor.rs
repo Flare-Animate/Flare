@@ -3,7 +3,7 @@
 //! the panel drawn wide and phone-narrow.
 
 use super::*;
-use crate::workspace::panels::game::{GameTab, PendingField};
+use crate::workspace::panels::game::PendingField;
 use flare_game::ComponentKind;
 use flare_tools::game::{Template, blocks, items};
 
@@ -106,7 +106,7 @@ fn play_pause_and_stop_run_the_live_game_and_a_game_with_nothing_says_so() {
     let ctx = egui::Context::default();
     for frame in 0..30 {
         let area = Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 500.0));
-        let _ = nodes_in(&mut ws, &ctx, area, f64::from(frame) / 60.0);
+        let _ = nodes_in(&mut ws, &ctx, area, Pane::Game, f64::from(frame) / 60.0);
     }
     let frames = ws.game.live.as_ref().expect("live").frames();
     assert!(frames > 0, "the game stepped while it played");
@@ -117,6 +117,7 @@ fn play_pause_and_stop_run_the_live_game_and_a_game_with_nothing_says_so() {
         &mut ws,
         &ctx,
         Rect::from_min_size(Pos2::ZERO, egui::vec2(900.0, 500.0)),
+        Pane::Game,
         1.0,
     );
     assert_eq!(
@@ -137,12 +138,13 @@ fn nodes_in(
     ws: &mut Workspace,
     ctx: &egui::Context,
     area: Rect,
+    pane: Pane,
     time: f64,
 ) -> Vec<(egui::accesskit::NodeId, Rect)> {
     ctx.enable_accesskit();
     let mut out = ctx.run_ui(input(time, vec![]), |ui| {
         ui.scope_builder(egui::UiBuilder::new().max_rect(area), |ui| {
-            ws.pane_contents(ui, Pane::Game)
+            ws.pane_contents(ui, pane)
         });
     });
     out.textures_delta.clear();
@@ -164,7 +166,7 @@ fn nodes_in(
 }
 
 #[test]
-fn the_panel_draws_wide_and_phone_narrow_without_a_control_past_the_edge() {
+fn each_game_pane_draws_wide_and_phone_narrow_without_a_control_past_the_edge() {
     for (width, height) in [(1000.0_f32, 600.0_f32), (390.0, 700.0)] {
         let mut ws = workspace();
         for template in [Template::Player, Template::Platform, Template::Coin] {
@@ -173,20 +175,22 @@ fn the_panel_draws_wide_and_phone_narrow_without_a_control_past_the_edge() {
         }
         let ctx = egui::Context::default();
         let area = Rect::from_min_size(Pos2::ZERO, egui::vec2(width, height));
-        let tabs = if width < 700.0 { 5 } else { 1 };
-        for tab in 0..tabs {
-            if width < 700.0 {
-                ws.game.tab = GameTab::ALL[tab];
-            }
+        for pane in [
+            Pane::Game,
+            Pane::GameHierarchy,
+            Pane::GameAssets,
+            Pane::GameInspector,
+            Pane::GameEvents,
+        ] {
             let mut nodes = Vec::new();
             for step in 0..3 {
-                nodes = nodes_in(&mut ws, &ctx, area, f64::from(step) * 0.1);
+                nodes = nodes_in(&mut ws, &ctx, area, pane, f64::from(step) * 0.1);
             }
-            assert!(!nodes.is_empty(), "{width}: tab {tab} drew something");
+            assert!(!nodes.is_empty(), "{width}: {pane:?} drew something");
             for (_, rect) in nodes {
                 assert!(
                     rect.min.x < area.right() && rect.min.x >= area.left() - 1.0,
-                    "{width}: a control starts at {} outside the panel",
+                    "{width}: {pane:?}: a control starts at {} outside the panel",
                     rect.min.x
                 );
             }

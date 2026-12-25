@@ -301,6 +301,8 @@ pub struct Workspace {
     live_erase: Option<tools::eraser::LiveErase>,
     /// The tip the brush paints with, and the nibs kept under a name.
     brush_shelf: flare_tools::brush::BrushShelf,
+    /// The width profiles the person saved (Width tool, Saved profiles); kept in the preferences.
+    width_profiles: Vec<flare_tools::width::saved::SavedProfile>,
     /// How thin a brush stroke gets at the lightest touch, as a fraction of its size.
     brush_light: f32,
     /// How quickly brush width grows with pressure.

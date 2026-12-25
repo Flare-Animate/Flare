@@ -3,6 +3,7 @@
 //! gesture into the command batch that makes it, so the tool, the command line and the MCP server
 //! make the same edit. A batch is one undo step, and a refused one changes nothing.
 
+pub mod saved;
 #[cfg(test)]
 mod tests;
 

@@ -36,7 +36,7 @@ fn hit_json(document: &Document, hit: &Hit) -> Value {
     })
 }
 
-fn symbol_by_text(document: &Document, text: &str) -> Result<SymbolId, String> {
+pub(crate) fn symbol_by_text(document: &Document, text: &str) -> Result<SymbolId, String> {
     if let Ok(uuid) = Uuid::parse_str(text) {
         let id = SymbolId::from_uuid(uuid);
         if document.symbol(id).is_some() {

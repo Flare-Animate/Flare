@@ -24,6 +24,10 @@ pub fn set_app_root(root: PathBuf) {
 
 /// Where settings are kept: the dock layout and the preferences.
 fn settings_dir() -> Option<PathBuf> {
+    // `FLARE_CONFIG_DIR` names the settings folder outright (tests and portable installs use it).
+    if let Some(dir) = std::env::var_os("FLARE_CONFIG_DIR").filter(|d| !d.is_empty()) {
+        return Some(PathBuf::from(dir));
+    }
     if let Some(root) = APP_ROOT.get() {
         return Some(root.join("config"));
     }

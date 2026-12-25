@@ -59,6 +59,7 @@ pub(super) fn write_frame(
     out: &mut Xml,
     span: &FrameSpan,
     layer: Anchor,
+    depth: Option<f64>,
     place: &str,
     ctx: &mut Ctx<'_>,
 ) {
@@ -67,21 +68,22 @@ pub(super) fn write_frame(
         a("duration", span.duration().get()),
     ];
     match (span.tween(), span.content()) {
-        (Tween::Linear, Content::Instance(_)) => attrs.push(a("tweenType", "motion")),
+        (Tween::Linear, Content::Instance(_) | Content::Camera(_)) => {
+            attrs.push(a("tweenType", "motion"));
+        }
         (Tween::Shape, Content::Shape(_)) => attrs.push(a("tweenType", "shape")),
         _ => {}
-    }
-    if !span.hints().is_empty() {
-        ctx.notes.push(Diagnostic {
-            severity: Severity::Info,
-            location: place.to_owned(),
-            message: "the shape hints of this shape tween were not written, so Animate morphs it without them".into(),
-        });
     }
     if span.tween() != Tween::None && span.ease() != 0 {
         attrs.push(a("acceleration", span.ease()));
     }
+    if let Some(depth) = depth {
+        attrs.push(a("frameZDepth", num(depth)));
+    }
     out.open("DOMFrame", attrs);
+    if !span.hints().is_empty() {
+        super::hints::write_hints(out, span.hints());
+    }
     out.open("elements", []);
     // Animate keeps every element of a keyframe in the one <elements>, bottom to top.
     for element in span.elements() {
@@ -90,13 +92,14 @@ pub(super) fn write_frame(
             Content::Instance(instance) => write_instance(out, instance, ctx.names),
             // XFL names a bitmap by a library item and an embedded image file, which the
             // document does not carry in that form yet.
-            Content::Bitmap(_) => ctx.notes.push(Diagnostic {
-                severity: Severity::Warning,
-                location: format!("frame {}", span.start()),
-                message: "a bitmap was not written: XFL export of bitmaps is not built yet".into(),
-            }),
-            // XFL's camera layer is not written (see `write_layer`).
-            Content::Camera(_) => {}
+            Content::Bitmap(bitmap) => super::bitmaps::write_instance(
+                out,
+                bitmap,
+                &ctx.names.bitmaps,
+                &format!("frame {}", span.start()),
+                &mut ctx.notes,
+            ),
+            Content::Camera(camera) => super::camera::write_camera(out, camera),
             // The bones are not written: each pose becomes its instances where it puts them.
             Content::Armature(armature) => {
                 for (joint, placed) in armature.joints().iter().zip(armature.placements()) {
@@ -121,7 +124,7 @@ pub(super) fn write_frame(
                     approximated,
                     ..
                 } = ctx;
-                write_shape(out, shape, place, notes, approximated);
+                write_shape(out, shape, place, notes, approximated, &ctx.names.bitmaps);
             }
         }
     }
@@ -197,21 +200,6 @@ pub(super) fn write_layer(
             message: "Animate has no raster layers, so the layer opens as an ordinary layer holding its pictures".into(),
         });
     }
-    if layer.is_camera() {
-        // Written as an empty layer so the others keep their places.
-        ctx.notes.push(Diagnostic {
-            severity: Severity::Warning,
-            location: format!("{place} / layer \"{}\"", layer.name()),
-            message: "the camera layer is not written to XFL; its keyframes were left out".into(),
-        });
-    }
-    if layer.has_depth() || layer.is_attached() {
-        ctx.notes.push(Diagnostic {
-            severity: Severity::Warning,
-            location: format!("{place} / layer \"{}\"", layer.name()),
-            message: "the layer's depth and its attachment to the camera are not written to XFL; the layer is written on the stage plane".into(),
-        });
-    }
     if layer
         .spans()
         .iter()
@@ -248,7 +236,9 @@ pub(super) fn write_layer(
                 .into(),
         });
     }
-    if layer.is_folder() {
+    if layer.is_camera() {
+        attrs.push(a("layerType", "camera"));
+    } else if layer.is_folder() {
         attrs.push(a("layerType", "folder"));
         if let Some(parent) = folder_parent {
             attrs.push(a("parentLayerIndex", parent));
@@ -274,6 +264,9 @@ pub(super) fn write_layer(
         }
     } else if let Some(parent) = mask_parent {
         attrs.push(a("parentLayerIndex", parent));
+    }
+    if layer.is_attached() {
+        attrs.push(a("attachedToCamera", "true"));
     }
     if let Some(color) = layer.outline() {
         attrs.push(a("color", hex(color)));
@@ -324,7 +317,19 @@ pub(super) fn write_layer(
             out.empty("elements", []);
             out.close("DOMFrame");
         }
-        write_frame(out, span, Anchor::Layer(layer.id()), &here, ctx);
+        for message in super::depth::unwritten_changes(layer, span) {
+            ctx.notes.push(Diagnostic {
+                severity: Severity::Warning,
+                location: format!("{here} / frame {}", span.start()),
+                message: message.into(),
+            });
+        }
+        let depth = if super::depth::takes_depth(layer) {
+            super::depth::frame_depth(layer, span.start())
+        } else {
+            None
+        };
+        write_frame(out, span, Anchor::Layer(layer.id()), depth, &here, ctx);
         cursor = span.end();
     }
     out.close("frames");
@@ -339,7 +344,19 @@ pub(super) fn write_timeline(
     owner: Anchor,
     ctx: &mut Ctx<'_>,
 ) {
-    out.open("DOMTimeline", [a("name", name)]);
+    let mut attrs = vec![a("name", name)];
+    // Animate records whether the camera and layer depth are on; a file with neither says nothing.
+    if timeline.layers().iter().any(|l| l.is_camera()) {
+        attrs.push(a("cameraLayerEnabled", "true"));
+    }
+    if timeline
+        .layers()
+        .iter()
+        .any(|l| l.is_attached() || l.has_depth())
+    {
+        attrs.push(a("layerDepthEnabled", "true"));
+    }
+    out.open("DOMTimeline", attrs);
     out.open("layers", []);
     let count = timeline.layers().len();
     // Layers written so far, kept ones included: a mask is referred to by this index.

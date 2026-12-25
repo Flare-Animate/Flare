@@ -40,7 +40,6 @@ that this documentation change resolves them.
 - Drawing quality: brush dynamics (custom nib, drawn pressure curves, velocity and flow responses, a speed-aware stabilizer, quarter-sine tapers, inking-pen profiles, textured vector brushes (bristles and grain, with Dry brush, Bristle, Charcoal, Chalk and Crayon profiles), a brush gallery of sample strokes, pen pressure on the Pencil, and Brush strokes laid from points with any profile on the command line and the MCP server (`flare brush`, `brush_stroke`) are in; pen profiles import from Photoshop's legacy `.abr` and Krita's `.kpp` and `.bundle` in `flare_import::brushes`, wired into every surface (File > Import > Import Brush Presets on the desktop and web, `flare brush-import`, the MCP's `import_brush_profiles`; OpenToonz preset containers remain unsupported), a Raster Brush that paints pixels with color mixing on every surface, Convert to Bitmap so drawn strokes can be painted into, and tracing a bitmap into vector shapes
 - SWF that keeps more of the document: buttons with their states, shape tweens as morphs, masks of several shapes and sounds inside symbols. Flash 3D engine recognition on import is in (issue #230: the import names the engine a movie's scripts are written against, and counts its embedded binary blocks; running the movie stays Ruffle's job. A movie's scripts can be read and their strings patched, `flare scripts` and the MCP's `movie_scripts` and `patch_movie_strings`; simple methods show recovered statements alongside the instructions)
 - Motion Editor, remaining: per-property graphs (the segment editor with draggable handles, family, easing, handle kind, copy, paste and reset is in)
-- Importing artwork from SVG and Photoshop files
 - Bones and inverse kinematics (the Bone and Bind tools)
 - Editable keyboard shortcuts: done (registry, nine sets, editor, CLI and MCP, up to four shortcuts to a command or tool; every chord - a command on Ctrl, Cmd, Alt or a function key - is dispatched from the map in the window, see SURFACES)
 - The Magnet, for bending line art by pulling it: done (library, desktop and browser tool, CLI and MCP; after OpenToonz's)
@@ -55,8 +54,8 @@ Where Animate already has a feature (mask layers, the Width tool, Asset Warp rig
 
 Drawing and tools
 - The rest of Animate's tools: 3D Rotation and Translation and Deco
-- Art and pattern brushes for the Paint Brush (the Paint Brush itself is in: see UI.md), and tablet tilt
-- Layer depth (2.5D with the camera) and layers attached to the camera: done (see [decisions/LAYER-DEPTH.md](decisions/LAYER-DEPTH.md)); still to do: XFL import and export of depth and attachment
+- Tablet tilt (art and pattern brushes are in: see decisions/ART-BRUSH.md)
+- Layer depth (2.5D with the camera) and layers attached to the camera: done (see [decisions/LAYER-DEPTH.md](decisions/LAYER-DEPTH.md)), and so are XFL import and export of depth and attachment (see [FLASH-FORMATS.md](FLASH-FORMATS.md))
 - Rich text (mixed styles in one field) and text menu commands
 - Bitmap compression settings; importing Illustrator (`.ai`) files
 - Editable vector brushes: a stroke that keeps its centerline, pressure samples and a width profile, so its taper and curve can be changed after it is drawn, with reusable brush presets and a better width-profile editor
@@ -75,7 +74,6 @@ Timeline, symbols and library
 - Effects beyond a scene layer's node graph (built: the Effects panel, `flare fx` and the MCP effect tools, see ARCHITECTURE.md): effects on symbols, folders and the scene's output, settings keyed over time, and more kinds of node (motion blur along real movement, rain, light rays)
 - An ordered, non-destructive effect stack for post-processing objects, groups and the scene's output
 - Powerful shaders (#245): a bounded CPU graph evaluator, source-image filter, document shader library, atomic edit command, `.flare` schema v5 records, portable graph import/export, CLI/MCP library tools, and on-demand CLI/MCP frame rendering through a bounded stack are built; timeline-attached effects, desktop/browser authoring UI, OpenToonz Shader Fx compatibility, and Unity/Blender graph import remain unimplemented (see [SHADERS.md](SHADERS.md))
-- Find and Replace across text, fonts, colors and symbols
 - Shared and external libraries, and an Assets panel
 - A visual Frame Picker for a Graphic's first frame
 - History panel extras: replaying steps and saving them as a command
@@ -133,8 +131,11 @@ or refused with a reason.
 
 ### Not planned
 
-Android, P2P remote control, Adobe/Harman AIR and Flex SDK targets, and OpenToonz's
-raster painting and xsheet. [PARITY.md](PARITY.md) says why for each. (The FX schematic was
+P2P remote control, Adobe/Harman AIR and Flex SDK targets, and OpenToonz's
+raster painting and xsheet. [PARITY.md](PARITY.md) says why for each.
+
+Android is planned, not on this list: the Android app (`flare-android`) exists, and its store
+package (an App Bundle) and device testing are still to come. (The FX schematic was
 reversed from this list: a scene layer's effects are a node graph in the Effects panel.)
 
 | Milestone | Scope | Status |
@@ -154,7 +155,7 @@ If drawing, exporting and playing do not all work well, Flare is not released. W
 1. **MP4**: done, in pure Rust and desktop only (`flare-video`: `rusty_h264` for the picture, OxideAV's `oxideav-aac` for the sound, `muxide` for the container). Checked against the decoders of `rusty_h264` and `oxideav-aac` and, where one is installed, against ffprobe and ffmpeg. The sound encoder's one-frame delay is cancelled by holding the first picture that long (the container has no edit list), pinned by a test against the encoder itself. `rusty_h264` runs with its SIMD kernels (1.9 times faster than the scalar build on arm64, same bytes out; not measured on x86-64). Shipping H.264 and AAC encoders is accepted, as every media application does. Not measured: how the encoders hold up on long real animation and music.
 2. **Symbols that behave like Animate's**: done in the model, the file, XFL, `flare-eval` and the Properties panel: a symbol is a Graphic, a Movie Clip (its own clock) or a Button (shows Up), a Graphic instance has Loop, Play Once, Single Frame, Loop Reverse and Play Once Reverse with a first frame (`symbol_frame`, property-tested), and `SetInstancePlayback` sets it as one undo step from every surface. An instance has Animate's Color Effect (Brightness, Tint, Alpha, Advanced), which a motion tween blends from one keyframe to the next, on every surface and in every format that has a place for it (see SURFACES.md). Still to do: a Graphic's Last frame (Animate loops between First and Last), Button states beyond Up, a Movie Clip's instance name for scripts, filters, blend modes, cache-as-bitmap and 9-slice scaling grids.
 3. **Merge drawing**, after **many elements in a keyframe** (done through stage 3 of [decisions/ELEMENTS.md](decisions/ELEMENTS.md): drawing no longer makes a layer per shape; stage 4, keeping a whole FLA's elements through save and open, remains; stage 5 is done in its first part: with Object Drawing off, overlapping shapes cut and join each other and strokes and fills are separate elements, without shared edges yet): Flash's planar-map shapes, where overlapping shapes cut and merge each other and strokes and fills are edited separately. The largest gap in [PARITY.md](PARITY.md) and a change to the document model, not a feature on top of it.
-4. **Camera**: done in code: a camera layer and tool whose keyframed position, zoom and rotation drive every export, the SWF and HTML5 pages, and a preview of the stage (real Ruffle draws the same picture as Flare). Layer depth and attaching layers to the camera are done too (the Layer Depth panel, `docs/decisions/LAYER-DEPTH.md`). Still to do: someone using it by hand, XFL import and export of the camera, and XFL import and export of depth and attachment.
+4. **Camera**: done in code: a camera layer and tool whose keyframed position, zoom and rotation drive every export, the SWF and HTML5 pages, and a preview of the stage (real Ruffle draws the same picture as Flare). Layer depth and attaching layers to the camera are done too (the Layer Depth panel, `docs/decisions/LAYER-DEPTH.md`). XFL import and export of the camera, depth and attachment are done too (`docs/FLASH-FORMATS.md`). Still to do: someone using it by hand.
 5. **Bones**: done in code: the Bone tool links symbol instances into an armature layer, the Selection tool poses it by inverse kinematics (joint limits, roots that move the whole armature), poses are keyframes that tween, and every export, SWF and HTML5 shows them; the command line and the MCP server do the same. Still to do: someone using it by hand, bones inside a shape and the Bind tool, XFL import and export of the armature itself (Animate's IK format), and pinning a joint while the rest is dragged.
 6. **Timeline controls** good enough to animate with, and **Ruffle** playback proven against a real player.
 7. **SWF that keeps its symbols**: symbols are published as sprites, each on the clock its playback says, and a real Ruffle plays them as Flare does (done). Still to do: buttons as buttons with their states (`DefineButton2`; today a Button is a sprite showing its Up state), shape tweens as morphs (`DefineMorphShape`; today each step is its own shape), masks of several shapes, and sounds inside symbols. The HTML5 page is still baked.

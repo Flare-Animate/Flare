@@ -20,14 +20,15 @@ first thing taken over and are in the importer and Flash adapter tests.
 | FlipaClip layout profile, custom room layouts | Flare has dockable panels, Animate's icon strip, and named workspaces with Animate's switcher (five built in, the person's own saved under a name, each reset to how it was built in or saved); room layouts from OpenToonz profiles are not read by the interface |
 | Auto-update with SHA-256 verification | Planned after the first release exists to update from |
 | Windows installer (NSIS), Chocolatey | Planned; see [RELEASE.md](RELEASE.md) |
-| Android build, P2P remote control | Not planned |
+| Android build | Planned (the app exists; the store package is still to come) |
+| P2P remote control | Not planned |
 | Game ECS and game creation | Reversed: planned and in progress as `flare-game`; see [GAME.md](GAME.md). The C++ scaffold's systems were mostly empty, so the port defines their small behaviour and lists what is still open. Scripts stay unrun |
 | Adobe/Harman AIR and Flex SDK targets (a Flash-era app toolchain) | Not planned: Flare publishes SWF and HTML5, and ActionScript is not run |
 | OpenToonz's raster painting and xsheet | Not planned: they belong to a different kind of tool than Animate (Flare's own Raster Brush paints the document's bitmaps; OpenToonz's raster levels and their tools are what is not planned) |
 | OpenToonz's FX schematic | Reversed: built as a scene layer's effect graph, the Effects panel (`flare-fx`, ARCHITECTURE.md), with Drop Shadow, Glow, Blur, Adjust Color, Tint, Opacity, Snow and Over written fresh, not ported from `stdfx` |
 | Trace Bitmap (threshold, minimum area, curve fit, corners; a centerline mode) | Planned, high priority (drawing quality) |
 | Motion Editor: per-property graphs, key drag and retime, per-property eases | Planned, high priority |
-| Import SVG and Photoshop (a bitmap per layer, visibility, opacity); Illustrator later | Planned: SVG and PSD high priority, `.ai` lower |
+| Import SVG and Photoshop (a bitmap per layer, visibility, opacity); Illustrator later | SVG import and PSD import are in (SURFACES.md); Illustrator (`.ai`) is not started |
 | Find and Replace, shared libraries and the Assets panel, History replay and Save as Command | Planned, lower priority |
 | Layer depth (2.5D with the camera), and layers attached to the camera | Built: Window > Layer Depth, with its keys and the `.anicraft` import; see [decisions/LAYER-DEPTH.md](decisions/LAYER-DEPTH.md). XFL is not written (no public format description) |
 | Legacy binary `.fla` (CS4 and before) | Partly built: the stage, frame rate, background and library names and types are read into a skeleton project with a warning; drawings, timelines, text and media are not (checked only on Ruffle's small MX 2004/8-era test files) |

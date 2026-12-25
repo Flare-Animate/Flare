@@ -32,6 +32,7 @@ mod primitive;
 mod project;
 mod rate;
 mod rig_project;
+mod saved_widths;
 mod scripts;
 mod sequence;
 mod shader;

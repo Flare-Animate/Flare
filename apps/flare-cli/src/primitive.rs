@@ -17,6 +17,9 @@ pub enum PrimitiveCommand {
     Set(SetArgs),
     /// Read a primitive's options without changing the file.
     Show(TargetArgs),
+    /// Break Apart: the outline becomes an ordinary shape with the same place, and no options.
+    /// One undo step. A shape that is not a live primitive is refused.
+    BreakApart(TargetArgs),
 }
 
 /// Which element: the keyframe at `--at`, its layer (else the first) and the element in it.
@@ -70,6 +73,7 @@ pub fn run(op: PrimitiveCommand) -> Result<Value> {
     match op {
         PrimitiveCommand::Set(args) => set(&args),
         PrimitiveCommand::Show(args) => show(&args),
+        PrimitiveCommand::BreakApart(args) => break_apart(&args),
     }
 }
 
@@ -127,6 +131,16 @@ fn set(args: &SetArgs) -> Result<Value> {
     let (now, _) = primitive::primitive_at(session.document(), scene, at)
         .context("the element is not a Rectangle or Oval Primitive")?;
     Ok(json!({ "frame": args.target.at, "changed": changed, "primitive": primitive_json(&now) }))
+}
+
+fn break_apart(args: &TargetArgs) -> Result<Value> {
+    let mut session = open_session(&args.path)?;
+    let (scene, at) = target_at(&session, args)?;
+    let commands = primitive::break_apart(session.document(), scene, at)
+        .context("the element is not a Rectangle or Oval Primitive")?;
+    session.apply(commands)?;
+    commit_session(&session, &args.path)?;
+    Ok(json!({ "frame": args.at, "changed": true, "primitive": null }))
 }
 
 fn show(args: &TargetArgs) -> Result<Value> {

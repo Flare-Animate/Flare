@@ -23,6 +23,9 @@ pub struct Permissions {
 
 pub(crate) struct State {
     pub session: EditorSession,
+    /// The settings file the saved width profiles are read from and written to; the person's own
+    /// when `None`. A test names one of its own.
+    pub settings_file: Option<PathBuf>,
     pub path: PathBuf,
     /// The file at `path` was written by this server (save_as), so saving may replace it whatever
     /// the project was opened from.
@@ -63,6 +66,7 @@ impl FlareServer {
         Ok(Self {
             state: Arc::new(Mutex::new(State {
                 session: EditorSession::new(document),
+                settings_file: None,
                 path,
                 owned: false,
                 permissions,
@@ -74,6 +78,13 @@ impl FlareServer {
             })),
             tool_router: Self::router(),
         })
+    }
+
+    /// Keeps the saved width profiles in `file` instead of the person's own settings file.
+    #[must_use]
+    pub fn with_settings_file(self, file: PathBuf) -> Self {
+        self.lock().settings_file = Some(file);
+        self
     }
 
     /// Makes the fonts in `fonts` (the bytes of font files) known to text by their family names.

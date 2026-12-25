@@ -1,6 +1,6 @@
-//! The Game panel's state and edits. The panel is a small game-engine editor: a scene view of the
+//! The game's state and edits. The game is a small game-engine editor: a scene view of the
 //! entities, an entity list, an inspector, an asset list, an event sheet and Play, Pause and Stop
-//! over a live run (see `game_layout`). Every edit is `flare_tools::game`'s, the same `flare game`
+//! over a live run (see `game_layout`, which draws each as its own pane). Every edit is `flare_tools::game`'s, the same `flare game`
 //! and the MCP server make, so each is one undo step and the library refuses what is not valid.
 
 use std::collections::HashMap;
@@ -10,27 +10,6 @@ use flare_game::{ComponentKind, EntityId, parse_fields};
 use flare_tools::game::{self as model, LiveRun, Template};
 
 use crate::workspace::Workspace;
-
-/// The sections the panel shows one at a time when it is too narrow for all of them.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum GameTab {
-    #[default]
-    Scene,
-    Entities,
-    Inspector,
-    Assets,
-    Events,
-}
-
-impl GameTab {
-    pub(crate) const ALL: [GameTab; 5] = [
-        GameTab::Scene,
-        GameTab::Entities,
-        GameTab::Inspector,
-        GameTab::Assets,
-        GameTab::Events,
-    ];
-}
 
 /// An entity being dragged in the scene view: where it will land when let go.
 #[derive(Clone, Copy, Debug)]
@@ -60,7 +39,6 @@ pub(crate) struct PendingField {
 /// What the panel remembers while it is open.
 pub(crate) struct GamePanel {
     pub(crate) selected: Option<EntityId>,
-    pub(crate) tab: GameTab,
     pub(crate) new_name: String,
     pub(crate) template: Template,
     pub(crate) kind: ComponentKind,
@@ -93,7 +71,6 @@ impl Default for GamePanel {
     fn default() -> Self {
         Self {
             selected: None,
-            tab: GameTab::default(),
             new_name: String::new(),
             template: Template::Empty,
             kind: ComponentKind::ALL[0],

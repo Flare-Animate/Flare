@@ -82,10 +82,10 @@ pub fn unchanged_movie(document: &Document) -> Option<SharedOrigin> {
 /// [`crate::export_xfl`].
 pub(crate) fn export(document: &Document) -> Result<Output, ExportError> {
     let Some(origin) = document.origin() else {
-        return build_xfl(document, &HashMap::new());
+        return build_xfl(document, &HashMap::new(), &HashMap::new());
     };
     if origin.kind() == OriginKind::Swf {
-        let mut output = build_xfl(document, &HashMap::new())?;
+        let mut output = build_xfl(document, &HashMap::new(), &HashMap::new())?;
         output.lossless = Lossless::rebuilt(
             "the project was imported from a Flash movie (.swf), which is not an XFL or FLA file; the library and timelines are rebuilt from what Flare understood of it",
         );
@@ -94,7 +94,7 @@ pub(crate) fn export(document: &Document) -> Result<Output, ExportError> {
     let print = match flare_storage::fingerprint(document) {
         Ok(print) => print,
         Err(error) => {
-            let mut output = build_xfl(document, &HashMap::new())?;
+            let mut output = build_xfl(document, &HashMap::new(), &HashMap::new())?;
             output.lossless = Lossless::rebuilt(format!(
                 "the project could not be compared with the file it was imported from ({error})"
             ));
@@ -150,14 +150,16 @@ fn edited(
             reuse.insert(symbol.id(), bare.to_owned());
         }
     }
-    let mut output = build_xfl(document, &reuse)?;
     let entries = entries_of(origin);
     let mut originals: HashMap<&str, &[u8]> = HashMap::new();
     for file in &entries.files {
         originals.insert(file.name.as_str(), file.bytes.as_slice());
     }
+    let mut output = build_xfl(document, &reuse, &originals)?;
 
-    let mut kept: Vec<(String, Vec<u8>)> = Vec::new();
+    // The bitmaps Flare writes from the document are already in `output.kept`; the originals
+    // below are carried over only where those do not write the same name.
+    let mut kept: Vec<(String, Vec<u8>)> = std::mem::take(&mut output.kept);
     let mut reused: Vec<String> = Vec::new();
 
     // The main document, as it was, when nothing it holds changed and every library file it lists

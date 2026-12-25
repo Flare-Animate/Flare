@@ -42,6 +42,8 @@ const SAME_AS_ENGLISH: &[(&str, &str)] = &[
     ("cs", "menu-item-tool-magnet"),
     // So is Polygon in German.
     ("de", "menu-item-tool-polygon"),
+    // Inspector is the same word in Spanish.
+    ("es", "menu-item-show-game-inspector"),
 ];
 
 fn allowed(tag: &str, key: &str) -> bool {

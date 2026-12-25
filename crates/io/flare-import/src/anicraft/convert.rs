@@ -18,7 +18,7 @@ use flare_document::{
 use glamx::DAffine2;
 use serde_json::Value;
 
-use super::path::Cmd;
+use super::path::Parsed;
 use super::wire;
 use crate::xfl::{Diagnostic, Severity};
 
@@ -35,7 +35,7 @@ pub(crate) const MAX_SYMBOLS: usize = 10_000;
 
 pub(crate) struct Converter<'a> {
     /// The envelope's path table, parsed; `None` where an entry could not be read.
-    pub paths: &'a [Option<Vec<Cmd>>],
+    pub paths: &'a [Option<Parsed>],
     /// Library symbols, by their AniCraft id, with the Flare id each becomes.
     pub library: HashMap<u64, SymbolId>,
     /// Library bitmaps by their AniCraft id, for picture fills.

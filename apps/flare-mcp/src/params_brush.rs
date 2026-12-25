@@ -67,6 +67,12 @@ pub struct BrushStrokes {
     /// reshape it), not a filled outline. The Paint Brush has no modes, so `mode` must be normal
     /// or left out; the tip, texture and stabilizer settings do not apply to it.
     pub paint_brush: Option<bool>,
+    /// An art brush: the library symbol (by name or id) laid along each stroke. `art_kind` is
+    /// `stretch` (the default: its shapes bent along the line, as wide across it as `size`) or
+    /// `pattern` (its instances repeated along it, each `spacing` artwork-lengths apart).
+    pub art: Option<String>,
+    pub art_kind: Option<String>,
+    pub spacing: Option<f64>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
 }

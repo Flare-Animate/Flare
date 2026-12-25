@@ -8,6 +8,10 @@ use super::*;
 /// The smallest window the workspace is laid out for, in points: the tool strip and the panels
 /// at their usual widths still leave the stage room, and nothing is cut off at the window's edge.
 pub const MIN_WINDOW_SIZE: [f32; 2] = flare_ui::scale::LAYOUT_MIN;
+/// The room a menu leaves above and below it, so its frame and the bar's edge stay in view.
+const MENU_MARGIN: f32 = 24.0;
+/// The shortest a scrolling menu is, however small the window.
+const MENU_LEAST: f32 = 120.0;
 
 impl Workspace {
     // ---- UI --------------------------------------------------------------------------
@@ -80,7 +84,13 @@ impl Workspace {
             egui::Panel::right("panel_rail")
                 .exact_size(rail::rail_width(self.touch))
                 .frame(egui::Frame::new().fill(flare_ui::theme::chrome()))
-                .show(ui, |ui| self.panel_rail(ui));
+                .show(ui, |ui| {
+                    // The strip holds more icons than a short window has room for: it scrolls
+                    // rather than running off the bottom edge.
+                    egui::ScrollArea::vertical()
+                        .id_salt("panel_rail_scroll")
+                        .show(ui, |ui| self.panel_rail(ui));
+                });
         }
         let gutter = flare_ui::theme::GUTTER as i8;
         egui::CentralPanel::default()
@@ -338,8 +348,21 @@ impl Workspace {
             .then(|| tr!(self, "video-browser"))
     }
 
-    /// The entries of one menu, with a menu inside it opened as its own.
+    /// The entries of one menu, with a menu inside it opened as its own. On a touch screen a menu
+    /// taller than the window (the Window menu on a phone) scrolls, so its last entries are
+    /// reachable by a finger; with a pointer every menu is drawn whole.
     pub(super) fn menu_entries(&mut self, ui: &mut egui::Ui, entries: &[MenuEntry]) {
+        if !self.touch {
+            return self.menu_entry_list(ui, entries);
+        }
+        let room = (ui.ctx().content_rect().height() - MENU_MARGIN).max(MENU_LEAST);
+        egui::ScrollArea::vertical()
+            .id_salt(("menu-entries", entries.len()))
+            .max_height(room)
+            .show(ui, |ui| self.menu_entry_list(ui, entries));
+    }
+
+    fn menu_entry_list(&mut self, ui: &mut egui::Ui, entries: &[MenuEntry]) {
         for entry in entries {
             match entry {
                 MenuEntry::Action(action) => self.action_item(ui, *action),

@@ -63,3 +63,12 @@ game-scene-hint = Перетаскивайте для перемещения; ф
 game-keys-hint = Во время игры управляйте стрелками, пробелом и Enter.
 game-scene-empty = Сцена пуста. Добавьте сущность из списка.
 game-empty = Сущностей пока нет. Введите имя выше и добавьте.
+
+pane-game-hierarchy = Иерархия
+pane-game-assets = Ресурсы игры
+pane-game-inspector = Свойства
+pane-game-events = События
+menu-item-show-game-hierarchy = Иерархия
+menu-item-show-game-assets = Ресурсы игры
+menu-item-show-game-inspector = Свойства
+menu-item-show-game-events = События

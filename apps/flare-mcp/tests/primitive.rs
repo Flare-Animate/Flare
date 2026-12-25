@@ -93,3 +93,34 @@ async fn a_reshaped_primitive_is_refused_by_name() {
         "{text}"
     );
 }
+
+#[tokio::test]
+async fn break_apart_makes_a_primitive_an_ordinary_shape_and_undo_brings_it_back() {
+    let f = fixture(true, false).await;
+    f.ok(
+        "draw_rect_primitive",
+        json!({ "x": 0.0, "y": 0.0, "width": 80.0, "height": 40.0, "radius": 8.0 }),
+    )
+    .await;
+    let broken = f.ok("break_apart_primitive", json!({ "at": 0 })).await;
+    assert_eq!(broken["changed"], true, "{broken}");
+    let (failed, shown) = f.tool("show_primitive", json!({ "at": 0 })).await;
+    assert!(
+        failed
+            && shown
+                .to_string()
+                .contains("not a Rectangle or Oval Primitive"),
+        "{shown}"
+    );
+    let (failed, again) = f.tool("break_apart_primitive", json!({ "at": 0 })).await;
+    assert!(
+        failed
+            && again
+                .to_string()
+                .contains("not a Rectangle or Oval Primitive"),
+        "{again}"
+    );
+    f.ok("undo", json!({})).await;
+    let shown = f.ok("show_primitive", json!({ "at": 0 })).await;
+    assert_eq!(shown["primitive"]["kind"], "rect", "{shown}");
+}

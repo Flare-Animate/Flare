@@ -63,3 +63,12 @@ game-scene-hint = Arrastra para mover; arrastra el fondo para desplazar; usa la 
 game-keys-hint = Las flechas, Espacio e Intro controlan el juego mientras se reproduce.
 game-scene-empty = La escena aún está vacía. Añade una entidad de la lista.
 game-empty = Aún no hay entidades. Ponle nombre a una arriba y añádela.
+
+pane-game-hierarchy = Jerarquía
+pane-game-assets = Recursos del juego
+pane-game-inspector = Inspector
+pane-game-events = Eventos
+menu-item-show-game-hierarchy = Jerarquía
+menu-item-show-game-assets = Recursos del juego
+menu-item-show-game-inspector = Inspector
+menu-item-show-game-events = Eventos

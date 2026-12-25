@@ -22,6 +22,7 @@ format is known from notes but no real file was checked by hand. "Not built" mea
 | XFL folder and `.xfl` stub | `flare-import` `xfl/` | Verified by the existing `xfl*` tests | the XFL test suite (not the corpus) |
 | XFL motion tweens on instances, classic (`motion`) and motion object (`motion object`) | `flare-import` `xfl/timeline.rs`, `xfl/motion/` | Classic: a linear transform tween with the frame's `acceleration`. Motion object: the `AnimationCore` curves of X, Y, rotation, skew X and scale are sampled into one keyframe per frame (`tests/xfl_motion.rs`), so the motion follows the file's handles. Unsupported time maps, skew Y, colour and filter curves are reported, and a tween over 4096 frames stays linear | one real sample, Flashbang's `audio/sound2.fla` (see the motion section below) |
 | XFL library bitmaps (PNG and baseline JPEG) and `DOMBitmapInstance`, read from `bin/` through `bitmapDataHRef` | `flare-import` `xfl/entry.rs`, `xfl/elements.rs`, `bitmap.rs` | Verified on synthetic fixtures (`tests/xfl_bitmaps.rs`) and on Flashbang's real FLAs (below). Animate's own lossless payload (`bin/M *.dat`, starts `03 05`) is decoded (`flash_bitmap.rs`; layout below). 8-bit palette payloads and CMYK JPEG are not imported | none of the Ruffle corpus FLA zips has bitmap items |
+| XFL export of library bitmaps: a `DOMBitmapItem` in `media` whose lossless PNG is `LIBRARY/<name>.png`, a `DOMBitmapInstance` naming it, and a `BitmapFill` naming it by its item name (`bitmapPath`, `bitmapIsClipped`) with a matrix in SWF units (a pixel is 20 twips, as the importer reads it) | `flare-export` `writer/bitmaps.rs` | Round trip through `flare-import` tested (`flare-export/tests/xfl_bitmaps.rs`): pixels, fill matrix and instance placement come back. **Not confirmed against Animate:** no Animate-written file with bitmaps was available, so the element and attribute names are the ones the importer reads (and the names Animate is known to use in its `media` list), not checked against Animate's output; a fill's smoothing flag and a bitmap instance's warp are not written. An edited export never writes over an original library file: a bitmap is written under a new name beside it, and the original stays as it was | none |
 | Legacy binary FLA (Flash 5 to CS4, a compound file with a `Contents` stream) | `flare-import` `legacy/` | Stage, frame rate, background, library names/types and layer names/visibility/lock state are read. Layer scanning has synthetic tests; artwork and keyframe contents are not read. Import has a warning | 159 compound files in the corpus; `btnstrob.fla` (a real MX 2004 file, from the lifeart reference's fixtures) |
 | FLA `Contents` layouts other than the ones in `legacy/layout.rs` | none | Refused with the stream names and the format number | 5 synthetic fixtures from the lifeart reference (see below) |
 | SOL (AMF0 local shared object) | none | Not built | 7 `.sol` files in the corpus, not run |
@@ -266,3 +267,86 @@ note text.
   (79 frames, one keyframe each), and the diagnostics name the curves that are still not
   imported (`Skew_Y`). Its other notes are unchanged.
 - Refusals: none before or after.
+
+## Shape hints, layer depth and the camera in XFL (2026-12-25)
+
+Read and written by `flare-import` `xfl/hints.rs`, `xfl/depth.rs`, `xfl/camera.rs` and `flare-export`
+`writer/hints.rs`, `writer/depth.rs`, `writer/camera.rs`. Round trips are tested in
+`flare-export/tests/xfl_hints.rs` and `xfl_camera_depth.rs`; the layouts as Animate writes them are
+tested on hand-made fixtures in `flare-import/tests/xfl_hints_depth_camera.rs`.
+
+### Where each fact came from
+
+- **A file Animate saved** (`eliasku/animate-tests`, `assets/camera_layer/DOMDocument.xml`, public
+  domain, saved by Animate 20 on macOS, 36 KB): the camera layer, its `__Camera__` instance, the
+  timeline flags, and `attachedToCamera` on a layer and on a folder. Read in place with
+  `flare import`: the camera layer imports as a camera, and the file's other diagnostics are the
+  expected ones (an `Include` of a symbol the folder does not hold, and layers parented to a layer
+  rather than a folder). The file has no `frameZDepth` and no `morphHintsList`.
+- **AniCraft's reader** (`crates/xfl/src/morph_hints.rs` and its ADR 0023, `docs/adr/0023-shape-hints.md`): the
+  `morphHintsList` layout and the point format, from Animate-saved files its author observed. Its
+  licence is Apache-2.0 or MIT, which is why the facts are restated here, not the code.
+- **JPEXS's writer** (`jindrapetrik/jpexs-decompiler`, `MorphShapeTween.java`): the same list and
+  point format, written from the other side. Read for the layout only; that project is GPL.
+- **fla-viewer** (`lifeart/fla-viewer`, `src/fla-parser.ts`, `src/native-camera.ts`, and its camera
+  tests): `frameZDepth`, the camera matrix as Animate's runtime uses it, and the depth rules. Its
+  licence was not checked in this session.
+
+Nothing was copied, and no file in this repository refers to a reference project's files.
+
+### Confirmed
+
+- The element and attribute names above: `DOMTimeline` `cameraLayerEnabled` and `layerDepthEnabled`,
+  `DOMLayer` `layerType="camera"` and `attachedToCamera`, and the camera instance
+  (`DOMSymbolInstance libraryItemName="__Camera__" name="___camera___instance" isVisible="false"`
+  with `matrix` and `transformationPoint`). Confirmed by the Animate-saved file above.
+- A `Matrix` leaves out each attribute that is its identity value (`a` and `d` are 1; `b`, `c`, `tx`
+  and `ty` are 0). Confirmed by the same file.
+- A morph point is a signed 24.8 fixed-point number of twips, written `#WHOLE.FRACTION` in hexadecimal
+  (`#FFFFFB.FB` is -1029 twips); a decimal is in units of 256 twips. Both readers and the writer agree.
+- The hint list is a `morphHintsList` child of the `DOMFrame` that starts a shape tween, before its
+  `elements`, with one `MorphHint` per hint in letter order. AniCraft's author reports that the
+  points land on the shapes' edge vertices in the files Animate saved.
+
+### Reported by others, not checked here
+
+- `frameZDepth` on the `DOMFrame` (fla-viewer's test cites Animate 2019 and later saves). No file
+  in this environment has it.
+- `MorphHint` `key` is 0 in every Animate file AniCraft saw. Flare writes 0 and does not read it.
+- The camera's zoom is the reciprocal of the scale of its matrix, its centre is `tx`, `ty`, and its
+  turn is `atan2(b, a)`. fla-viewer's runtime-following code and its test ("camera scale 0.5 is 200%
+  zoom") give this. Not compared with Animate's picture.
+
+### Inferred (decided here, no file to check)
+
+- **Depth between keyframes.** A `DOMFrame` with `tweenType="motion"` moves its depth in a straight
+  line to the next keyframe's value; any other keyframe holds it. Flare's depth keys reproduce this:
+  a motion tween is a line between two keys, and a held keyframe gets a key on its last frame. The
+  rule follows fla-viewer's `layerZDepthAt`.
+- **Sign and size.** A negative depth is in front and a positive one behind, as in Flare. The number
+  is copied as it is. Animate's runtime uses a focal length of 528.25 and Flare's is 1000, so the same
+  depth gives a different amount of parallax in each. Flare keeps its own model.
+- **Switches.** `layerDepthEnabled="false"` means the depths are not applied (Flare does not read
+  them, and says so as information). `cameraLayerEnabled="false"` means the camera is not imported,
+  and its layer is kept as source data. An attached layer's flag is read whatever the switches say.
+- **Shape hints.** At most 26 (`a` to `z`). One malformed point drops the whole list, because a letter
+  is a position and a gap would move the later ones; the drop is reported. A list on a frame that is
+  not a shape tween is reported and not read.
+- **Precision.** Points are written in whole twips (1/20 px), so a hint is kept to that precision.
+- **Camera skew.** A matrix with unequal scale or a skew is read with its overall zoom and turn, and
+  the import says the rest is not kept. Export writes a uniform scale only.
+
+### Not written, and what the export says
+
+- A depth change between the keys of one motion tween, or inside a keyframe that is not tweened,
+  cannot be written (Animate has one depth per keyframe). The export warns at the keyframe.
+- Depth on a camera, folder, guide or mask is meaningless and not written. Depth inside a symbol is
+  not applied in Flare; the export writes it the same way as on the stage.
+- The camera's colour effect is not in the model and is not written.
+
+### Checked on a real file
+
+`flare import` of the Animate-saved camera sample gives a layer of kind `camera` on the scene, with
+its keyframes' zoom and place, and the layers keep the attachment the file gives them. The import's
+other notes are the ones the file itself causes (a missing `Include`, and a layer parented to a
+layer rather than a folder). Round trips and the importer's fixtures are as listed above.

@@ -4,6 +4,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use flare_render::OnionCache;
+
 use crate::jobs::{AudioJob, Done, IoJob, RenderJob, Rendered};
 
 pub fn run_audio(job: AudioJob) -> Done {
@@ -66,15 +68,21 @@ pub fn run_audio(job: AudioJob) -> Done {
     }
 }
 
-/// Draws the frame.
+/// Draws the frame, with no ghosts kept from earlier frames.
 pub fn run_render(job: &RenderJob) -> Done {
+    run_render_with(job, &mut OnionCache::default())
+}
+
+/// Draws the frame; the ghosts it shows are taken from `ghosts` when they were drawn before for
+/// the same document, so the render worker keeps one cache for the frames it draws in turn.
+pub(crate) fn run_render_with(job: &RenderJob, ghosts: &mut OnionCache) -> Done {
     Done::Rendered {
         id: job.id,
-        result: draw(job),
+        result: draw(job, ghosts),
     }
 }
 
-fn draw(job: &RenderJob) -> Result<Rendered, String> {
+fn draw(job: &RenderJob, onion: &mut OnionCache) -> Result<Rendered, String> {
     let evaluate = |frame: u32| {
         if job.through_camera {
             flare_eval::evaluate_frame(&job.document, job.scene, frame)
@@ -135,7 +143,7 @@ fn draw(job: &RenderJob) -> Result<Rendered, String> {
     }
     // A transparent layer is a view aid: the stage fades it, and only the stage comes here.
     if flare_render::has_view_alpha(&current) {
-        return stage_with_view_alpha(job, &ghosts, &current).map_err(|e| e.to_string());
+        return stage_with_view_alpha(job, &ghosts, &current, onion).map_err(|e| e.to_string());
     }
     if ghosts.is_empty() {
         flare_render::render_viewport_premultiplied(
@@ -161,12 +169,13 @@ fn draw(job: &RenderJob) -> Result<Rendered, String> {
                 pixel,
             )
         } else {
-            flare_render::render_onion_viewport(
+            flare_render::render_onion_viewport_cached(
+                onion,
+                &job.document,
                 &ghosts,
                 &current,
                 &job.viewport,
-                width,
-                height,
+                [width, height],
                 job.background,
             )
         };
@@ -179,6 +188,7 @@ fn stage_with_view_alpha(
     job: &RenderJob,
     ghosts: &[(&flare_eval::Frame<'_>, f32, Option<flare_core::Rgba8>)],
     current: &flare_eval::Frame<'_>,
+    onion: &mut OnionCache,
 ) -> Result<Rendered, flare_render::RenderError> {
     let [width, height] = job.size;
     if ghosts.is_empty() {
@@ -204,12 +214,13 @@ fn stage_with_view_alpha(
             pixel,
         )?
     } else {
-        flare_render::render_onion_viewport(
+        flare_render::render_onion_viewport_cached(
+            onion,
+            &job.document,
             ghosts,
             &empty,
             &job.viewport,
-            width,
-            height,
+            [width, height],
             job.background,
         )?
     };

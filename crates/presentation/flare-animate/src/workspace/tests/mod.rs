@@ -24,6 +24,7 @@ use sound_helpers::{drain_audio, wav_file};
 mod waiting;
 use waiting::wait_until;
 mod anchor_tools;
+mod art_brush;
 mod asset_warp;
 mod basics;
 mod bend_tool;

@@ -14,6 +14,7 @@ mod image;
 mod image_formats;
 mod ink;
 mod limits;
+mod onion_cache;
 mod outline;
 mod paint;
 mod pattern;
@@ -29,6 +30,9 @@ pub use image::{Image, PremultipliedImage, StillFormat};
 pub use image_formats::MAX_ICO_SIDE;
 pub use ink::{ink_bounds, ink_mask};
 pub use limits::{MAX_DIMENSION, MAX_PIXELS, RenderError};
+pub use onion_cache::{
+    MAX_KEPT_BYTES, MAX_KEPT_GHOSTS, OnionCache, OnionCacheStats, render_onion_viewport_cached,
+};
 pub use outline::{outline_layers, render_onion_outlines_viewport, render_outline_mode_viewport};
 pub use render::{
     render, render_onion, render_onion_viewport, render_viewport, render_viewport_premultiplied,
@@ -46,5 +50,7 @@ use flare_core::Rgba8;
 #[allow(unused_imports)]
 use render::{MAX_RENDER_THREADS, PARALLEL_MIN_SHAPES, available_cores, rasterize, render_threads};
 
+#[cfg(test)]
+mod onion_cache_tests;
 #[cfg(test)]
 mod tests;

@@ -5,9 +5,10 @@ use std::sync::mpsc::{Receiver, Sender};
 
 use crate::jobs::{AudioJob, Done, IoJob, RenderJob, TextJob};
 use crate::pixels::{PixelJob, Pixels};
-use crate::run::{run_audio, run_io, run_render};
+use crate::run::{run_audio, run_io, run_render_with};
 use crate::text::{ExtraFonts, run_text};
 use crate::video_import::{VideoJob, run_video};
+use flare_render::OnionCache;
 
 /// Called after each result is queued, so the front end can wake up to show it.
 pub type Wake = Arc<dyn Fn() + Send + Sync>;
@@ -15,11 +16,13 @@ pub type Wake = Arc<dyn Fn() + Send + Sync>;
 /// Drawing keeps only the newest request: while a frame is being drawn, any number of newer ones
 /// (the user is zooming or scrubbing) collapse into the last.
 pub(crate) fn render_loop(jobs: &Receiver<RenderJob>, done: &Sender<Done>, wake: &Wake) {
+    // The ghosts drawn for one frame are taken again for the next, when the playhead steps.
+    let mut ghosts = OnionCache::default();
     while let Ok(mut job) = jobs.recv() {
         while let Ok(newer) = jobs.try_recv() {
             job = newer;
         }
-        if done.send(run_render(&job)).is_err() {
+        if done.send(run_render_with(&job, &mut ghosts)).is_err() {
             return;
         }
         wake();

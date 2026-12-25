@@ -10,7 +10,7 @@ pub const DEFAULT_SIDE: [Pane; 3] = [Pane::Properties, Pane::Library, Pane::Asse
 
 /// The panels kept as icons in the strip at the right edge by default; each opens beside the
 /// strip with the stack still in view.
-pub const DEFAULT_STRIP: [Pane; 17] = [
+pub const DEFAULT_STRIP: [Pane; 21] = [
     Pane::Layers,
     Pane::Color,
     Pane::Swatches,
@@ -27,6 +27,10 @@ pub const DEFAULT_STRIP: [Pane; 17] = [
     Pane::Rigs,
     Pane::StopMotion,
     Pane::Game,
+    Pane::GameHierarchy,
+    Pane::GameAssets,
+    Pane::GameInspector,
+    Pane::GameEvents,
     Pane::LayerDepth,
 ];
 

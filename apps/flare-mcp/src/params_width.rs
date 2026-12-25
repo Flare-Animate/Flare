@@ -22,8 +22,24 @@ pub struct SetProfile {
     #[serde(flatten)]
     pub target: WidthTarget,
     /// A built-in profile: "taper_both", "taper_start", "taper_end", "bulge", "pinch", or "uniform"
-    /// to make the stroke one width all along.
-    pub preset: String,
+    /// to make the stroke one width all along. Left out when `saved` names one.
+    pub preset: Option<String>,
+    /// A profile saved under this name (width_save_profile), instead of a built-in one.
+    pub saved: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct SaveProfile {
+    #[serde(flatten)]
+    pub target: WidthTarget,
+    /// The name to keep the stroke's profile under (at most 40 characters).
+    pub name: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct ForgetProfile {
+    /// The saved profile to take out of the settings.
+    pub name: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
