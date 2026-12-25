@@ -243,3 +243,89 @@ fn only_stroked_shapes_have_a_width_and_elements_are_named_by_layer_and_frame() 
         Some(WidthToolError::NothingSelected)
     );
 }
+
+mod saved_profiles {
+    use super::*;
+    use crate::width::saved::{
+        MAX_SAVED_PROFILES, SavedProfile, SavedProfileError, find, from_preferences,
+        preferences_with, with_saved, without_saved,
+    };
+
+    fn bulge() -> WidthProfile {
+        WidthProfile::new(vec![
+            WidthPoint::new(0.0, 0.4, 0.4),
+            WidthPoint::new(0.5, 1.6, 1.6),
+            WidthPoint::new(1.0, 0.4, 0.4),
+        ])
+        .expect("a profile")
+    }
+
+    #[test]
+    fn a_saved_profile_keeps_its_points_under_its_name_and_draws_the_same_profile_again() {
+        let saved = SavedProfile::new("  Ink  ", &bulge()).expect("saves");
+        assert_eq!(saved.name, "Ink", "the name is trimmed");
+        assert_eq!(
+            saved.profile(),
+            Some(bulge()),
+            "the same profile comes back"
+        );
+    }
+
+    #[test]
+    fn a_name_is_needed_and_at_most_forty_characters() {
+        assert_eq!(
+            SavedProfile::new("   ", &bulge()),
+            Err(SavedProfileError::EmptyName)
+        );
+        let long = "x".repeat(41);
+        assert_eq!(
+            SavedProfile::new(&long, &bulge()),
+            Err(SavedProfileError::NameTooLong(41))
+        );
+        assert!(SavedProfile::new(&"x".repeat(40), &bulge()).is_ok());
+    }
+
+    #[test]
+    fn saving_under_a_taken_name_replaces_it_and_the_list_is_bounded() {
+        let first = SavedProfile::new("Ink", &bulge()).expect("saves");
+        let list = with_saved(&[], first.clone()).expect("added");
+        let other = SavedProfile::new("ink", &bulge()).expect("saves");
+        let list = with_saved(&list, other).expect("names are case-sensitive, so a second entry");
+        assert_eq!(list.len(), 2);
+        let again = SavedProfile::new("Ink", &bulge()).expect("saves");
+        assert_eq!(with_saved(&list, again).expect("replaces").len(), 2);
+        let full: Vec<SavedProfile> = (0..MAX_SAVED_PROFILES)
+            .map(|i| SavedProfile::new(&format!("p{i}"), &bulge()).expect("saves"))
+            .collect();
+        let refused = with_saved(&full, first);
+        assert_eq!(refused, Err(SavedProfileError::Full));
+    }
+
+    #[test]
+    fn a_profile_that_cannot_be_drawn_is_not_offered_from_a_file() {
+        let text = r#"{"show_grid": true, "width_profiles": [
+            {"name": "Good", "points": [[0.0, 1.0, 1.0], [1.0, 0.5, 0.5]]},
+            {"name": "Wide", "points": [[0.0, 1.0, 1.0], [1.0, 100.0, 1.0]]},
+            {"name": "  ", "points": [[0.0, 1.0, 1.0]]}
+        ]}"#;
+        let list = from_preferences(text);
+        assert_eq!(list.len(), 1, "{list:?}");
+        assert_eq!(list[0].name, "Good");
+        assert!(from_preferences("not json").is_empty());
+        assert!(from_preferences(r#"{"show_grid": true}"#).is_empty());
+    }
+
+    #[test]
+    fn saving_keeps_every_other_setting_and_forgetting_removes_one() {
+        let text = r#"{"show_grid": true, "grid_size": 10.0}"#;
+        let list = vec![SavedProfile::new("Ink", &bulge()).expect("saves")];
+        let written = preferences_with(text, &list).expect("writes");
+        let back: serde_json::Value = serde_json::from_str(&written).expect("json");
+        assert_eq!(back["show_grid"], true);
+        assert_eq!(back["grid_size"], 10.0);
+        assert_eq!(from_preferences(&written), list);
+        assert!(find(&list, " Ink ").is_some());
+        assert!(without_saved(&list, "Ink").is_empty());
+        assert_eq!(without_saved(&list, "Other").len(), 1);
+    }
+}

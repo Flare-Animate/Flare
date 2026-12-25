@@ -69,7 +69,7 @@ fn stage(p: Pos2) -> DVec2 {
 }
 
 /// A message for a refused width edit, in the interface's words.
-fn refusal(workspace: &Workspace, error: &WidthToolError) -> String {
+pub(super) fn refusal(workspace: &Workspace, error: &WidthToolError) -> String {
     match error {
         WidthToolError::NothingSelected => tr!(workspace, "width-err-nothing"),
         WidthToolError::NoStroke => tr!(workspace, "width-err-no-stroke"),
@@ -115,7 +115,7 @@ impl Workspace {
     }
 
     /// The selected elements that are shapes with a stroke.
-    fn stroked_selection(&self) -> Vec<SpanRef> {
+    pub(super) fn stroked_selection(&self) -> Vec<SpanRef> {
         let Some(scene) = self.scene_id() else {
             return Vec::new();
         };
@@ -420,6 +420,7 @@ impl Workspace {
         ui.label(
             egui::RichText::new(tr!(self, "width-opt-hint")).color(flare_ui::theme::text_dim()),
         );
+        self.width_saved_options(ui);
     }
 
     /// Gives every stroked shape selected (or the one the tool works on) the preset, as one step.

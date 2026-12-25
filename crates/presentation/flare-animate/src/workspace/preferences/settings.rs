@@ -13,6 +13,9 @@ pub const MAX_PREFERENCES_BYTES: usize = 16 * 1024;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
+    /// The Width tool's saved profiles, by name (see `flare_tools::width::saved`).
+    #[serde(default)]
+    pub width_profiles: Vec<flare_tools::width::saved::SavedProfile>,
     /// Seconds between crash-recovery saves.
     pub autosave_seconds: f64,
     pub show_rulers: bool,
@@ -140,6 +143,7 @@ impl Default for Preferences {
     fn default() -> Self {
         let publish = PublishSettings::default();
         Self {
+            width_profiles: Vec::new(),
             autosave_seconds: 30.0,
             show_rulers: true,
             show_grid: false,

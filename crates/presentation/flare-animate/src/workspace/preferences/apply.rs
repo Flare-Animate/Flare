@@ -63,6 +63,7 @@ impl Workspace {
             brush_builtin_profile: self.brush_shelf.builtin(),
             brushes: self.brush_shelf.presets().to_vec(),
             brush_selected: self.brush_shelf.selected(),
+            width_profiles: self.width_profiles.clone(),
             publish_compress: self.publish.compress,
             publish_swf: self.publish.swf,
             publish_html5: self.publish.html5,
@@ -161,6 +162,7 @@ impl Workspace {
             flare_core::Rgba8::opaque(r2, g2, b2),
         );
         self.smoothing = finite(f64::from(preferences.smoothing), 2.0).clamp(0.0, 20.0) as f32;
+        self.width_profiles = usable_width_profiles(&preferences.width_profiles);
         self.brush_size = finite(f64::from(preferences.brush_size), 12.0).clamp(1.0, 200.0) as f32;
         let paint = flare_tools::paint_brush::PaintBrushOptions::default();
         self.paint_brush = flare_tools::paint_brush::PaintBrushOptions {
@@ -280,4 +282,21 @@ impl Workspace {
     pub fn publish_compress(&self) -> bool {
         self.publish.compress
     }
+}
+
+/// The saved width profiles a preferences file gives, those that can be drawn and no more than
+/// the list holds; a file cannot put a profile into the Width tool that Flare would not draw.
+fn usable_width_profiles(
+    saved: &[flare_tools::width::saved::SavedProfile],
+) -> Vec<flare_tools::width::saved::SavedProfile> {
+    let mut out: Vec<flare_tools::width::saved::SavedProfile> = Vec::new();
+    for entry in saved {
+        if entry.profile().is_some()
+            && !entry.name.trim().is_empty()
+            && out.len() < flare_tools::width::saved::MAX_SAVED_PROFILES
+        {
+            out.push(entry.clone());
+        }
+    }
+    out
 }

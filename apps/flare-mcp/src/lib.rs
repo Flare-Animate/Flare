@@ -42,6 +42,7 @@ mod params_vector_erase;
 mod params_video;
 mod params_warp;
 mod params_width;
+mod saved_widths;
 mod server;
 mod tools;
 

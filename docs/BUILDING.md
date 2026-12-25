@@ -101,3 +101,7 @@ installable app.
 The desktop build shows Flare in the person's Discord status when it is given the public Discord
 application id at compile time: `FLARE_DISCORD_APP_ID=<digits> cargo build -p flare-desktop`. Without
 it the feature is off and the build is otherwise the same. See [DISCORD.md](DISCORD.md).
+
+## Settings folder override
+
+`FLARE_CONFIG_DIR` names the folder the settings (`preferences.json`, the dock layout) are kept in, in place of the platform's. The command line, the MCP server and the desktop app read it; the tests of `flare-cli` use a folder of their own so they never touch the person's settings.

@@ -38,6 +38,7 @@ flare-text.workspace = true
 flare-webfonts.workspace = true
 flare-menubar.workspace = true
 flare-tools.workspace = true
+flare-platform.workspace = true
 flare-tour.workspace = true
 flare-i18n.workspace = true
 flare-mannequin.workspace = true

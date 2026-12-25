@@ -4,6 +4,13 @@
 
 use super::*;
 
+/// The stderr of a command that must fail.
+fn json_error(args: &[&str]) -> String {
+    let output = run(args);
+    assert!(!output.status.success(), "expected a refusal: {args:?}");
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
 /// A project with one stroked line from (0, 0) to (100, 0).
 fn stroked() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().expect("dir");
@@ -113,4 +120,72 @@ fn a_bad_edit_is_refused_and_changes_nothing() {
     let unstroked = run(&["width", "show", &file, "--at", "9"]);
     assert!(!unstroked.status.success());
     assert_eq!(std::fs::read(&file).expect("file"), saved);
+}
+
+#[test]
+fn a_profile_saved_by_name_is_kept_in_the_settings_and_given_to_another_stroke() {
+    let (_dir, file) = stroked();
+    json(&["width", "profile", &file, "--at", "0", "--preset", "bulge"]);
+    let saved = json(&[
+        "width",
+        "save-profile",
+        &file,
+        "--at",
+        "0",
+        "--name",
+        "  Puffy  ",
+    ]);
+    assert_eq!(saved["saved"], "Puffy", "{saved}");
+    assert_eq!(saved["points"], 3, "{saved}");
+    let listed = json(&["width", "saved"]);
+    assert_eq!(listed["saved_profiles"][0]["name"], "Puffy", "{listed}");
+    // A second stroke, uniform, takes the saved profile: the same points as the first.
+    let other = tempfile::tempdir().expect("dir");
+    let second = path(other.path());
+    json(&["new", &second]);
+    json(&[
+        "stroke", "line", &second, "--point", "0", "0", "--point", "100", "0",
+    ]);
+    let set = json(&["width", "profile", &second, "--at", "0", "--saved", "Puffy"]);
+    assert_eq!(set["changed"], true, "{set}");
+    let shown = json(&["width", "show", &second, "--at", "0"]);
+    assert_eq!(
+        shown["profile"], "bulge",
+        "the saved profile matches the preset it was made from: {shown}"
+    );
+    let gone = json(&["width", "forget-profile", "Puffy"]);
+    assert_eq!(gone["saved_profiles"], 0, "{gone}");
+}
+
+#[test]
+fn a_saved_profile_is_refused_when_missing_empty_or_the_stroke_has_none() {
+    let (_dir, file) = stroked();
+    let missing = json_error(&["width", "profile", &file, "--at", "0", "--saved", "Nope"]);
+    assert!(
+        missing.contains("no saved profile named 'Nope'"),
+        "{missing}"
+    );
+    let no_profile = json_error(&[
+        "width",
+        "save-profile",
+        &file,
+        "--at",
+        "0",
+        "--name",
+        "Plain",
+    ]);
+    assert!(
+        no_profile.contains("no width profile to save"),
+        "{no_profile}"
+    );
+    json(&["width", "profile", &file, "--at", "0", "--preset", "pinch"]);
+    let blank = json_error(&["width", "save-profile", &file, "--at", "0", "--name", "   "]);
+    assert!(blank.contains("needs a name"), "{blank}");
+    let both = json_error(&[
+        "width", "profile", &file, "--at", "0", "--preset", "pinch", "--saved", "x",
+    ]);
+    assert!(
+        both.contains("cannot be used with") || both.contains("conflict"),
+        "{both}"
+    );
 }

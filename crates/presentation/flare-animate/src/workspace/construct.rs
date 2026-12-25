@@ -82,6 +82,7 @@ impl Workspace {
             eraser_kind: Default::default(),
             live_erase: None,
             brush_shelf: flare_tools::brush::BrushShelf::default(),
+            width_profiles: Vec::new(),
             brush_light: 0.15,
             brush_pressure_gamma: 1.0,
             pencil_pressure: flare_tools::pencil::PencilPressure::default(),

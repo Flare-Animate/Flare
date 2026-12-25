@@ -86,8 +86,17 @@ mod width;
 fn run(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_flare"))
         .args(args)
+        .env("FLARE_CONFIG_DIR", settings_dir())
         .output()
         .expect("run cli")
+}
+
+/// One settings folder per test run, so the saved width profiles never reach the person's own
+/// preferences.
+fn settings_dir() -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("flare-cli-tests-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("settings folder");
+    dir
 }
 fn json(args: &[&str]) -> Value {
     let output = run(args);

@@ -29,6 +29,31 @@ pub enum WidthCommand {
     /// List the stroke's width points without changing the file.
     #[command(name = "show")]
     Show(ShowArgs),
+    /// Keep the stroke's width profile under a name, in the settings file (not the project), so
+    /// `profile --saved` can give it to any stroke. At most 32 names, 40 characters each.
+    #[command(name = "save-profile")]
+    SaveProfile(SaveProfileArgs),
+    /// The saved profiles, by name, read from the settings file.
+    #[command(name = "saved")]
+    Saved,
+    /// Take a saved profile out of the settings file.
+    #[command(name = "forget-profile")]
+    Forget(ForgetArgs),
+}
+
+#[derive(Args)]
+pub struct SaveProfileArgs {
+    #[command(flatten)]
+    pub target: Target,
+    /// The name to keep the profile under.
+    #[arg(long)]
+    pub name: String,
+}
+
+#[derive(Args)]
+pub struct ForgetArgs {
+    /// The saved profile to forget.
+    pub name: String,
 }
 
 /// Which stroke: the keyframe at `--at`, its layer and its element.
@@ -51,8 +76,11 @@ pub struct ProfileArgs {
     #[command(flatten)]
     pub target: Target,
     /// The profile: taper-both, taper-start, taper-end, bulge, pinch, or uniform.
-    #[arg(long, required = true)]
-    pub preset: String,
+    #[arg(long, required_unless_present = "saved", conflicts_with = "saved")]
+    pub preset: Option<String>,
+    /// A profile saved under this name (`save-profile`), instead of a built-in one.
+    #[arg(long, conflicts_with = "preset")]
+    pub saved: Option<String>,
 }
 
 #[derive(Args)]
@@ -104,15 +132,28 @@ pub struct ShowArgs {
 pub fn run(op: WidthCommand) -> Result<Value> {
     let (target, action) = match op {
         WidthCommand::Profile(args) => {
-            let action = match args.preset.as_str() {
-                "uniform" => WidthAction::Uniform,
-                name => WidthAction::Preset(
+            let action = match (args.preset.as_deref(), args.saved.as_deref()) {
+                (_, Some(name)) => {
+                    let list = crate::saved_widths::load()?;
+                    let profile = flare_tools::width::saved::find(&list, name)
+                        .and_then(|p| p.profile())
+                        .ok_or_else(|| anyhow!("Width: no saved profile named '{}'", name.trim()))?;
+                    WidthAction::Saved(profile)
+                }
+                (Some("uniform"), None) => WidthAction::Uniform,
+                (Some(name), None) => WidthAction::Preset(
                     flare_document::ProfilePreset::from_key(name)
                         .ok_or_else(|| anyhow!("Width: no profile named '{name}' (taper-both, taper-start, taper-end, bulge, pinch, uniform)"))?,
                 ),
+                (None, None) => return Err(anyhow!("Width: give --preset or --saved")),
             };
             (args.target, action)
         }
+        WidthCommand::SaveProfile(args) => {
+            return crate::project::save_profile(&target_of(args.target), &args.name);
+        }
+        WidthCommand::Saved => return crate::project::saved_profiles(),
+        WidthCommand::Forget(args) => return crate::project::forget_profile(&args.name),
         WidthCommand::Add(args) => (
             args.target,
             WidthAction::Add {

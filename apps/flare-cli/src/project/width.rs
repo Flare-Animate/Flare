@@ -5,7 +5,10 @@ use anyhow::{Result, anyhow};
 use flare_core::SceneId;
 use flare_document::{ProfilePreset, WidthProfile};
 use flare_tools::ops::SpanRef;
+use flare_tools::width::saved::{SavedProfile, with_saved, without_saved};
 use flare_tools::width::{self, PointEdit, WidthToolError};
+
+use crate::saved_widths;
 use serde_json::{Value, json};
 
 use super::*;
@@ -22,6 +25,8 @@ pub struct WidthTarget {
 /// The change a width edit makes.
 pub enum WidthAction {
     Preset(ProfilePreset),
+    /// A profile the person saved (`flare width profile --saved`).
+    Saved(WidthProfile),
     Uniform,
     Add {
         t: f32,
@@ -42,7 +47,7 @@ pub enum WidthAction {
 impl WidthAction {
     fn name(&self) -> &'static str {
         match self {
-            Self::Preset(_) | Self::Uniform => "profile",
+            Self::Preset(_) | Self::Saved(_) | Self::Uniform => "profile",
             Self::Add { .. } => "add-point",
             Self::Move { .. } => "move-point",
             Self::Remove { .. } => "remove-point",
@@ -120,6 +125,10 @@ fn make_edit(
 ) -> Result<(Vec<flare_commands::Command>, Option<usize>)> {
     let refuse = |e: WidthToolError| anyhow!("Width: {e}");
     match *action {
+        WidthAction::Saved(ref profile) => Ok((
+            width::set_profile(document, scene, &[at], Some(profile.clone())).map_err(refuse)?,
+            None,
+        )),
         WidthAction::Preset(preset) => Ok((
             width::set_preset(document, scene, &[at], preset).map_err(refuse)?,
             None,
@@ -166,4 +175,48 @@ fn make_edit(
             Ok((commands, None))
         }
     }
+}
+
+/// Keeps the profile of the stroke at `target` under `name`, in the settings file. The document
+/// is not changed.
+pub fn save_profile(target: &WidthTarget, name: &str) -> Result<Value> {
+    let session = open_session(&target.path)?;
+    let (scene, layer) = first_scene_layer(&session, target.layer)?;
+    let at = SpanRef {
+        layer,
+        start: target.at,
+        element: target.element,
+    };
+    let profile = width::view(session.document(), scene, at)
+        .ok_or_else(|| anyhow!("Width: the element is not a stroked shape"))?
+        .profile
+        .ok_or_else(|| {
+            anyhow!("Width: the stroke has no width profile to save: give it one first")
+        })?;
+    let entry = SavedProfile::new(name, &profile).map_err(|e| anyhow!("Width: {e}"))?;
+    let list = with_saved(&saved_widths::load()?, entry).map_err(|e| anyhow!("Width: {e}"))?;
+    let points = profile.points().len();
+    saved_widths::store(&list)?;
+    Ok(json!({ "saved": name.trim(), "points": points, "saved_profiles": list.len() }))
+}
+
+/// Takes the saved profile called `name` out of the settings file.
+pub fn forget_profile(name: &str) -> Result<Value> {
+    let list = saved_widths::load()?;
+    if flare_tools::width::saved::find(&list, name).is_none() {
+        return Err(anyhow!("Width: no saved profile named '{}'", name.trim()));
+    }
+    let kept = without_saved(&list, name);
+    saved_widths::store(&kept)?;
+    Ok(json!({ "forgotten": name.trim(), "saved_profiles": kept.len() }))
+}
+
+/// The saved profiles, by name and point count, read from the settings file.
+pub fn saved_profiles() -> Result<Value> {
+    let list = saved_widths::load()?;
+    let names: Vec<Value> = list
+        .iter()
+        .map(|p| json!({ "name": p.name, "points": p.points.len() }))
+        .collect();
+    Ok(json!({ "saved_profiles": names }))
 }

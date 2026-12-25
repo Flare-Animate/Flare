@@ -151,3 +151,40 @@ fn a_preset_applies_to_the_stroke_as_one_step_and_uniform_takes_it_away() {
     ws.apply_width_preset(ProfilePreset::Uniform);
     assert!(points_of(&ws).is_empty());
 }
+
+#[test]
+fn a_profile_kept_under_a_name_is_applied_to_another_stroke_and_forgotten_again() {
+    let mut ws = workspace_with_line();
+    ws.apply_width_preset(ProfilePreset::Bulge);
+    ws.save_width_profile("  Puffy ");
+    assert_eq!(ws.width_profiles.len(), 1, "one profile kept");
+    assert_eq!(ws.width_profiles[0].name, "Puffy");
+    // The saved profile is in the preferences, so it comes back with a restored session.
+    let json = ws.preferences_json().expect("json");
+    let mut again = workspace_with_line();
+    again.restore_preferences(&json).expect("restores");
+    assert_eq!(again.width_profiles, ws.width_profiles);
+    // Another stroke (a fresh line) takes it as one step, and the points are the saved ones.
+    let mut other = workspace_with_line();
+    other.width_profiles = ws.width_profiles.clone();
+    other.apply_saved_width_profile("Puffy");
+    assert_eq!(points_of(&other).len(), 3, "the bulge has three points");
+    // A name that is not kept changes nothing; forgetting removes it.
+    other.apply_saved_width_profile("Nope");
+    assert_eq!(points_of(&other).len(), 3);
+    other.width_profiles = flare_tools::width::saved::without_saved(&other.width_profiles, "Puffy");
+    assert!(other.width_profiles.is_empty());
+}
+
+#[test]
+fn a_stroke_without_a_profile_cannot_be_saved_and_a_name_is_needed() {
+    let mut ws = workspace_with_line();
+    ws.save_width_profile("Plain");
+    assert!(
+        ws.width_profiles.is_empty(),
+        "a uniform stroke has no profile to keep"
+    );
+    ws.apply_width_preset(ProfilePreset::Pinch);
+    ws.save_width_profile("   ");
+    assert!(ws.width_profiles.is_empty(), "an empty name is refused");
+}
