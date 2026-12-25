@@ -2,6 +2,22 @@
 
 use super::*;
 
+fn parse(data: &str) -> Result<Vec<Cmd>, String> {
+    parse_with_fingerprint(data).map(|(cmds, _)| cmds)
+}
+
+#[test]
+fn the_fingerprint_is_anicrafts_for_the_path_as_written() {
+    // The value AniCraft writes for "M0 0L12 0L12 10L0 10Z" (warp.anicraft's `shown`).
+    let (_, shown) = parse_with_fingerprint("M0 0L12 0L12 10L0 10Z").expect("parses");
+    assert_eq!(shown, 5_087_690_752_193_406_963);
+    // A quadratic is hashed as a quadratic, not as the cubic it is kept as.
+    let (_, quad) = parse_with_fingerprint("M0 0Q5 5 10 0").expect("parses");
+    let (_, cubic) = parse_with_fingerprint("M0 0C3.3333333 3.3333333 6.6666667 3.3333333 10 0")
+        .expect("parses");
+    assert_ne!(quad, cubic);
+}
+
 #[test]
 fn absolute_commands_parse_and_a_repeated_pair_is_a_line() {
     let cmds = parse("M0 0L10 0 10 10Z").expect("parses");

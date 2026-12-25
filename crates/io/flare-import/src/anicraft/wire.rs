@@ -242,11 +242,40 @@ pub struct ShapeKind {
     pub stroke: Option<Stroke>,
     #[serde(default)]
     pub merge: bool,
+    /// AniCraft's Asset Warp (ADR 0079): the outline as drawn, and the pins that bend it.
     #[serde(default)]
-    pub warp: Option<IgnoredAny>,
+    pub warp: Option<WarpWire>,
     /// AniCraft's Rectangle or Oval Primitive parameters, read by `primitive::primitive_of`.
     #[serde(default)]
     pub primitive: Option<Value>,
+}
+
+/// A warp on a shape: `rest` is the outline as drawn (the shape's own path is the bent one),
+/// `shown` the fingerprint of that bent outline, and each pin a point as drawn and where it is now.
+#[derive(Deserialize)]
+pub struct WarpWire {
+    pub rest: PathRef,
+    #[serde(default = "default_warp_resolution")]
+    pub resolution: u32,
+    #[serde(default)]
+    pub pins: Vec<PinWire>,
+    pub shown: u64,
+}
+
+fn default_warp_resolution() -> u32 {
+    12
+}
+
+#[derive(Deserialize)]
+pub struct PinWire {
+    pub rest: PointWire,
+    pub at: PointWire,
+}
+
+#[derive(Deserialize)]
+pub struct PointWire {
+    pub x: f64,
+    pub y: f64,
 }
 
 #[derive(Deserialize)]

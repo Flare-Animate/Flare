@@ -6,7 +6,8 @@
 //! keyframes with their shapes (paths, solid and gradient fills, picture fills, strokes), symbol
 //! instances, groups, the library's symbols and bitmaps, and the stage and frame rate. Classic
 //! tweens become linear tweens and shape tweens shape tweens. Text, sounds, camera, motion paths,
-//! colour effects, filters, blend modes, warps and frame scripts are reported, not drawn.
+//! colour effects, filters, blend modes and frame scripts are reported, not drawn. Asset Warps are kept
+//! (their pins and the outline as drawn; see `element.rs`).
 //!
 //! Reading is bounded: the file's size, the path table, the library, the number of elements and
 //! the nesting of groups and symbols all have limits, and a symbol that would hold itself is cut.
@@ -16,6 +17,7 @@ mod depth;
 mod element;
 mod path;
 mod primitive;
+mod warp;
 mod wire;
 
 use std::collections::{HashMap, HashSet};
@@ -68,10 +70,10 @@ pub fn import(name: &str, bytes: &[u8]) -> Result<Imported, ImportError> {
         return Err(ImportError::TooManySymbols);
     }
     let mut notes: Vec<Diagnostic> = Vec::new();
-    let paths: Vec<Option<Vec<path::Cmd>>> = envelope
+    let paths: Vec<Option<path::Parsed>> = envelope
         .paths
         .iter()
-        .map(|data| path::parse(data).ok())
+        .map(|data| path::parse_with_fingerprint(data).ok())
         .collect();
 
     let (stage, width_note) = stage_of(doc, name)?;

@@ -410,3 +410,54 @@ fn two_depth_keys_on_one_frame_are_reported_and_the_layer_keeps_its_depth() {
     assert!(sky.depth_keys().is_empty(), "the keys are not kept");
     assert_eq!(sky.depth(), 900.0, "and the layer keeps its one depth");
 }
+
+#[test]
+fn a_warp_comes_in_with_its_pins_moved_by_the_transform_and_its_outline_as_drawn() {
+    // AniCraft keeps the outline as drawn (the rest) and the bent one as the shape's path; Flare
+    // keeps the drawn outline and the pins, and bends it when it is drawn. The pins and the rest
+    // are moved by the element's transform (here a shift of 100).
+    let imported = import("warp.anicraft");
+    let layers = imported.document.scenes()[0].timeline().layers();
+    let Content::Shape(bent) = layers[0].spans()[0].content() else {
+        panic!("a shape")
+    };
+    let warp = bent.warp().expect("the warp is kept");
+    let pins = warp.pins();
+    assert_eq!(pins.len(), 2);
+    assert_eq!(pins[0].rest().as_vec(), glamx::DVec2::new(100.0, 0.0));
+    assert_eq!(pins[1].rest().as_vec(), glamx::DVec2::new(110.0, 10.0));
+    assert_eq!(pins[1].at().as_vec(), glamx::DVec2::new(120.0, 10.0));
+    // The pin placed on the corner (110, 10) lands exactly on its new place; the pin on (100, 0)
+    // stays where it is.
+    let drawn = bent.drawn_path();
+    let at = |x: f64, y: f64| {
+        drawn.iter().any(|s| match s {
+            PathSegment::MoveTo(p) | PathSegment::LineTo(p) | PathSegment::CubicTo(_, _, p) => {
+                (p.as_vec() - glamx::DVec2::new(x, y)).length() < 1e-6
+            }
+            PathSegment::Close => false,
+        })
+    };
+    assert!(at(120.0, 10.0), "the pinned corner moved");
+    assert!(at(100.0, 0.0), "the unpinned corner stayed");
+    assert!(
+        has_note(&imported, "Flare's per-point deformation"),
+        "{:?}",
+        notes(&imported)
+    );
+}
+
+#[test]
+fn a_warp_whose_outline_was_edited_since_is_dropped_and_the_shape_keeps_its_outline() {
+    let imported = import("warp.anicraft");
+    let layers = imported.document.scenes()[0].timeline().layers();
+    let Content::Shape(stale) = layers[1].spans()[0].content() else {
+        panic!("a shape")
+    };
+    assert!(stale.warp().is_none());
+    assert!(
+        has_note(&imported, "edited since is dropped"),
+        "{:?}",
+        notes(&imported)
+    );
+}
