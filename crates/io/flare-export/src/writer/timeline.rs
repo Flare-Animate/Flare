@@ -90,11 +90,13 @@ pub(super) fn write_frame(
             Content::Instance(instance) => write_instance(out, instance, ctx.names),
             // XFL names a bitmap by a library item and an embedded image file, which the
             // document does not carry in that form yet.
-            Content::Bitmap(_) => ctx.notes.push(Diagnostic {
-                severity: Severity::Warning,
-                location: format!("frame {}", span.start()),
-                message: "a bitmap was not written: XFL export of bitmaps is not built yet".into(),
-            }),
+            Content::Bitmap(bitmap) => super::bitmaps::write_instance(
+                out,
+                bitmap,
+                &ctx.names.bitmaps,
+                &format!("frame {}", span.start()),
+                &mut ctx.notes,
+            ),
             // XFL's camera layer is not written (see `write_layer`).
             Content::Camera(_) => {}
             // The bones are not written: each pose becomes its instances where it puts them.
@@ -121,7 +123,7 @@ pub(super) fn write_frame(
                     approximated,
                     ..
                 } = ctx;
-                write_shape(out, shape, place, notes, approximated);
+                write_shape(out, shape, place, notes, approximated, &ctx.names.bitmaps);
             }
         }
     }

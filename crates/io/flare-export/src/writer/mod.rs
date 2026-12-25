@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use thiserror::Error;
 
+mod bitmaps;
 mod color;
 mod files;
 mod replace;
@@ -110,10 +111,12 @@ pub fn export_xfl(document: &Document) -> Result<Output, ExportError> {
 }
 
 /// Builds the files of an XFL document from the document alone, naming the library files
-/// `reuse` gives (by symbol) as they were. Nothing is written to disk.
+/// `reuse` gives (by symbol) as they were. A bitmap is written beside any file of `originals` (by
+/// file name), which are never written over. Nothing is written to disk.
 pub(crate) fn build_xfl(
     document: &Document,
     reuse: &std::collections::HashMap<flare_core::SymbolId, String>,
+    originals: &std::collections::HashMap<&str, &[u8]>,
 ) -> Result<Output, ExportError> {
     let mut notes: Vec<Diagnostic> = Vec::new();
     if !document.sounds().is_empty() {
@@ -175,7 +178,16 @@ pub(crate) fn build_xfl(
         .iter()
         .map(|s| (s.id(), s.kind()))
         .collect();
-    let names = Names { library, kinds };
+    let taken: HashSet<String> = originals
+        .keys()
+        .filter_map(|name| name.strip_prefix("LIBRARY/").map(str::to_owned))
+        .collect();
+    let bitmap_items = bitmaps::plan(document, &mut notes, &taken);
+    let names = Names {
+        library,
+        kinds,
+        bitmaps: bitmap_items.clone(),
+    };
     let mut ctx = Ctx {
         names: &names,
         notes: Vec::new(),
@@ -226,6 +238,7 @@ pub(crate) fn build_xfl(
         }
         main.close("symbols");
     }
+    bitmaps::write_media(&mut main, &bitmap_items);
     main.open("timelines", []);
     for scene in document.scenes() {
         write_timeline(
@@ -303,7 +316,7 @@ pub(crate) fn build_xfl(
     Ok(Output {
         name,
         files,
-        kept: Vec::new(),
+        kept: bitmaps::png_files(document, &bitmap_items)?,
         order: Vec::new(),
         exact: None,
         from_folder: false,

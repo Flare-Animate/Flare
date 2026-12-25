@@ -85,6 +85,7 @@ pub(super) fn write_shape(
     place: &str,
     notes: &mut Vec<Diagnostic>,
     approximated: &mut bool,
+    bitmaps: &[super::bitmaps::BitmapItem],
 ) {
     let fill = shape.flat_fill();
     if let Some(source) = shape.text() {
@@ -92,14 +93,8 @@ pub(super) fn write_shape(
         write_text(out, source, fill);
         return;
     }
-    let has_fill = fill.a > 0;
-    if shape.bitmap_fill().is_some() {
-        notes.push(Diagnostic {
-            severity: Severity::Warning,
-            location: place.to_owned(),
-            message: "a bitmap fill was written as a flat color".into(),
-        });
-    }
+    let bitmap = shape.bitmap_fill();
+    let has_fill = fill.a > 0 || bitmap.is_some();
     if shape.warp().is_some() {
         notes.push(Diagnostic {
             severity: Severity::Info,
@@ -135,12 +130,24 @@ pub(super) fn write_shape(
     if has_fill {
         out.open("fills", []);
         out.open("FillStyle", [a("index", 1)]);
-        match shape.gradient() {
-            Some(gradient) if shape.bitmap_fill().is_none() => write_gradient(out, &gradient),
-            _ => out.empty(
-                "SolidColor",
-                [a("color", hex(fill)), a("alpha", alpha(fill))],
-            ),
+        let picture = bitmap
+            .as_ref()
+            .is_some_and(|b| super::bitmaps::write_fill(out, b, bitmaps));
+        if !picture {
+            if bitmap.is_some() {
+                notes.push(Diagnostic {
+                    severity: Severity::Warning,
+                    location: place.to_owned(),
+                    message: "a bitmap fill names a bitmap the library does not hold; it was written as a flat color".into(),
+                });
+            }
+            match shape.gradient() {
+                Some(gradient) if bitmap.is_none() => write_gradient(out, &gradient),
+                _ => out.empty(
+                    "SolidColor",
+                    [a("color", hex(fill)), a("alpha", alpha(fill))],
+                ),
+            }
         }
         out.close("FillStyle");
         out.close("fills");
@@ -317,7 +324,7 @@ fn write_gradient(out: &mut Xml, gradient: &flare_document::Gradient) {
 }
 
 /// A matrix number with the digits the gradient square's 1/32768 scale needs.
-fn precise(value: f64) -> String {
+pub(super) fn precise(value: f64) -> String {
     let text = format!("{value:.10}");
     let text = text.trim_end_matches('0').trim_end_matches('.');
     if text.is_empty() || text == "-0" {

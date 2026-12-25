@@ -61,6 +61,8 @@ pub(super) struct Names {
     pub(super) library: Vec<(SymbolId, String, String)>,
     /// What each symbol is, for the instances of it.
     pub(super) kinds: Vec<(SymbolId, flare_document::SymbolKind)>,
+    /// The library bitmaps, each with its item name and PNG file (see `bitmaps`).
+    pub(super) bitmaps: Vec<super::bitmaps::BitmapItem>,
 }
 
 impl Names {
