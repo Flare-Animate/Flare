@@ -197,3 +197,24 @@ fn a_radial_gradient_stays_radial_with_its_stops_when_the_shape_moves() {
     assert_eq!(gradient.stops(), &stops);
     assert_eq!(gradient.from(), point(25.0, 20.0), "the centre moves along");
 }
+
+#[test]
+fn a_shape_bent_by_asset_warp_has_the_box_of_the_bent_outline() {
+    use flare_core::DocumentPoint;
+    use flare_document::Warp;
+    let mut f = fixture();
+    let point = |x: f64, y: f64| DocumentPoint::new(x, y).expect("point");
+    let shape = Shape::rect(ShapeId::new(), 10.0, 10.0, 20.0, 20.0, RED).expect("rect");
+    let warp = Warp::empty()
+        .with_pin_added(point(10.0, 10.0))
+        .expect("pin")
+        .with_pin_moved(0, point(-40.0, -40.0))
+        .expect("moved");
+    let span = FrameSpan::new(0, NonZeroU32::MIN, Content::Shape(shape.with_warp(warp)));
+    add(&mut f, span);
+    let shown = bounds(&f, 0);
+    assert!(
+        shown.min.x < 0.0 && shown.min.y < 0.0,
+        "the box reaches the pulled corner, not the straight rectangle: {shown:?}"
+    );
+}

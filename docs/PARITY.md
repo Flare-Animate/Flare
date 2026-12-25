@@ -20,7 +20,8 @@ first thing taken over and are in the importer and Flash adapter tests.
 | FlipaClip layout profile, custom room layouts | Flare has dockable panels, Animate's icon strip, and named workspaces with Animate's switcher (five built in, the person's own saved under a name, each reset to how it was built in or saved); room layouts from OpenToonz profiles are not read by the interface |
 | Auto-update with SHA-256 verification | Planned after the first release exists to update from |
 | Windows installer (NSIS), Chocolatey | Planned; see [RELEASE.md](RELEASE.md) |
-| Android build, P2P remote control | Not planned |
+| Android build | Planned (the app exists; the store package is still to come) |
+| P2P remote control | Not planned |
 | Game ECS and game creation | Reversed: planned and in progress as `flare-game`; see [GAME.md](GAME.md). The C++ scaffold's systems were mostly empty, so the port defines their small behaviour and lists what is still open. Scripts stay unrun |
 | Adobe/Harman AIR and Flex SDK targets (a Flash-era app toolchain) | Not planned: Flare publishes SWF and HTML5, and ActionScript is not run |
 | OpenToonz's raster painting and xsheet | Not planned: they belong to a different kind of tool than Animate (Flare's own Raster Brush paints the document's bitmaps; OpenToonz's raster levels and their tools are what is not planned) |

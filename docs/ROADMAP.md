@@ -133,8 +133,9 @@ or refused with a reason.
 
 ### Not planned
 
-Android, P2P remote control, Adobe/Harman AIR and Flex SDK targets, and OpenToonz's
-raster painting and xsheet. [PARITY.md](PARITY.md) says why for each. (The FX schematic was
+P2P remote control, Adobe/Harman AIR and Flex SDK targets, and OpenToonz's
+raster painting and xsheet. (Android is planned, not dropped: the Android app exists and its
+store package is still to come.) [PARITY.md](PARITY.md) says why for each. (The FX schematic was
 reversed from this list: a scene layer's effects are a node graph in the Effects panel.)
 
 | Milestone | Scope | Status |
