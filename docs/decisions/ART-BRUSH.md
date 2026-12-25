@@ -6,8 +6,8 @@ end and as thick across it as the brush's size; **Pattern** (repeated) places in
 the line, one every artwork-length times the spacing, each turned to the line and as large as the size.
 
 AniCraft does not build art or pattern brushes (its ADR 0068 and parity table list them as not done), so the
-design here is Flare's own. The line is the Paint Brush's centre line (`flare_tools::paint_brush::paint_line`),
-so the Paint Brush, the art brushes and the Brush follow the same hand.
+design here is Flare's own. The line is the Paint Brush's centre line (`flare_tools::paint_brush::paint_line`), drawn from the pointer's
+own samples with no steadying or ruler, as the Ink Paint Brush is, so the art follows the same hand.
 
 ## The model
 
@@ -26,7 +26,10 @@ so the Paint Brush, the art brushes and the Brush follow the same hand.
 
 - **Stretched.** Each artwork point at fraction `f` of the artwork's width is placed at arc length `f × L` along
   the line (`L` is the line's length), and offset along the line's normal by `(y − centre.y) × scale`. Curves are
-  flattened to their straight pieces (`flare_document::flatten_outline`) before they are bent. Each closed piece
+  flattened to their straight pieces (`flare_document::flatten_outline`), and each edge is cut into pieces about
+  four stage units long along the line, so the bend follows the line between the edge's ends (a rectangle's two
+  long edges would otherwise run straight from one end of the line to the other). A drag's bent outlines are
+  capped at 200,000 points. Each closed piece
   is closed; an open piece stays open. A shape keeps its solid colour; a gradient, a picture fill and the artwork's
   strokes are not carried, and that is the one place the result is less than the artwork.
 - **Pattern.** Instances are placed at arc lengths `0, step, 2·step …` up to the line's end, each with the matrix

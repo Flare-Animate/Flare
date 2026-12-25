@@ -7,6 +7,13 @@ use glamx::DVec2;
 
 use super::{ArtRefusal, bent};
 
+/// The longest piece of an artwork edge along the line, in stage units, and the most pieces one
+/// edge is cut into.
+const PIECE_LENGTH: f64 = 4.0;
+const MAX_PIECES: usize = 2_048;
+/// The most points the bent outlines of one drag may hold.
+const MAX_BENT_POINTS: usize = 200_000;
+
 /// A line as a polyline with its arc length at each point.
 pub(super) struct Centreline {
     points: Vec<DVec2>,
@@ -123,12 +130,20 @@ impl Source {
     /// flattened to; a shape keeps only its solid colour.
     pub(super) fn stretch(&self, line: &Centreline, scale: f64) -> Result<Vec<Shape>, ArtRefusal> {
         let mut out = Vec::with_capacity(self.shapes.len());
+        let mut budget = MAX_BENT_POINTS;
         for shape in &self.shapes {
             let lines = flatten_outline(shape.path()).map_err(|_| ArtRefusal::TooComplex)?;
             let fill: Rgba8 = shape.flat_fill();
             for polyline in lines {
-                let mut segments = Vec::with_capacity(polyline.points.len() + 1);
-                for (i, p) in polyline.points.iter().enumerate() {
+                // A straight edge of the artwork must be cut into pieces along the line, or it could
+                // only run from one end of the line to the other.
+                let points = self.subdivide(&polyline.points, polyline.closed, line.length());
+                if points.len() > budget {
+                    return Err(ArtRefusal::TooComplex);
+                }
+                budget -= points.len();
+                let mut segments = Vec::with_capacity(points.len() + 1);
+                for (i, p) in points.iter().enumerate() {
                     let q = self.bend(*p, line, scale);
                     let point = DocumentPoint::new(q.x, q.y).map_err(|_| ArtRefusal::TooComplex)?;
                     segments.push(if i == 0 {
@@ -146,6 +161,29 @@ impl Source {
             }
         }
         Ok(out)
+    }
+
+    /// The artwork's outline with each edge cut into pieces about [`PIECE_LENGTH`] long along the
+    /// line it will be bent along, so the bend follows the line between the edge's ends.
+    fn subdivide(&self, points: &[DVec2], closed: bool, line_length: f64) -> Vec<DVec2> {
+        let n = points.len();
+        if n < 2 {
+            return points.to_vec();
+        }
+        let edges = if closed { n } else { n - 1 };
+        let mut out = Vec::with_capacity(n);
+        for i in 0..edges {
+            let (a, b) = (points[i], points[(i + 1) % n]);
+            let along = (b.x - a.x).abs() / self.width() * line_length;
+            let pieces = ((along / PIECE_LENGTH).ceil() as usize).clamp(1, MAX_PIECES);
+            for j in 0..pieces {
+                out.push(a + (b - a) * (j as f64 / pieces as f64));
+            }
+        }
+        if !closed {
+            out.push(points[n - 1]);
+        }
+        out
     }
 
     /// Where artwork point `p` goes: along the line by its position across the artwork's width,

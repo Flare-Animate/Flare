@@ -134,6 +134,60 @@ fn a_stretched_artwork_runs_from_the_start_of_the_line_to_its_end_and_is_as_thic
 }
 
 #[test]
+fn a_stretched_artwork_bends_round_a_corner_of_the_line() {
+    let (mut f, symbol) = with_artwork();
+    let art = ArtBrush::new(ArtKind::Stretched, symbol, 4.0, 1.0).expect("brush");
+    // An L: 100 units along x, then 100 down. Its corner is at arc length 100, the artwork's middle.
+    let bent = [
+        drag((0.0, 0.0), (100.0, 0.0)),
+        drag((100.0, 0.0), (100.0, 100.0)),
+    ]
+    .concat();
+    let plan = lay_art_strokes(
+        f.session.document(),
+        place(&f),
+        &brush(),
+        paint(),
+        &[bent],
+        &art,
+    )
+    .expect("laid");
+    f.session.apply(plan.draw.commands.clone()).expect("apply");
+    let contents = drawn(&f);
+    let shape = contents
+        .iter()
+        .find_map(|c| match c {
+            Content::Shape(s) if s.fill() == BLUE => Some(s.clone()),
+            _ => None,
+        })
+        .expect("the artwork");
+    let points: Vec<glamx::DVec2> = shape
+        .path()
+        .iter()
+        .filter_map(|seg| match seg {
+            flare_document::PathSegment::MoveTo(p) | flare_document::PathSegment::LineTo(p) => {
+                Some(p.as_vec())
+            }
+            _ => None,
+        })
+        .collect();
+    // The artwork's two long edges run round the corner: the point at the middle of the artwork lies
+    // on the corner's outer side (x past 100), not on the chord from the start to the end.
+    let past_corner = points
+        .iter()
+        .any(|p| (p.x - 100.0).abs() < 0.5 && p.y.abs() > 1.0);
+    assert!(
+        past_corner,
+        "a point on the corner, bent round it: {points:?}"
+    );
+    assert!(
+        points.len() > 20,
+        "the edges are cut along the line: {}",
+        points.len()
+    );
+}
+
+#[test]
 fn a_pattern_repeats_the_symbol_along_the_line_one_artwork_length_apart_and_turns_it() {
     let (mut f, symbol) = with_artwork();
     // The artwork is 10 long and 2 high; size 2 keeps it at scale 1, so the step is 10.

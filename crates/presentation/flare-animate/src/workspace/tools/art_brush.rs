@@ -5,7 +5,7 @@
 
 use egui::Ui;
 use flare_core::SymbolId;
-use flare_input::InputSample;
+use flare_input::{InputSample, SteadyMode};
 use flare_tools::art_brush::{ArtBrush, ArtKind, SPACING_RANGE, lay_art_strokes};
 use flare_tools::brush::{BrushMode, Paint, Placement};
 use flare_ui::chrome;
@@ -112,16 +112,17 @@ impl Workspace {
         ) else {
             return;
         };
-        let steady = self.paint.steady;
+        // The Paint Brush's Ink line is laid from the pointer's own samples, with no steadying or
+        // ruler; the art brushes lay the line the same way, so the artwork follows the same hand.
         let c = self.paint.stroke_color.to_array();
         let paint = Paint {
             color: flare_core::Rgba8::new(c[0], c[1], c[2], c[3]),
             flow: 1.0,
             stabilizer: 0,
             tolerance,
-            steady: steady.mode,
-            string_length: f64::from(steady.string_length),
-            guide: steady.guide,
+            steady: SteadyMode::Off,
+            string_length: f64::from(self.paint.steady.string_length),
+            guide: Default::default(),
             mode: BrushMode::Normal,
         };
         let placement = Placement {
