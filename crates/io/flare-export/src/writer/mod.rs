@@ -4,8 +4,11 @@ use std::path::PathBuf;
 use thiserror::Error;
 
 mod bitmaps;
+mod camera;
 mod color;
+mod depth;
 mod files;
+mod hints;
 mod replace;
 mod shapes;
 mod text;

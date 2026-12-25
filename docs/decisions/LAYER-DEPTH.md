@@ -61,10 +61,10 @@ the depth it had. The Flare code is written for Flare's document model. See the 
 - `.anicraft` import: a layer's depth, its keys and its attachment; a camera layer's keyframes become camera
   keyframes (the element's translation is the centre, the length of its x axis the zoom, its angle the
   rotation). See [ANICRAFT.md](../ANICRAFT.md).
-- XFL: neither is written or read (Animate's XFL does not describe them publicly); the export says so.
+- XFL: the camera layer is `layerType="camera"`, depth is `frameZDepth` on each keyframe and attachment is
+  `attachedToCamera`; the layouts and what is unconfirmed are in [FLASH-FORMATS.md](../FLASH-FORMATS.md).
 
 ## Not yet
 
 - Depth inside symbols; easing on depth keys; a Properties row for the depth.
-- XFL import and export of depth and attachment.
 - A keyboard shortcut for the panel's key diamond.

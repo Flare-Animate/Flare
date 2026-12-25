@@ -17,6 +17,12 @@ impl Importer {
             std::collections::HashMap::new();
         // Motion guides by source index: the layer below one points at it, which needs no note.
         let mut guides: std::collections::HashSet<usize> = std::collections::HashSet::new();
+        // Only a scene has a camera. Animate ignores a camera or depth that is switched off, so
+        // those are left as they are: a camera layer is kept as source data, depths are not read.
+        let scene = matches!(owner, Anchor::Scene(_));
+        let camera_on = timeline.attr("cameraLayerEnabled") != Some("false");
+        let depth_on = timeline.attr("layerDepthEnabled") != Some("false");
+        let mut has_camera = false;
         for (source_index, layer) in layers_node.children_named("DOMLayer").enumerate() {
             let name = layer.attr("name").unwrap_or("Layer");
             let outline = layer.attr("color").and_then(|c| super::color_from(c, None));
@@ -32,13 +38,14 @@ impl Importer {
                     // marked, so the layer below it follows its path.
                     guides.insert(source_index);
                     let first = layers.len();
-                    self.layer(layer, name, &place, &mut layers);
+                    self.layer(layer, name, &place, false, &mut layers);
                     for made in &mut layers[first..] {
                         *made = made
                             .clone()
                             .with_guide(true)
                             .with_parent(parent)
-                            .with_outline(outline);
+                            .with_outline(outline)
+                            .with_attached(bool_attr(layer, "attachedToCamera", false));
                     }
                     continue;
                 }
@@ -52,8 +59,46 @@ impl Importer {
                                 .with_parent(parent)
                                 .with_outline(outline)
                                 .with_visible(bool_attr(layer, "visible", true))
-                                .with_locked(bool_attr(layer, "locked", false)),
+                                .with_locked(bool_attr(layer, "locked", false))
+                                .with_attached(bool_attr(layer, "attachedToCamera", false)),
                         );
+                    }
+                    continue;
+                }
+                Some("camera") => {
+                    let index = u32::try_from(source_index).unwrap_or(u32::MAX);
+                    let imported = if !scene {
+                        self.note(
+                            Severity::Unsupported,
+                            &place,
+                            "a camera in a symbol is not imported; only a scene has a camera",
+                        );
+                        None
+                    } else if !camera_on {
+                        self.note(
+                            Severity::Info,
+                            &place,
+                            "the camera is switched off in this file, so its layer was kept as source data",
+                        );
+                        None
+                    } else if has_camera {
+                        self.note(
+                            Severity::Unsupported,
+                            &place,
+                            "a second camera layer is not imported; a scene has one camera",
+                        );
+                        None
+                    } else {
+                        self.camera_layer(layer, name, &place)
+                    };
+                    match imported {
+                        Some(made) => {
+                            has_camera = true;
+                            layers.push(made);
+                        }
+                        None => {
+                            self.keep(owner, Placement::LayerAt { index }, layer.to_xml(), &place);
+                        }
                     }
                     continue;
                 }
@@ -80,13 +125,17 @@ impl Importer {
                 );
             }
             let first = layers.len();
-            self.layer(layer, name, &place, &mut layers);
+            self.layer(layer, name, &place, depth_on, &mut layers);
+            let attached = bool_attr(layer, "attachedToCamera", false);
             for made in &mut layers[first..] {
                 if parent.is_some() {
                     *made = made.clone().with_parent(parent);
                 }
                 if outline.is_some() {
                     *made = made.clone().with_outline(outline);
+                }
+                if attached {
+                    *made = made.clone().with_attached(true);
                 }
             }
         }
@@ -95,8 +144,19 @@ impl Importer {
 
     /// Imports one DOMLayer. A keyframe may hold several elements; they stay together in one span,
     /// drawn in the order the file lists them (bottom to top), as Animate keeps them.
-    pub(super) fn layer(&mut self, layer: &Node, name: &str, place: &str, out: &mut Vec<Layer>) {
+    pub(super) fn layer(
+        &mut self,
+        layer: &Node,
+        name: &str,
+        place: &str,
+        depth_on: bool,
+        out: &mut Vec<Layer>,
+    ) {
         let mut spans: Vec<FrameSpan> = Vec::new();
+        // Each keyframe's depth as the file has it, by its first frame: the value and whether it
+        // is a motion tween.
+        let mut depth_of: std::collections::HashMap<u32, (f64, bool)> =
+            std::collections::HashMap::new();
         // The layer owns what could not be imported from it.
         let first_id = LayerId::new();
         let frames = layer
@@ -137,6 +197,15 @@ impl Importer {
                 frame: index,
             };
             self.frame_extras(frame, &here, spot);
+            if let Some(text) = frame.attr("frameZDepth") {
+                let z = if depth_on {
+                    self.frame_depth(text, &here)
+                } else {
+                    0.0
+                };
+                let motion = frame.attr("tweenType") == Some("motion");
+                depth_of.insert(index, (z, motion));
+            }
             let contents = frame
                 .child("elements")
                 .map(|e| self.elements(e, &here, spot))
@@ -157,6 +226,7 @@ impl Importer {
                 continue;
             }
             let (tween, ease) = self.tween_for(frame, &contents, &here);
+            let hints = self.frame_hints(frame, tween, &here);
             let mut contents = contents.into_iter();
             let Some(first) = contents.next() else {
                 continue;
@@ -188,6 +258,19 @@ impl Importer {
                     }
                 };
             }
+            if !hints.is_empty() {
+                span = match span.clone().with_hints(hints) {
+                    Ok(hinted) => hinted,
+                    Err(error) => {
+                        self.note(
+                            Severity::Unsupported,
+                            &here,
+                            format!("its shape hints were not imported ({error})"),
+                        );
+                        span
+                    }
+                };
+            }
             spans.push(span);
         }
         let visible = bool_attr(layer, "visible", true);
@@ -196,8 +279,41 @@ impl Importer {
         if spans.is_empty() {
             return;
         }
+        if !depth_on && !depth_of.is_empty() {
+            self.note(
+                Severity::Info,
+                place,
+                "layer depth is switched off in this file, so its frame depths were not applied",
+            );
+        }
+        let marks: Vec<super::depth::Mark> = spans
+            .iter()
+            .map(|span| {
+                let (depth, motion) = depth_of.get(&span.start()).copied().unwrap_or((0.0, false));
+                super::depth::Mark {
+                    start: span.start(),
+                    duration: span.duration().get(),
+                    motion,
+                    depth,
+                }
+            })
+            .collect();
+        let keys = super::depth::depth_keys(marks);
         match Layer::new(first_id, name, spans) {
-            Ok(l) => out.push(l.with_visible(visible).with_locked(locked)),
+            Ok(l) => {
+                let made = l.with_visible(visible).with_locked(locked);
+                match made.clone().with_depth_keys(keys) {
+                    Ok(keyed) => out.push(keyed),
+                    Err(error) => {
+                        self.note(
+                            Severity::Unsupported,
+                            place,
+                            format!("its depth keys are not imported: {error}"),
+                        );
+                        out.push(made);
+                    }
+                }
+            }
             Err(_) => self.note(
                 Severity::Unsupported,
                 place,
@@ -210,6 +326,8 @@ impl Importer {
         for child in &frame.children {
             let (severity, message) = match child.name.as_str() {
                 "elements" => continue,
+                // Read into the keyframe's shape hints (see `frame_hints`), not kept as source.
+                "morphHintsList" => continue,
                 "Actionscript" => (Severity::Unsupported, "frame scripts are not imported"),
                 "sound" | "DOMSound" => (Severity::Unsupported, "frame sounds are not imported"),
                 "tweens" => (
