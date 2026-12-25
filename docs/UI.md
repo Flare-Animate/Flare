@@ -833,7 +833,8 @@ press, as a share of the size), and Taper start and end (the stroke narrows towa
 The stabilizer and the Object Drawing switch are the shared ones. A live preview draws the centre line as wide as
 the line will be. These settings are kept with the preferences. The Paint Brush has no modes and no tip shape:
 it is a width profile over a centre line, as AniCraft's Paint Brush is (its ADR 0068). Art and pattern brushes,
-which paint with artwork along the path, are not built; AniCraft does not build them either.
+are built: the Paint Brush's options choose Ink, Art or Pattern and the artwork (see
+[decisions/ART-BRUSH.md](decisions/ART-BRUSH.md)).
 
 The command line and the MCP server lay the same lines: `flare brush --paint-brush` and `brush_stroke` with
 `paint_brush`, both one undo step (`flare_tools::paint_brush::lay_paint_strokes`).

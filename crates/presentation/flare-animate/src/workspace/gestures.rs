@@ -252,6 +252,9 @@ impl Workspace {
         }
         let strokes = self.stroke_set(samples);
         let tolerance = self.smoothing / scale.max(f32::EPSILON);
+        if self.tool == Tool::PaintBrush && self.paint.art.kind.is_some() {
+            return self.draw_art_strokes(strokes, f64::from(tolerance));
+        }
         let mut shapes = Vec::new();
         let mut starts = Vec::new();
         for stroke in &strokes {

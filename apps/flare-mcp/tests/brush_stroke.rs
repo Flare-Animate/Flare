@@ -275,3 +275,50 @@ async fn paint_brush_lines_are_strokes_in_the_color_with_a_width_profile_and_no_
         "{message}"
     );
 }
+
+#[tokio::test]
+async fn an_art_brush_lays_a_library_symbol_along_a_stroke_and_refuses_what_it_cannot() {
+    let f = fixture(true, false).await;
+    f.ok(
+        "add_symbol",
+        json!({ "name": "Dash", "x": -5, "y": -1, "width": 10, "height": 2, "color": "0000FF" }),
+    )
+    .await;
+    let stretched = f
+        .ok(
+            "brush_stroke",
+            json!({ "strokes": [[[0.0, 20.0], [100.0, 20.0]]], "size": 6.0, "art": "Dash" }),
+        )
+        .await;
+    assert!(
+        stretched["drawn"].as_u64().is_some_and(|n| n >= 1),
+        "{stretched}"
+    );
+    let repeated = f
+        .ok(
+            "brush_stroke",
+            json!({ "strokes": [[[0.0, 40.0], [100.0, 40.0]]], "size": 2.0, "art": "Dash", "art_kind": "pattern" }),
+        )
+        .await;
+    assert!(
+        repeated["drawn"].as_u64().is_some_and(|n| n >= 10),
+        "{repeated}"
+    );
+    let (failed, refused) = f
+        .tool(
+            "brush_stroke",
+            json!({ "strokes": [[[0.0, 0.0], [9.0, 0.0]]], "art": "Nope" }),
+        )
+        .await;
+    assert!(
+        failed && refused.to_string().contains("no symbol named"),
+        "{refused}"
+    );
+    let (failed, both) = f
+        .tool(
+            "brush_stroke",
+            json!({ "strokes": [[[0.0, 0.0], [9.0, 0.0]]], "art": "Dash", "paint_brush": true }),
+        )
+        .await;
+    assert!(failed && both.to_string().contains("not both"), "{both}");
+}

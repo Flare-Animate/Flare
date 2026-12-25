@@ -55,7 +55,7 @@ Where Animate already has a feature (mask layers, the Width tool, Asset Warp rig
 
 Drawing and tools
 - The rest of Animate's tools: 3D Rotation and Translation and Deco
-- Art and pattern brushes for the Paint Brush (the Paint Brush itself is in: see UI.md), and tablet tilt
+- Tablet tilt (art and pattern brushes are in: see decisions/ART-BRUSH.md)
 - Layer depth (2.5D with the camera) and layers attached to the camera: done (see [decisions/LAYER-DEPTH.md](decisions/LAYER-DEPTH.md)); still to do: XFL import and export of depth and attachment
 - Rich text (mixed styles in one field) and text menu commands
 - Bitmap compression settings; importing Illustrator (`.ai`) files

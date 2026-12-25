@@ -2,6 +2,7 @@
 //! computes in `flare-tools`. The folders there and the files here go by the same names.
 
 pub(super) mod anchors;
+pub(super) mod art_brush;
 pub(super) mod asset_warp;
 pub(super) mod bend;
 pub(super) mod bend_view;

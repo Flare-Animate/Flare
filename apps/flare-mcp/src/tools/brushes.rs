@@ -93,6 +93,9 @@ impl FlareServer {
                 mode: args.mode.clone(),
             };
             let paint_brush = args.paint_brush.unwrap_or(false);
+            if args.art.is_some() && paint_brush {
+                return Err("Brush: an art brush and the Paint Brush are not both".into());
+            }
             if paint_brush && args.mode.as_deref().is_some_and(|m| m != "normal") {
                 return Err(
                     "Paint Brush: the Paint Brush has no modes; use mode normal or leave it out"
@@ -124,7 +127,30 @@ impl FlareServer {
                 duration,
                 merge: args.merge.unwrap_or(false),
             };
-            let plan = if paint_brush {
+            let plan = if let Some(text) = args.art.as_deref() {
+                let kind_text = args.art_kind.as_deref().unwrap_or("stretch");
+                let kind =
+                    flare_tools::art_brush::ArtKind::from_key(kind_text).ok_or_else(|| {
+                        format!("Brush: art_kind is stretch or pattern, not {kind_text:?}")
+                    })?;
+                let symbol = crate::tools::find::symbol_by_text(state.session.document(), text)?;
+                let art = flare_tools::art_brush::ArtBrush::new(
+                    kind,
+                    symbol,
+                    args.size.unwrap_or(12.0),
+                    args.spacing.unwrap_or(1.0),
+                )
+                .ok_or("Brush: size and spacing must be numbers")?;
+                flare_tools::art_brush::lay_art_strokes(
+                    state.session.document(),
+                    placement,
+                    &stroke,
+                    paint,
+                    &strokes,
+                    &art,
+                )
+                .map_err(|e| format!("art brush: {e}"))?
+            } else if paint_brush {
                 flare_tools::paint_brush::lay_paint_strokes(
                     state.session.document(),
                     placement,

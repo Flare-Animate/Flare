@@ -136,6 +136,23 @@ fn merge_plan(mut plan: DrawPlan) -> Result<DrawPlan, DrawRefusal> {
     Ok(plan)
 }
 
+/// [`draw_shapes`] for contents a keyframe can hold that are not merged drawing, such as symbol
+/// instances laid along a path: the drawing rules (a keyframe of its own, the layer it goes on),
+/// with no merge.
+pub fn draw_contents(
+    document: &Document,
+    scene: SceneId,
+    target: Target,
+    frame: u32,
+    duration: Option<NonZeroU32>,
+    contents: Vec<Content>,
+    new_layer: &str,
+) -> Result<DrawPlan, DrawRefusal> {
+    place(
+        document, scene, target, frame, duration, contents, new_layer, true,
+    )
+}
+
 /// [`draw_shapes`] for anything a keyframe can hold: shapes and symbol instances, as a paste
 /// brings them. The same rules decide where they go and when they are refused.
 pub fn place_contents(

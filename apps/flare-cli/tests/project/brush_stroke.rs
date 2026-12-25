@@ -339,3 +339,63 @@ fn the_paint_brush_has_no_modes_and_says_so() {
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("no modes"));
 }
+
+/// The stderr of a command that must fail.
+fn json_error(args: &[&str]) -> String {
+    let output = run(args);
+    assert!(!output.status.success(), "expected a refusal: {args:?}");
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
+#[test]
+fn an_art_brush_lays_a_library_symbol_along_the_stroke_stretched_or_repeated() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = path(dir.path());
+    stage(&file);
+    json(&[
+        "add-symbol",
+        &file,
+        "Dash",
+        "--rect",
+        "-5",
+        "-1",
+        "10",
+        "2",
+        "--color",
+        "0000FF",
+    ]);
+    let stretched = json(&[
+        "brush", &file, "--along", "10", "30", "--along", "110", "30", "--size", "6", "--art",
+        "Dash",
+    ]);
+    assert!(
+        stretched["drawn"].as_u64().is_some_and(|n| n >= 1),
+        "{stretched}"
+    );
+    let repeated = json(&[
+        "brush",
+        &file,
+        "--along",
+        "10",
+        "60",
+        "--along",
+        "110",
+        "60",
+        "--size",
+        "2",
+        "--art",
+        "Dash",
+        "--art-kind",
+        "pattern",
+        "--spacing",
+        "1",
+    ]);
+    assert!(
+        repeated["drawn"].as_u64().is_some_and(|n| n >= 10),
+        "eleven stations: {repeated}"
+    );
+    let refused = json_error(&[
+        "brush", &file, "--along", "0", "0", "--along", "5", "0", "--art", "Nope",
+    ]);
+    assert!(refused.contains("no symbol named"), "{refused}");
+}

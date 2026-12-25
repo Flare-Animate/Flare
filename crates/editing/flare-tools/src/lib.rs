@@ -12,6 +12,7 @@
 
 pub mod add_anchor;
 pub mod arrange;
+pub mod art_brush;
 pub mod blend;
 pub mod bones;
 pub mod brush;

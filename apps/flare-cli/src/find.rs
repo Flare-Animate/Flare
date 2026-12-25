@@ -76,7 +76,7 @@ fn hit_json(document: &Document, hit: &Hit) -> Value {
 }
 
 /// Resolves a symbol id or exact library name.
-fn symbol_by_text(document: &Document, text: &str) -> Result<SymbolId> {
+pub(crate) fn symbol_by_text(document: &Document, text: &str) -> Result<SymbolId> {
     if let Ok(uuid) = Uuid::parse_str(text) {
         let id = SymbolId::from_uuid(uuid);
         if document.symbol(id).is_some() {
