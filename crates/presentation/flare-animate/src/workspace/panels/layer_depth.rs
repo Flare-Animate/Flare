@@ -104,7 +104,7 @@ impl Workspace {
         attached: bool,
         frame: u32,
     ) {
-        let (keyed_here, keyed) = self.depth_key_state(layer, frame);
+        let keyed_here = self.depth_key_state(layer, frame).0;
         ui.horizontal(|ui| {
             ui.label(egui::RichText::new(name).strong());
             let mut on = attached;
@@ -114,9 +114,7 @@ impl Workspace {
                 .on_hover_text(hint)
                 .changed()
             {
-                self.edit_layer_depth("attach the layer", layer, |document, scene, id| {
-                    layers::set_attached(document, scene, id, on)
-                });
+                self.set_layer_attached(layer, on);
             }
         });
         ui.horizontal(|ui| {
@@ -131,19 +129,11 @@ impl Workspace {
                 "frame-blank-keyframe"
             };
             if chrome::icon_button(ui, icon, 12.0, keyed_here, true, &hint).clicked() {
-                if keyed_here {
-                    self.edit_layer_depth("remove the depth key", layer, |document, scene, id| {
-                        layers::remove_depth_key(document, scene, id, frame)
-                    });
-                } else {
-                    self.edit_layer_depth("key the depth", layer, |document, scene, id| {
-                        layers::key_depth(document, scene, id, frame, depth)
-                    });
-                }
+                self.toggle_layer_depth_key(layer);
             }
-            self.depth_field(ui, layer, depth, frame, keyed);
+            self.depth_field(ui, layer, depth);
         });
-        self.depth_track(ui, layer, depth, frame, keyed);
+        self.depth_track(ui, layer, depth);
     }
 
     /// Whether the layer has a key on `frame`, and whether it has any keys at all.
@@ -154,7 +144,7 @@ impl Workspace {
 
     /// The depth as a number. Dragged or typed in, it is shown and held, and applied once when it
     /// is let go; a value changed in any other way applies at once.
-    fn depth_field(&mut self, ui: &mut Ui, layer: LayerId, depth: f64, frame: u32, keyed: bool) {
+    fn depth_field(&mut self, ui: &mut Ui, layer: LayerId, depth: f64) {
         let id = egui::Id::NULL.with(("depth-held", layer.as_uuid()));
         let mut value: f64 = ui.data(|d| d.get_temp(id)).unwrap_or(depth);
         let response = ui.add(
@@ -171,7 +161,7 @@ impl Workspace {
         let finished = response.drag_stopped() || response.lost_focus();
         let instant = response.changed() && !editing;
         if (finished || instant) && (value - depth).abs() > f64::EPSILON {
-            self.set_layer_depth_value(layer, value, frame, keyed);
+            self.set_layer_depth_at_playhead(layer, value);
         }
         if finished || instant {
             ui.data_mut(|d| d.remove::<f64>(id));
@@ -180,7 +170,7 @@ impl Workspace {
 
     /// The track: a bar from the nearest depth to the farthest, the stage plane marked, and a
     /// handle at the layer's depth. Drag the handle, or click the track, to move the layer.
-    fn depth_track(&mut self, ui: &mut Ui, layer: LayerId, depth: f64, frame: u32, keyed: bool) {
+    fn depth_track(&mut self, ui: &mut Ui, layer: LayerId, depth: f64) {
         let width = (ui.available_width() - 4.0).max(48.0);
         let (track, response) =
             ui.allocate_exact_size(Vec2::new(width, TRACK_HEIGHT), Sense::click_and_drag());
@@ -219,14 +209,16 @@ impl Workspace {
             if let Some(value) = value
                 && (value - depth).abs() > f64::EPSILON
             {
-                self.set_layer_depth_value(layer, value, frame, keyed);
+                self.set_layer_depth_at_playhead(layer, value);
             }
         }
     }
 
-    /// Sets the depth the layer has at `frame`: a key there when the layer is keyed, else its one
-    /// depth. One undo step.
-    fn set_layer_depth_value(&mut self, layer: LayerId, value: f64, frame: u32, keyed: bool) {
+    /// Sets the layer's depth as the panel does on the frame shown: a key there when the layer is
+    /// keyed, else its one depth. One undo step.
+    pub(crate) fn set_layer_depth_at_playhead(&mut self, layer: LayerId, value: f64) {
+        let frame = self.frame;
+        let keyed = self.depth_key_state(layer, frame).1;
         if keyed {
             self.edit_layer_depth("change the layer depth", layer, |document, scene, id| {
                 layers::key_depth(document, scene, id, frame, value)
@@ -236,6 +228,28 @@ impl Workspace {
                 layers::set_depth(document, scene, id, value)
             });
         }
+    }
+
+    /// Keys the layer's depth on the frame shown, or removes the key there. One undo step.
+    pub(crate) fn toggle_layer_depth_key(&mut self, layer: LayerId) {
+        let frame = self.frame;
+        if self.depth_key_state(layer, frame).0 {
+            self.edit_layer_depth("remove the depth key", layer, |document, scene, id| {
+                layers::remove_depth_key(document, scene, id, frame)
+            });
+        } else {
+            let depth = self.layer(layer).map_or(0.0, |l| l.depth_at(frame));
+            self.edit_layer_depth("key the depth", layer, |document, scene, id| {
+                layers::key_depth(document, scene, id, frame, depth)
+            });
+        }
+    }
+
+    /// Attaches the layer to the camera, or detaches it. One undo step when it changes.
+    pub(crate) fn set_layer_attached(&mut self, layer: LayerId, attached: bool) {
+        self.edit_layer_depth("attach the layer", layer, |document, scene, id| {
+            layers::set_attached(document, scene, id, attached)
+        });
     }
 
     /// Asks `flare_commands::layers` for the commands that do `build` to `layer`, and runs them.

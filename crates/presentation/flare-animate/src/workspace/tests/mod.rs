@@ -74,6 +74,7 @@ mod interface_size;
 mod keyframe_marks;
 mod language;
 mod lasso_fill;
+mod layer_depth;
 mod layer_drag;
 mod layer_header;
 mod layer_names;
