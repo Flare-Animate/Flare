@@ -44,3 +44,4 @@ menu-mock-remove-all-breakpoints = Odstranit všechny zarážky
 menu-mock-movie-scripts = Skripty filmu...
 menu-submenu-mannequin = Figurína
 menu-submenu-snapping = Přichytávání
+menu-submenu-game = Hra

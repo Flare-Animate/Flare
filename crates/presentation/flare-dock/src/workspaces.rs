@@ -26,7 +26,8 @@ pub enum Preset {
     Designer,
     /// The timeline above the stage and most panels in the strip, as Flash had them.
     Classic,
-    /// The Game panel with Library and Assets over Properties, for game work.
+    /// The game IDE: the hierarchy and game assets on the left, the scene view over the inspector
+    /// and event sheet on the right, the timeline and stage between them.
     Game,
     /// Every panel in one stack on the right and nothing in the strip, for a small display.
     SmallScreen,
@@ -99,12 +100,12 @@ impl Preset {
             }),
             Self::Game => arrange::arrange(&Plan {
                 timeline_on_top: false,
-                left: &[],
+                left: &[&[P::GameHierarchy], &[P::GameAssets]],
                 right: &[
-                    &[P::Game, P::Library, P::Assets],
-                    &[P::Properties, P::Transform],
+                    &[P::Game],
+                    &[P::GameInspector, P::GameEvents, P::Properties, P::Transform],
                 ],
-                right_share: 0.45,
+                right_share: 0.42,
             }),
             Self::SmallScreen => arrange::arrange(&Plan {
                 timeline_on_top: false,
@@ -129,6 +130,10 @@ impl Preset {
                     P::Rigs,
                     P::StopMotion,
                     P::Game,
+                    P::GameHierarchy,
+                    P::GameAssets,
+                    P::GameInspector,
+                    P::GameEvents,
                     P::LayerDepth,
                 ]],
                 right_share: SIDE_SHARE,

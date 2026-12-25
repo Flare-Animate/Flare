@@ -279,7 +279,7 @@ Left to right: the tool strip, the stage with the Timeline and Output tabs under
 
 ## Workspaces
 
-The workspace switcher sits at the top right, left of the gear, where Animate has its own, and Window > Workspaces lists the built-in ones. They are modelled on Animate's: **Essentials** (the default above), **Animator** (the timeline above the stage, Properties, Library and Assets in one stack on the right and Color, Swatches, Align, Transform and Info in a second under it), **Designer** (the timeline on top, Properties left of the stage, and Library and Assets, Align, Info and Transform, and Color and Swatches in three stacks on the right), **Classic** (the timeline on top, Properties and Assets on the right, everything else in the strip), **Game** (the timeline below the stage, the Game panel with Library and Assets in one stack on the right and Properties, Transform and Info in a second under it) and **Small Screen** (every panel in one stack on the right and nothing in the strip). Panels a workspace does not dock are in its icon strip.
+The workspace switcher sits at the top right, left of the gear, where Animate has its own, and Window > Workspaces lists the built-in ones. They are modelled on Animate's: **Essentials** (the default above), **Animator** (the timeline above the stage, Properties, Library and Assets in one stack on the right and Color, Swatches, Align, Transform and Info in a second under it), **Designer** (the timeline on top, Properties left of the stage, and Library and Assets, Align, Info and Transform, and Color and Swatches in three stacks on the right), **Classic** (the timeline on top, Properties and Assets on the right, everything else in the strip), **Game** (the timeline below the stage, Hierarchy and Game Assets in a column on the left, the Game scene view over a stack of Inspector, Events, Properties and Transform on the right) and **Small Screen** (every panel in one stack on the right and nothing in the strip). Panels a workspace does not dock are in its icon strip.
 
 Each workspace keeps the changes made to it while it was in use, as Animate's do: switching away and back finds it as it was left. View > Reset Layout, or the arrow beside the one in use in the switcher, takes it back to how it was built in or saved. The switcher's New workspace field saves the arrangement on screen under a name (up to 40 characters, at most 20 of them; the same name in any case replaces the one saved) and makes it the one in use; the cross beside one of the person's own forgets it, and Essentials comes back when it was in use. A refusal says why in the status line. The workspaces are kept between sessions in the layout file with the arrangement on screen (`flare_dock::Workspaces`, at most 1 MiB); a file from before workspaces opens as Essentials arranged as it says, and a damaged one is refused and changes nothing. The panels and their arrangement belong to the window: the document is never touched.
 
@@ -290,7 +290,7 @@ before MP4 was the default with the formats as they came (Flash and HTML5, nothi
 read as never chosen and get the new default; any other choice is kept
 (`PublishSettings::update_old_defaults`). There is no Share section: buttons that only opened YouTube or Twitter, with the file still to add by hand, were taken out until sharing can upload (see the roadmap). File > Publish Settings shows the same format choices on their own. File > Export has Image, Movie, Flash Document (a `.fla`, which Animate opens) and SVG (the frame on show, as a picture; animated SVG is not built). Image writes the frame on show in the format its name's ending gives (`png`, `jpg`, `bmp`, `tga`, `tif`, `webp`, `qoi`, `pnm` or `pam`, `ico`, `exr`, `hdr`, or `psd`, one flattened picture; a name with none is a PNG), over the stage colour or see-through when the background is transparent (File > Export > Export with a Transparent Background switches it, the same setting as Publish Settings' box, and then reads Keep the Stage Color in Exports), and a format with no alpha channel refuses that by name. Movie writes the whole animation by its ending: an animated GIF (the default), an APNG, an MP4, a QuickTime movie, or a WebM, Matroska, AVI, MPEG or Flash video, which need ffmpeg on the computer and say so when it is missing. The browser build writes Image and Movie as downloads named by a prompt, with the same endings: a still format, a GIF or an APNG; an MP4, QuickTime or ffmpeg movie is refused there with the reason.
 
-The command palette opens from the search button at the top right, or Ctrl+K (also with a native menu bar): a search box over every command and tool, matched by the letters of the query appearing in the name, run with a click or Enter, stepped through with the arrow keys, closed with Escape. It is AniCraft's (storytold/anicraft), re-implemented for Flare's command registry. A phone or tablet gets the touch form of the workspace: the panel rail, the dock's tab bar and every widget grow to finger sizes (`Workspace::set_touch`); the web build detects one and the Android build always uses it. A touch window narrower than 600 points is a phone, and then every side panel is put into the icon strip, so the stage keeps the width and each panel opens as a sheet over it (`workspace/phone.rs`). Widening the window gives back the arrangement that was there, and the layout saved between sessions is never the phone's. Pinching the stage zooms about the fingers, as the trackpad's pinch does. Not done: a compact top bar and a bottom toolbar.
+The command palette opens from the search button at the top right, or Ctrl+K (also with a native menu bar): a search box over every command and tool, matched by the letters of the query appearing in the name, run with a click or Enter, stepped through with the arrow keys, closed with Escape. It is AniCraft's (storytold/anicraft), re-implemented for Flare's command registry. A phone or tablet gets the touch form of the workspace: the panel rail, the dock's tab bar and every widget grow to finger sizes (`Workspace::set_touch`); the web build detects one and the Android build always uses it. A touch window narrower than 600 points is a phone, and then every side panel is put into the icon strip, so the stage keeps the width and each panel opens as a sheet over it (`workspace/phone.rs`). The icon strip and, on a touch screen, every menu scroll when they are taller than the window, so the Window menu's last entries (Workspaces) are reached by a finger. Widening the window gives back the arrangement that was there, and the layout saved between sessions is never the phone's. Pinching the stage zooms about the fingers, as the trackpad's pinch does. Not done: a compact top bar and a bottom toolbar.
 
 Theme: the General category also has Theme, a list of sixteen with Dark the default (`flare_ui::theme::Mode::ALL`, in the order the list shows them). First come the greys from darkest to lightest, the steps Animate's interface brightness takes: Darkest, Dark, Medium grey, Light and Lightest. Then High contrast (white on black, hard edges, a yellow accent), then the tinted ones: Neutral, Blue, Teal, Green, Clay, Rose, Synthwave, Liquid Glass, and the light Sepia and Mint. Each palette is a set of colors in `flare-ui`'s `theme_palettes.rs`, read by name through functions (`theme::text()`, `theme::panel()`), and says whether it is light, which puts egui's light widgets under it. The choice is kept with the preferences by its code (`dark`, `contrast`, `sepia`); a code Flare does not know is Dark, and a profile may name any of them (`flare_profile::THEMES`, which a test keeps the same as the list). Colors drawn on the document itself (the stage, guides, selection handles, the timeline's span colors) are the same in every theme. Tests hold every palette to the same rules: text at least 7:1 against every surface, labels 3.5:1, three tones of ground at least 1.08:1 apart, and the accent at least 3:1 on a panel. A label on an accent fill is white or black, whichever reads better (`theme::ink_on`), as High contrast's yellow needs black. Nobody has looked at the new palettes on a screen yet, so expect rough edges in places that draw their own colors.
 
@@ -748,7 +748,7 @@ change is one undo step.
 
 The narrow bar at the right edge is Animate's icon panel strip. It holds an icon for each panel
 kept there, by default Layers, Color, Swatches, Align, Transform, Info, History, Motion Editor, Find and
-Replace, Mannequin, Effects, Shaders, Rigs, Stop Motion and Game. A click opens that panel beside the strip, 300 px wide (its left edge drags
+Replace, Mannequin, Effects, Shaders, Rigs, Stop Motion and the Game panes. A click opens that panel beside the strip, 300 px wide (its left edge drags
 it wider or narrower) and level with its icon, over the stage, so Properties stays in view while a color is picked; a second click on the icon, Escape, or
 a press on the stage or another panel puts it away (a list or picker the panel opened does not).
 Its title row has two buttons: dock it, which moves it into the stack on the right, in front, and
@@ -1205,21 +1205,23 @@ and goes through `flare_editor::stop_motion_library`.
 
 ## Game
 
-The Game panel (Window > Game, in the icon strip by default) is a small game-engine editor over
-the project's game description, in the layout of Unity, GDevelop and Scratch. Every edit goes
-through `flare_tools::game`, so each is one undo step and the library refuses what is not valid.
+The game is a small game-engine editor over the project's game description, in the layout of
+Unity, GDevelop and Scratch, and each of its parts is a pane of its own, so a workspace arranges
+them as it arranges the drawing panels. Every edit goes through `flare_tools::game`, so each is one
+undo step and the library refuses what is not valid. Window > Game holds the five panes: **Game**,
+**Hierarchy**, **Game Assets**, **Inspector** and **Events**, each also in the icon strip.
 
-- **Play, Pause and Stop** sit over everything. Play runs the description live (`LiveRun`, the same
-  world `flare game run` steps) at the document's rate with the arrow keys, Space and Enter as the
-  keys held; the scene shows the entities where the run has moved them, and Stop puts them back.
-  A run never changes the project.
+- **Game** (the scene view pane): Play, Pause and Stop sit over it. Play runs the description live
+  (`LiveRun`, the same world `flare game run` steps) at the document's rate with the arrow keys,
+  Space and Enter as the keys held; the scene shows the entities where the run has moved them, and
+  Stop puts them back. A run never changes the project.
 - **Scene view**: every entity with a transform as a box (a body, a trigger zone, a camera's view, a
   UI element, a marker), with its library picture drawn in the box. Drag a box to move it (one undo
   step on release); the chosen box has an X (red) and a Y (green) arrow that hold the move to one
   axis. Drag the background to pan, scroll to zoom.
-- **Entities**: the list, with a name field, a template (Empty, Player, Platform, Ball, Coin, Zone,
-  Camera: each one batch of components) and Add. A game is flat, so it is a list, not a tree.
-- **Assets**: the library's symbols with a picture each; a click gives the picture to the chosen
+- **Hierarchy**: the entities, with a name field, a template (Empty, Player, Platform, Ball, Coin,
+  Zone, Camera: each one batch of components) and Add. A game is flat, so it is a list, not a tree.
+- **Game Assets**: the library's symbols with a picture each; a click gives the picture to the chosen
   entity, or makes a new entity drawing it when none is chosen.
 - **Inspector**: the world's gravity (X, Y and the None, Earth and Moon presets) and the chosen
   entity's components as typed fields (numbers, switches, choices, text) with Remove, and Add
@@ -1230,10 +1232,10 @@ through `flare_tools::game`, so each is one undo step and the library refuses wh
   to the chosen entity (adding the zone it waits for in the same step), and the scripted run with
   its digest.
 
-When the panel is 700 points wide or more the sections sit side by side (entities and assets, the
-scene over the events, the inspector). Narrower, as on a phone, a segmented switch shows one
-section at a time and the scene takes the panel's height. The export is in `flare game export`
-and the MCP server.
+The **Game** workspace (Window > Workspaces > Game) puts Hierarchy and Game Assets in a column on the
+left, the Game pane, the Inspector with Properties and Transform, and Events in a column on the
+right, with the stage and timeline between them. A phone shows each pane as a sheet from the strip.
+The export is in `flare game export` and the MCP server.
 
 ## Tour
 

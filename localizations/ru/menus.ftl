@@ -44,3 +44,4 @@ menu-mock-remove-all-breakpoints = Удалить все точки остано
 menu-mock-movie-scripts = Скрипты ролика...
 menu-submenu-mannequin = Манекен
 menu-submenu-snapping = Привязка
+menu-submenu-game = Игра

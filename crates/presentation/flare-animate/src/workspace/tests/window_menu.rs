@@ -51,6 +51,11 @@ fn every_window_entry_is_enabled_and_named_for_its_panel() {
         (MenuAction::ShowTimeline, "Timeline"),
         (MenuAction::ShowOutput, "Output"),
         (MenuAction::ShowInfo, "Info"),
+        (MenuAction::ShowGame, "Game"),
+        (MenuAction::ShowGameHierarchy, "Hierarchy"),
+        (MenuAction::ShowGameAssets, "Game Assets"),
+        (MenuAction::ShowGameInspector, "Inspector"),
+        (MenuAction::ShowGameEvents, "Events"),
     ] {
         assert!(ws.is_enabled(action), "{name}");
         assert_eq!(ws.label(action), name);

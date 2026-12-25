@@ -229,3 +229,45 @@ fn info_opens_only_when_asked_in_every_preset_but_small_screen() {
         assert!(find(&layout.tree, Pane::Info).is_none(), "{preset:?}");
     }
 }
+
+#[test]
+fn the_game_workspace_docks_every_game_panel_and_no_other_is_split_off() {
+    let layout = Preset::Game.layout();
+    for pane in [
+        Pane::Game,
+        Pane::GameHierarchy,
+        Pane::GameAssets,
+        Pane::GameInspector,
+        Pane::GameEvents,
+    ] {
+        assert!(
+            !layout.in_strip(pane) && find(&layout.tree, pane).is_some(),
+            "{pane:?} is docked in the Game workspace"
+        );
+    }
+    assert!(
+        layout.in_strip(Pane::Layers),
+        "the Game workspace keeps the drawing panels in the strip"
+    );
+}
+
+#[test]
+fn a_layout_saved_before_the_game_panels_opens_with_them_in_the_strip() {
+    let mut layout = Preset::Essentials.layout();
+    layout.strip.retain(|p| {
+        !matches!(
+            p,
+            Pane::GameHierarchy | Pane::GameAssets | Pane::GameInspector | Pane::GameEvents
+        )
+    });
+    layout.add_missing_to_strip();
+    for pane in [
+        Pane::GameHierarchy,
+        Pane::GameAssets,
+        Pane::GameInspector,
+        Pane::GameEvents,
+    ] {
+        assert!(layout.in_strip(pane), "{pane:?} joins the strip");
+    }
+    assert!(layout::check(&layout).is_ok());
+}

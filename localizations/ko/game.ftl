@@ -63,3 +63,12 @@ game-scene-hint = 끌어서 이동, 배경을 끌어 이동, 스크롤로 확대
 game-keys-hint = 재생 중에는 방향키, 스페이스, 엔터로 게임을 조작합니다.
 game-scene-empty = 장면이 비어 있습니다. 목록에서 개체를 추가하세요.
 game-empty = 개체가 없습니다. 위에서 이름을 입력해 추가하세요.
+
+pane-game-hierarchy = 계층
+pane-game-assets = 게임 에셋
+pane-game-inspector = 인스펙터
+pane-game-events = 이벤트
+menu-item-show-game-hierarchy = 계층
+menu-item-show-game-assets = 게임 에셋
+menu-item-show-game-inspector = 인스펙터
+menu-item-show-game-events = 이벤트

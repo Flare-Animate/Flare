@@ -283,12 +283,16 @@ pub enum MenuAction {
     /// Window > Stop Motion: the project's capture session.
     ShowStopMotion,
     ShowGame,
+    ShowGameHierarchy,
+    ShowGameAssets,
+    ShowGameInspector,
+    ShowGameEvents,
     ShowLayerDepth,
     ShowMovieExplorer,
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 200] = [
+    pub const ALL: [MenuAction; 204] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -487,6 +491,10 @@ impl MenuAction {
         Self::ShowRigs,
         Self::ShowStopMotion,
         Self::ShowGame,
+        Self::ShowGameHierarchy,
+        Self::ShowGameAssets,
+        Self::ShowGameInspector,
+        Self::ShowGameEvents,
         Self::ShowLayerDepth,
         Self::ShowMovieExplorer,
     ];

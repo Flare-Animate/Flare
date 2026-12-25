@@ -63,3 +63,12 @@ game-scene-hint = Ziehen zum Verschieben; Hintergrund ziehen zum Schwenken; Scro
 game-keys-hint = Pfeiltasten, Leertaste und Eingabe steuern das laufende Spiel.
 game-scene-empty = Die Szene ist noch leer. Füge eine Entität aus der Liste hinzu.
 game-empty = Noch keine Entitäten. Gib oben einen Namen ein und füge eine hinzu.
+
+pane-game-hierarchy = Hierarchie
+pane-game-assets = Spiel-Assets
+pane-game-inspector = Inspektor
+pane-game-events = Ereignisse
+menu-item-show-game-hierarchy = Hierarchie
+menu-item-show-game-assets = Spiel-Assets
+menu-item-show-game-inspector = Inspektor
+menu-item-show-game-events = Ereignisse

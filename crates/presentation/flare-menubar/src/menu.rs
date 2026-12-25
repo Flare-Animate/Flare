@@ -341,7 +341,16 @@ pub const MENU_LAYOUT: &[(&str, &[MenuEntry])] = &[
             Action(A::ShowShaders),
             Action(A::ShowRigs),
             Action(A::ShowStopMotion),
-            Action(A::ShowGame),
+            Submenu(
+                "Game",
+                &[
+                    Action(A::ShowGame),
+                    Action(A::ShowGameHierarchy),
+                    Action(A::ShowGameAssets),
+                    Action(A::ShowGameInspector),
+                    Action(A::ShowGameEvents),
+                ],
+            ),
             Action(A::ShowLayerDepth),
             Action(A::ShowMovieExplorer),
             Action(A::ShowOutput),

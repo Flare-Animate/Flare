@@ -169,8 +169,8 @@ fn every_language_names_every_panel_of_the_dock() {
                 language.code()
             );
             if language != Language::English {
-                // Names that really are the same word in a language (Color, Info) are allowed.
-                let same = matches!(pane.title(), "Color" | "Info");
+                // Names that really are the same word in a language (Color, Info, Inspector) are allowed.
+                let same = matches!(pane.title(), "Color" | "Info" | "Inspector");
                 assert!(
                     same || said != pane.title(),
                     "{} left {pane:?} in English",

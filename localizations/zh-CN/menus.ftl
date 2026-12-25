@@ -44,3 +44,4 @@ menu-mock-remove-all-breakpoints = 删除所有断点
 menu-mock-movie-scripts = 影片脚本...
 menu-submenu-mannequin = 人体模型
 menu-submenu-snapping = 贴紧
+menu-submenu-game = 游戏

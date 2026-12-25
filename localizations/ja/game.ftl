@@ -63,3 +63,12 @@ game-scene-hint = ドラッグで移動、背景のドラッグでパン、ス�
 game-keys-hint = 再生中は矢印キー、スペース、Enter でゲームを操作します。
 game-scene-empty = シーンはまだ空です。一覧からエンティティを追加してください。
 game-empty = エンティティはまだありません。上で名前を付けて追加してください。
+
+pane-game-hierarchy = 階層
+pane-game-assets = ゲームのアセット
+pane-game-inspector = インスペクタ
+pane-game-events = イベント
+menu-item-show-game-hierarchy = 階層
+menu-item-show-game-assets = ゲームのアセット
+menu-item-show-game-inspector = インスペクタ
+menu-item-show-game-events = イベント

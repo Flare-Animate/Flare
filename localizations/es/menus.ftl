@@ -44,3 +44,4 @@ menu-mock-remove-all-breakpoints = Quitar todos los puntos de interrupción
 menu-mock-movie-scripts = Scripts de la película...
 menu-submenu-mannequin = Maniquí
 menu-submenu-snapping = Ajuste
+menu-submenu-game = Juego

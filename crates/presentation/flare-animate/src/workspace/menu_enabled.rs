@@ -214,6 +214,10 @@ impl Workspace {
             | MenuAction::ShowRigs
             | MenuAction::ShowStopMotion
             | MenuAction::ShowGame
+            | MenuAction::ShowGameHierarchy
+            | MenuAction::ShowGameAssets
+            | MenuAction::ShowGameInspector
+            | MenuAction::ShowGameEvents
             | MenuAction::ShowLayerDepth
             | MenuAction::ShowMovieExplorer
             | MenuAction::ShowHome => true,

@@ -63,3 +63,12 @@ game-scene-hint = 拖动移动;拖动背景平移;滚轮缩放
 game-keys-hint = 播放时可用方向键、空格和回车操作游戏。
 game-scene-empty = 场景中还没有内容。请从列表中添加实体。
 game-empty = 还没有实体。请在上方输入名称并添加。
+
+pane-game-hierarchy = 层级
+pane-game-assets = 游戏资源
+pane-game-inspector = 检查器
+pane-game-events = 事件
+menu-item-show-game-hierarchy = 层级
+menu-item-show-game-assets = 游戏资源
+menu-item-show-game-inspector = 检查器
+menu-item-show-game-events = 事件

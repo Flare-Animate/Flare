@@ -63,3 +63,12 @@ game-scene-hint = Drag to move; drag the background to pan; scroll to zoom
 game-keys-hint = Arrow keys, Space and Enter drive the game while it plays.
 game-scene-empty = Nothing in the scene yet. Add an entity from the list.
 game-empty = No entities yet. Name one above and add it.
+
+pane-game-hierarchy = Hierarchy
+pane-game-assets = Game Assets
+pane-game-inspector = Inspector
+pane-game-events = Events
+menu-item-show-game-hierarchy = Hierarchy
+menu-item-show-game-assets = Game Assets
+menu-item-show-game-inspector = Inspector
+menu-item-show-game-events = Events

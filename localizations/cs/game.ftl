@@ -63,3 +63,12 @@ game-scene-hint = Tažením přesunete; tažením pozadí posunete pohled; kole�
 game-keys-hint = Hru při přehrávání ovládají šipky, mezerník a Enter.
 game-scene-empty = Ve scéně zatím nic není. Přidejte entitu ze seznamu.
 game-empty = Zatím žádné entity. Pojmenujte jednu výše a přidejte ji.
+
+pane-game-hierarchy = Hierarchie
+pane-game-assets = Herní prostředky
+pane-game-inspector = Inspektor
+pane-game-events = Události
+menu-item-show-game-hierarchy = Hierarchie
+menu-item-show-game-assets = Herní prostředky
+menu-item-show-game-inspector = Inspektor
+menu-item-show-game-events = Události

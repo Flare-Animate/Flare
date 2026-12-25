@@ -216,6 +216,10 @@ impl Workspace {
             Pane::Rigs => scrolling(ui, &mut |ui| self.rigs_panel(ui)),
             Pane::StopMotion => scrolling(ui, &mut |ui| self.stop_motion_panel(ui)),
             Pane::Game => inset.show(ui, |ui| self.game_panel(ui)).inner,
+            Pane::GameHierarchy => inset.show(ui, |ui| self.game_hierarchy_panel(ui)).inner,
+            Pane::GameAssets => inset.show(ui, |ui| self.game_assets_panel(ui)).inner,
+            Pane::GameInspector => inset.show(ui, |ui| self.game_inspector_panel(ui)).inner,
+            Pane::GameEvents => inset.show(ui, |ui| self.game_events_panel(ui)).inner,
             Pane::LayerDepth => inset.show(ui, |ui| self.layer_depth_panel(ui)).inner,
         }
         self.tour_register_pane(pane, ui.max_rect());
