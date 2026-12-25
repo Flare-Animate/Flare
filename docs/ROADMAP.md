@@ -40,7 +40,6 @@ that this documentation change resolves them.
 - Drawing quality: brush dynamics (custom nib, drawn pressure curves, velocity and flow responses, a speed-aware stabilizer, quarter-sine tapers, inking-pen profiles, textured vector brushes (bristles and grain, with Dry brush, Bristle, Charcoal, Chalk and Crayon profiles), a brush gallery of sample strokes, pen pressure on the Pencil, and Brush strokes laid from points with any profile on the command line and the MCP server (`flare brush`, `brush_stroke`) are in; pen profiles import from Photoshop's legacy `.abr` and Krita's `.kpp` and `.bundle` in `flare_import::brushes`, wired into every surface (File > Import > Import Brush Presets on the desktop and web, `flare brush-import`, the MCP's `import_brush_profiles`; OpenToonz preset containers remain unsupported), a Raster Brush that paints pixels with color mixing on every surface, Convert to Bitmap so drawn strokes can be painted into, and tracing a bitmap into vector shapes
 - SWF that keeps more of the document: buttons with their states, shape tweens as morphs, masks of several shapes and sounds inside symbols. Flash 3D engine recognition on import is in (issue #230: the import names the engine a movie's scripts are written against, and counts its embedded binary blocks; running the movie stays Ruffle's job. A movie's scripts can be read and their strings patched, `flare scripts` and the MCP's `movie_scripts` and `patch_movie_strings`; decompiling bodies into statements is not started)
 - Motion Editor, remaining: per-property graphs (the segment editor with draggable handles, family, easing, handle kind, copy, paste and reset is in)
-- Importing artwork from SVG and Photoshop files
 - Bones and inverse kinematics (the Bone and Bind tools)
 - Editable keyboard shortcuts: done (registry, nine sets, editor, CLI and MCP, up to four shortcuts to a command or tool; every chord - a command on Ctrl, Cmd, Alt or a function key - is dispatched from the map in the window, see SURFACES)
 - The Magnet, for bending line art by pulling it: done (library, desktop and browser tool, CLI and MCP; after OpenToonz's)
@@ -75,7 +74,6 @@ Timeline, symbols and library
 - Effects beyond a scene layer's node graph (built: the Effects panel, `flare fx` and the MCP effect tools, see ARCHITECTURE.md): effects on symbols, folders and the scene's output, settings keyed over time, and more kinds of node (motion blur along real movement, rain, light rays)
 - An ordered, non-destructive effect stack for post-processing objects, groups and the scene's output
 - Powerful shaders (#245): a bounded CPU graph evaluator, source-image filter, document shader library, atomic edit command, `.flare` schema v5 records, portable graph import/export, CLI/MCP library tools, and on-demand CLI/MCP frame rendering through a bounded stack are built; timeline-attached effects, desktop/browser authoring UI, OpenToonz Shader Fx compatibility, and Unity/Blender graph import remain unimplemented (see [SHADERS.md](SHADERS.md))
-- Find and Replace across text, fonts, colors and symbols
 - Shared and external libraries, and an Assets panel
 - A visual Frame Picker for a Graphic's first frame
 - History panel extras: replaying steps and saving them as a command
@@ -134,8 +132,10 @@ or refused with a reason.
 ### Not planned
 
 P2P remote control, Adobe/Harman AIR and Flex SDK targets, and OpenToonz's
-raster painting and xsheet. (Android is planned, not dropped: the Android app exists and its
-store package is still to come.) [PARITY.md](PARITY.md) says why for each. (The FX schematic was
+raster painting and xsheet. [PARITY.md](PARITY.md) says why for each.
+
+Android is planned, not on this list: the Android app (`flare-android`) exists, and its store
+package (an App Bundle) and device testing are still to come. (The FX schematic was
 reversed from this list: a scene layer's effects are a node graph in the Effects panel.)
 
 | Milestone | Scope | Status |
