@@ -431,3 +431,57 @@ fn ghosts_of_one_layer_leave_the_other_layers_out() {
     assert_ne!(left_pixel, white, "the chosen layer's ghost shows");
     assert_eq!(right_pixel, white, "the other layer's is left out");
 }
+
+#[test]
+fn the_render_worker_keeps_ghosts_for_the_document_they_came_from_and_draws_an_edit_again() {
+    use flare_document::{Content, FrameSpan, Shape};
+    // One square, drawn on frame 1 only, so frame 0 shows nothing but its ghost. The edit keeps
+    // the shape's id and changes its color, as recoloring does.
+    let shape_id = flare_core::ShapeId::new();
+    let square_document = |color: Rgba8| {
+        let shape = Shape::rect(shape_id, 0.0, 0.0, 8.0, 8.0, color).expect("rect");
+        let span = FrameSpan::new(1, std::num::NonZeroU32::MIN, Content::Shape(shape));
+        let layer = Layer::new(LayerId::new(), "L", vec![span]).expect("layer");
+        let scene = Scene::new(SceneId::new(), "S", Timeline::new(vec![layer]));
+        Arc::new(
+            Document::new(
+                DocumentId::new(),
+                FrameRate::new(24, 1).expect("rate"),
+                vec![scene],
+                vec![],
+            )
+            .expect("document"),
+        )
+    };
+    let red = Rgba8::opaque(255, 0, 0);
+    let blue = Rgba8::opaque(0, 0, 255);
+    let mut runtime = Runtime::inline();
+    let job = |document: &Arc<Document>, runtime: &mut Runtime| RenderJob {
+        ghosts: vec![(1, 1.0)],
+        ..render_job(runtime, document)
+    };
+    let original = square_document(red);
+    let first_job = job(&original, &mut runtime);
+    let mut cache = flare_render::OnionCache::default();
+
+    let first = pixel_of(run_render_with(&first_job, &mut cache), 4, 4);
+    assert_eq!(first, [255, 0, 0, 255], "the ghost is drawn");
+    assert_eq!(cache.stats().misses, 1);
+    let again = pixel_of(run_render_with(&first_job, &mut cache), 4, 4);
+    assert_eq!(again, first, "the same picture from the kept ghost");
+    assert_eq!(cache.stats().hits, 1, "and it was taken, not drawn");
+
+    let edited = square_document(blue);
+    let edited_job = job(&edited, &mut runtime);
+    let after = pixel_of(run_render_with(&edited_job, &mut cache), 4, 4);
+    assert_eq!(
+        after,
+        [0, 0, 255, 255],
+        "the edit shows: the ghost is drawn again"
+    );
+    assert_eq!(
+        after,
+        pixel_of(run_render(&edited_job), 4, 4),
+        "as without a cache"
+    );
+}

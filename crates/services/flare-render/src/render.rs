@@ -55,12 +55,7 @@ pub fn render_onion_viewport(
     let empty = Frame::default();
     let mut image = render_viewport(&empty, viewport, width, height, background)?;
     for (frame, opacity, tint) in ghosts {
-        // The ghost is drawn only to be colored and faded, so both are done on it in place.
-        let mut ghost = render_viewport(frame, viewport, width, height, Rgba8::TRANSPARENT)?;
-        if let Some(color) = tint {
-            ghost.tint_in_place(*color);
-        }
-        ghost.fade_in_place(*opacity);
+        let ghost = ghost_picture(frame, viewport, width, height, *opacity, *tint)?;
         image.composite(&ghost)?;
     }
     image.composite(&render_viewport(
@@ -71,6 +66,25 @@ pub fn render_onion_viewport(
         Rgba8::TRANSPARENT,
     )?)?;
     Ok(image)
+}
+
+/// One ghost as onion skin draws it: `frame` drawn transparent, colored with `tint` if it has
+/// one, and faded to `opacity`. The ghost is drawn only to be colored and faded, so both are done
+/// on it in place.
+pub(crate) fn ghost_picture(
+    frame: &Frame<'_>,
+    viewport: &Viewport,
+    width: u32,
+    height: u32,
+    opacity: f32,
+    tint: Option<Rgba8>,
+) -> Result<Image, RenderError> {
+    let mut ghost = render_viewport(frame, viewport, width, height, Rgba8::TRANSPARENT)?;
+    if let Some(color) = tint {
+        ghost.tint_in_place(color);
+    }
+    ghost.fade_in_place(opacity);
+    Ok(ghost)
 }
 
 /// Rasterizes `frame` at `width` x `height` over `background` (use
