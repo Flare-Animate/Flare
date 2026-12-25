@@ -38,6 +38,9 @@ impl Layer {
             raster: false,
             muted: false,
             solo: false,
+            depth: 0.0,
+            depth_keys: Arc::from([]),
+            attached: false,
         })
     }
 
@@ -62,6 +65,9 @@ impl Layer {
         layer.raster = self.raster;
         layer.muted = self.muted;
         layer.solo = self.solo;
+        layer.depth = self.depth;
+        layer.depth_keys = Arc::clone(&self.depth_keys);
+        layer.attached = self.attached;
         Ok(layer)
     }
 

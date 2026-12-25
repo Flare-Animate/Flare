@@ -8,7 +8,8 @@ use flare_core::DocumentPoint;
 use glamx::{DAffine2, DVec2};
 use thiserror::Error;
 
-use crate::Stage;
+use crate::depth::{FOCAL, NEAR, clamp_depth};
+use crate::{Layer, Stage};
 
 pub const MIN_ZOOM: f64 = 0.01;
 pub const MAX_ZOOM: f64 = 100.0;
@@ -82,6 +83,46 @@ impl Camera {
             * DAffine2::from_angle(-self.rotation)
             * DAffine2::from_scale(DVec2::splat(self.zoom))
             * DAffine2::from_translation(-self.center.as_vec())
+    }
+
+    /// What to apply to a layer `depth` pixels behind the stage to get the camera's picture of
+    /// it (`decisions/LAYER-DEPTH.md`): a pinhole `FOCAL / zoom` from the stage plane sees the
+    /// layer `FOCAL + depth` away, so with `d = FOCAL / zoom + depth` a stage point `p` lands at
+    /// `mid + R(−rotation) · ((FOCAL + depth) / d · (p − mid) − FOCAL / d · (centre − mid))`. A
+    /// pan moves the layer by `parallax(depth)` of the stage's, and at rest the layer is drawn as
+    /// it is. Depth 0 is [`Camera::view`] exactly. `None` when the camera has reached or passed
+    /// the layer (nearer than `NEAR`): it is not drawn.
+    pub fn view_at_depth(&self, stage: &Stage, depth: f64) -> Option<DAffine2> {
+        let depth = clamp_depth(depth);
+        if depth == 0.0 {
+            return Some(self.view(stage));
+        }
+        let dist = FOCAL / self.zoom + depth;
+        if !dist.is_finite() || dist < NEAR {
+            return None;
+        }
+        let middle = DVec2::new(
+            f64::from(stage.width()) / 2.0,
+            f64::from(stage.height()) / 2.0,
+        );
+        let size = (FOCAL + depth) / dist;
+        let pan = (self.center.as_vec() - middle) * (FOCAL / dist);
+        Some(
+            DAffine2::from_translation(middle)
+                * DAffine2::from_angle(-self.rotation)
+                * DAffine2::from_translation(-(middle * size + pan))
+                * DAffine2::from_scale(DVec2::splat(size)),
+        )
+    }
+
+    /// The view of `layer` at `frame` through this camera: an attached layer keeps its place on
+    /// screen (the identity), any other is seen at its depth ([`Camera::view_at_depth`]).
+    pub fn layer_view(&self, stage: &Stage, layer: &Layer, frame: u32) -> Option<DAffine2> {
+        if layer.is_attached() {
+            Some(DAffine2::IDENTITY)
+        } else {
+            self.view_at_depth(stage, layer.depth_at(frame))
+        }
     }
 
     /// `t` of the way from this camera to `other` (0 to 1): the point and the zoom move in a

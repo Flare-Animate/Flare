@@ -51,8 +51,8 @@ pub fn evaluate_frame(
     scene: SceneId,
     frame: u32,
 ) -> Result<Frame<'_>, EvalError> {
-    let view = camera_view(document, scene_of(document, scene)?.timeline(), frame);
-    evaluate_frame_seen_by(document, scene, frame, view, false, None)
+    let lens = Lens::of(document, scene_of(document, scene)?.timeline(), frame);
+    evaluate_frame_seen_by(document, scene, frame, lens, false, None)
 }
 
 /// [`evaluate_frame`] with the camera ignored: the scene in its own coordinates, which is what
@@ -62,14 +62,14 @@ pub fn evaluate_frame_without_camera(
     scene: SceneId,
     frame: u32,
 ) -> Result<Frame<'_>, EvalError> {
-    evaluate_frame_seen_by(document, scene, frame, DAffine2::IDENTITY, true, None)
+    evaluate_frame_seen_by(document, scene, frame, None, true, None)
 }
 
 fn evaluate_frame_seen_by(
     document: &Document,
     scene: SceneId,
     frame: u32,
-    view: DAffine2,
+    lens: Option<Lens>,
     show_reference: bool,
     only: Option<LayerId>,
 ) -> Result<Frame<'_>, EvalError> {
@@ -79,13 +79,14 @@ fn evaluate_frame_seen_by(
         document,
         scene.timeline(),
         frame,
-        view,
+        lens.map_or(DAffine2::IDENTITY, |lens| lens.view()),
         &mut Vec::new(),
         &[],
         ColorTransform::IDENTITY,
         Top {
             show_reference,
             only,
+            lens,
         },
         &mut out,
     )?;
@@ -107,13 +108,20 @@ fn walk<'a>(
     let Top {
         show_reference,
         only,
+        lens,
     } = top;
     if path.len() >= MAX_DEPTH {
         return Err(EvalError::TooDeep);
     }
     let layers = timeline.layers();
-    // Layers are ordered top to bottom, so draw in reverse.
-    for (index, layer) in layers.iter().enumerate().rev() {
+    // A scene's own layers are drawn deepest first (see `depth::draw_order`); a symbol's are not.
+    let order = if path.is_empty() {
+        depth::draw_order(layers, frame)
+    } else {
+        (0..layers.len()).rev().collect()
+    };
+    for index in order {
+        let layer = &layers[index];
         // A mask layer is never drawn itself; a hidden one stops masking.
         if !layer.is_visible()
             || layer.is_mask()
@@ -130,6 +138,15 @@ fn walk<'a>(
         {
             continue;
         }
+        // A scene layer is seen through the camera at its own depth (or attached to it); a
+        // layer the camera has passed is not drawn.
+        let parent = match lens.filter(|_| path.is_empty()) {
+            Some(lens) => match lens.layer_view(layer, frame) {
+                Some(view) => view,
+                None => continue,
+            },
+            None => parent,
+        };
         let mut clips = inherited.to_vec();
         if let Some(mask) = index
             .checked_sub(1)
@@ -420,52 +437,20 @@ fn walk_instance<'a>(
     Ok(())
 }
 
-/// The frame of its symbol an instance shows `elapsed` frames after its span began. A Button
-/// holds its first frame. A Graphic follows its playback: it starts at its first frame and then
-/// loops, plays to the end and holds the last frame, or holds the first frame; the reverse modes
-/// count down instead, wrapping or holding the symbol's first frame. A Movie Clip
-/// loops from its first frame, as it would in a movie.
-fn child_frame(
-    kind: flare_document::SymbolKind,
-    playback: flare_document::Playback,
-    elapsed: u64,
-    length: u64,
-) -> u32 {
-    use flare_document::{PlayMode, SymbolKind};
-    // A symbol with no frames has nothing to show; frame 0 keeps the modulo below defined.
-    if length == 0 {
-        return 0;
-    }
-    let last = length - 1;
-    let frame = match kind {
-        SymbolKind::Button => 0,
-        SymbolKind::MovieClip => elapsed % length,
-        SymbolKind::Graphic => {
-            let first = u64::from(playback.first_frame).min(last);
-            match playback.mode {
-                PlayMode::SingleFrame => first,
-                PlayMode::PlayOnce => (first + elapsed).min(last),
-                PlayMode::Loop => (first + elapsed) % length,
-                PlayMode::PlayOnceReverse => first.saturating_sub(elapsed),
-                // `first < length`, so adding `length` keeps the subtraction from going below 0.
-                PlayMode::LoopReverse => (first + length - elapsed % length) % length,
-            }
-        }
-    };
-    u32::try_from(frame).unwrap_or(u32::MAX)
-}
-
 mod affine;
 mod armature;
+mod child;
 mod color;
 mod deform;
 mod tween;
 
+use child::child_frame;
 use tween::{hold_on_error, shape_at, tweened, tweened_color};
 
 pub use deform::{tweened_deformer, tweened_span_deformer};
 pub use tween::{can_tween, tweened_instance};
 mod camera;
+mod depth;
 mod guide;
 mod inbetween;
 mod level;
@@ -475,7 +460,9 @@ mod morph_hints;
 mod sounds;
 
 pub use armature::armature_at;
+use camera::Lens;
 pub use camera::{camera_at, camera_view};
+pub use depth::draw_order;
 pub use level::{Level, LevelContent, LevelItem, evaluate_level, symbol_frame};
 pub use link::{followed_instance, link_matrix};
 pub use morph::{eased, morph, morph_hinted, span_fraction};

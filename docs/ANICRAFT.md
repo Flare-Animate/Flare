@@ -54,13 +54,20 @@ absolute `M`, `L`, `Q`, `C` and `Z` only; a relative or arc command drops its sh
 - Library bitmaps: PNG data, decoded and checked against the size the file names.
 - Tweens: a shape tween stays a shape tween; a classic tween becomes a linear tween and the note
   says its ease is not carried.
+- Layer depth: each layer's depth behind the stage, its depth keys (tweened linearly, as in Flare) and whether
+  it is attached to the camera. A layer with keys that are not valid (two on one frame, or too many) keeps its
+  one depth, and the note says so.
+- A camera layer, in a scene: each keyframe's camera element is the camera at that keyframe. Its translation is
+  the centre, the length of its x axis the zoom and its angle the rotation. A scene has one camera layer; a
+  second one, a camera layer with no camera element, or a camera layer in a symbol is reported and left out.
 
 ## What is reported and not imported
 
 Each one is a note in the import's report, with the place it is in:
 
-- Text elements, camera elements, camera, guide and armature layers. A mask layer imports as a normal
-  layer and is noted.
+- Text elements, camera elements in layers that are not camera layers, guide and armature layers. A mask
+  layer imports as a normal layer and is noted. A camera's colour effect is not imported (Flare's camera has
+  none).
 - Sounds (the count is reported) and the sound on a keyframe.
 - Motion paths, frame scripts, filters and events on instances, blend modes other than
   Normal, and colour effects on instances.

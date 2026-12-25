@@ -258,13 +258,14 @@ fn run() -> Result<()> {
             name,
             before,
             folder,
+            depth,
             ..
         } => project::layer_op(
             &path,
             op,
             layer,
             name.as_deref(),
-            project::LayerPlace { before, folder },
+            project::LayerPlace::at(before, folder).with_depth(depth),
         )?,
         Command::Find(args) => find::run(args)?,
         Command::Info { path, tree } => project::info(&path, tree)?,

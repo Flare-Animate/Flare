@@ -33,6 +33,7 @@ mod hints;
 mod instance_settings;
 mod keyframe_marks;
 mod layer_blend;
+mod layer_depth;
 mod layer_link;
 mod many_elements;
 mod merged;

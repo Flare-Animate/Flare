@@ -214,6 +214,7 @@ impl Workspace {
             | MenuAction::ShowRigs
             | MenuAction::ShowStopMotion
             | MenuAction::ShowGame
+            | MenuAction::ShowLayerDepth
             | MenuAction::ShowMovieExplorer
             | MenuAction::ShowHome => true,
             MenuAction::ToggleOnionSkin

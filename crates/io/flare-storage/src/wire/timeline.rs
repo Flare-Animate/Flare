@@ -252,7 +252,27 @@ pub(super) struct LayerWire {
     /// Absent in files written before solo layers, and on a layer that is not solo.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub(super) solo: bool,
+    /// Absent in files written before layer depth existed, and on a layer at the stage plane.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub(super) depth: f64,
+    /// Absent in files written before depth keys, and on a layer with none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) depth_keys: Vec<DepthKeyWire>,
+    /// Absent in files written before layers could be attached to the camera.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub(super) attached: bool,
     pub(super) spans: Vec<SpanWire>,
+}
+
+/// One depth key: the depth of a layer at a frame.
+#[derive(Serialize, Deserialize)]
+pub(super) struct DepthKeyWire {
+    pub(super) frame: u32,
+    pub(super) depth: f64,
+}
+
+fn is_zero(value: &f64) -> bool {
+    *value == 0.0
 }
 
 #[derive(Serialize, Deserialize)]
@@ -285,6 +305,16 @@ impl TimelineWire {
                 raster: layer.is_raster(),
                 muted: layer.is_muted(),
                 solo: layer.is_solo(),
+                depth: layer.depth(),
+                depth_keys: layer
+                    .depth_keys()
+                    .iter()
+                    .map(|key| DepthKeyWire {
+                        frame: key.frame(),
+                        depth: key.depth(),
+                    })
+                    .collect(),
+                attached: layer.is_attached(),
                 cues: layer.cues().iter().map(CueWire::of).collect(),
                 spans: layer.spans().iter().map(SpanWire::of).collect(),
             })
@@ -318,8 +348,17 @@ impl TimelineWire {
                     StorageError::Corrupt(format!("unknown blend mode \"{name}\""))
                 })?,
             };
+            let depth_keys = layer
+                .depth_keys
+                .iter()
+                .map(|key| flare_document::DepthKey::new(key.frame, key.depth))
+                .collect();
             layers.push(
                 Layer::new(LayerId::from_uuid(uuid(&layer.id)?), layer.name, spans)?
+                    .with_depth(layer.depth)
+                    .with_depth_keys(depth_keys)
+                    .map_err(|error| StorageError::Corrupt(error.to_string()))?
+                    .with_attached(layer.attached)
                     .with_effects(effects)
                     .with_blend(blend)
                     .with_raster(layer.raster)

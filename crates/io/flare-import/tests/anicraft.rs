@@ -373,3 +373,40 @@ fn rectangle_and_oval_primitives_come_in_as_primitives_when_their_outline_matche
         notes(&imported)
     );
 }
+
+#[test]
+fn layer_depth_its_keys_attachment_and_the_camera_come_in() {
+    let imported = import("depth.anicraft");
+    let layers = imported.document.scenes()[0].timeline().layers();
+    let title = layers.iter().find(|l| l.name() == "Title").expect("title");
+    assert!(title.is_attached(), "attached to the camera");
+    let sky = layers.iter().find(|l| l.name() == "Sky").expect("sky");
+    assert_eq!(sky.depth(), 900.0);
+    assert_eq!(sky.depth_at(6), 450.0, "keys tween linearly");
+    let camera = layers.iter().find(|l| l.is_camera()).expect("camera layer");
+    let spans = camera.spans();
+    let Content::Camera(first) = spans[0].content() else {
+        panic!("a camera keyframe");
+    };
+    assert_eq!(first.zoom(), 1.0);
+    assert_eq!(first.center().as_vec().x, 320.0);
+    let Content::Camera(second) = spans[1].content() else {
+        panic!("a camera keyframe");
+    };
+    assert_eq!(second.zoom(), 2.0, "the zoom is the length of the x axis");
+    assert!(has_note(&imported, "colour effect is not imported"));
+}
+
+#[test]
+fn two_depth_keys_on_one_frame_are_reported_and_the_layer_keeps_its_depth() {
+    let imported = import("depth_keys_clash.anicraft");
+    assert!(
+        has_note(&imported, "depth keys are not imported"),
+        "{:?}",
+        notes(&imported)
+    );
+    let layers = imported.document.scenes()[0].timeline().layers();
+    let sky = layers.iter().find(|l| l.name() == "Sky").expect("sky");
+    assert!(sky.depth_keys().is_empty(), "the keys are not kept");
+    assert_eq!(sky.depth(), 900.0, "and the layer keeps its one depth");
+}

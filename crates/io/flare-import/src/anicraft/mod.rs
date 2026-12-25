@@ -12,6 +12,7 @@
 //! the nesting of groups and symbols all have limits, and a symbol that would hold itself is cut.
 
 mod convert;
+mod depth;
 mod element;
 mod path;
 mod primitive;

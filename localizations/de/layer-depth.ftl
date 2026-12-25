@@ -1,0 +1,9 @@
+pane-layer-depth = Tiefe der Ebenen
+menu-item-show-layer-depth = Ebenentiefe
+depth-hint = Die Tiefe jeder Ebene hinter der Bühne. Ziehe den Griff einer Ebene entlang ihrer Leiste oder gib die Tiefe ein. Die Raute setzt einen Schlüssel auf diesem Bild, danach wird die Tiefe zwischen den Schlüsseln interpoliert. Tiefere Ebenen bewegen sich beim Schwenken der Kamera weniger.
+depth-none = Noch keine Ebene hat eine Tiefe. Ebenen erscheinen hier, sobald sie hinzugefügt werden.
+depth-in-symbol = Die Ebenentiefe gehört zu den Ebenen einer Szene. Bearbeite die Szene, um sie festzulegen.
+depth-attach = Anheften
+depth-attach-tip = An die Kamera anheften: Die Ebene bleibt beim Bewegen der Kamera an ihrer Stelle auf dem Bildschirm
+depth-key-add = Tiefe auf diesem Bild setzen: Die Tiefe wird dann zwischen den Schlüsseln interpoliert
+depth-key-remove = Tiefenschlüssel auf diesem Bild entfernen

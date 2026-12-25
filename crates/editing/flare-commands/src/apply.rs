@@ -230,6 +230,9 @@ fn step(
                 LayerChange::Raster(raster) => slot.clone().with_raster(raster),
                 LayerChange::Muted(muted) => slot.clone().with_muted(muted),
                 LayerChange::Solo(solo) => slot.clone().with_solo(solo),
+                LayerChange::Depth(depth) => slot.clone().with_depth(depth),
+                LayerChange::DepthKeys(keys) => slot.clone().with_depth_keys(keys)?,
+                LayerChange::Attached(attached) => slot.clone().with_attached(attached),
             };
             Ok(())
         })?,

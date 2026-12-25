@@ -68,6 +68,27 @@ pub struct LayerSound {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
+pub struct LayerDepth {
+    /// Layer id; defaults to the first layer.
+    pub layer: Option<String>,
+    /// The layer's depth behind the stage in pixels (negative: in front). With `frame`, the depth
+    /// is keyed on that frame instead, and tweens between keys.
+    pub depth: Option<f64>,
+    /// The frame a key is on: where `depth` keys it, where `remove_key` takes its key away, or
+    /// the frame whose depth `clear_keys` keeps (0 by default).
+    pub frame: Option<u32>,
+    /// True takes the depth key on `frame` away.
+    pub remove_key: Option<bool>,
+    /// True takes every depth key away, keeping the depth the layer has at `frame`.
+    pub clear_keys: Option<bool>,
+    /// True attaches the layer to the camera, so it stays where it is drawn on screen; false
+    /// detaches it.
+    pub attached: Option<bool>,
+    /// Fail unless the project is at this revision (from get_info).
+    pub expected_revision: Option<u64>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
 pub struct WholeScene {
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
@@ -198,6 +219,59 @@ impl FlareServer {
             if let Some(solo) = args.solo {
                 commands.extend(
                     flare_commands::layers::set_solo(document, scene, layer, solo)
+                        .map_err(|e| e.to_string())?,
+                );
+            }
+            apply_some(state, commands)
+        })
+    }
+
+    #[tool(
+        description = "Layer Depth: set a layer's depth behind the stage in pixels (depth; negative in front), or key it on a frame (depth with frame, tweening between keys), remove a key (remove_key with frame), clear every key (clear_keys), or attach the layer to the camera or detach it (attached). The camera's pans then move deeper layers less (needs write access)."
+    )]
+    fn set_layer_depth(&self, Parameters(args): Parameters<LayerDepth>) -> Outcome {
+        self.write(args.expected_revision, |state| {
+            if args.depth.is_none()
+                && args.remove_key.is_none()
+                && args.clear_keys.is_none()
+                && args.attached.is_none()
+            {
+                return Err("give depth, remove_key, clear_keys or attached".to_owned());
+            }
+            let scene = first_scene(state)?;
+            let layer = target_layer(state, args.layer.as_deref())?;
+            let document = state.session.document();
+            let mut commands = Vec::new();
+            if let Some(depth) = args.depth {
+                let made = match args.frame {
+                    Some(frame) => {
+                        flare_commands::layers::key_depth(document, scene, layer, frame, depth)
+                    }
+                    None => flare_commands::layers::set_depth(document, scene, layer, depth),
+                };
+                commands.extend(made.map_err(|e| e.to_string())?);
+            }
+            if args.remove_key == Some(true) {
+                let frame = args.frame.ok_or("remove_key needs frame")?;
+                commands.extend(
+                    flare_commands::layers::remove_depth_key(document, scene, layer, frame)
+                        .map_err(|e| e.to_string())?,
+                );
+            }
+            if args.clear_keys == Some(true) {
+                commands.extend(
+                    flare_commands::layers::clear_depth_keys(
+                        document,
+                        scene,
+                        layer,
+                        args.frame.unwrap_or(0),
+                    )
+                    .map_err(|e| e.to_string())?,
+                );
+            }
+            if let Some(attached) = args.attached {
+                commands.extend(
+                    flare_commands::layers::set_attached(document, scene, layer, attached)
                         .map_err(|e| e.to_string())?,
                 );
             }

@@ -47,10 +47,18 @@ pub(crate) struct Display {
 /// same depths from frame to frame, in stacking order, and a symbol's clock is not restarted
 /// by another layer gaining an element. Bottom layers get the low depths.
 fn depth_bases(timeline: &Timeline) -> Result<Vec<u32>, PublishError> {
+    let order: Vec<usize> = (0..timeline.layers().len()).rev().collect();
+    depth_bases_in_order(timeline, &order)
+}
+
+/// The SWF depths of each layer when they are stacked in `order` (bottom first): each layer gets
+/// the slots its items need, one after another, so a layer drawn later sits on the ones before.
+fn depth_bases_in_order(timeline: &Timeline, order: &[usize]) -> Result<Vec<u32>, PublishError> {
     let layers = timeline.layers();
     let mut bases = vec![0; layers.len()];
     let mut next: u32 = 1;
-    for (index, layer) in layers.iter().enumerate().rev() {
+    for &index in order {
+        let layer = &layers[index];
         bases[index] = next;
         let slots = layer
             .spans()
@@ -113,12 +121,23 @@ impl<'d> Builder<'d> {
                 frame,
                 message: e.to_string(),
             })?;
-        if display.bases.is_none() {
-            display.bases = Some(depth_bases(timeline)?);
-        }
-        let bases = display.bases.clone().unwrap_or_default();
+        // Layers with depth stack deepest first, which can change from frame to frame, so their
+        // depths are worked out for each frame; otherwise they are the same for every frame.
+        let bases = if timeline
+            .layers()
+            .iter()
+            .any(flare_document::Layer::has_depth)
+        {
+            depth_bases_in_order(timeline, &flare_eval::draw_order(timeline.layers(), frame))?
+        } else {
+            if display.bases.is_none() {
+                display.bases = Some(depth_bases(timeline)?);
+            }
+            display.bases.clone().unwrap_or_default()
+        };
         let mut now: BTreeMap<u16, Slot> = BTreeMap::new();
         for item in &level.items {
+            let view = level.view_of(item.layer);
             let base = bases.get(item.layer).copied().unwrap_or(1);
             let slots = timeline.layers()[item.layer]
                 .spans()
@@ -138,7 +157,7 @@ impl<'d> Builder<'d> {
                     transform,
                 } => (
                     self.characters.define(&mut self.defs, shape, *phase)?,
-                    matrix(level.view * *transform),
+                    matrix(view * *transform),
                     0,
                     swf::ColorTransform::IDENTITY,
                 ),
@@ -154,7 +173,7 @@ impl<'d> Builder<'d> {
                     color.a_multiply = swf::Fixed8::from_f32(opacity.clamp(0.0, 1.0));
                     (
                         self.characters.picture(&mut self.defs, found)?,
-                        matrix(level.view * *transform),
+                        matrix(view * *transform),
                         0,
                         color,
                     )
@@ -172,7 +191,7 @@ impl<'d> Builder<'d> {
                     (id, span_start).hash(&mut hasher);
                     (
                         self.sprite(*symbol, *playback)?,
-                        matrix(level.view * *transform),
+                        matrix(view * *transform),
                         hasher.finish(),
                         crate::color_transform(color),
                     )
@@ -199,7 +218,7 @@ impl<'d> Builder<'d> {
                         to_depth(base),
                         Slot {
                             character: clip,
-                            matrix: crate::matrix(level.view * member.transform),
+                            matrix: crate::matrix(view * member.transform),
                             clip_depth: Some(last),
                             token: 0,
                             color: swf::ColorTransform::IDENTITY,

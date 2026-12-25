@@ -129,6 +129,7 @@ impl Preset {
                     P::Rigs,
                     P::StopMotion,
                     P::Game,
+                    P::LayerDepth,
                 ]],
                 right_share: SIDE_SHARE,
             }),

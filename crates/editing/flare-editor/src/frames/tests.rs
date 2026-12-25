@@ -454,5 +454,8 @@ fn a_tween_cut_off_from_its_target_is_not_copied() {
 #[path = "cue_tests.rs"]
 mod cues;
 
+#[path = "depth_tests.rs"]
+mod depth_keys_tests;
+
 #[path = "range_tests.rs"]
 mod ranges;

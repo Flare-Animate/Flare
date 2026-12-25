@@ -36,6 +36,7 @@ mod grow;
 mod hint;
 mod import_into;
 mod keyframe_marks;
+mod layer_depth;
 mod layer_ops;
 mod layer_parent;
 mod layers_and_stage;

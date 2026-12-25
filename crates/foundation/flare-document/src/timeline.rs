@@ -9,6 +9,7 @@ use crate::{
 };
 use thiserror::Error;
 
+mod depth;
 mod layer;
 mod link;
 mod play;
@@ -426,6 +427,11 @@ pub struct Layer {
     /// While any layer of a timeline is solo, the stage shows only the solo layers (and what
     /// is in a solo folder); exports draw every layer as before.
     solo: bool,
+    /// The depth behind the stage in pixels, used when there are no keys (see `depth.rs`).
+    depth: f64,
+    depth_keys: Arc<[crate::DepthKey]>,
+    /// Attached to the camera: it stays where it is drawn on screen.
+    attached: bool,
 }
 
 /// Layers ordered top to bottom.

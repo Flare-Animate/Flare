@@ -289,6 +289,7 @@ fn insert_frame_count(
         scene,
         replace_spans(scene, layer, out),
     )
+    .and_then(|commands| insert_keys(layer, frame, count, scene, commands))
 }
 
 /// Remove Frame (Shift+F5): shortens the span at `frame` by one and shifts later spans
@@ -315,6 +316,7 @@ pub fn remove_frame(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Com
         }
     }
     with_cue_shift(layer, frame, -1, scene, replace_spans(scene, layer, out))
+        .and_then(|commands| remove_keys(layer, frame, frame, scene, commands))
 }
 
 /// Insert Keyframe (F6): a new keyframe at `frame` holding a copy of the current content.
@@ -452,6 +454,7 @@ pub fn resize_span(
     ])
 }
 
+mod depth_keys;
 mod drop;
 mod keyframe_move;
 mod marks;
@@ -459,6 +462,7 @@ mod moves;
 mod ranges;
 mod sounds;
 mod split;
+use depth_keys::{insert_keys, remove_keys};
 pub use drop::drop_span;
 pub use keyframe_move::move_keyframe;
 pub use marks::mark_keyframes;

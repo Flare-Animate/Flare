@@ -5,6 +5,7 @@
 //! what to call it right now, and to perform it, so behaviour cannot drift between them.
 #![forbid(unsafe_code)]
 
+mod ids;
 mod labels;
 mod menu;
 mod meta;
@@ -282,11 +283,12 @@ pub enum MenuAction {
     /// Window > Stop Motion: the project's capture session.
     ShowStopMotion,
     ShowGame,
+    ShowLayerDepth,
     ShowMovieExplorer,
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 199] = [
+    pub const ALL: [MenuAction; 200] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -485,15 +487,7 @@ impl MenuAction {
         Self::ShowRigs,
         Self::ShowStopMotion,
         Self::ShowGame,
+        Self::ShowLayerDepth,
         Self::ShowMovieExplorer,
     ];
-
-    /// A stable identifier for native menu items (the variant name).
-    pub fn id(self) -> String {
-        format!("{self:?}")
-    }
-
-    pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|action| action.id() == id)
-    }
 }

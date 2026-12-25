@@ -1,0 +1,9 @@
+pane-layer-depth = Hloubka vrstev
+menu-item-show-layer-depth = Hloubka vrstev
+depth-hint = Hloubka každé vrstvy za jevištěm. Přetáhni úchyt vrstvy podél její dráhy, nebo zadej hloubku. Kosočtverec nastaví klíč hloubky na tomto snímku a hloubka pak plynule přechází mezi klíči. Hlubší vrstvy se při panoramatování kamery pohybují méně.
+depth-none = Žádná vrstva zatím nemá hloubku. Vrstvy se zde objeví, jak se přidávají.
+depth-in-symbol = Hloubka vrstev patří k vrstvám scény. Chcete-li ji nastavit, upravte scénu.
+depth-attach = Připojit
+depth-attach-tip = Připojit ke kameře: vrstva zůstane na obrazovce tam, kde je, když se kamera pohybuje
+depth-key-add = Nastavit klíč hloubky na tomto snímku: hloubka pak plynule přechází mezi klíči
+depth-key-remove = Odstranit klíč hloubky na tomto snímku

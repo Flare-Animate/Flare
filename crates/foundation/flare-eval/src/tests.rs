@@ -361,6 +361,7 @@ fn masked_scene(layers: Vec<Layer>) -> (Document, SceneId) {
 }
 
 mod deform;
+mod depth;
 mod effects;
 mod elements;
 mod more;

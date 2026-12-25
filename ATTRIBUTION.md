@@ -95,3 +95,16 @@ document model, where a bend is baked into a shape's outline and each release is
 `crates/foundation/flare-document/src/envelope/`, `crates/editing/flare-tools/src/envelope/`,
 `crates/presentation/flare-animate/src/workspace/tools/bend.rs` and `bend_view.rs`. Copyright (c) 2026 ArtCraft Team and
 the AniCraft contributors, MIT OR Apache-2.0; the licence texts are in [third_party/anicraft](third_party/anicraft/README.md).
+
+Adapted from AniCraft, not only read: Layer Depth, Animate's Layer Depth with the camera's parallax (its ADR 0082,
+`crates/doc/src/camera.rs` for the depth view `view`, `depth_at` and the depth keys, `src/layer_depth.rs` for the
+panel's track and its frame keys, and its `docs/adr/0082-camera-depth-attaching-and-colour.md`). The pinhole formula,
+the depth range and focal length, the rule that the camera at rest draws every layer as drawn, the keys that tween
+linearly and hold outside, the first key keeping the past, and the track laid out by parallax are AniCraft's. The code
+is fitted to Flare's document model (`Layer` keeps its depth and keys by frame, commands are batches and every edit is
+one undo step), its evaluator and publisher (`crates/foundation/flare-document/src/depth.rs`,
+`crates/foundation/flare-document/src/camera.rs`, `crates/foundation/flare-eval/src/depth.rs` and `camera.rs`,
+`crates/editing/flare-commands/src/layers/depth.rs`, `crates/presentation/flare-animate/src/workspace/panels/layer_depth.rs`).
+The `.anicraft` import of the depth, the keys, the attachment and the camera is `crates/io/flare-import/src/anicraft/`.
+Copyright (c) 2026 ArtCraft Team and the AniCraft contributors, MIT OR Apache-2.0; the licence texts are in
+[third_party/anicraft](third_party/anicraft/README.md).

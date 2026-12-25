@@ -74,7 +74,7 @@ pub fn remove_frames(scene: SceneId, layer: &Layer, from: u32, to: u32) -> Optio
             cues,
         });
     }
-    Some(commands)
+    super::depth_keys::remove_keys(layer, from, to, scene, commands)
 }
 
 /// Clear Keyframe (Shift+F6) on frames `from..=to`: every keyframe that starts in them is cleared,

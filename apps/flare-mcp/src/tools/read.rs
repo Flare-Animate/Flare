@@ -31,6 +31,8 @@ impl FlareServer {
                                     "visible": l.is_visible(), "locked": l.is_locked(),
                                     "opacity": l.view_opacity(),
                                     "muted": l.is_muted(), "solo": l.is_solo(),
+                                    "depth": l.depth(), "attached": l.is_attached(),
+                                    "depth_keys": l.depth_keys().iter().map(|k| json!({"frame": k.frame(), "depth": k.depth()})).collect::<Vec<_>>(),
                                     "blend": l.blend().name(), "raster": l.is_raster(),
                                     "spans": l.spans().len(), "elements": elements,
                                     "merged": flare_tools::drawing::merged_count(l),

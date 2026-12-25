@@ -15,6 +15,7 @@ mod camera;
 mod clip_sound;
 mod color_effect;
 pub mod deform;
+mod depth;
 pub mod envelope;
 mod freeze;
 mod game;
@@ -57,6 +58,9 @@ pub use bitmap_photo::{DEFAULT_PHOTO_QUALITY, Photo};
 pub use blend::LayerBlend;
 pub use camera::{Camera, CameraError, MAX_ZOOM, MIN_ZOOM};
 pub use clip_sound::ClipSound;
+pub use depth::{
+    DepthError, DepthKey, FOCAL, MAX_DEPTH, MAX_DEPTH_KEYS, MIN_DEPTH, NEAR, clamp_depth, parallax,
+};
 // Everything public there: the effect, its transform, its styles and its ranges.
 pub use color_effect::*;
 pub use deform::{

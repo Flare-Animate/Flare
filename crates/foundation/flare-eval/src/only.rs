@@ -3,9 +3,8 @@
 
 use flare_core::{LayerId, SceneId};
 use flare_document::Document;
-use glamx::DAffine2;
 
-use crate::{EvalError, Frame, camera_view, evaluate_frame_seen_by, scene_of};
+use crate::{EvalError, Frame, Lens, evaluate_frame_seen_by, scene_of};
 
 /// [`crate::evaluate_frame`] drawing only `layer`, and what it holds when it is a folder. Masks
 /// and motion guides above it still shape it, and the camera still looks at it. A layer the
@@ -16,8 +15,8 @@ pub fn evaluate_frame_of_layer(
     frame: u32,
     layer: LayerId,
 ) -> Result<Frame<'_>, EvalError> {
-    let view = camera_view(document, scene_of(document, scene)?.timeline(), frame);
-    evaluate_frame_seen_by(document, scene, frame, view, false, Some(layer))
+    let lens = Lens::of(document, scene_of(document, scene)?.timeline(), frame);
+    evaluate_frame_seen_by(document, scene, frame, lens, false, Some(layer))
 }
 
 /// [`evaluate_frame_of_layer`] with the camera ignored, as the stage is edited.
@@ -27,14 +26,7 @@ pub fn evaluate_frame_of_layer_without_camera(
     frame: u32,
     layer: LayerId,
 ) -> Result<Frame<'_>, EvalError> {
-    evaluate_frame_seen_by(
-        document,
-        scene,
-        frame,
-        DAffine2::IDENTITY,
-        true,
-        Some(layer),
-    )
+    evaluate_frame_seen_by(document, scene, frame, None, true, Some(layer))
 }
 
 /// What only the scene's own timeline is drawn with: a symbol's layers are always all drawn and
@@ -45,4 +37,6 @@ pub(crate) struct Top {
     pub(crate) show_reference: bool,
     /// The one scene layer to draw (with what it holds, for a folder); `None` draws them all.
     pub(crate) only: Option<LayerId>,
+    /// The camera the scene is seen through, when it has one; each layer is seen at its depth.
+    pub(crate) lens: Option<Lens>,
 }

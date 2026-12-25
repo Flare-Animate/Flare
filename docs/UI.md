@@ -152,6 +152,21 @@ mirrored by Symmetry or straightened by Shift. Each stroke keeps the picture it 
 undo step, so the undo history holds at most 2 GiB of such pictures and forgets its oldest steps
 past that (`flare_history::MAX_UNDO_PIXEL_BYTES`); the newest step is always kept.
 
+## Layer Depth
+
+Window > Layer Depth (in the icon strip by default, and in the Small Screen workspace) is Animate's Layer
+Depth panel: each layer of the scene, nearest first, with a row for its name and Attach box, then its
+depth behind the stage as a number of pixels, a key diamond and a track. The track runs from the nearest
+depth on the left to the farthest on the right, laid out by how far a layer moves when the camera pans, so
+the room near the stage is not taken up by far depths. The stage plane is marked on it.
+
+The diamond keys the layer's depth on the frame shown (it is filled while a key is there, and clicking it
+removes the key); between keys the depth tweens linearly. Typing or dragging a depth on a keyed layer keys it
+on the frame shown. Attach keeps a layer where it is on screen while the camera moves, which suits titles and
+HUDs; a layer drawn in the camera's preview moves with the camera otherwise. Deeper layers move less when the
+camera pans or zooms, and the camera's picture, every export and the SWF and HTML5 pages show it. A value
+dragged is applied when it is let go, as one undo step. The rules are in [decisions/LAYER-DEPTH.md](decisions/LAYER-DEPTH.md).
+
 ## Layer parenting
 
 The Layer page's **Parent layer** menu (also **Parent Layer** in a layer's right-click menu in the

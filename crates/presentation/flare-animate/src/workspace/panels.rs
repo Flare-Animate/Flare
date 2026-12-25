@@ -46,6 +46,7 @@ mod game_inspector;
 mod game_layout;
 mod game_lists;
 mod game_scene;
+mod layer_depth;
 pub(crate) mod library;
 pub(crate) mod library_media;
 pub(crate) mod library_tree;

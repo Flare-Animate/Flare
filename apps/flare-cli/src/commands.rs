@@ -362,8 +362,7 @@ pub(crate) enum Command {
         #[arg(long)]
         mark: Option<String>,
     },
-    /// Rename, hide/show, lock/unlock, reorder, duplicate, delete or make transparent a layer;
-    /// show all layers, or lock or hide all but one.
+    /// Rename, hide, lock, reorder, duplicate, delete, or set a layer's opacity, depth or camera attachment.
     Layer {
         #[arg(value_enum)]
         op: project::LayerOperation,
@@ -376,8 +375,7 @@ pub(crate) enum Command {
         /// For `move`: the layer to go just above; without it, the layer goes to the bottom.
         #[arg(long)]
         before: Option<uuid::Uuid>,
-        /// For `move`: the folder to go into (a folder above the new place); without it, the
-        /// layer is taken out of any folder.
+        /// For `move`: the folder to go into, above the new place; without it, the layer leaves it.
         #[arg(long)]
         folder: Option<uuid::Uuid>,
         /// For `opacity`: how opaque the stage draws the layer while editing, 0 to 100 (100 is
@@ -389,6 +387,8 @@ pub(crate) enum Command {
         /// difference, exclusion, hue, saturation, color, luminosity or add.
         #[arg(long)]
         mode: Option<String>,
+        #[command(flatten)]
+        depth: project::LayerDepthArgs,
     },
     /// Import an XFL, .fla, .swf, Moho, BVH or Toonz file as a project, listing what was lost.
     Import { source: PathBuf, out: PathBuf },

@@ -31,6 +31,8 @@ pub enum EditError {
     #[error(transparent)]
     Timeline(#[from] TimelineError),
     #[error(transparent)]
+    Depth(#[from] flare_document::DepthError),
+    #[error(transparent)]
     Sound(#[from] SoundError),
     #[error("no such sound {0:?}")]
     NoSuchSound(SoundId),

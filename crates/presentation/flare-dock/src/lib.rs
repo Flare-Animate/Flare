@@ -71,10 +71,12 @@ pub enum Pane {
     StopMotion,
     /// The game description: gravity, entities and their components, and a scripted run.
     Game,
+    /// Each layer's depth behind the stage, and the camera's parallax (Animate's Layer Depth).
+    LayerDepth,
 }
 
 impl Pane {
-    pub const ALL: [Pane; 23] = [
+    pub const ALL: [Pane; 24] = [
         Pane::Tools,
         Pane::Stage,
         Pane::Library,
@@ -98,6 +100,7 @@ impl Pane {
         Pane::Rigs,
         Pane::StopMotion,
         Pane::Game,
+        Pane::LayerDepth,
     ];
 
     /// The icon of the panel in the strip at the right edge, for the panels that can be kept
@@ -123,6 +126,7 @@ impl Pane {
             Self::Rigs => "panel-rigs",
             Self::StopMotion => "panel-stop-motion",
             Self::Game => "panel-game",
+            Self::LayerDepth => "panel-layer-depth",
             Self::Tools | Self::Stage | Self::Timeline | Self::Output => return None,
         })
     }
@@ -166,6 +170,7 @@ impl Pane {
             Self::Rigs => "pane-rigs",
             Self::StopMotion => "pane-stop-motion",
             Self::Game => "pane-game",
+            Self::LayerDepth => "pane-layer-depth",
         }
     }
 
@@ -195,6 +200,7 @@ impl Pane {
             Self::Rigs => "Rigs",
             Self::StopMotion => "Stop Motion",
             Self::Game => "Game",
+            Self::LayerDepth => "Layer Depth",
         }
     }
 }

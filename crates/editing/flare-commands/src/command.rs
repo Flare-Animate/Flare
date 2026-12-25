@@ -38,6 +38,12 @@ pub enum LayerChange {
     Muted(bool),
     /// Makes the layer solo, or not: while any is, the stage shows only the solo layers.
     Solo(bool),
+    /// The layer's own depth behind the stage, in pixels (used when it has no depth keys).
+    Depth(f64),
+    /// The layer's depth keys, sorted by frame: the whole list at once, so one edit is one step.
+    DepthKeys(Vec<flare_document::DepthKey>),
+    /// Attaches the layer to the camera, or detaches it (see `flare_document::Layer::with_attached`).
+    Attached(bool),
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use std::path::Path;
 use uuid::Uuid;
 
+use super::depth::{LayerDepthArgs, layer_depth};
 use super::*;
 
 /// Timeline frame operations, shared with the desktop UI through `flare_editor::frames`.
@@ -350,13 +351,26 @@ pub enum LayerOperation {
     Solo,
     /// Make a solo layer an ordinary one again.
     Unsolo,
+    /// Set the layer's depth behind the stage by `--depth`, or key it on `--frame`: the depth
+    /// tweens between keys. Works through the camera (see Layer Depth in UI.md).
+    Depth,
+    /// Remove the depth key on `--frame`.
+    RemoveDepthKey,
+    /// Take every depth key away, keeping the depth the layer has at `--frame` (0 by default).
+    ClearDepthKeys,
+    /// Attach the layer to the camera: through it the layer stays where it is drawn on screen.
+    Attach,
+    /// Detach the layer from the camera again.
+    Detach,
 }
 
-/// Where `move` puts a layer: above which layer, and in which folder.
+/// Where `move` puts a layer: above which layer, and in which folder. The depth values travel
+/// with it for the depth operations (see `depth.rs`), by `with_depth`.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct LayerPlace {
     pub before: Option<Uuid>,
     pub folder: Option<Uuid>,
+    pub depth: LayerDepthArgs,
 }
 
 /// Sets how opaque the stage draws a layer while editing, as one undo step.
@@ -420,6 +434,9 @@ pub fn layer_op(
     place: LayerPlace,
 ) -> Result<Value> {
     use flare_editor::layer_ops;
+    if op.is_depth() {
+        return layer_depth(path, layer, op, place.depth);
+    }
     let mut session = open(path)?;
     let (scene, layer) = target_layer(&session, layer)?;
     let named = |id: Option<Uuid>| -> Result<Option<flare_core::LayerId>> {
@@ -461,6 +478,13 @@ pub fn layer_op(
         LayerOperation::Unmute => layers::set_muted(document, scene, layer, false)?,
         LayerOperation::Solo => layers::set_solo(document, scene, layer, true)?,
         LayerOperation::Unsolo => layers::set_solo(document, scene, layer, false)?,
+        LayerOperation::Depth
+        | LayerOperation::RemoveDepthKey
+        | LayerOperation::ClearDepthKeys
+        | LayerOperation::Attach
+        | LayerOperation::Detach => {
+            anyhow::bail!("{op:?} is handled with the layer's depth")
+        }
         LayerOperation::Duplicate => {
             let (commands, id) = layer_ops::duplicate(document, scene, layer)?;
             copy = Some(id);

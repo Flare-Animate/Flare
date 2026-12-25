@@ -11,6 +11,7 @@ use flare_core::{InstanceId, SymbolId};
 use flare_document::{Content, Document, Playback, Shape, Timeline};
 use glamx::DAffine2;
 
+use super::camera::Lens;
 use super::{
     ClipShape, EvalError, Frame, Steer, hidden_by_folder, shape_at, tweened, tweened_color,
     walk_layer,
@@ -70,6 +71,17 @@ pub struct Level<'a> {
     /// What the camera does to everything on this level: the identity unless the timeline has
     /// a camera layer.
     pub view: DAffine2,
+    /// What the camera does to each layer, by its index in the timeline: [`Level::view`], or the
+    /// layer's own view at its depth (see [`Level::view_of`]).
+    pub layer_views: Vec<DAffine2>,
+}
+
+impl Level<'_> {
+    /// What the camera does to `layer`'s items and masks: its own view at its depth, or the
+    /// level's view.
+    pub fn view_of(&self, layer: usize) -> DAffine2 {
+        self.layer_views.get(layer).copied().unwrap_or(self.view)
+    }
 }
 
 /// `timeline` at `frame`, one level deep.
@@ -79,11 +91,15 @@ pub fn evaluate_level<'a>(
     frame: u32,
 ) -> Result<Level<'a>, EvalError> {
     let layers = timeline.layers();
+    let lens = Lens::of(document, timeline, frame);
     let mut level = Level {
-        view: super::camera_view(document, timeline, frame),
+        view: lens.map_or(DAffine2::IDENTITY, |lens| lens.view()),
         ..Level::default()
     };
-    for (index, layer) in layers.iter().enumerate().rev() {
+    level.layer_views = vec![level.view; layers.len()];
+    // Bottom first, deepest first where layers have depth: the order items are drawn in.
+    for index in super::depth::draw_order(layers, frame) {
+        let layer = &layers[index];
         if !layer.is_visible()
             || layer.is_mask()
             || layer.is_guide()
@@ -94,6 +110,14 @@ pub fn evaluate_level<'a>(
         {
             continue;
         }
+        // Seen through the camera at the layer's depth; a layer the camera has passed is not drawn.
+        let Some(view) = (match lens {
+            Some(lens) => lens.layer_view(layer, frame),
+            None => Some(level.view),
+        }) else {
+            continue;
+        };
+        level.layer_views[index] = view;
         let clip = match index
             .checked_sub(1)
             .map(|above| &layers[above])

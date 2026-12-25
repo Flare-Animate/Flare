@@ -77,7 +77,13 @@ impl Converter<'_> {
     }
 
     /// The Flare layers of one timeline, bottom first, with parents that are earlier in the list.
-    pub fn timeline_layers(&mut self, layers: &[wire::Layer], location: &str) -> Vec<Layer> {
+    /// `scene` is whether the timeline is a scene's: only a scene holds a camera.
+    pub fn timeline_layers(
+        &mut self,
+        layers: &[wire::Layer],
+        location: &str,
+        scene: bool,
+    ) -> Vec<Layer> {
         if layers.len() > MAX_LAYERS {
             self.note(
                 Severity::Unsupported,
@@ -87,10 +93,24 @@ impl Converter<'_> {
         }
         let mut made: Vec<Layer> = Vec::new();
         let mut ids: HashMap<u64, LayerId> = HashMap::new();
+        let mut camera_seen = false;
         for src in layers.iter().take(MAX_LAYERS) {
             let here = format!("{location} › {}", src.name);
             let kind = src.kind.as_deref().unwrap_or("Normal");
-            if matches!(kind, "Camera" | "Armature" | "Guide") {
+            if kind == "Camera" {
+                if !scene {
+                    self.note(
+                        Severity::Unsupported,
+                        &here,
+                        "a camera layer in a symbol is not imported; a symbol holds no camera",
+                    );
+                } else if let Some(layer) = self.camera_layer(src, &here, camera_seen) {
+                    camera_seen = true;
+                    made.push(layer);
+                }
+                continue;
+            }
+            if matches!(kind, "Armature" | "Guide") {
                 self.note(
                     Severity::Unsupported,
                     &here,
@@ -133,6 +153,11 @@ impl Converter<'_> {
                 .with_visible(src.visible)
                 .with_locked(src.locked)
                 .with_outline(src.outline.then(|| rgba8(src.color)));
+            let layer = if kind == "Folder" {
+                layer
+            } else {
+                self.depth_of(layer, src, &here)
+            };
             ids.insert(src.id, id);
             made.push(layer);
         }
@@ -303,7 +328,7 @@ impl Converter<'_> {
             return None;
         }
         self.nesting += 1;
-        let layers = self.timeline_layers(&members.layers, location);
+        let layers = self.timeline_layers(&members.layers, location, false);
         self.nesting -= 1;
         let id = SymbolId::new();
         let name = self.fresh_name(name);
@@ -322,7 +347,7 @@ impl Converter<'_> {
         };
         let location = format!("symbol {}", src.name);
         let previous = self.current.replace(src.id);
-        let layers = self.timeline_layers(&src.timeline.layers, &location);
+        let layers = self.timeline_layers(&src.timeline.layers, &location, false);
         self.current = previous;
         let kind = symbol_kind(src.kind.as_ref());
         let name = self.fresh_name(&src.name);
@@ -332,7 +357,7 @@ impl Converter<'_> {
 }
 
 /// The tween a keyframe starts. A classic tween becomes a linear one (its ease is not carried).
-fn tween_of(tween: Option<&Value>, location: &str, conv: &mut Converter<'_>) -> Tween {
+pub(super) fn tween_of(tween: Option<&Value>, location: &str, conv: &mut Converter<'_>) -> Tween {
     let Some(Value::Object(map)) = tween else {
         return Tween::None;
     };
@@ -383,7 +408,7 @@ pub(crate) fn scene_commands(
                 Timeline::new(Vec::new()),
             )));
         }
-        for layer in conv.timeline_layers(layers, name) {
+        for layer in conv.timeline_layers(layers, name, true) {
             out.push(Command::AddLayer { scene: *id, layer });
         }
     }

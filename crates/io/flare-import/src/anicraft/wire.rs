@@ -110,6 +110,22 @@ pub struct Layer {
     pub color: Rgba,
     #[serde(default)]
     pub keyframes: Vec<Keyframe>,
+    /// Depth behind the stage in pixels (negative: in front); absent on the stage plane.
+    #[serde(default)]
+    pub depth: f32,
+    /// Depth over time, sorted by frame: with keys, `depth` plays no part.
+    #[serde(default)]
+    pub depth_keys: Vec<DepthKey>,
+    /// Attached to the camera: through it the layer stays where it is drawn on screen.
+    #[serde(default)]
+    pub attached: bool,
+}
+
+/// One depth key of a layer: the depth it has at a frame.
+#[derive(Clone, Copy, Deserialize)]
+pub struct DepthKey {
+    pub frame: u32,
+    pub depth: f32,
 }
 
 fn yes() -> bool {

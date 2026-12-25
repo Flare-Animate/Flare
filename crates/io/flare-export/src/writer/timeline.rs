@@ -205,6 +205,13 @@ pub(super) fn write_layer(
             message: "the camera layer is not written to XFL; its keyframes were left out".into(),
         });
     }
+    if layer.has_depth() || layer.is_attached() {
+        ctx.notes.push(Diagnostic {
+            severity: Severity::Warning,
+            location: format!("{place} / layer \"{}\"", layer.name()),
+            message: "the layer's depth and its attachment to the camera are not written to XFL; the layer is written on the stage plane".into(),
+        });
+    }
     if layer
         .spans()
         .iter()

@@ -1,0 +1,9 @@
+pane-layer-depth = Profundidade das camadas
+menu-item-show-layer-depth = Profundidade das camadas
+depth-hint = A profundidade de cada camada atrás do palco. Arraste a alça de uma camada ao longo da sua trilha ou digite a profundidade. O losango cria uma chave de profundidade neste quadro, e a profundidade então faz transição entre as chaves. Camadas mais fundas se movem menos quando a câmera faz panorâmica.
+depth-none = Nenhuma camada tem profundidade ainda. As camadas aparecem aqui conforme são adicionadas.
+depth-in-symbol = A profundidade das camadas pertence às camadas de uma cena. Edite a cena para definir.
+depth-attach = Anexar
+depth-attach-tip = Anexar à câmera: a camada fica onde aparece na tela enquanto a câmera se move
+depth-key-add = Criar chave de profundidade neste quadro: a profundidade então faz transição entre as chaves
+depth-key-remove = Remover a chave de profundidade deste quadro

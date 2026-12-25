@@ -9,9 +9,11 @@ use thiserror::Error;
 use crate::{Command, LayerChange};
 
 mod add;
+mod depth;
 mod kind;
 mod order;
 pub use add::{add_above, add_under};
+pub use depth::{clear_depth_keys, key_depth, remove_depth_key, set_attached, set_depth};
 pub use kind::{new_layer, set_blend, set_raster};
 pub use order::move_to;
 
@@ -275,6 +277,9 @@ pub fn set_folder(scene: SceneId, layer: LayerId, folder: Option<LayerId>) -> Ve
 #[cfg(test)]
 #[path = "add_tests.rs"]
 mod add_tests;
+#[cfg(test)]
+#[path = "depth_tests.rs"]
+mod depth_tests;
 #[cfg(test)]
 #[path = "kind_tests.rs"]
 mod kind_tests;

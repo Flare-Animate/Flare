@@ -15,6 +15,7 @@ mod blend;
 mod bones;
 mod brush_stroke;
 mod camera;
+mod depth;
 mod draw;
 mod envelope;
 mod erase;
@@ -46,6 +47,7 @@ pub use brush_stroke::{BrushArgs, brush_strokes};
 #[allow(unused_imports)]
 use camera::*;
 pub use camera::{CameraArgs, camera};
+pub use depth::LayerDepthArgs;
 #[allow(unused_imports)]
 use draw::*;
 pub use draw::{PlaceArgs, add_layer, add_symbol, eval, place, rename_scene, set_stage};
@@ -150,6 +152,7 @@ pub fn info(path: &Path, tree: bool) -> Result<Value> {
                             "visible": layer.is_visible(), "locked": layer.is_locked(),
                             "opacity": layer.view_opacity(),
                             "muted": layer.is_muted(), "solo": layer.is_solo(),
+                            "depth": layer.depth(), "depth_keys": layer.depth_keys().iter().map(|k| json!({"frame": k.frame(), "depth": k.depth()})).collect::<Vec<_>>(), "attached": layer.is_attached(),
                             "blend": layer.blend().name(), "raster": layer.is_raster(),
                             "spans": layer.spans().len(), "elements": elements,
                             "merged": flare_tools::drawing::merged_count(layer),

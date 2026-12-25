@@ -216,6 +216,7 @@ impl Workspace {
             Pane::Rigs => scrolling(ui, &mut |ui| self.rigs_panel(ui)),
             Pane::StopMotion => scrolling(ui, &mut |ui| self.stop_motion_panel(ui)),
             Pane::Game => inset.show(ui, |ui| self.game_panel(ui)).inner,
+            Pane::LayerDepth => inset.show(ui, |ui| self.layer_depth_panel(ui)).inner,
         }
         self.tour_register_pane(pane, ui.max_rect());
     }

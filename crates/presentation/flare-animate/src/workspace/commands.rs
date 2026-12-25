@@ -273,6 +273,7 @@ impl Workspace {
             MenuAction::ShowRigs => self.show_pane(Pane::Rigs),
             MenuAction::ShowStopMotion => self.show_pane(Pane::StopMotion),
             MenuAction::ShowGame => self.show_pane(Pane::Game),
+            MenuAction::ShowLayerDepth => self.show_pane(Pane::LayerDepth),
             MenuAction::ShowHome => self.windows.home = !self.windows.home,
             MenuAction::ToggleOnionSkin => self.set_onion_skin(!self.onion.enabled),
             MenuAction::ToggleEditMultipleFrames => {
