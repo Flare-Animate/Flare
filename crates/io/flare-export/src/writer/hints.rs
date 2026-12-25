@@ -1,12 +1,16 @@
-//! Shape hints: a shape tween's `<morphHintsList>`, written inside the keyframe that starts it.
+//! Shape hints: a shape tween's `<MorphShape>` holds its `<morphHintsList>`, on the keyframe that starts it.
 
 use flare_document::ShapeHint;
 
 use super::*;
 
-/// The `<morphHintsList>` of a shape tween, one `<MorphHint>` per hint in letter order. Each
-/// record carries its point on the start keyframe and on the end keyframe.
+/// A shape tween's `<MorphShape>`: Animate's morph cache (`morphSegments`, left empty here, since
+/// Animate rebuilds it) and the `<morphHintsList>`, one `<MorphHint>` per hint in letter order.
+/// Each record carries its point on the start keyframe and on the end keyframe. Animate saves
+/// this layout, with the list inside the MorphShape, in the files observed (see docs/FLASH-FORMATS.md).
 pub(super) fn write_hints(out: &mut Xml, hints: &[ShapeHint]) {
+    out.open("MorphShape", []);
+    out.empty("morphSegments", []);
     out.open("morphHintsList", []);
     for hint in hints {
         out.empty(
@@ -20,6 +24,7 @@ pub(super) fn write_hints(out: &mut Xml, hints: &[ShapeHint]) {
         );
     }
     out.close("morphHintsList");
+    out.close("MorphShape");
 }
 
 /// `"x, y"` in the morph point form: each coordinate is a signed 24.8 fixed-point number of

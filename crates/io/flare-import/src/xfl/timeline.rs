@@ -328,6 +328,9 @@ impl Importer {
                 "elements" => continue,
                 // Read into the keyframe's shape hints (see `frame_hints`), not kept as source.
                 "morphHintsList" => continue,
+                // A shape tween's MorphShape is Animate's cache of the morph and its hints, which
+                // are read into the span (see `frame_hints`); Animate rebuilds the cache on save.
+                "MorphShape" if frame.attr("tweenType") == Some("shape") => continue,
                 "Actionscript" => (Severity::Unsupported, "frame scripts are not imported"),
                 "sound" | "DOMSound" => (Severity::Unsupported, "frame sounds are not imported"),
                 "tweens" => (

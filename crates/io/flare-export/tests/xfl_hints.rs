@@ -79,6 +79,10 @@ fn hints_are_written_as_a_morph_hints_list_on_the_tween_keyframe_and_read_back()
     let elements = layer.find("<elements>").expect("the elements");
     assert!(list < elements, "the list comes before the frame's shapes");
     assert_eq!(layer.matches("<MorphHint ").count(), 2, "{layer}");
+    assert!(
+        layer.contains("<MorphShape><morphSegments/><morphHintsList>"),
+        "the list sits inside the MorphShape, as Animate saves it: {layer}"
+    );
     assert!(layer.contains(r##"startPoint="#0.C8, #0.64""##), "{layer}");
     assert!(
         layer.contains(r##"startPoint="#FFFFFB.FB, #0.00""##),
@@ -125,4 +129,47 @@ fn no_hint_is_reported_as_not_written_any_more() {
         "{:?}",
         output.diagnostics
     );
+}
+
+/// A shape tween as Animate saves it (Super Mario 63 files): the hints inside the frame's
+/// MorphShape, after its morph cache. Reading it and writing it again keeps one MorphShape.
+#[test]
+fn an_animate_shape_tween_reads_its_hints_and_writes_one_morph_shape() {
+    let animate = r##"<DOMDocument frameRate="24" width="100" height="100"><timelines><DOMTimeline name="S"><layers>
+        <DOMLayer name="L"><frames>
+          <DOMFrame index="0" duration="2" tweenType="shape" keyMode="17922">
+            <MorphShape><morphSegments/><morphHintsList>
+              <MorphHint startPoint="#0.C8, #0.64" endPoint="#4.4C, #0.C8" key="0"/>
+            </morphHintsList></MorphShape>
+            <elements><DOMShape><fills><FillStyle index="1"><SolidColor color="#FF0000"/></FillStyle></fills>
+              <edges><Edge fillStyle1="1" edges="!0 0|200 0|200 200|0 200|0 0"/></edges></DOMShape></elements>
+          </DOMFrame>
+          <DOMFrame index="2" duration="1"><elements/></DOMFrame>
+        </frames></DOMLayer></layers></DOMTimeline></timelines></DOMDocument>"##;
+    struct Single(String);
+    impl FileSource for Single {
+        fn read(&self, name: &str) -> std::io::Result<Option<Vec<u8>>> {
+            Ok((name == "DOMDocument.xml").then(|| self.0.clone().into_bytes()))
+        }
+    }
+    let imported = import_xfl(&Single(animate.to_owned())).expect("import");
+    let frame = &imported.document.scenes()[0].timeline().layers()[0].spans()[0];
+    assert_eq!(frame.hints().len(), 1, "{:?}", imported.diagnostics);
+    // A document the import made is written back as the original, so the edited copy here
+    // (same timeline, new identity) is what gets written from the model.
+    let edited = Document::new(
+        DocumentId::new(),
+        FrameRate::new(24, 1).expect("rate"),
+        vec![Scene::new(
+            SceneId::new(),
+            "S",
+            imported.document.scenes()[0].timeline().clone(),
+        )],
+        vec![],
+    )
+    .expect("document");
+    let output = export_xfl(&edited).expect("export");
+    let body = layer_file(&output.files);
+    assert_eq!(body.matches("<MorphShape").count(), 1, "{body}");
+    assert_eq!(body.matches("<MorphHint ").count(), 1, "{body}");
 }

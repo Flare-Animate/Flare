@@ -318,9 +318,10 @@ Nothing was copied from any of them, and no file in this repository refers to an
 | Negative `frameZDepth` is nearer the camera | Reader-reported | fla-viewer `native-camera.ts` |
 | A motion tween moves `frameZDepth` linearly to the next keyframe's; other keyframes hold it | Reader-reported | fla-viewer `layerZDepthAt` |
 | Animate's runtime focal length of 528.25 | Reader-reported | fla-viewer. Flare keeps its own focal length of 1000, so the same depth gives different parallax |
-| `DOMFrame` child `MorphShape` on a shape tween (with `morphSegments`) | Confirmed | Super-Mario-63 files. Flare does not read it; it is kept as source data |
-| `morphHintsList` inside `MorphShape`, empty, after `morphSegments` | Confirmed (as an element name) | Super-Mario-63 files, empty in both |
-| `morphHintsList` as a child of the shape tween's `DOMFrame`, before `elements` | Reader-reported (placement) | AniCraft ADR 0023 (its note: the list is on the keyframe that starts the tween); JPEXS writer. Flare writes it there. No file here has one |
+| `DOMFrame` child `MorphShape` on a shape tween, with `morphSegments` then `morphHintsList`, before `elements` | Confirmed | Super-Mario-63 files (the `morphSegments` there are non-empty; in one file it is empty). Flare reads the hints from it; its morph cache is not kept, and the export writes `morphSegments` empty |
+| `morphHintsList` inside `MorphShape`, after `morphSegments` | Confirmed (layout) | Super-Mario-63 files, where the list is empty. The layout is the one Flare writes; a non-empty list is reader-reported (below) |
+| A non-empty `morphHintsList` inside `MorphShape` | Reader-reported | AniCraft ADR 0023 (its note: the list is on the keyframe that starts the tween); JPEXS writer, which writes it on the frame. No file here has a non-empty one |
+| Writing an empty `morphSegments` next to the hints, and Animate accepting it | Inferred | The empty `morphSegments` in one Super-Mario-63 file. Animate's acceptance of a hand-written cache is not checked |
 | `MorphHint` with `startPoint`, `endPoint`, `key` | Reader-reported | AniCraft `morph_hints.rs`; JPEXS writer. No file here has a `MorphHint` |
 | Point text `"x, y"`, each `#WHOLE.FRACTION` hex of signed 24.8 twips (`#FFFFFB.FB` is -1029 twips); decimal in units of 256 twips | Reader-reported | AniCraft tests; JPEXS `coordinate()`; legacy Flare `shapetween.cpp` |
 | `MorphHint` `key` is `0` | Reader-reported, with a conflict | AniCraft says 0 in every Animate file it saw. JPEXS writes the letter index. Flare writes 0 and does not read it |
@@ -351,11 +352,11 @@ Nothing was copied from any of them, and no file in this repository refers to an
 - Depth on a camera, folder, guide or mask is not written.
 - Depth inside a symbol is not applied in Flare; the export writes it the same way as on the stage.
 - The camera's colour effect is not in the model and is not written.
-- Animate's own `MorphShape` is not written; Animate rebuilds it from the tween.
+- Animate's morph cache (`morphSegments`) is not written; the export writes it empty, and Animate rebuilds it from the tween (inferred, see the table).
 
 ### What would settle the open items
 
-A Flash file saved by Animate that has (a) a shape tween with a non-empty frame-level `morphHintsList`
+A Flash file saved by Animate that has (a) a shape tween with a non-empty `morphHintsList` in its `MorphShape`
 and `MorphHint` points, and (b) a layer with a `frameZDepth` other than 0 on a motion-tweened keyframe.
 Until one is in hand, those rows stay "reader-reported".
 

@@ -290,3 +290,26 @@ fn a_second_camera_layer_is_refused_and_reported() {
             .any(|m| m.contains("second camera layer"))
     );
 }
+
+#[test]
+fn a_list_inside_the_morph_shape_is_read_and_the_morph_cache_is_not_kept() {
+    // The layout of Animate's saved files: the list inside the frame's MorphShape, after its cache.
+    let frames = format!(
+        r##"<DOMFrame index="0" duration="2" tweenType="shape" keyMode="17922">
+        <MorphShape><morphSegments/><morphHintsList>
+        <MorphHint startPoint="#0.C8, #0.64" endPoint="#4.4C, #0.C8" key="0"/></morphHintsList></MorphShape>
+        <elements>{SQUARE}</elements></DOMFrame>
+        <DOMFrame index="2" duration="1"><elements>{SQUARE}</elements></DOMFrame>"##
+    );
+    let imported = import_timeline(
+        "",
+        &format!(r#"<DOMLayer name="Shape"><frames>{frames}</frames></DOMLayer>"#),
+    );
+    let span = &layers_of(&imported)[0].spans()[0];
+    assert_eq!(span.hints().len(), 1);
+    assert!(
+        !messages(&imported).iter().any(|m| m.contains("MorphShape")),
+        "the cache of a shape tween is rebuilt, not kept as source: {:?}",
+        imported.diagnostics
+    );
+}

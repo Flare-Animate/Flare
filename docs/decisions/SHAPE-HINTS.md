@@ -67,7 +67,7 @@ The desktop app, `flare hint` and the `hint_*` MCP tools call these functions an
   The dot follows the pointer while it is held and is committed on release, not on every move (AniCraft
   commits each move; a release keeps one undo step without a stream of history entries).
 - Export: SWF and the HTML5 page bake the in-betweens with the hints in place, so the hints shape them.
-  XFL writes the hints as Animate's `morphHintsList` on the keyframe that starts the tween, and reads them back
+  XFL writes the hints as Animate's `morphHintsList` inside the `MorphShape` of the keyframe that starts the tween, and reads them back
   (see [FLASH-FORMATS.md](../FLASH-FORMATS.md)).
 - Import: the `.anicraft` importer keeps a keyframe's hints when it starts a shape tween and holds one
   shape, and reports the rest.

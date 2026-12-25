@@ -74,7 +74,14 @@ impl Importer {
         tween: Tween,
         place: &str,
     ) -> Vec<ShapeHint> {
-        let Some(list) = frame.child("morphHintsList") else {
+        // Animate keeps the list inside the frame's MorphShape (the layout written here); a list
+        // directly on the frame is read too.
+        let list = frame.child("morphHintsList").or_else(|| {
+            frame
+                .child("MorphShape")
+                .and_then(|m| m.child("morphHintsList"))
+        });
+        let Some(list) = list else {
             return Vec::new();
         };
         let nodes: Vec<&Node> = list.children_named("MorphHint").collect();
