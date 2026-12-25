@@ -117,6 +117,22 @@ impl FlareServer {
     }
 
     #[tool(
+        description = "Break Apart a Rectangle or Oval Primitive: its outline becomes an ordinary shape in the same place, with no options left to set. One undo step (needs write access). A shape that is not a live primitive is refused by name; a shape already broken apart is refused the same way."
+    )]
+    fn break_apart_primitive(&self, Parameters(a): Parameters<PrimitiveTarget>) -> Outcome {
+        self.write(a.expected_revision, |state| {
+            let (scene, at) = primitive_at(state, &a)?;
+            let commands = prim::break_apart(state.session.document(), scene, at)
+                .ok_or_else(|| "the element is not a Rectangle or Oval Primitive".to_owned())?;
+            let mut out = apply(state, commands)?;
+            out["frame"] = json!(a.at);
+            out["changed"] = json!(true);
+            out["primitive"] = Value::Null;
+            Ok(out)
+        })
+    }
+
+    #[tool(
         description = "Read a Rectangle or Oval Primitive's options: its kind, size, corner radii (rect) or angles, hole (`inner`, per cent) and `close` (oval). Changes nothing."
     )]
     fn show_primitive(&self, Parameters(a): Parameters<PrimitiveTarget>) -> Outcome {

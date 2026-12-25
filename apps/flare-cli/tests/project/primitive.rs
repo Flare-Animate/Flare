@@ -186,3 +186,47 @@ fn a_primitive_is_refused_out_of_range_and_an_empty_box_is_refused() {
     let refused = json_error(&["primitive", "set", &file, "--at", "0", "--inner", "120"]);
     assert!(refused.contains("99"), "{refused}");
 }
+
+#[test]
+fn break_apart_makes_a_primitive_an_ordinary_shape_and_a_second_one_is_refused() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = project(&dir);
+    json(&[
+        "draw",
+        "rect-primitive",
+        &file,
+        "--rect",
+        "10",
+        "10",
+        "80",
+        "80",
+        "--color",
+        "FF0000",
+        "--radius",
+        "20",
+    ]);
+    let broken = json(&["primitive", "break-apart", &file, "--at", "0"]);
+    assert_eq!(broken["changed"], true, "{broken}");
+    // The outline stays where and as it was drawn: the corner is still cut, and the shape is plain.
+    let image = render(&dir, &file);
+    assert_eq!(
+        pixel(&image, 50, 50),
+        [255, 0, 0, 255],
+        "the middle is filled"
+    );
+    assert_eq!(
+        pixel(&image, 11, 11),
+        [255, 255, 255, 255],
+        "the corner is still cut"
+    );
+    let refused = json_error(&["primitive", "show", &file, "--at", "0"]);
+    assert!(
+        refused.contains("not a Rectangle or Oval Primitive"),
+        "{refused}"
+    );
+    let again = json_error(&["primitive", "break-apart", &file, "--at", "0"]);
+    assert!(
+        again.contains("not a Rectangle or Oval Primitive"),
+        "{again}"
+    );
+}
