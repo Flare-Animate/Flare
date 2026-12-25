@@ -43,6 +43,10 @@ pub(crate) enum PanelChange {
     Expand(Pane),
     /// Put the dock back as it was before a stack was expanded.
     Unexpand,
+    /// Tear the panel off into a window of its own.
+    Float(Pane),
+    /// Close the panel until the Window menu opens it again.
+    Close(Pane),
 }
 
 /// The arrangement, the panel open beside the strip, and where its icons were drawn last.
@@ -93,6 +97,9 @@ impl Workspace {
         if self.panels.collapsed {
             return pane == Pane::Stage;
         }
+        if self.panels.layout.is_floating(pane) {
+            return true;
+        }
         if self.panels.layout.in_strip(pane) {
             return self.panels.flyout == Some(pane);
         }
@@ -134,6 +141,20 @@ impl Workspace {
                 | PanelChange::Expand(_)
                 | PanelChange::Unexpand),
             ) => self.apply_fold_change(change),
+            Some(PanelChange::Float(pane)) => {
+                let (at, size) = (flare_dock::FLOAT_AT, flare_dock::FLOAT_SIZE);
+                if self.panels.layout.float(pane, at, size).is_ok()
+                    && self.panels.flyout == Some(pane)
+                {
+                    self.panels.flyout = None;
+                }
+            }
+            Some(PanelChange::Close(pane))
+                if self.panels.layout.close(pane).is_ok() && self.panels.flyout == Some(pane) =>
+            {
+                self.panels.flyout = None;
+            }
+            Some(PanelChange::Close(_)) => {}
             None => {}
         }
     }

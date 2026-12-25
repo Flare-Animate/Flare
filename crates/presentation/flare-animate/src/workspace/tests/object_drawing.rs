@@ -103,15 +103,27 @@ fn text_is_a_drawing_object_whatever_the_switch_says() {
 }
 
 #[test]
-fn the_switch_is_kept_with_the_preferences_and_older_ones_read_as_on() {
+fn the_switch_is_kept_with_the_preferences_and_older_ones_start_in_merge_drawing() {
     let mut ws = workspace();
     ws.paint.object_drawing = false;
     let saved = ws.preferences_json().expect("json");
     let mut fresh = workspace();
     fresh.restore_preferences(&saved).expect("restored");
     assert!(!fresh.paint.object_drawing);
-    fresh.restore_preferences("{}").expect("an old file");
-    assert!(fresh.paint.object_drawing);
+    // Object Drawing switched on is kept once this version saved it.
+    fresh.paint.object_drawing = true;
+    let kept = fresh.preferences_json().expect("json");
+    let mut again = workspace();
+    again.paint.object_drawing = false;
+    again.restore_preferences(&kept).expect("restored");
+    assert!(again.paint.object_drawing);
+    // A file from before Merge Drawing was the default starts in it, as Animate does.
+    again
+        .restore_preferences(r#"{"object_drawing": true}"#)
+        .expect("an old file");
+    assert!(!again.paint.object_drawing);
+    again.restore_preferences("{}").expect("an empty file");
+    assert!(!again.paint.object_drawing);
 }
 
 #[test]

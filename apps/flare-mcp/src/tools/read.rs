@@ -30,12 +30,17 @@ impl FlareServer {
                             json!({ "id": l.id().as_uuid(), "name": l.name(),
                                     "visible": l.is_visible(), "locked": l.is_locked(),
                                     "opacity": l.view_opacity(),
+                                    "muted": l.is_muted(), "solo": l.is_solo(),
+                                    "depth": l.depth(), "attached": l.is_attached(),
+                                    "depth_keys": l.depth_keys().iter().map(|k| json!({"frame": k.frame(), "depth": k.depth()})).collect::<Vec<_>>(),
                                     "blend": l.blend().name(), "raster": l.is_raster(),
                                     "spans": l.spans().len(), "elements": elements,
                                     "merged": flare_tools::drawing::merged_count(l),
                                     "armature": flare_tools::bones::is_armature_layer(l),
                                     "effects": l.effects().is_some(),
-                                    "marks": marks(l) })
+                                    "follows": l.link().map(|k| k.layer().as_uuid().to_string()),
+                                    "marks": marks(l),
+                                    "frozen": flare_tools::freeze::frozen_starts(l) })
                         })
                         .collect();
                     let frames = scene.timeline().frame_count();

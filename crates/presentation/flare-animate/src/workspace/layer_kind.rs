@@ -104,7 +104,7 @@ impl Workspace {
         let draws =
             !(found.is_folder() || found.is_mask() || found.is_guide() || found.is_camera());
         let (raster, current) = (found.is_raster(), found.blend());
-        if !chrome::section(ui, "layer", "panel-layers", &name) {
+        if !chrome::section(ui, "panel-layers", &name) {
             return;
         }
 
@@ -155,6 +155,7 @@ impl Workspace {
         if !draws {
             ui.weak(tr!(self, "prop-layer-draws-nothing"));
         }
+        self.parent_row(ui, layer, draws);
 
         self.transparency_menu(ui, layer);
         ui.weak(tr!(self, "prop-layer-opacity-hint"));

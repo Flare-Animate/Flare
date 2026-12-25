@@ -1,0 +1,44 @@
+{
+  "format": "anicraft",
+  "version": 6,
+  "generator": "AniCraft test fixture",
+  "paths": ["M0 0L100 0L100 50L0 50Z"],
+  "document": {
+    "stage": {"width": 640, "height": 480, "fps": 12.0, "background": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}},
+    "scenes": [
+      {"name": "Main", "timeline": {"layers": [
+        {"id": 1, "name": "Title", "kind": "Normal", "visible": true, "locked": false,
+         "attached": true,
+         "keyframes": [
+           {"start": 0, "duration": 12, "elements": [
+              {"id": 10, "transform": {"m": [1.0, 0.0, 0.0, 1.0, 10.0, 10.0]},
+               "kind": {"Shape": {"path": 0, "fill": {"Solid": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}}, "stroke": null, "merge": false}}}
+            ], "tween": null}
+         ]},
+        {"id": 2, "name": "Sky", "kind": "Normal", "visible": true, "locked": false,
+         "depth": 900.0,
+         "depth_keys": [{"frame": 0, "depth": 0.0}, {"frame": 12, "depth": 900.0}],
+         "keyframes": [
+           {"start": 0, "duration": 12, "elements": [
+              {"id": 11, "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+               "kind": {"Shape": {"path": 0, "fill": {"Solid": {"r": 0.0, "g": 0.0, "b": 1.0, "a": 1.0}}, "stroke": null, "merge": false}}}
+            ], "tween": null}
+         ]},
+        {"id": 3, "name": "Scene camera", "kind": "Camera", "visible": true, "locked": false,
+         "keyframes": [
+           {"start": 0, "duration": 6, "elements": [
+              {"id": 20, "name": "cam", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 320.0, 240.0]},
+               "kind": "Camera"}
+            ], "tween": null},
+           {"start": 6, "duration": 6, "elements": [
+              {"id": 21, "name": "cam", "transform": {"m": [2.0, 0.0, 0.0, 2.0, 340.0, 220.0]},
+               "kind": "Camera"}
+            ], "tween": null}
+         ]}
+      ]}}
+    ],
+    "library": [],
+    "bitmaps": [],
+    "sounds": []
+  }
+}

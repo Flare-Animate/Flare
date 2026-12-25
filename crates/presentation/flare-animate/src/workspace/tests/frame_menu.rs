@@ -44,8 +44,8 @@ fn cutting_nothing_or_from_a_locked_layer_says_so_and_changes_nothing() {
     ws.select_frames(layer, 0, 3);
     ws.toggle_layer_locked(layer);
     assert!(
-        !ws.is_enabled(MenuAction::CutFrames),
-        "a locked layer cannot be cut from"
+        ws.is_enabled(MenuAction::CutFrames),
+        "a lock is for the stage: frames are still cut from the timeline"
     );
     ws.toggle_layer_locked(layer);
     assert_eq!(layer_spans(&ws, layer), vec![(0, 12), (12, 12)]);

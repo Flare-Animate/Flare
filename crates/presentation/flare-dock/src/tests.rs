@@ -153,6 +153,8 @@ fn unusable_layouts_are_rejected_with_a_reason() {
     let empty = Layout {
         tree: Tree::<Pane>::empty(egui::Id::unique(TREE_ID)),
         strip: Vec::new(),
+        floating: Vec::new(),
+        closed: Vec::new(),
     };
     assert!(matches!(check(&empty), Err(LayoutError::Invalid(_))));
 }
@@ -334,4 +336,36 @@ fn the_timeline_starts_about_a_quarter_of_the_height_as_animates_does() {
     let (timeline, stage) = (column.shares[timeline_stack], column.shares[stage]);
     let part = timeline / (timeline + stage);
     assert!((0.24..=0.28).contains(&part), "the timeline's part: {part}");
+}
+
+#[test]
+fn a_closed_panel_is_docked_again_when_it_is_asked_for() {
+    let mut layout = default_layout();
+    assert!(find(&layout.tree, Pane::Library).is_some());
+    assert!(arrange::remove(&mut layout.tree, Pane::Library));
+    assert!(find(&layout.tree, Pane::Library).is_none());
+    assert!(layout.reveal(Pane::Library), "docked again");
+    let tile = find(&layout.tree, Pane::Library).expect("docked");
+    assert!(layout.tree.active_tiles().contains(&tile), "in front");
+    // A panel in the strip is left there, to open beside it.
+    let in_strip = layout.strip[0];
+    assert!(!layout.reveal(in_strip));
+    assert!(find(&layout.tree, in_strip).is_none());
+}
+
+#[test]
+fn bring_forward_puts_a_docked_tab_in_front_and_opens_nothing() {
+    let mut layout = default_layout();
+    assert!(layout.reveal(Pane::Library));
+    let properties = find(&layout.tree, Pane::Properties).expect("docked");
+    assert!(!layout.tree.active_tiles().contains(&properties), "behind");
+    assert!(layout.bring_forward(Pane::Properties));
+    assert!(layout.tree.active_tiles().contains(&properties), "in front");
+    // A closed panel stays closed, and one in the strip stays there.
+    layout.closed.push(Pane::Library);
+    assert!(arrange::remove(&mut layout.tree, Pane::Library));
+    assert!(!layout.bring_forward(Pane::Library));
+    assert!(find(&layout.tree, Pane::Library).is_none());
+    let in_strip = layout.strip[0];
+    assert!(!layout.bring_forward(in_strip));
 }

@@ -217,3 +217,15 @@ fn saved_workspaces_from_before_a_panel_existed_open_with_it_in_the_strip() {
     let mut opened = opened;
     assert!(opened.reset().in_strip(Pane::Swatches), "the saved one too");
 }
+
+#[test]
+fn info_opens_only_when_asked_in_every_preset_but_small_screen() {
+    for preset in Preset::ALL {
+        if preset == Preset::SmallScreen {
+            continue; // every panel is a tab of its one stack there
+        }
+        let layout = preset.layout();
+        assert!(layout.in_strip(Pane::Info), "{preset:?}");
+        assert!(find(&layout.tree, Pane::Info).is_none(), "{preset:?}");
+    }
+}

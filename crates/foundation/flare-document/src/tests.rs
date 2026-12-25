@@ -268,10 +268,7 @@ fn scene_with_cues(cues: Vec<SoundCue>) -> Scene {
 #[test]
 fn cues_must_name_a_sound_in_the_library() {
     let id = flare_core::SoundId::new();
-    let cues = vec![SoundCue {
-        start: 3,
-        sound: id,
-    }];
+    let cues = vec![SoundCue::new(3, id)];
     let document = build(vec![scene_with_cues(cues.clone())], vec![]).expect("valid");
     let diagnostics = document.clone().with_sounds(vec![]).expect_err("dangling");
     assert!(matches!(diagnostics[0], Diagnostic::DanglingSound { sound, .. } if sound == id));
@@ -327,9 +324,9 @@ fn cues_are_kept_sorted_one_per_frame_and_bounded_and_survive_new_spans() {
     let layer = Layer::new(LayerId::new(), "L", vec![])
         .expect("layer")
         .with_cues(vec![
-            SoundCue { start: 9, sound: a },
-            SoundCue { start: 2, sound: b },
-            SoundCue { start: 9, sound: b },
+            SoundCue::new(9, a),
+            SoundCue::new(2, b),
+            SoundCue::new(9, b),
         ])
         .expect("cues");
     let starts: Vec<u32> = layer.cues().iter().map(|c| c.start).collect();
@@ -342,7 +339,7 @@ fn cues_are_kept_sorted_one_per_frame_and_bounded_and_survive_new_spans() {
         layer.cues(),
         "replacing spans keeps the cues"
     );
-    let too_many = vec![SoundCue { start: 0, sound: a }; 1];
+    let too_many = vec![SoundCue::new(0, a); 1];
     assert!(
         Layer::new(LayerId::new(), "L", vec![])
             .expect("layer")
@@ -350,7 +347,7 @@ fn cues_are_kept_sorted_one_per_frame_and_bounded_and_survive_new_spans() {
             .is_ok()
     );
     let flood: Vec<SoundCue> = (0..=MAX_CUES_PER_LAYER as u32)
-        .map(|start| SoundCue { start, sound: a })
+        .map(|start| SoundCue::new(start, a))
         .collect();
     assert_eq!(
         Layer::new(LayerId::new(), "L", vec![])

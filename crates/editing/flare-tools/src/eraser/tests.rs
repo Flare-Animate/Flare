@@ -16,12 +16,22 @@ use glamx::{DAffine2, DVec2};
 use std::num::NonZeroU32;
 
 #[test]
-fn deleting_removes_the_span() {
+fn deleting_the_only_drawing_keeps_its_keyframe_empty_and_untweened() {
     let mut f = fixture();
-    add(&mut f, rect_span(0, 5, 0.0, 0.0, 5.0, 5.0));
+    add(
+        &mut f,
+        rect_span(0, 5, 0.0, 0.0, 5.0, 5.0).with_tween(Tween::Shape),
+    );
     let commands = delete(f.session.document(), f.scene, at(&f, 0));
     f.session.apply(commands).expect("delete");
-    assert!(find_span(f.session.document(), f.scene, at(&f, 0)).is_none());
+    let kept = find_span(f.session.document(), f.scene, at(&f, 0)).expect("kept");
+    assert_eq!(kept.content(), &Content::Empty);
+    assert_eq!((kept.start(), kept.duration().get()), (0, 5));
+    assert_eq!(kept.tween(), Tween::None);
+    assert!(
+        delete(f.session.document(), f.scene, at(&f, 0)).is_empty(),
+        "nothing left to delete"
+    );
 }
 
 /// (start, duration, path segments of the first element; 0 for nothing) of each span.

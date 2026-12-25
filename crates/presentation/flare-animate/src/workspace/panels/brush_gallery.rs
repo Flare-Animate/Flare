@@ -174,6 +174,7 @@ pub(in crate::workspace) fn swatch_mesh(
         flare_tools::brush::swatch(stroke, f64::from(inner.width()), f64::from(inner.height()))
             .iter()
             .map(|piece| PreviewStroke {
+                area: Vec::new(),
                 points: Vec::new(),
                 halves: Vec::new(),
                 color,

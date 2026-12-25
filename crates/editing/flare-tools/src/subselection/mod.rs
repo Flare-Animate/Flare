@@ -8,6 +8,9 @@ use glamx::DVec2;
 
 use crate::common::*;
 
+mod handles;
+pub use handles::{Grip, Handle, handles_at, move_handle};
+
 /// The outline points a person can grab: where each segment ends, with the index of that segment.
 pub fn anchors(shape: &Shape) -> Vec<(usize, Pos2)> {
     shape
@@ -71,40 +74,3 @@ pub fn move_anchor(
 
 #[cfg(test)]
 mod tests;
-
-/// A cubic's first handle leaves its start, the second approaches its end.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Control {
-    Outgoing,
-    Incoming,
-}
-
-/// Move only the chosen control point. The opposite handle and both anchors stay put.
-pub fn move_control(
-    document: &Document,
-    scene: SceneId,
-    at: SpanRef,
-    segment: usize,
-    control: Control,
-    to: DVec2,
-) -> Option<Vec<Command>> {
-    let Content::Shape(shape) = find_element(document, scene, at)? else {
-        return None;
-    };
-    let mut path = shape.path().to_vec();
-    let PathSegment::CubicTo(first, second, _) = path.get_mut(segment)? else {
-        return None;
-    };
-    let point = match control {
-        Control::Outgoing => first,
-        Control::Incoming => second,
-    };
-    if point.as_vec() == to {
-        return None;
-    }
-    *point = DocumentPoint::new(to.x, to.y).ok()?;
-    let moved = Shape::new(shape.id(), path, shape.fill())
-        .ok()?
-        .painted_like(shape);
-    replace_element(document, scene, at, Content::Shape(moved))
-}

@@ -18,16 +18,7 @@ impl Workspace {
     /// The Character section. With `object` it is that text object's own, and a change sets the
     /// text again; without, it is the settings new text is made with, and the text being typed.
     pub(crate) fn character_section(&mut self, ui: &mut Ui, object: Option<&TextSource>) {
-        if !chrome::section(
-            ui,
-            if object.is_some() {
-                "object_character"
-            } else {
-                "tool_character"
-            },
-            "tool-text",
-            &tr!(self, "opt-character"),
-        ) {
+        if !chrome::section(ui, "tool-text", &tr!(self, "opt-character")) {
             return;
         }
         // While text is being typed the editor takes the settings when it finishes, so the

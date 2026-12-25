@@ -135,6 +135,7 @@ impl FrameSpan {
         let mut span = self.clone();
         span.tween = Tween::None;
         span.ease = 0;
+        span.hints.clear();
         span
     }
 

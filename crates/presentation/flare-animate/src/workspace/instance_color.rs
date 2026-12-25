@@ -68,12 +68,7 @@ impl Workspace {
             self.color_effect_edit = None;
         }
         let mut effect = self.color_effect_edit.map_or(current, |(_, held)| held);
-        if !chrome::section(
-            ui,
-            "instance_color",
-            "fill-color",
-            &tr!(self, "opt-color-effect"),
-        ) {
+        if !chrome::section(ui, "fill-color", &tr!(self, "opt-color-effect")) {
             return;
         }
         let (mut changed, mut immediate, mut typing) = (false, false, false);
@@ -138,7 +133,9 @@ impl Workspace {
                 ] {
                     chrome::row(ui, &self.tr(key), |ui| {
                         let mut multiply = percent(transform.multiply[channel]);
-                        let m = ui.add(
+                        let m = flare_ui::fields::quiet_number(
+                            ui,
+                            None,
                             flare_ui::number_field(&mut multiply)
                                 .range(-100..=100)
                                 .suffix("%"),
@@ -149,7 +146,11 @@ impl Workspace {
                         }
                         ui.label("+");
                         let mut offset = transform.add[channel].round() as i32;
-                        let o = ui.add(flare_ui::number_field(&mut offset).range(-255..=255));
+                        let o = flare_ui::fields::quiet_number(
+                            ui,
+                            None,
+                            flare_ui::number_field(&mut offset).range(-255..=255),
+                        );
                         if o.changed() {
                             transform.add[channel] = offset as f32;
                             changed = true;

@@ -32,7 +32,7 @@ pub(super) fn encode_edges(shape: &Shape, approximated: &mut bool) -> Vec<Subpat
             out.push(Subpath { edges });
         }
     };
-    for segment in shape.path() {
+    for segment in shape.drawn_path().iter() {
         match segment {
             PathSegment::MoveTo(p) => {
                 flush(&mut current, &mut out);
@@ -93,13 +93,30 @@ pub(super) fn write_shape(
         return;
     }
     let has_fill = fill.a > 0;
-    if shape.gradient().is_some() {
+    if shape.bitmap_fill().is_some() {
         notes.push(Diagnostic {
             severity: Severity::Warning,
             location: place.to_owned(),
-            message: "a gradient was written as a flat color".into(),
+            message: "a bitmap fill was written as a flat color".into(),
         });
     }
+    if shape.warp().is_some() {
+        notes.push(Diagnostic {
+            severity: Severity::Info,
+            location: place.to_owned(),
+            message: "an Asset Warp was written as its bent outline; its pins are not kept".into(),
+        });
+    }
+    if shape.width().is_some() && shape.outlined_for_export().width().is_some() {
+        notes.push(Diagnostic {
+            severity: Severity::Info,
+            location: place.to_owned(),
+            message: "a stroke that varies in width was written at its nominal width; its width points are not kept".into(),
+        });
+    }
+    // A varying stroke is written as its outline, filled in the stroke's colour.
+    let outlined = shape.outlined_for_export();
+    let shape = outlined.as_ref();
     let stroke = shape.stroke();
     if !has_fill && stroke.is_none() {
         notes.push(Diagnostic {
@@ -118,10 +135,13 @@ pub(super) fn write_shape(
     if has_fill {
         out.open("fills", []);
         out.open("FillStyle", [a("index", 1)]);
-        out.empty(
-            "SolidColor",
-            [a("color", hex(fill)), a("alpha", alpha(fill))],
-        );
+        match shape.gradient() {
+            Some(gradient) if shape.bitmap_fill().is_none() => write_gradient(out, &gradient),
+            _ => out.empty(
+                "SolidColor",
+                [a("color", hex(fill)), a("alpha", alpha(fill))],
+            ),
+        }
         out.close("FillStyle");
         out.close("fills");
     }
@@ -249,5 +269,60 @@ fn joints_name(join: flare_document::Join) -> &'static str {
         flare_document::Join::Round => "round",
         flare_document::Join::Bevel => "bevel",
         flare_document::Join::Miter => "miter",
+    }
+}
+
+/// The gradient as XFL has it: a `LinearGradient` or `RadialGradient` whose matrix (in pixels)
+/// maps the 32768-unit gradient square onto the shape, with a `GradientEntry` for each stop. A
+/// linear one runs from `from` (ratio 0) to `to` (ratio 1) along the matrix's x axis; a radial one
+/// is centred on `from` and reaches `to` at ratio 1.
+fn write_gradient(out: &mut Xml, gradient: &flare_document::Gradient) {
+    use flare_document::{GradientKind, Spread};
+    let (from, to) = (gradient.from().as_vec(), gradient.to().as_vec());
+    let (tag, centre, axis) = match gradient.kind() {
+        GradientKind::Linear => ("LinearGradient", (from + to) / 2.0, (to - from) / 32768.0),
+        GradientKind::Radial => ("RadialGradient", from, (to - from) / 16384.0),
+    };
+    let mut attrs = Vec::new();
+    match gradient.spread() {
+        Spread::Pad => {}
+        Spread::Reflect => attrs.push(a("spreadMethod", "reflect")),
+        Spread::Repeat => attrs.push(a("spreadMethod", "repeat")),
+    }
+    out.open(tag, attrs);
+    out.open("matrix", []);
+    out.empty(
+        "Matrix",
+        [
+            a("a", precise(axis.x)),
+            a("b", precise(axis.y)),
+            a("c", precise(-axis.y)),
+            a("d", precise(axis.x)),
+            a("tx", precise(centre.x)),
+            a("ty", precise(centre.y)),
+        ],
+    );
+    out.close("matrix");
+    for stop in gradient.stops() {
+        out.empty(
+            "GradientEntry",
+            [
+                a("color", hex(stop.color())),
+                a("alpha", alpha(stop.color())),
+                a("ratio", num(stop.offset())),
+            ],
+        );
+    }
+    out.close(tag);
+}
+
+/// A matrix number with the digits the gradient square's 1/32768 scale needs.
+fn precise(value: f64) -> String {
+    let text = format!("{value:.10}");
+    let text = text.trim_end_matches('0').trim_end_matches('.');
+    if text.is_empty() || text == "-0" {
+        "0".to_owned()
+    } else {
+        text.to_owned()
     }
 }

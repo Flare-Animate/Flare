@@ -13,9 +13,11 @@ use glamx::DVec2;
 
 mod curve;
 mod lay;
+mod mode;
 mod nib;
 mod preset;
 mod request;
+mod request_hand;
 mod shelf;
 mod stroke;
 mod swatch;
@@ -23,10 +25,12 @@ mod texture;
 mod thin;
 /// What a stroke is made of, for callers that build one from numbers.
 pub use flare_input::{InputSample, PointerKind};
+pub(crate) use lay::check_strokes;
 pub use lay::{
     LayPlan, LayRefusal, MAX_STROKE_SAMPLES, MAX_STROKES, MAX_TOTAL_SAMPLES, Paint, Placement,
-    lay_strokes, steady, stroke_shape,
+    lay_strokes, steady, steady_and_guide, stroke_shape,
 };
+pub use mode::{BrushMode, Painted, draw_in_mode, paint_in_mode};
 pub use nib::{Nib, NibShape};
 pub use preset::{
     BrushPreset, BrushProfileFile, BuiltinBrushProfile, MAX_BRUSH_PROFILE_BYTES, MAX_BRUSHES,
@@ -34,6 +38,7 @@ pub use preset::{
 pub use request::{
     BRUSH_SIZE_RANGE, BrushRequest, DEFAULT_SMOOTHING, MAX_SMOOTHING, RequestError, stroke_samples,
 };
+pub use request_hand::{DEFAULT_STRING_LENGTH, GuideRequest, HandRequest};
 pub use shelf::{BrushShelf, ShelfFull};
 pub use stroke::{BrushStroke, MAX_TAPER, Taper};
 pub use swatch::{swatch, swatch_samples};
@@ -265,6 +270,8 @@ fn normals(line: &[Spine]) -> Vec<DVec2> {
 mod curve_tests;
 #[cfg(test)]
 mod lay_tests;
+#[cfg(test)]
+mod mode_tests;
 #[cfg(test)]
 mod request_tests;
 #[cfg(test)]

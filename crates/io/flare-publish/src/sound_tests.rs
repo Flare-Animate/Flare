@@ -37,10 +37,7 @@ fn two_sounds() -> Document {
         )],
     )
     .expect("layer")
-    .with_cues(vec![
-        SoundCue { start: 0, sound: a },
-        SoundCue { start: 1, sound: b },
-    ])
+    .with_cues(vec![SoundCue::new(0, a), SoundCue::new(1, b)])
     .expect("cues");
     let scene = Scene::new(SceneId::new(), "S", Timeline::new(vec![layer]));
     let stage = Stage::new(10, 10, Rgba8::WHITE).expect("stage");

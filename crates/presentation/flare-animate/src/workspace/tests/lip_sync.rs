@@ -50,7 +50,7 @@ fn mouth_workspace(voice: bool) -> Workspace {
         layers.push(
             Layer::new(LayerId::new(), "Voice", vec![])
                 .expect("layer")
-                .with_cues(vec![SoundCue { start: 0, sound }])
+                .with_cues(vec![SoundCue::new(0, sound)])
                 .expect("cue"),
         );
     }
@@ -156,6 +156,11 @@ fn a_result_for_a_document_changed_since_is_not_applied() {
 #[test]
 fn the_section_shows_for_a_selected_graphic_and_asks_for_a_sound_when_there_is_none() {
     let mut ws = mouth_workspace(true);
+    // Closed, it is one button in the Object tab.
+    let text = drawn(&mut ws);
+    assert!(text.iter().any(|t| t == "Lip Syncing"), "{text:?}");
+    assert!(!text.iter().any(|t| t == "Sync to Sound"), "{text:?}");
+    ws.lip_sync.open = true;
     let text = drawn(&mut ws);
     for wanted in [
         "Lip Syncing",
@@ -168,6 +173,7 @@ fn the_section_shows_for_a_selected_graphic_and_asks_for_a_sound_when_there_is_n
         assert!(text.iter().any(|t| t == wanted), "{wanted}: {text:?}");
     }
     let mut ws = mouth_workspace(false);
+    ws.lip_sync.open = true;
     let text = drawn(&mut ws);
     assert!(text.iter().any(|t| t == "Lip Syncing"), "{text:?}");
     assert!(

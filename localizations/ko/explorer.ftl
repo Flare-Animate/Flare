@@ -1,0 +1,13 @@
+explorer-search = 무비 검색
+explorer-hint = 키프레임을 두 번 클릭하면 그곳으로 갑니다.
+explorer-none = 무비에서 검색과 일치하는 것이 없습니다.
+explorer-frame = 프레임 { $number }
+explorer-symbols = 라이브러리 심볼
+explorer-uses = 사용: { $count }
+explorer-kind-shape = 도형
+explorer-kind-bitmap = 비트맵
+explorer-kind-camera = 카메라
+explorer-kind-armature = 뼈대
+explorer-kind-empty = 비어 있음
+explorer-kind-instance = 심볼: { $name }
+menu-item-show-movie-explorer = 무비 탐색기

@@ -5,6 +5,7 @@
 //! what to call it right now, and to perform it, so behaviour cannot drift between them.
 #![forbid(unsafe_code)]
 
+mod ids;
 mod labels;
 mod menu;
 mod meta;
@@ -77,11 +78,18 @@ pub enum MenuAction {
     SendToBack,
     Ungroup,
     BreakApart,
+    CombineUnion,
+    CombineIntersect,
+    CombinePunch,
+    CombineCrop,
     Publish,
     DocumentSettings,
     Preferences,
     EditSymbol,
     ExitSymbol,
+    /// Edit > Find and Replace: the panel that finds and replaces text, fonts, colours and
+    /// symbols.
+    FindReplace,
     ToolSelect,
     ToolSubselection,
     ToolFreeTransform,
@@ -103,10 +111,17 @@ pub enum MenuAction {
     ToolPolygon,
     ToolLasso,
     ToolPencil,
+    /// The Paint Brush: a variable-width line in the stroke colour, shaped with the Width tool.
+    ToolPaintBrush,
     ToolBrush,
     ToolRuler,
     ToolMirror,
     ToolMagnet,
+    ToolAssetWarp,
+    ToolWidth,
+    ToolGradientTransform,
+    ToolWarp,
+    ToolBendLine,
     MirrorCopyHorizontal,
     MirrorCopyVertical,
     Cut,
@@ -123,6 +138,12 @@ pub enum MenuAction {
     CutFrames,
     SelectAllFrames,
     ReverseFrames,
+    /// Freeze the selected keyframes' effects and deformers into what a SWF can hold.
+    FreezeEffects,
+    /// Put back the keyframes a freeze replaced.
+    UnfreezeEffects,
+    /// Splits the sound under the playhead in two at that frame (F3).
+    SplitSound,
     RemoveFrame,
     InsertKeyframe,
     InsertBlankKeyframe,
@@ -148,6 +169,16 @@ pub enum MenuAction {
     ToggleRulers,
     ToggleGrid,
     ToggleSnap,
+    /// View > Snapping > Snap Align: smart guides while a selection moves.
+    ToggleSnapAlign,
+    /// Snap Align lines up with the edges of the artwork around a selection.
+    ToggleSnapAlignEdges,
+    /// Snap Align lines up with the centres of the artwork around a selection.
+    ToggleSnapAlignCenters,
+    /// Snap Align's reach: Must Be Close, Normal or Can Be Distant (3, 6 and 12 screen pixels).
+    SnapAlignClose,
+    SnapAlignNormal,
+    SnapAlignDistant,
     ToggleLoop,
     ToggleMute,
     /// Object Drawing on the drawing tools: on, each shape is a drawing object of its own; off,
@@ -198,6 +229,29 @@ pub enum MenuAction {
     IncrementInstances,
     AddInstanceToSymbol,
     BakeTransform,
+    /// Modify > Transform > Remove Transform: an instance back to its own size, unrotated.
+    RemoveTransform,
+    /// Modify > Transform > Distort: a frame round the selected shapes, dragged by its handles.
+    Distort,
+    /// Modify > Transform > Envelope: a mesh of handles round the selected shapes, dragged to bend them.
+    Envelope,
+    /// Modify > Shape > Smooth: the selected drawing softened into curves.
+    SmoothShape,
+    /// Modify > Shape > Union: the selected pieces of drawing joined into one, as Animate's
+    /// Combine Objects > Union does.
+    UnionShapes,
+    /// Modify > Shape > Expand Fill: the selected fills grow by a distance.
+    ExpandFill,
+    /// Modify > Shape > Soften Fill Edges: the selected fills get a soft edge in bands.
+    SoftenFillEdges,
+    /// Modify > Shape > Convert Lines to Fills: each selected line becomes a filled outline.
+    ConvertLinesToFills,
+    /// Modify > Shape > Add Shape Hint: a hint on the shape tween at the playhead.
+    AddShapeHint,
+    /// Modify > Shape > Remove All Hints: every shape hint of the shape tween at the playhead.
+    RemoveAllShapeHints,
+    /// The fill and stroke colors swapped, as the button under the color wells does.
+    SwapColors,
     /// Window > Workspaces: switch to a built-in workspace (Animate's names).
     WorkspaceEssentials,
     WorkspaceAnimator,
@@ -232,10 +286,12 @@ pub enum MenuAction {
     /// Window > Stop Motion: the project's capture session.
     ShowStopMotion,
     ShowGame,
+    ShowLayerDepth,
+    ShowMovieExplorer,
 }
 
 impl MenuAction {
-    pub const ALL: [MenuAction; 170] = [
+    pub const ALL: [MenuAction; 203] = [
         Self::Open,
         Self::New,
         Self::Close,
@@ -275,11 +331,16 @@ impl MenuAction {
         Self::SendToBack,
         Self::Ungroup,
         Self::BreakApart,
+        Self::CombineUnion,
+        Self::CombineIntersect,
+        Self::CombinePunch,
+        Self::CombineCrop,
         Self::Publish,
         Self::DocumentSettings,
         Self::Preferences,
         Self::EditSymbol,
         Self::ExitSymbol,
+        Self::FindReplace,
         Self::ToolSelect,
         Self::ToolSubselection,
         Self::ToolFreeTransform,
@@ -299,10 +360,16 @@ impl MenuAction {
         Self::ToolPolygon,
         Self::ToolLasso,
         Self::ToolPencil,
+        Self::ToolPaintBrush,
         Self::ToolBrush,
         Self::ToolRuler,
         Self::ToolMirror,
         Self::ToolMagnet,
+        Self::ToolAssetWarp,
+        Self::ToolWidth,
+        Self::ToolGradientTransform,
+        Self::ToolWarp,
+        Self::ToolBendLine,
         Self::MirrorCopyHorizontal,
         Self::MirrorCopyVertical,
         Self::Cut,
@@ -319,6 +386,9 @@ impl MenuAction {
         Self::CutFrames,
         Self::SelectAllFrames,
         Self::ReverseFrames,
+        Self::FreezeEffects,
+        Self::UnfreezeEffects,
+        Self::SplitSound,
         Self::RemoveFrame,
         Self::InsertKeyframe,
         Self::InsertBlankKeyframe,
@@ -342,6 +412,12 @@ impl MenuAction {
         Self::ToggleRulers,
         Self::ToggleGrid,
         Self::ToggleSnap,
+        Self::ToggleSnapAlign,
+        Self::ToggleSnapAlignEdges,
+        Self::ToggleSnapAlignCenters,
+        Self::SnapAlignClose,
+        Self::SnapAlignNormal,
+        Self::SnapAlignDistant,
         Self::ToggleLoop,
         Self::ToggleMute,
         Self::ToggleObjectDrawing,
@@ -384,6 +460,17 @@ impl MenuAction {
         Self::IncrementInstances,
         Self::AddInstanceToSymbol,
         Self::BakeTransform,
+        Self::RemoveTransform,
+        Self::Distort,
+        Self::Envelope,
+        Self::SmoothShape,
+        Self::UnionShapes,
+        Self::ExpandFill,
+        Self::SoftenFillEdges,
+        Self::ConvertLinesToFills,
+        Self::AddShapeHint,
+        Self::RemoveAllShapeHints,
+        Self::SwapColors,
         Self::WorkspaceEssentials,
         Self::WorkspaceAnimator,
         Self::WorkspaceDesigner,
@@ -406,14 +493,7 @@ impl MenuAction {
         Self::ShowRigs,
         Self::ShowStopMotion,
         Self::ShowGame,
+        Self::ShowLayerDepth,
+        Self::ShowMovieExplorer,
     ];
-
-    /// A stable identifier for native menu items (the variant name).
-    pub fn id(self) -> String {
-        format!("{self:?}")
-    }
-
-    pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|action| action.id() == id)
-    }
 }

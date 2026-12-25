@@ -79,7 +79,7 @@ impl Workspace {
             // The Ink Bottle outlines shapes only.
             _ if self.tool == Tool::InkBottle => None,
             Pour::Area(shape, Some(above)) => {
-                let commands = paint::pour_above(document, scene, above, shape)?;
+                let commands = paint::pour_above(document, scene, above, *shape)?;
                 Some(((above.layer, above.start), commands))
             }
             Pour::Area(shape, None) => {
@@ -93,7 +93,7 @@ impl Workspace {
                     scene,
                     Target::Layer(layer),
                     start,
-                    shape,
+                    *shape,
                     &new_layer,
                 )
                 .ok()?;

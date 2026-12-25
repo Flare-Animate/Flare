@@ -4,7 +4,7 @@ use std::num::NonZeroU32;
 
 use flare_commands::Command;
 use flare_core::SceneId;
-use flare_document::{Document, FrameSpan, SpanInterp, Tween};
+use flare_document::{Document, FrameSpan, PropertyEases, SpanInterp, Tween, TweenProperty};
 use flare_eval::{inbetween_content, span_fraction};
 use thiserror::Error;
 
@@ -47,6 +47,46 @@ pub fn set_interpolation(
         start: at.start,
         interp,
     }])
+}
+
+/// The commands that give the parts of the classic tween starting at `at` an ease each
+/// (`eases`), or with `None` one ease for all again: one undo step. `None` when there is no such
+/// keyframe or it already has those.
+pub fn set_property_eases(
+    document: &Document,
+    scene: SceneId,
+    at: SpanRef,
+    eases: Option<PropertyEases>,
+) -> Option<Vec<Command>> {
+    let at = SpanRef { element: 0, ..at };
+    let span = find_span(document, scene, at)?;
+    if span.property_eases() == eases {
+        return None;
+    }
+    Some(replace_span(
+        scene,
+        at,
+        span.clone().with_property_eases(eases),
+    ))
+}
+
+/// The commands that give `property` of the classic tween starting at `at` an ease of its own
+/// (`None`: it follows the keyframe's again), keeping the other parts' as they are. When no part
+/// has its own any more, the tween goes back to one ease for all.
+pub fn set_property_ease(
+    document: &Document,
+    scene: SceneId,
+    at: SpanRef,
+    property: TweenProperty,
+    ease: Option<SpanInterp>,
+) -> Option<Vec<Command>> {
+    let span = find_span(document, scene, SpanRef { element: 0, ..at })?;
+    let eases = span
+        .property_eases()
+        .unwrap_or_default()
+        .with(property, ease);
+    let eases = (eases != PropertyEases::default()).then_some(eases);
+    set_property_eases(document, scene, at, eases)
 }
 
 /// `count` new keyframes inside the keyframe at `at`, blended toward the keyframe right after it
@@ -103,7 +143,7 @@ pub fn create_inbetweens(
     let mut offset = first;
     for i in 1..parts {
         let t = span_fraction(span, f64::from(offset) / f64::from(total));
-        let content = inbetween_content(span.content(), next.content(), t)
+        let content = inbetween_content(span.content(), next.content(), span.hints(), t)
             .ok_or(InbetweenError::Incompatible)?;
         let len = NonZeroU32::new(length(i)).ok_or(InbetweenError::Incompatible)?;
         commands.push(Command::InsertSpan {

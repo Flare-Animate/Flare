@@ -43,3 +43,7 @@ fx-param-speed = Velocidade
 fx-param-wind = Vento
 fx-param-sway = Balanço
 fx-param-seed = Semente
+fx-key-add = Criar um keyframe deste ajuste neste quadro
+fx-key-remove = Apagar o keyframe deste ajuste neste quadro
+fx-key-count = Animado: { $count } keyframes
+fx-key-hint = O losango cria um keyframe do ajuste no quadro da agulha; entre os keyframes o valor muda aos poucos.

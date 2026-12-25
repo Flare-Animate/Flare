@@ -263,13 +263,17 @@ fn what_cannot_be_tweened_says_why() {
         .expect("two");
     let doc = f.session.document();
     assert_eq!(
-        create_motion_tween(doc, f.scene, at(&f, 0), "S"),
-        Err(MotionTweenError::SeveralThings)
-    );
-    assert_eq!(
         create_motion_tween(doc, f.scene, at(&f, 9), "S"),
         Err(MotionTweenError::NoKeyframe)
     );
+    // Two drawings in one keyframe become one symbol, which tweens.
+    let made = create_motion_tween(doc, f.scene, at(&f, 0), "S").expect("one symbol of both");
+    assert!(made.symbol.is_some());
+    f.session.apply(made.commands).expect("apply");
+    let span = &f.session.document().scenes()[0].timeline().layers()[0].spans()[0];
+    assert_eq!(span.element_count(), 1);
+    assert!(matches!(span.content(), Content::Instance(_)));
+    assert_eq!(span.tween(), Tween::Linear);
     let mut g = fixture();
     let art = with_symbol(&mut g);
     instance_span(&mut g, art, 0, 4, 0.0);
@@ -277,6 +281,21 @@ fn what_cannot_be_tweened_says_why() {
     assert_eq!(
         create_motion_tween(g.session.document(), g.scene, at(&g, 0), "S"),
         Err(MotionTweenError::AlreadyTweened)
+    );
+    // A shape tween is a tween too: making a motion tween would drop it and turn its drawing
+    // into a symbol.
+    let mut s = fixture();
+    add(&mut s, rect_span(0, 4, 0.0, 0.0, 10.0, 10.0));
+    let shape = crate::ops::set_tween(s.session.document(), s.scene, at(&s, 0), Tween::Shape)
+        .expect("shape tween");
+    s.session.apply(shape).expect("apply");
+    assert_eq!(
+        create_motion_tween(s.session.document(), s.scene, at(&s, 0), "S"),
+        Err(MotionTweenError::AlreadyTweened)
+    );
+    assert!(
+        s.session.document().symbols().is_empty(),
+        "nothing was made a symbol"
     );
 }
 

@@ -184,8 +184,9 @@ fn brush_loop(profile: BuiltinBrushProfile, size: f32) -> Workspace {
             200.0 + 80.0 * a.sin(),
         );
         let sample = InputSample::new(x, y, pressure, PointerKind::Pen).expect("sample");
-        let steady = ws.steady_freehand(sample, 1.0);
-        ws.push_freehand(steady, 1.0);
+        if let Some(steady) = ws.steady_freehand(sample, 1.0) {
+            ws.push_freehand(steady, 1.0);
+        }
     }
     ws.finish_freehand(1.0);
     ws
@@ -208,6 +209,8 @@ fn the_bucket_fills_a_loop_drawn_with_any_solid_brush_at_any_size() {
         for size in [1.0, 2.0, 5.0, 12.0] {
             let mut ws = brush_loop(profile, size);
             ws.set_tool(Tool::Bucket);
+            // A brush's own outline may leave hairline gaps: the smallest Gap Size closes them.
+            ws.paint.gap = flare_tools::paint::GapSize::Small;
             ws.paint.fill = Color32::from_rgb(LOOP_BLUE.r, LOOP_BLUE.g, LOOP_BLUE.b);
             ws.click_with_tool(Pos2::new(200.0, 200.0), false);
             if !filled(&ws) {
@@ -216,4 +219,42 @@ fn the_bucket_fills_a_loop_drawn_with_any_solid_brush_at_any_size() {
         }
     }
     assert!(open.is_empty(), "the bucket found no area inside: {open:?}");
+}
+
+#[test]
+fn the_bucket_sees_only_the_layer_it_pours_on() {
+    let mut ws = at_full_size();
+    // A ring on the bottom layer, and on a layer above it a square of lines around it.
+    ws.draw_shape(brush_ring(), "ring");
+    let bottom = ws.active_layer_id().expect("layer");
+    let below = ws.layer(bottom).cloned();
+    ws.add_layer();
+    for (from, to) in [
+        ((50.0, 50.0), (300.0, 50.0)),
+        ((300.0, 50.0), (300.0, 300.0)),
+        ((300.0, 300.0), (50.0, 300.0)),
+        ((50.0, 300.0), (50.0, 50.0)),
+    ] {
+        ws.draw_shape(line(from, to), "line");
+    }
+    ws.set_tool(Tool::Bucket);
+    ws.paint.fill = BLUE;
+    // Inside the ring of the layer below, and then on the ring itself: both fill the square.
+    for click in [Pos2::new(150.0, 150.0), Pos2::new(105.0, 150.0)] {
+        ws.click_with_tool(click, false);
+        let all = drawings(&ws);
+        assert_eq!(all.len(), 5, "one fill under the four lines");
+        assert_eq!(fill_of(&all[0]), Rgba8::opaque(20, 40, 200));
+        let b = bounds(&all[0]);
+        assert!(
+            b.min.x < 55.0 && b.max.x > 295.0 && b.min.y < 55.0 && b.max.y > 295.0,
+            "the ring below does not cut the fill: {b:?}"
+        );
+        assert_eq!(
+            ws.layer(bottom).cloned(),
+            below,
+            "the layer below is left alone"
+        );
+        ws.undo();
+    }
 }

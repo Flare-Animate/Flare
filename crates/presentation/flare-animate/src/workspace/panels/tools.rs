@@ -6,7 +6,7 @@ use flare_menubar::MenuAction;
 use flare_ui::{chrome, theme};
 
 use super::tool_options_labels::symmetry_key;
-use super::tool_slots::{SLOT_GROUPS, Slot, is_extra, name_key};
+use super::tool_slots::{SLOT_GROUPS, Slot, is_extra, name_key, shows_in_strip};
 use super::*;
 
 /// The strip is one tool wide unless it is made at least this wide: the default width, a few
@@ -48,7 +48,11 @@ impl Workspace {
                             ui.add_space(0.0);
                         }
                         // Tools put in the strip from the "…" list sit just above the dots.
-                        let mut slots: Vec<Slot> = group.to_vec();
+                        let mut slots: Vec<Slot> = group
+                            .iter()
+                            .copied()
+                            .filter(|s| shows_in_strip(s))
+                            .collect();
                         if let Some(dots) = slots.iter().position(|s| is_extra(s)) {
                             let pinned = self.pinned_slots();
                             slots.splice(dots..dots, pinned);
@@ -73,6 +77,8 @@ impl Workspace {
                     ui.separator();
                     ui.add_space(2.0);
                     self.color_wells(ui);
+                    ui.add_space(3.0);
+                    self.smooth_under_colors(ui);
                 });
             });
     }
@@ -80,15 +86,20 @@ impl Workspace {
     /// Options of the current tool, if it has any.
     pub(crate) fn tool_options(&mut self, ui: &mut Ui) {
         let icon = match self.tool {
-            Tool::Select => return,
+            Tool::Select => return self.selection_options(ui),
             Tool::Subselection => "tool-subselection",
             Tool::Magnet => "tool-magnet",
+            Tool::AssetWarp => "tool-asset-warp",
+            Tool::Width => "tool-width",
+            Tool::GradientTransform => "tool-gradient-transform",
             Tool::AddAnchor => "tool-anchor-add",
             Tool::DeleteAnchor => "tool-anchor-delete",
             Tool::ConvertAnchor => "tool-anchor-convert",
             Tool::FreeTransform => "tool-transform",
             Tool::Rectangle => "tool-rectangle",
             Tool::Ellipse => "tool-oval",
+            Tool::RectanglePrimitive => "tool-rectangle-primitive",
+            Tool::OvalPrimitive => "tool-oval-primitive",
             Tool::Line => "tool-line",
             Tool::Pen => "tool-pen",
             Tool::Text => "tool-text",
@@ -107,14 +118,17 @@ impl Workspace {
             Tool::Camera => "tool-camera",
             Tool::Bone => "tool-bone",
             Tool::Pencil => "tool-pencil",
+            Tool::PaintBrush => "tool-paint-brush",
             Tool::Brush => "tool-brush",
             Tool::Ruler => "tool-ruler",
             Tool::Mirror => "tool-mirror",
             Tool::Blur => "tool-blur",
             Tool::Smudge => "tool-smudge",
+            Tool::Warp => "tool-warp-grid",
+            Tool::BendLine => "tool-bend-line",
         };
         let title = tr!(self, "tools-title", &[("name", &self.tr(&name_key(icon)))]);
-        if !chrome::section(ui, icon, icon, &title) {
+        if !chrome::section(ui, icon, &title) {
             return;
         }
         self.drawing_mode_switch(ui);
@@ -127,12 +141,12 @@ impl Workspace {
             Tool::Pen => {
                 ui.weak(tr!(self, "tools-help-pen"));
             }
-            Tool::Rectangle => {
+            Tool::Rectangle | Tool::RectanglePrimitive => {
                 let label = tr!(self, "opt-corners");
                 chrome::slider(ui, &label, &mut self.rect_radius, 0.0..=1000.0, " px", true);
                 ui.weak(tr!(self, "tools-help-drag"));
             }
-            Tool::Ellipse => {
+            Tool::Ellipse | Tool::OvalPrimitive => {
                 ui.weak(tr!(self, "tools-help-drag"));
             }
             Tool::PolyStar => {
@@ -154,6 +168,10 @@ impl Workspace {
                 ui.weak(tr!(self, "tools-help-hand"));
             }
             Tool::Magnet => self.magnet_options(ui),
+            Tool::AssetWarp => self.asset_warp_options(ui),
+            Tool::Width => self.width_options(ui),
+            Tool::Warp | Tool::BendLine => self.warp_options(ui),
+            Tool::GradientTransform => self.gradient_transform_options(ui),
             Tool::RotateView => self.rotate_view_options(ui),
             Tool::Zoom => {
                 ui.weak(tr!(self, "tools-help-zoom"));
@@ -175,6 +193,11 @@ impl Workspace {
                 self.pencil_pressure_options(ui);
                 self.stroke_assists(ui);
                 ui.weak(tr!(self, "tools-help-pencil"));
+            }
+            Tool::PaintBrush => {
+                self.paint_brush_options(ui);
+                self.stroke_assists(ui);
+                ui.weak(tr!(self, "tools-help-paint-brush"));
             }
             Tool::Brush if self.blend_kind().is_some() => self.blend_options(ui),
             Tool::Brush => {
@@ -215,6 +238,9 @@ impl Workspace {
                 ui.weak(tr!(self, "tools-help-mirror"));
             }
             Tool::Lasso => {
+                let mode = tr!(self, "lasso-fill-mode");
+                ui.checkbox(&mut self.lasso_fill, mode);
+                self.smooth_button(ui);
                 ui.weak(tr!(self, "tools-help-lasso"));
             }
             Tool::Camera => self.camera_options(ui),
@@ -247,17 +273,65 @@ impl Workspace {
     }
 
     /// What the current tool does, shown when there is nothing else to say.
+    /// The Selection tool's options, as Animate's buttons under its tools: Smooth for the
+    /// lines and fills selected.
+    fn selection_options(&mut self, ui: &mut Ui) {
+        let icon = "tool-selection";
+        let title = tr!(self, "tools-title", &[("name", &self.tr(&name_key(icon)))]);
+        if chrome::section(ui, icon, &title) {
+            self.smooth_button(ui);
+        }
+    }
+
+    /// Smooth under the colors of the tool strip, as Animate keeps its Smooth and Straighten
+    /// there: one click softens the drawing selected, dimmed with none.
+    pub(super) fn smooth_under_colors(&mut self, ui: &mut Ui) {
+        let hint = format!(
+            "{}: {}",
+            tr!(self, "menu-item-smooth-shape"),
+            tr!(self, "opt-smooth-hint")
+        );
+        let enabled = self.selection_has_shape();
+        let union_hint = format!(
+            "{}: {}",
+            tr!(self, "menu-item-union-shapes"),
+            tr!(self, "opt-union-hint")
+        );
+        let joins = self.is_enabled(MenuAction::UnionShapes);
+        // One above the other, centred under the colors, as the strip may be one tool wide.
+        if chrome::icon_button(ui, "stroke-smooth", 16.0, false, enabled, &hint).clicked() {
+            self.smooth_selection();
+        }
+        if chrome::icon_button(ui, "shapes-union", 16.0, false, joins, &union_hint).clicked() {
+            self.union_selection();
+        }
+    }
+
+    /// Smooth (Modify > Shape > Smooth) as a button, dimmed with no shape selected.
+    pub(super) fn smooth_button(&mut self, ui: &mut Ui) {
+        let label = tr!(self, "menu-item-smooth-shape");
+        let button = ui
+            .add_enabled(self.selection_has_shape(), egui::Button::new(label))
+            .on_hover_text(tr!(self, "opt-smooth-hint"));
+        if button.clicked() {
+            self.smooth_selection();
+        }
+    }
+
     pub(crate) fn tool_hint(&self) -> String {
         let key = match self.tool {
             Tool::Select => "tools-status-selection",
             Tool::Subselection => "tools-status-subselection",
             Tool::Magnet => "tools-status-magnet",
+            Tool::AssetWarp => "tools-status-asset-warp",
+            Tool::Width => "tools-status-width",
+            Tool::GradientTransform => "tools-status-gradient-transform",
             Tool::AddAnchor => "tools-status-add-anchor",
             Tool::DeleteAnchor => "tools-status-delete-anchor",
             Tool::ConvertAnchor => "tools-status-convert-anchor",
             Tool::FreeTransform => "tools-status-free-transform",
-            Tool::Rectangle => "tools-status-rectangle",
-            Tool::Ellipse => "tools-status-oval",
+            Tool::Rectangle | Tool::RectanglePrimitive => "tools-status-rectangle",
+            Tool::Ellipse | Tool::OvalPrimitive => "tools-status-oval",
             Tool::Line => "tools-status-line",
             Tool::Pen => "tools-status-pen",
             Tool::Text => "tools-status-text",
@@ -278,12 +352,15 @@ impl Workspace {
             Tool::Camera => "tools-status-camera",
             Tool::Bone => "tools-status-bone",
             Tool::Pencil => "tools-status-pencil",
+            Tool::PaintBrush => "tools-status-paint-brush",
             Tool::Brush if self.on_raster_layer() => "tools-status-raster-brush",
             Tool::Brush => "tools-status-brush",
             Tool::Ruler => "tools-status-ruler",
             Tool::Mirror => "tools-status-mirror",
             Tool::Blur => "tools-status-blur",
             Tool::Smudge => "tools-status-smudge",
+            Tool::Warp => "tools-status-warp",
+            Tool::BendLine => "tools-status-bend-line",
         };
         self.tr(key)
     }
@@ -312,7 +389,11 @@ impl Workspace {
                 });
         });
         let label = tr!(self, "opt-angle");
-        chrome::slider(ui, &label, &mut angle, 0.0..=359.0, "\u{b0}", false);
+        let mut turn = f64::from(angle);
+        chrome::row(ui, &label, |ui| {
+            flare_ui::fields::angle_field(ui, &mut turn, 0.0..=359.0);
+        });
+        angle = turn as f32;
         let label = tr!(self, "opt-flatness");
         chrome::slider(ui, &label, &mut flatness, 1.0..=100.0, " %", false);
         let edited = Nib::new(shape, f64::from(angle), f64::from(flatness));
@@ -332,8 +413,9 @@ impl Workspace {
             .set_pressure_curve(self.brush_light, self.brush_pressure_gamma);
     }
 
-    /// The straight edge and symmetry options the Pencil and Brush share.
+    /// The steadying, ruler, straight edge and symmetry options the Pencil and Brush share.
     fn stroke_assists(&mut self, ui: &mut Ui) {
+        self.steady_options(ui);
         let always = tr!(self, "opt-straight-always");
         chrome::row(ui, &tr!(self, "opt-straight"), |ui| {
             ui.checkbox(&mut self.paint.straight_edge, always);

@@ -19,10 +19,7 @@ fn sound(n: u8) -> Sound {
 #[test]
 fn a_sound_played_only_by_one_layer_is_found_and_a_shared_one_is_not() {
     let (own, shared) = (sound(1), sound(2));
-    let cue = |start, sound: &Sound| SoundCue {
-        start,
-        sound: sound.id(),
-    };
+    let cue = |start, sound: &Sound| SoundCue::new(start, sound.id());
     let a = named("A")
         .with_cues(vec![cue(0, &own), cue(4, &shared)])
         .expect("cues");
@@ -61,10 +58,7 @@ fn only_folders_above_a_layer_and_not_its_own_are_offered() {
 #[test]
 fn every_cue_of_the_timeline_comes_with_its_layer_top_layer_first() {
     let (one, two) = (sound(1), sound(2));
-    let cue = |start, sound: &Sound| SoundCue {
-        start,
-        sound: sound.id(),
-    };
+    let cue = |start, sound: &Sound| SoundCue::new(start, sound.id());
     let top = named("Top")
         .with_cues(vec![cue(0, &one), cue(8, &two)])
         .expect("cues");
@@ -80,4 +74,24 @@ fn every_cue_of_the_timeline_comes_with_its_layer_top_layer_first() {
         vec![("Top".into(), 0), ("Top".into(), 8), ("Bottom".into(), 3)]
     );
     assert_eq!(Timeline::default().cues().count(), 0);
+}
+
+#[test]
+fn the_cues_heard_leave_out_muted_layers_and_those_in_a_muted_folder() {
+    let one = sound(1);
+    let cue = |start| SoundCue::new(start, one.id());
+    let box_ = folder("Box").with_muted(true);
+    let inside = named("Inside")
+        .with_parent(Some(box_.id()))
+        .with_cues(vec![cue(1)])
+        .expect("cues");
+    let muted = named("Muted")
+        .with_muted(true)
+        .with_cues(vec![cue(2)])
+        .expect("cues");
+    let heard = named("Heard").with_cues(vec![cue(3)]).expect("cues");
+    let timeline = Timeline::new(vec![box_, inside, muted, heard]);
+    let starts: Vec<u32> = timeline.heard_cues().map(|(_, c)| c.start).collect();
+    assert_eq!(starts, vec![3]);
+    assert_eq!(timeline.cues().count(), 3);
 }

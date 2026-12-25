@@ -40,5 +40,5 @@ bar-frame-picker = フレームへ移動
 bar-frame-number = フレーム
 bar-frame-previous-keyframe = 前のキーフレーム
 bar-frame-next-keyframe = 次のキーフレーム
-bar-grid-over = オブジェクトの上に表示
 bar-grid-reach = 範囲 px（0 = 常時）
+bar-grid-over-artwork = グリッドを作品の上に表示

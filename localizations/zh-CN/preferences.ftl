@@ -34,3 +34,7 @@ prefs-theme-synthwave = 合成波
 prefs-theme-liquidglass = 液态玻璃
 prefs-theme-sepia = 棕褐
 prefs-theme-mint = 薄荷
+prefs-discord-presence = 在 Discord 状态中显示 Flare
+prefs-discord-browser = 浏览器中不可用：浏览器标签页无法连接 Discord 应用。
+prefs-discord-device = 此设备上不可用：Discord 应用运行在电脑上。
+prefs-discord-not-built = 此版本不可用，它是在没有 Discord 应用 ID 的情况下构建的。

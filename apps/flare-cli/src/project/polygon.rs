@@ -41,6 +41,8 @@ pub struct DrawPolygonArgs {
     /// outline become two elements, as with Object Drawing off. Without it, a drawing object.
     #[arg(long)]
     merge: bool,
+    #[command(flatten)]
+    fill: crate::draw_fill::DrawFill,
 }
 
 pub fn draw_polygon(args: DrawPolygonArgs) -> Result<Value> {
@@ -60,6 +62,7 @@ pub fn draw_polygon(args: DrawPolygonArgs) -> Result<Value> {
         .transpose()?;
     let shape = flare_tools::polygon::polygon_shape(&corners, style.fill, stroke)?;
     let mut session = open(&args.path)?;
+    let shape = args.fill.apply(session.document(), shape)?;
     let (scene, target) = match args.layer {
         Some(id) => {
             let (scene, layer) = target_layer(&session, Some(id))?;

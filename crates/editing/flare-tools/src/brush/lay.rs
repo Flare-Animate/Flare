@@ -8,9 +8,10 @@ use std::num::NonZeroU32;
 
 use flare_core::{Rgba8, SceneId, ShapeId};
 use flare_document::{Document, Shape, ShapeError};
-use flare_input::{InputSample, Stabilizer};
+use flare_input::{InputSample, SteadyMode, steady_all};
+use glamx::DVec2;
 
-use super::{BrushStroke, BuiltinBrushProfile};
+use super::{BrushMode, BrushStroke, BuiltinBrushProfile, draw_in_mode};
 use crate::drawing::{DrawPlan, DrawRefusal, Target, draw_shapes};
 
 /// The most strokes laid in one go.
@@ -47,14 +48,14 @@ pub fn stroke_shape(
 /// `samples` as a hand steadied by a stabilizer at `level` draws them, ending where the pen
 /// lifted. Level 0 or 1 hands them through unchanged.
 pub fn steady(samples: &[InputSample], level: u8) -> Vec<InputSample> {
-    if level <= 1 {
-        return samples.to_vec();
-    }
     // A stroke handed over whole has no screen behind it, so a stage unit counts as a pixel.
-    let mut stabilizer = Stabilizer::new(level, true, 1.0);
-    let mut out: Vec<InputSample> = samples.iter().map(|s| stabilizer.push(*s)).collect();
-    out.extend(stabilizer.finish());
-    out
+    steady_all(samples, SteadyMode::Average, level, 0.0)
+}
+
+/// `samples` steadied and guided as `paint` asks, as a hand at 100% zoom draws them.
+pub fn steady_and_guide(samples: &[InputSample], paint: &Paint) -> Vec<InputSample> {
+    let steadied = steady_all(samples, paint.steady, paint.stabilizer, paint.string_length);
+    crate::guide::guide_all(&steadied, paint.guide)
 }
 
 /// What the strokes are painted with besides the brush's shape.
@@ -65,8 +66,16 @@ pub struct Paint {
     pub flow: f32,
     /// Samples averaged to steady the hand, 0 (off) to [`flare_input::MAX_STABILIZER_LEVEL`].
     pub stabilizer: u8,
+    /// How the hand is steadied: averaged over `stabilizer` samples, or pulled on a string.
+    pub steady: SteadyMode,
+    /// The string's length in stage units, when the hand is pulled on one.
+    pub string_length: f64,
+    /// The ruler that guides each stroke.
+    pub guide: crate::guide::Guide,
     /// How far, in stage units, the centre line may be simplified.
     pub tolerance: f64,
+    /// Over everything, behind the drawing, or inside the fill each stroke starts in.
+    pub mode: BrushMode,
 }
 
 /// Why strokes were not laid.
@@ -82,6 +91,9 @@ pub enum LayRefusal {
     TooManyTotalSamples(usize),
     /// Every stroke was a click: none moved, so nothing would be drawn.
     NothingDrawn,
+    /// The mode left nothing of any stroke to paint: Paint Behind over drawing alone, or Paint
+    /// Inside over lines alone.
+    NothingPainted,
     /// Stroke `index` made an outline that is not a valid shape (too long, most likely).
     Shape {
         index: usize,
@@ -104,6 +116,10 @@ impl fmt::Display for LayRefusal {
                 "{n} points in all is more than {MAX_TOTAL_SAMPLES} at once"
             ),
             Self::NothingDrawn => f.write_str("no stroke moves, so the brush draws nothing"),
+            Self::NothingPainted => f.write_str(
+                "the brush mode leaves nothing of the strokes to paint: behind paints only where \
+                 the layer is empty, inside only within the fill a stroke starts in",
+            ),
             Self::Shape { index, error } => write!(f, "stroke {index} cannot be drawn: {error}"),
             Self::Draw(refusal) => write!(f, "cannot draw: {refusal}"),
         }
@@ -131,17 +147,9 @@ pub struct Placement {
     pub merge: bool,
 }
 
-/// The commands that lay `strokes` with `brush` and `paint` at `placement`, as one batch and so
-/// one undo step, above what is there and in order. A layer gets "Layer 1" when there is none;
-/// the layer rules are [`draw_shapes`]'s. Clicks are skipped and listed; strokes past the bounds,
-/// an outline that is not a valid shape, or nothing drawn at all, are refused whole.
-pub fn lay_strokes(
-    document: &Document,
-    placement: Placement,
-    brush: &BrushStroke,
-    paint: Paint,
-    strokes: &[Vec<InputSample>],
-) -> Result<LayPlan, LayRefusal> {
+/// Refuses strokes that are none, too many, too long or too many together: the limits every
+/// way of laying strokes shares (the Brush's and the Paint Brush's).
+pub(crate) fn check_strokes(strokes: &[Vec<InputSample>]) -> Result<(), LayRefusal> {
     if strokes.is_empty() {
         return Err(LayRefusal::NoStrokes);
     }
@@ -161,12 +169,30 @@ pub fn lay_strokes(
     if total > MAX_TOTAL_SAMPLES {
         return Err(LayRefusal::TooManyTotalSamples(total));
     }
+    Ok(())
+}
+
+/// The commands that lay `strokes` with `brush` and `paint` at `placement`, as one batch and so
+/// one undo step, above what is there and in order. A layer gets "Layer 1" when there is none;
+/// the layer rules are [`draw_shapes`]'s. Clicks are skipped and listed; strokes past the bounds,
+/// an outline that is not a valid shape, or nothing drawn at all, are refused whole.
+pub fn lay_strokes(
+    document: &Document,
+    placement: Placement,
+    brush: &BrushStroke,
+    paint: Paint,
+    strokes: &[Vec<InputSample>],
+) -> Result<LayPlan, LayRefusal> {
+    check_strokes(strokes)?;
     let mut shapes = Vec::with_capacity(strokes.len());
     let mut skipped = Vec::new();
     for (index, stroke) in strokes.iter().enumerate() {
-        let samples = steady(stroke, paint.stabilizer);
+        let samples = steady_and_guide(stroke, &paint);
+        let start = samples
+            .first()
+            .map_or(DVec2::ZERO, |s| DVec2::new(s.x, s.y));
         match stroke_shape(brush, &samples, paint.color, paint.flow, paint.tolerance) {
-            Ok(Some(shape)) => shapes.push(shape.merged(placement.merge)),
+            Ok(Some(shape)) => shapes.push((shape.merged(placement.merge), start)),
             Ok(None) => skipped.push(index),
             Err(error) => return Err(LayRefusal::Shape { index, error }),
         }
@@ -174,16 +200,31 @@ pub fn lay_strokes(
     if shapes.is_empty() {
         return Err(LayRefusal::NothingDrawn);
     }
-    let draw = draw_shapes(
-        document,
-        placement.scene,
-        placement.target,
-        placement.frame,
-        placement.duration,
-        shapes,
-        "Layer 1",
-    )
-    .map_err(LayRefusal::Draw)?;
+    let draw = if paint.mode == BrushMode::Normal {
+        draw_shapes(
+            document,
+            placement.scene,
+            placement.target,
+            placement.frame,
+            placement.duration,
+            shapes.into_iter().map(|(shape, _)| shape).collect(),
+            "Layer 1",
+        )
+        .map_err(LayRefusal::Draw)?
+    } else {
+        draw_in_mode(
+            document,
+            placement.scene,
+            placement.target,
+            placement.frame,
+            placement.duration,
+            shapes,
+            paint.mode,
+            "Layer 1",
+        )
+        .map_err(LayRefusal::Draw)?
+        .ok_or(LayRefusal::NothingPainted)?
+    };
     Ok(LayPlan { draw, skipped })
 }
 

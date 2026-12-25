@@ -1,0 +1,12 @@
+menu-item-add-shape-hint = Formhinweis hinzufügen
+menu-item-remove-shape-hint = Hinweis entfernen
+menu-item-remove-all-shape-hints = Alle Hinweise entfernen
+hint-err-no-tween = Wähle einen Frame einer Formtween-Animation oder das Schlüsselbild, in dem sie endet, um ihre Formhinweise zu bearbeiten.
+hint-err-locked = Diese Ebene ist gesperrt; entsperre sie, um die Formhinweise zu bearbeiten.
+hint-err-full = Eine Formtween-Animation hat höchstens 26 Formhinweise (a bis z).
+hint-err-no-shape = Dieses Schlüsselbild hat keine Form, an die ein Formhinweis gesetzt werden kann.
+hint-err-no-hint = Es gibt keinen solchen Formhinweis.
+hint-added = Formhinweis in der Mitte beider Formen hinzugefügt; zieh seine Punkte auf die Kanten.
+hint-moved = Formhinweis verschoben.
+hint-removed = Formhinweis entfernt.
+hint-cleared = Alle Formhinweise entfernt.

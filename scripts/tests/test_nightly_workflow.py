@@ -71,6 +71,17 @@ class NightlyWorkflow(unittest.TestCase):
         self.assertIn("tags: ['v*']", release)
         self.assertIn("uses: ./.github/workflows/platforms.yml", release)
 
+    def test_the_nightly_builds_and_requires_only_its_targets_and_a_release_every_one(self):
+        text = read("nightly.yml")
+        targets = re.search(r'echo "targets=([^"]+)"', text).group(1).split(",")
+        self.assertEqual(targets, ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"])
+        self.assertIn("targets: ${{ needs.plan.outputs.targets }}", text)
+        self.assertIn('finalize --version "$VERSION" --targets "$TARGETS"', text)
+        release = read("release.yml")
+        self.assertNotIn("targets:", release)
+        self.assertNotIn("--targets", release)
+        self.assertIn("include: ${{ fromJSON(needs.matrix.outputs.include) }}", read("platforms.yml"))
+
     def test_the_nightly_version_has_the_shape_the_packagers_accept(self):
         text = read("nightly.yml")
         self.assertIn("-nightly.$(date -u +%Y%m%d).${sha:0:7}", text)

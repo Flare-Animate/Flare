@@ -14,7 +14,7 @@ use std::fmt::Write as _;
 
 use base64::Engine as _;
 use flare_core::{ShapeId, SoundId};
-use flare_document::{Cap, Document, Join, PathSegment, Shape};
+use flare_document::{Cap, Document, GradientKind, Join, PathSegment, Shape, Spread};
 use serde_json::{Value, json};
 
 use crate::{Diagnostic, PublishError, Severity};
@@ -118,23 +118,40 @@ fn join(join: Join) -> &'static str {
     }
 }
 
+/// What the page cannot paint as the document has it, found while the shapes are described.
+#[derive(Default)]
+struct FillFlags {
+    pictures: bool,
+    spread: bool,
+}
+
 /// What the page needs to paint a shape, or `None` for one that paints nothing.
-fn describe(shape: &Shape) -> Option<Value> {
+fn describe(shape: &Shape, flags: &mut FillFlags) -> Option<Value> {
     let stroke = shape.stroke();
     if shape.fill_is_invisible() && stroke.is_none() {
         return None;
     }
     let mut out = json!({ "d": path_data(shape) });
+    if shape.bitmap_fill().is_some() {
+        flags.pictures = true;
+    }
     if let Some(g) = shape.gradient().filter(|g| !g.is_invisible()) {
         let (from, to) = (g.from().as_vec(), g.to().as_vec());
-        out["grad"] = json!([
-            n(from.x),
-            n(from.y),
-            n(to.x),
-            n(to.y),
-            color(g.start()),
-            color(g.end())
-        ]);
+        let radial = g.kind() == GradientKind::Radial;
+        let geometry = if radial {
+            vec![n(from.x), n(from.y), n((to - from).length())]
+        } else {
+            vec![n(from.x), n(from.y), n(to.x), n(to.y)]
+        };
+        if g.spread() != Spread::Pad {
+            flags.spread = true;
+        }
+        let stops: Vec<Value> = g
+            .stops()
+            .iter()
+            .map(|stop| json!([n(stop.offset()), color(stop.color())]))
+            .collect();
+        out["grad"] = json!({ "radial": radial, "geometry": geometry, "stops": stops });
     } else if shape.gradient().is_none() && shape.fill().a > 0 {
         out["fill"] = color(shape.fill());
     }
@@ -226,6 +243,7 @@ pub fn publish_html5(
     }
     diagnostics.extend(crate::effects_note(document, "an HTML5 page"));
     diagnostics.extend(crate::blend_note(document, "an HTML5 page"));
+    diagnostics.extend(crate::width_note(document, "an HTML5 page"));
     diagnostics.push(Diagnostic {
         severity: Severity::Info,
         message: "frames were baked: tweens became per-frame positions and symbols were flattened"
@@ -237,9 +255,10 @@ pub fn publish_html5(
     let mut frames: Vec<Value> = Vec::new();
     let mut seen: HashMap<String, usize> = HashMap::new();
     let mut seq: Vec<usize> = Vec::new();
+    let mut flags = FillFlags::default();
     let mut index_of = |shape: &Shape, phase: u64, shapes: &mut Vec<Value>| -> Option<usize> {
         *known.entry((shape.id(), phase)).or_insert_with(|| {
-            describe(shape).map(|value| {
+            describe(&shape.outlined_for_export(), &mut flags).map(|value| {
                 shapes.push(value);
                 shapes.len() - 1
             })
@@ -253,7 +272,7 @@ pub fn publish_html5(
     for scene in document.scenes() {
         // Cues are in the scene's own frames; the page counts from the first scene's first frame.
         let offset = seq.len() as u64;
-        for (_, cue) in scene.timeline().cues() {
+        for (_, cue) in scene.timeline().heard_cues() {
             let known = sound_index.entry(cue.sound).or_insert_with(|| {
                     let sound = document.sound(cue.sound)?;
                     let Some(mime) = audio_mime(sound.data()) else {
@@ -341,6 +360,18 @@ pub fn publish_html5(
         "sounds": sounds,
         "cues": cues,
     });
+    if flags.pictures {
+        diagnostics.push(Diagnostic {
+            severity: Severity::Warning,
+            message: "HTML5 pages do not write bitmap fills; a shape with one is written in its flat color".into(),
+        });
+    }
+    if flags.spread {
+        diagnostics.push(Diagnostic {
+            severity: Severity::Warning,
+            message: "a gradient's reflect or repeat spread is written as pad, which is all a canvas gradient does".into(),
+        });
+    }
     if !cues.is_empty() {
         diagnostics.push(Diagnostic {
             severity: Severity::Info,

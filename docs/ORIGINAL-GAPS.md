@@ -13,7 +13,7 @@ absence. Counts are of files in the old tree, not of features.
 
 ## Headline numbers
 
-- **Content (`original/stuff/`)**: 4 of the 8 old shortcut sets are present; 3 of the 5 old room
+- **Content (`original/stuff/`)**: all 8 old shortcut sets are present; 3 of the 5 old room
   layouts are absent or dimmed (AnimateLegacy, FlipaClip, StudioGhibli); 8 of the 10 old QSS
   themes have a match (AnimateDark is missing); 7 of the 11 old interface languages are
   covered before this change, and Russian, Czech and Italian have since been added (rows 5 to 7); the 8 global
@@ -45,7 +45,7 @@ always be read.
 
 | # | Feature or content | Where in `original/` | State in new code | Size | Value | Licence | Surface notes |
 |---|---|---|---|---|---|---|---|
-| 1 | Shortcut sets: Adobe, Flash, FlipaClip, Harmony, Retas | `stuff/profiles/layouts/shortcuts/otadobe.ini`, `otflash.ini`, `otflipaclip.ini`, `otharmony.ini`, `otretas.ini` | Partial: 4 sets in `flare-menubar/src/shortcuts/sets.rs` (`flare`, `opentoonz`, `animate`, `tahoma`). The old `.ini` files are mostly empty lines (about 20 real overrides each) | S | Medium (an Animate user expects Animate or Flash keys) | OpenToonz BSD-3 | Desktop and browser (Help > Keyboard Shortcuts). CLI and MCP have no keys: `n/a` |
+| 1 | Shortcut sets: Adobe, Flash, FlipaClip, Harmony, Retas | `stuff/profiles/layouts/shortcuts/otadobe.ini`, `otflash.ini`, `otflipaclip.ini`, `otharmony.ini`, `otretas.ini` | Done: nine sets in `flare-menubar/src/shortcuts/sets.rs` (`flare`, `opentoonz`, `animate`, `tahoma`, `adobe`, `flash`, `harmony`, `retas`, `flipaclip`), each carrying the old file's tool, timeline and menu moves. The old `.ini` files are mostly empty lines (about 20 real overrides each) | S | Medium (an Animate user expects Animate or Flash keys) | OpenToonz BSD-3 | Desktop and browser (Help > Keyboard Shortcuts). CLI and MCP list and export every set |
 | 2 | Room layouts: AnimateLegacy, StudioGhibli | `stuff/profiles/layouts/rooms/AnimateLegacy`, `StudioGhibli` | Partial: 4 built-in profiles in `flare-profile/data/` (`flare-default`, `opentoonz-classic`, `tahoma-style`, `animate-style`) | S each | Low | OpenToonz BSD-3 | Profiles are read by `flare-profile`; the switcher is a dimmed button (PARITY) |
 | 3 | FlipaClip room | `stuff/profiles/layouts/rooms/FlipaClip` | Missing by decision: PARITY says whole-interface switching is dimmed | S once switching exists | Low to medium (beginners) | OpenToonz BSD-3 | Desktop and browser; the interface switcher is the blocker, not the room file |
 | 4 | Colour theme: AnimateDark | `config/qss/AnimateDark` | Partial: 8 themes in `flare-ui/src/theme.rs` (`Mode`: Dark, Light, Clay, Synthwave, Blue, Neutral, Green, LiquidGlass). The old `Default` and `Dark` folders have no separate match; the new `Dark` is the default | S | Low to medium | OpenToonz BSD-3 (verify the QSS header) | Desktop and browser (Preferences > Theme) |
@@ -91,7 +91,7 @@ always be read.
 
 The first slices are the rows that are small, use code already in the workspace, and have an
 Animate user waiting on them: JPEG and the other still-image formats (row 28), the Russian
-interface (row 5), and the Adobe and Flash shortcut sets (row 1). The FX and blend-mode rows
+interface (row 5), and the Adobe and Flash shortcut sets (row 1, now done). The FX and blend-mode rows
 (21 and 22) are the largest value and are the next package after the pixel primitives exist.
 Rows 9 and 10 are data-only and can follow any slice. Rows 13 and 14 wait for their consumer.
 

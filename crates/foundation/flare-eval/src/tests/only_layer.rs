@@ -1,7 +1,7 @@
 use super::*;
 
 /// The names of the layers whose shapes the frame drew, by the shape each `shape_layer` holds.
-fn drawn(frame: &Frame<'_>, layers: &[&Layer]) -> Vec<String> {
+pub(super) fn drawn(frame: &Frame<'_>, layers: &[&Layer]) -> Vec<String> {
     let shape_of = |layer: &Layer| match layer.spans().first().map(FrameSpan::content) {
         Some(Content::Shape(shape)) => Some(shape.id()),
         _ => None,

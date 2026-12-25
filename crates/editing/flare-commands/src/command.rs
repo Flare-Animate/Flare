@@ -32,6 +32,18 @@ pub enum LayerChange {
     Blend(flare_document::LayerBlend),
     /// Makes the layer a raster layer, painted in pixels, or a vector layer again.
     Raster(bool),
+    /// Makes the layer follow another layer's instance, or follow none with `None`.
+    Link(Option<flare_document::LayerLink>),
+    /// Silences the layer's sounds and those of the symbols on it, or lets them play.
+    Muted(bool),
+    /// Makes the layer solo, or not: while any is, the stage shows only the solo layers.
+    Solo(bool),
+    /// The layer's own depth behind the stage, in pixels (used when it has no depth keys).
+    Depth(f64),
+    /// The layer's depth keys, sorted by frame: the whole list at once, so one edit is one step.
+    DepthKeys(Vec<flare_document::DepthKey>),
+    /// Attaches the layer to the camera, or detaches it (see `flare_document::Layer::with_attached`).
+    Attached(bool),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -141,6 +153,15 @@ pub enum Command {
         layer: LayerId,
         start: u32,
         interp: Option<SpanInterp>,
+    },
+    /// Sets the shape hints of the shape tween that starts at the keyframe at `start`, `a` first,
+    /// replacing any it had (an empty list takes them all off). Refused when no span starts there,
+    /// when it is not a shape tween, or with more than the letters a to z.
+    SetShapeHints {
+        scene: SceneId,
+        layer: LayerId,
+        start: u32,
+        hints: Vec<flare_document::ShapeHint>,
     },
     /// Marks the keyframe at `start` with a color in the timeline, or takes its mark off with
     /// `None`. Nothing else about the span changes. Refused when no span starts there.

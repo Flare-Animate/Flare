@@ -8,17 +8,26 @@
 mod armature;
 mod attachment;
 mod bitmap;
+mod bitmap_fill;
 mod bitmap_photo;
 mod blend;
 mod camera;
 mod clip_sound;
 mod color_effect;
+pub mod deform;
+mod depth;
+pub mod envelope;
+mod freeze;
 mod game;
+mod gradient;
+mod hints;
 mod interp;
 mod layer_queries;
 mod mark;
 mod model;
 mod origin;
+pub mod primitive;
+mod property_eases;
 mod rig;
 mod shader;
 mod shape;
@@ -34,6 +43,8 @@ mod timeline;
 mod validate;
 mod validate_layers;
 mod video_source;
+mod warp;
+mod width;
 
 pub use armature::{Armature, ArmatureError, Joint, JointPose, MAX_JOINTS, RigEdit};
 pub use attachment::{
@@ -47,8 +58,18 @@ pub use bitmap_photo::{DEFAULT_PHOTO_QUALITY, Photo};
 pub use blend::LayerBlend;
 pub use camera::{Camera, CameraError, MAX_ZOOM, MIN_ZOOM};
 pub use clip_sound::ClipSound;
+pub use depth::{
+    DepthError, DepthKey, FOCAL, MAX_DEPTH, MAX_DEPTH_KEYS, MIN_DEPTH, NEAR, clamp_depth, parallax,
+};
 // Everything public there: the effect, its transform, its styles and its ranges.
 pub use color_effect::*;
+pub use deform::{
+    Bend, BendPreset, BendVertex, Deformer, DeformerError, Grid, GridHandles, GridPreset,
+    VertexKind,
+};
+pub use freeze::{FreezeError, Frozen, MAX_FROZEN_ORIGINALS};
+pub use gradient::{MAX_GRADIENT_STOPS, MIN_GRADIENT_STOPS};
+pub use hints::{HintError, MAX_SHAPE_HINTS, ShapeHint, hint_index, hint_letter};
 pub use interp::{SpanInterp, SpanInterpError};
 pub use mark::{KEYFRAME_MARKS, keyframe_mark_name, parse_keyframe_mark};
 pub use model::{
@@ -58,15 +79,17 @@ pub use origin::{
     Baseline, MAX_ORIGIN_BYTES, MAX_ORIGIN_FILES, MAX_ORIGIN_NAME_BYTES, Origin, OriginData,
     OriginError, OriginFile, OriginKind, SharedOrigin, SymbolBaseline, is_safe_entry_name,
 };
+pub use primitive::{MAX_INNER as MAX_PRIMITIVE_INNER, MAX_SIDE as MAX_PRIMITIVE_SIDE, Primitive};
+pub use property_eases::{PropertyEases, TweenProperty};
 pub use rig::{MAX_RIG_ASSETS, MAX_RIG_PAYLOAD_BYTES, RigAsset, RigAssetError};
 pub use shader::{MAX_SHADER_ASSETS, MAX_SHADER_NAME_CHARS, ShaderAsset, ShaderAssetError};
 pub use shape::{
-    Cap, Gradient, GradientError, Join, MAX_SEGMENTS, MAX_STROKE_WIDTH, PathSegment, Shape,
-    ShapeError, Stroke,
+    BitmapFill, BitmapFillError, Cap, Gradient, GradientError, GradientKind, GradientStop, Join,
+    MAX_SEGMENTS, MAX_STROKE_WIDTH, PathSegment, Shape, ShapeError, Spread, Stroke,
 };
 pub use sound::{
     MAX_CUES_PER_LAYER, MAX_SOUND_BYTES, MAX_SOUNDS, MAX_TOTAL_SOUND_BYTES, Sound, SoundCue,
-    SoundError,
+    SoundError, SoundTrim, Stretch,
 };
 pub use span_elements::MAX_ELEMENTS;
 pub use stage::{MAX_STAGE_SIDE, Stage, StageError};
@@ -81,11 +104,20 @@ pub use text::{
     MAX_FAMILY_CHARS, MAX_TEXT_CHARS, MAX_TEXT_SIZE, MIN_TEXT_SIZE, TextSource, TextSourceError,
 };
 pub use timeline::{
-    Content, FrameSpan, Instance, Layer, MAX_EASE, OUTLINE_PALETTE, PlayMode, Playback, Timeline,
-    TimelineError, Tween,
+    Content, FrameSpan, Instance, Layer, LayerLink, MAX_EASE, MAX_LINK_DEPTH, OUTLINE_PALETTE,
+    PlayMode, Playback, Timeline, TimelineError, Tween,
 };
 pub use validate::Diagnostic;
 pub use video_source::{MAX_VIDEO_FILE_CHARS, VideoSource, VideoSourceError};
+pub use warp::{
+    DEFAULT_WARP_GRID, MAX_WARP_GRID, MAX_WARP_PINS, MAX_WARP_POINTS, MIN_WARP_GRID, MeshCell,
+    Polyline, Warp, WarpError, WarpPin, flatten as flatten_outline, mesh as warp_mesh, warp_path,
+    warp_point, warp_points,
+};
+pub use width::{
+    MAX_WIDTH_FACTOR, MAX_WIDTH_POINTS, ProfilePreset, StrokePlace, WidthError, WidthPoint,
+    WidthProfile, place_on_stroke, section_at, sections_at, variable_outline,
+};
 
 use flare_core::{DocumentId, FrameRate, SceneId, SymbolId};
 
@@ -401,6 +433,10 @@ mod bitmap_tests;
 mod blend_tests;
 #[cfg(test)]
 mod effects_tests;
+#[cfg(test)]
+mod freeze_tests;
+#[cfg(test)]
+mod hints_tests;
 #[cfg(test)]
 mod mark_tests;
 #[cfg(test)]

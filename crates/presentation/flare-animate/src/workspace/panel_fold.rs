@@ -129,7 +129,11 @@ impl Workspace {
                 folds.expand(tree, pane, gap);
             }
             PanelChange::Unexpand => folds.unexpand(),
-            PanelChange::Collapse(_) | PanelChange::Dock(_) | PanelChange::Hide(_) => {}
+            PanelChange::Collapse(_)
+            | PanelChange::Dock(_)
+            | PanelChange::Hide(_)
+            | PanelChange::Float(_)
+            | PanelChange::Close(_) => {}
         }
     }
 

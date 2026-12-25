@@ -226,7 +226,13 @@ fn step(
                 LayerChange::ViewOpacity(percent) => slot.clone().with_view_opacity(percent),
                 LayerChange::Effects(graph) => slot.clone().with_effects(graph),
                 LayerChange::Blend(blend) => slot.clone().with_blend(blend),
+                LayerChange::Link(link) => slot.clone().with_link(link),
                 LayerChange::Raster(raster) => slot.clone().with_raster(raster),
+                LayerChange::Muted(muted) => slot.clone().with_muted(muted),
+                LayerChange::Solo(solo) => slot.clone().with_solo(solo),
+                LayerChange::Depth(depth) => slot.clone().with_depth(depth),
+                LayerChange::DepthKeys(keys) => slot.clone().with_depth_keys(keys)?,
+                LayerChange::Attached(attached) => slot.clone().with_attached(attached),
             };
             Ok(())
         })?,
@@ -322,6 +328,28 @@ fn step(
                 .find(|span| span.start() == start)
                 .ok_or(EditError::NoSuchSpan(start))?;
             *slot = slot.clone().with_mark(mark);
+            Ok(())
+        })?,
+        Command::SetShapeHints {
+            scene,
+            layer,
+            start,
+            hints,
+        } => edit_layer(scenes, scene, layer, |spans| {
+            let slot = spans
+                .iter_mut()
+                .find(|span| span.start() == start)
+                .ok_or(EditError::NoSuchSpan(start))?;
+            if hints.len() > flare_document::MAX_SHAPE_HINTS {
+                return Err(EditError::TooManyHints);
+            }
+            if !hints.is_empty() && slot.tween() != flare_document::Tween::Shape {
+                return Err(EditError::NotShapeTween(start));
+            }
+            *slot = slot
+                .clone()
+                .with_hints(hints)
+                .map_err(|_| EditError::NotShapeTween(start))?;
             Ok(())
         })?,
     }

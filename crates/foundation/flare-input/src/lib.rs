@@ -9,9 +9,11 @@
 
 mod pen;
 mod stabilizer;
+mod steady;
 
 pub use pen::{PenFeed, PressureAxis, pen_pressure};
 pub use stabilizer::{MAX_STABILIZER_LEVEL, Stabilizer};
+pub use steady::{MAX_STRING_LENGTH, Steady, SteadyMode, steady_all};
 
 /// The kind of device a sample came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -188,3 +190,6 @@ mod pen_tests;
 
 #[cfg(test)]
 mod stabilizer_tests;
+
+#[cfg(test)]
+mod steady_tests;

@@ -26,13 +26,14 @@ impl FlareServer {
                 Some(text) => flare_tools::ops::Target::Layer(target_layer(state, Some(text))?),
                 None => flare_tools::ops::Target::Default,
             };
+            let shape = args.fill.apply(state.session.document(), args.shape()?)?;
             let plan = flare_tools::ops::draw_shapes(
                 state.session.document(),
                 scene,
                 target,
                 args.start.unwrap_or(state.playhead),
                 Some(duration(args.duration)?),
-                vec![args.shape()?.merged(args.merge.unwrap_or(false))],
+                vec![shape.merged(args.merge.unwrap_or(false))],
                 "Layer 1",
             )
             .map_err(|e| format!("cannot draw: {e}"))?;

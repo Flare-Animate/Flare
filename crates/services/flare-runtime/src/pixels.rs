@@ -59,6 +59,16 @@ pub enum PixelJob {
         document: Arc<Document>,
         compression: flare_tools::library::Compression,
     },
+    /// Freeze Effects for Export (`freeze_effects`): the frames `targets` select, pictures drawn
+    /// `scale` pixels to a stage unit and named `name`.
+    Freeze {
+        id: u64,
+        document: Arc<Document>,
+        scene: SceneId,
+        targets: Vec<flare_tools::freeze::FreezeTarget>,
+        scale: u32,
+        name: String,
+    },
     /// Converting a layer between vector and raster (`convert_layer`), its paintings named `name`.
     ConvertLayer {
         id: u64,
@@ -116,6 +126,23 @@ impl Pixels {
                     flare_tools::library::set_bitmap_compression(&document, &[], compression)
                         .map_err(|e| e.to_string());
                 vec![Done::BitmapsCompressed {
+                    id,
+                    document,
+                    result,
+                }]
+            }
+            PixelJob::Freeze {
+                id,
+                document,
+                scene,
+                targets,
+                scale,
+                name,
+            } => {
+                let result =
+                    crate::freeze::freeze_effects(&document, scene, &targets, scale, &name)
+                        .map_err(|e| e.to_string());
+                vec![Done::Frozen {
                     id,
                     document,
                     result,

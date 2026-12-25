@@ -38,9 +38,7 @@ impl Workspace {
         let turn_label = tr!(self, "tools-bone-turn");
         let mut turned = false;
         chrome::row(ui, &turn_label, |ui| {
-            turned = ui
-                .add(flare_ui::number_field(&mut turn).speed(0.5).suffix("°"))
-                .changed();
+            turned = flare_ui::fields::angle_field(ui, &mut turn, -360.0..=360.0).changed();
         });
         if turned {
             let made = bones::turn_joint(

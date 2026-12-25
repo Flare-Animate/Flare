@@ -1,0 +1,9 @@
+pane-layer-depth = 图层深度
+menu-item-show-layer-depth = 图层深度
+depth-hint = 每个图层在舞台后方的深度。沿轨道拖动图层的手柄，或直接输入深度。菱形会在当前帧设置深度关键帧，深度在关键帧之间过渡。镜头平移时，较深的图层移动得较少。
+depth-none = 还没有图层设置深度。添加图层后会显示在这里。
+depth-in-symbol = 图层深度属于场景中的图层。请编辑场景来设置。
+depth-attach = 附加
+depth-attach-tip = 附加到摄像机：摄像机移动时，图层在屏幕上保持原位
+depth-key-add = 在当前帧设置深度关键帧：深度随后在关键帧之间过渡
+depth-key-remove = 删除当前帧的深度关键帧

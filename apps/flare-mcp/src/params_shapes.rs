@@ -29,6 +29,9 @@ pub struct ShapeLook {
     pub object_drawing: Option<bool>,
     /// Fail unless the project is at this revision (from get_info).
     pub expected_revision: Option<u64>,
+    /// A gradient or library-picture fill in place of the colour.
+    #[serde(flatten)]
+    pub fill: crate::params_draw_fill::DrawFill,
 }
 
 impl ShapeLook {

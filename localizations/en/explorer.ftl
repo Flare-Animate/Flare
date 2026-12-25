@@ -1,0 +1,13 @@
+explorer-search = Search the movie
+explorer-hint = Double-click a keyframe to go to it.
+explorer-none = Nothing in the movie matches.
+explorer-frame = Frame { $number }
+explorer-symbols = Library symbols
+explorer-uses = Used: { $count }
+explorer-kind-shape = Shape
+explorer-kind-bitmap = Bitmap
+explorer-kind-camera = Camera
+explorer-kind-armature = Bones
+explorer-kind-empty = Empty
+explorer-kind-instance = Symbol: { $name }
+menu-item-show-movie-explorer = Movie Explorer

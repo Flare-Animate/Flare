@@ -93,8 +93,8 @@ mod tests {
                 &Default::default(),
             )
             .unwrap_or_else(|e| panic!("{name} does not render: {e}"));
-            let inked = rendered.pixels.iter().filter(|p| p.a() > 0).count();
-            let total = rendered.pixels.len();
+            let inked = rendered.pixels().iter().filter(|p| p.a() > 0).count();
+            let total = rendered.pixels().len();
             assert!(inked > 20, "{name} draws almost nothing ({inked} pixels)");
             assert!(inked < total * 9 / 10, "{name} fills its whole square");
         }
@@ -112,7 +112,7 @@ mod tests {
             &Default::default(),
         )
         .expect("renders");
-        rendered.pixels.iter().filter(|p| p.a() > 20).count()
+        rendered.pixels().iter().filter(|p| p.a() > 20).count()
     }
 
     #[test]
@@ -149,9 +149,9 @@ mod tests {
                 &Default::default(),
             )
             .unwrap_or_else(|e| panic!("{name} does not render: {e}"));
-            let [width, height] = rendered.size;
+            let [width, height] = rendered.resolution();
             let (mut x0, mut x1, mut y0, mut y1) = (width, 0, height, 0);
-            for (i, pixel) in rendered.pixels.iter().enumerate() {
+            for (i, pixel) in rendered.pixels().iter().enumerate() {
                 if pixel.a() > 20 {
                     let (x, y) = (i % width, i / width);
                     (x0, x1, y0, y1) = (x0.min(x), x1.max(x + 1), y0.min(y), y1.max(y + 1));
@@ -190,9 +190,9 @@ mod tests {
     fn the_flame_is_a_coloured_cutout_with_a_clear_background() {
         let bytes = include_bytes!("../../../../assets/flare-flame.png");
         let image = egui_extras::image::load_image_bytes(bytes).expect("the flame is a valid PNG");
-        let [width, height] = image.size;
+        let [width, height] = image.resolution();
         assert_eq!([width, height], [256, 256]);
-        let at = |x: usize, y: usize| image.pixels[y * width + x];
+        let at = |x: usize, y: usize| image.pixels()[y * width + x];
         for corner in [
             at(2, 2),
             at(width - 3, 2),
@@ -201,14 +201,14 @@ mod tests {
         ] {
             assert_eq!(corner.a(), 0, "the corners are transparent");
         }
-        let solid = image.pixels.iter().filter(|p| p.a() == 255).count();
+        let solid = image.pixels().iter().filter(|p| p.a() == 255).count();
         assert!(
             solid > 256 * 256 / 3,
             "the flame fills much of the square: {solid}"
         );
         assert!(
             image
-                .pixels
+                .pixels()
                 .iter()
                 .any(|p| p.a() == 255 && p.r() > 240 && p.g() > 240),
             "the pale heart of the flame is kept"

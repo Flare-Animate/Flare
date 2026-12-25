@@ -46,7 +46,7 @@ fn flatten(
         .items
     {
         match item.content {
-            LevelContent::Shape { shape, phase } => {
+            LevelContent::Shape { shape, phase, .. } => {
                 out.push((shape.id(), parent.to_cols_array(), phase));
             }
             LevelContent::Bitmap { .. } => {}

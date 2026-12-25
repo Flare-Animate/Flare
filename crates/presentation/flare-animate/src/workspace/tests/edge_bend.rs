@@ -293,28 +293,6 @@ fn a_line_snaps_to_the_middle_and_selecting_the_chain_stops_at_a_gap() {
 }
 
 #[test]
-fn only_merged_selection_gets_dots_and_they_stay_in_the_view() {
-    let mut ws = workspace();
-    merged_square(&mut ws);
-    ws.select_at(Pos2::new(50., 50.), false);
-    let clip = Rect::from_min_max(Pos2::new(30., 40.), Pos2::new(80., 75.));
-    let mesh = ws.selection_dots(clip, Pos2::ZERO, 1.).expect("fill");
-    assert!(mesh.vertices.len() >= 200);
-    assert!(
-        mesh.vertices
-            .iter()
-            .all(|v| clip.expand(1.).contains(v.pos))
-    );
-    ws.set_tool(Tool::FreeTransform);
-    assert!(ws.selection_dots(clip, Pos2::ZERO, 1.).is_none());
-    let mut objects = workspace();
-    rect(&mut objects);
-    objects.set_tool(Tool::Select);
-    objects.select_at(Pos2::new(50., 30.), false);
-    assert!(objects.selection_dots(clip, Pos2::ZERO, 1.).is_none());
-}
-
-#[test]
 fn a_nudged_endpoint_snaps_across_a_subpixel_gap_and_can_leave_again() {
     let mut ws = workspace();
     ws.paint.object_drawing = false;

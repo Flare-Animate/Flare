@@ -1,6 +1,6 @@
 //! A video's sound while editing: its clip plays it in step with the pictures, from wherever the
-//! playhead is in the clip, as a scrub plays the stretch under the playhead, and not at all on a
-//! hidden layer.
+//! playhead is in the clip, and not at all on a hidden layer. Moving the paused playhead is
+//! silent.
 
 use std::num::NonZeroU32;
 
@@ -105,16 +105,12 @@ fn playing_starts_a_clips_sound_with_its_pictures_even_from_inside_it() {
 }
 
 #[test]
-fn scrubbing_a_clip_plays_its_sound_under_the_playhead_and_a_hidden_one_is_silent() {
+fn moving_the_paused_playhead_over_a_clip_is_silent_and_a_hidden_one_plays_nothing() {
     let dir = tempfile::tempdir().expect("dir");
     let (ctx, mut ws, layer) = with_clip(dir.path());
     ws.set_frame_in_view(10, 40);
     run(&mut ws, &ctx, 0.1);
-    assert_eq!(
-        heard(&mut ws),
-        vec!["stop", "play@0.000 from 0.250 for 0.050"],
-        "six frames into the clip"
-    );
+    assert!(heard(&mut ws).is_empty(), "no scrub");
     ws.toggle_layer_visible(layer);
     ws.set_frame(0);
     run(&mut ws, &ctx, 0.2);

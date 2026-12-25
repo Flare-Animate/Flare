@@ -113,3 +113,59 @@ async fn editing_effects_needs_write_access_but_reading_does_not() {
     let (failed, body) = f.tool("add_effect", json!({ "kind": "glow" })).await;
     assert!(failed, "{body}");
 }
+
+#[tokio::test]
+async fn an_effect_setting_is_keyed_and_unkeyed() {
+    let f = fixture(true, true).await;
+    f.ok("add_effect", json!({ "kind": "blur" })).await;
+    f.ok(
+        "set_effect_keys",
+        json!({ "node": 3, "frame": 0, "settings": { "radius": "0" } }),
+    )
+    .await;
+    let keyed = f
+        .ok(
+            "set_effect_keys",
+            json!({ "node": 3, "frame": 12, "settings": { "radius": "20" } }),
+        )
+        .await;
+    assert_eq!(keyed["effects"]["animated"], true);
+    assert_eq!(
+        keyed["effects"]["nodes"][2]["keys"]["radius"][1],
+        json!({ "frame": 12, "value": 20.0 })
+    );
+    let unkeyed = f
+        .ok(
+            "remove_effect_key",
+            json!({ "node": 3, "frame": 12, "setting": "radius" }),
+        )
+        .await;
+    assert_eq!(
+        unkeyed["effects"]["nodes"][2]["keys"]["radius"]
+            .as_array()
+            .map(Vec::len),
+        Some(1)
+    );
+    let (is_error, _) = f
+        .tool(
+            "remove_effect_key",
+            json!({ "node": 3, "frame": 5, "setting": "radius" }),
+        )
+        .await;
+    assert!(is_error, "no key there");
+}
+
+#[tokio::test]
+async fn a_layer_is_muted_and_made_solo() {
+    let f = fixture(true, true).await;
+    f.ok(
+        "set_layer_sound_and_solo",
+        json!({ "muted": true, "solo": true }),
+    )
+    .await;
+    let layer = f.ok("get_info", json!({})).await["scenes"][0]["layers"][0].clone();
+    assert_eq!(layer["muted"], true);
+    assert_eq!(layer["solo"], true);
+    let (is_error, _) = f.tool("set_layer_sound_and_solo", json!({})).await;
+    assert!(is_error, "nothing asked");
+}

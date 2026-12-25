@@ -22,7 +22,7 @@ impl Workspace {
     }
 
     pub(super) fn stage_menu(&mut self, ui: &mut egui::Ui) {
-        let groups: [&[MenuAction]; 5] = [
+        let groups: [&[MenuAction]; 6] = [
             &[
                 MenuAction::Cut,
                 MenuAction::Copy,
@@ -41,6 +41,7 @@ impl Workspace {
             &[MenuAction::SelectAll, MenuAction::DeselectAll],
             &[MenuAction::Undo, MenuAction::Redo],
             &[MenuAction::ZoomIn, MenuAction::ZoomOut, MenuAction::ZoomFit],
+            &[MenuAction::AddShapeHint, MenuAction::RemoveAllShapeHints],
         ];
         for (n, group) in groups.into_iter().enumerate() {
             if n > 0 {
@@ -52,6 +53,16 @@ impl Workspace {
                     self.perform(action);
                     ui.close();
                 }
+            }
+        }
+        // A shape hint under the pointer, when the right-click found one: its own item, since it
+        // has no place in the menu bar.
+        if self.can_remove_picked_hint() {
+            ui.separator();
+            let label = self.tr("menu-item-remove-shape-hint");
+            if ui.button(label).clicked() {
+                self.remove_picked_hint();
+                ui.close();
             }
         }
     }

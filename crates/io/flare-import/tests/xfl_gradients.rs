@@ -107,13 +107,16 @@ fn a_gradient_that_does_not_sit_on_its_shape_is_one_color_with_a_warning() {
 }
 
 #[test]
-fn a_radial_gradient_is_one_color_and_the_report_says_so() {
-    let radial = r##"<RadialGradient><matrix><Matrix a="0.1" d="0.1" tx="4000" ty="3000"/></matrix>
+fn a_radial_gradient_is_drawn_as_a_radial_gradient() {
+    // A square 300 px across centred on the stage: a radius of 150.
+    let radial = r##"<RadialGradient><matrix><Matrix a="0.0091552734375" d="0.0091552734375" tx="200" ty="150"/></matrix>
 <GradientEntry color="#FFFFFF" ratio="0"/><GradientEntry color="#000000" ratio="1"/></RadialGradient>"##;
     let imported = import_xfl(&stage_with(radial)).expect("import");
-    let middle = pixel(&imported.document, 200, 150);
-    assert!((120..135).contains(&middle.r), "grey: {middle:?}");
-    assert!(messages(&imported, Severity::Warning).contains("radial gradient"));
+    let centre = pixel(&imported.document, 200, 150);
+    let edge = pixel(&imported.document, 200, 290);
+    assert!(centre.r > 240, "white in the middle: {centre:?}");
+    assert!(edge.r < 30, "black near the edge: {edge:?}");
+    assert!(!messages(&imported, Severity::Warning).contains("radial"));
 }
 
 #[test]

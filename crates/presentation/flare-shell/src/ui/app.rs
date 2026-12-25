@@ -8,6 +8,7 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoopProxy};
 use winit::window::WindowId;
 
 use super::UserEvent;
+use super::presence::{self, Status};
 use super::window::Gpu;
 
 pub(super) struct App {
@@ -28,11 +29,16 @@ pub(super) struct App {
     edges: super::frame::EdgeResize,
     pub(super) workspace: Workspace,
     pub(super) gpu: Option<Gpu>,
+    /// Discord Rich Presence, while the person wants it and this desktop can have it.
+    presence: Status,
+    /// When the app started, as seconds since the Unix epoch: the time Discord shows.
+    started_at: u64,
     fatal: Option<anyhow::Error>,
 }
 
 impl App {
-    pub(super) fn new(workspace: Workspace, proxy: EventLoopProxy<UserEvent>) -> Self {
+    pub(super) fn new(mut workspace: Workspace, proxy: EventLoopProxy<UserEvent>) -> Self {
+        workspace.set_presence_support(presence::support());
         Self {
             movies: Vec::new(),
             #[cfg(feature = "ruffle")]
@@ -46,6 +52,8 @@ impl App {
             edges: super::frame::EdgeResize::default(),
             workspace,
             gpu: None,
+            presence: Status::default(),
+            started_at: presence::unix_now(),
             fatal: None,
         }
     }
@@ -103,6 +111,7 @@ impl App {
         }
         self.handle_test_movie();
         self.handle_font_downloads();
+        self.presence.sync(&self.workspace, self.started_at);
         self.quit_if_ready(event_loop);
     }
 
@@ -112,6 +121,8 @@ impl App {
         if self.workspace.take_quit_request() {
             self.persist_layout();
             self.persist_preferences();
+            // Waits briefly for the status to be cleared, so Discord does not show Flare after quit.
+            self.presence.stop();
             event_loop.exit();
         }
     }

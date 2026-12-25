@@ -93,10 +93,6 @@ fn insert_frame_on_a_layer_with_no_frames_makes_blank_frames_to_the_playhead() {
     let cmds = insert_frame(f.scene, layer(&f), 9);
     run(&mut f, cmds);
     assert_eq!(shape_of(&f), vec![(0, 10, 'E')], "blank frames to frame 9");
-    // Keyframes still need frames to split: a layer with none refuses them.
-    let none = fixture(vec![]);
-    assert!(insert_keyframe(none.scene, layer(&none), 6).is_none());
-    assert!(insert_blank_keyframe(none.scene, layer(&none), 6).is_none());
     let huge = fixture(vec![]);
     assert!(insert_frame(huge.scene, layer(&huge), u32::MAX).is_none());
 }
@@ -185,11 +181,34 @@ fn keyframes_past_the_end_hold_then_add_a_one_frame_keyframe() {
     let cmds = insert_blank_keyframe(gap.scene, layer(&gap), 4);
     run(&mut gap, cmds);
     assert_eq!(shape_of(&gap), vec![(0, 4, 'S'), (4, 1, 'E'), (5, 2, 'S')]);
-    let before = fixture(vec![shape_span(3, 2)]);
-    assert!(
-        insert_keyframe(before.scene, layer(&before), 1).is_none(),
-        "nothing comes before the first keyframe to hold"
+}
+
+#[test]
+fn keyframes_where_a_layer_has_no_frames_yet_make_the_frames_before() {
+    // Before the first keyframe: empty frames from the start, and the new keyframe up to it.
+    let mut before = fixture(vec![shape_span(3, 2)]);
+    let cmds = insert_keyframe(before.scene, layer(&before), 1);
+    run(&mut before, cmds);
+    assert_eq!(
+        shape_of(&before),
+        vec![(0, 1, 'E'), (1, 2, 'E'), (3, 2, 'S')]
     );
+    // On a layer with no frames at all, F6 and F7 alike.
+    for blank in [false, true] {
+        let mut none = fixture(vec![]);
+        let at = 5;
+        let cmds = if blank {
+            insert_blank_keyframe(none.scene, layer(&none), at)
+        } else {
+            insert_keyframe(none.scene, layer(&none), at)
+        };
+        run(&mut none, cmds);
+        assert_eq!(shape_of(&none), vec![(0, 5, 'E'), (5, 1, 'E')]);
+        let mut first = fixture(vec![]);
+        let cmds = insert_keyframe(first.scene, layer(&first), 0);
+        run(&mut first, cmds);
+        assert_eq!(shape_of(&first), vec![(0, 1, 'E')]);
+    }
 }
 
 #[test]
@@ -316,7 +335,7 @@ fn a_new_keyframe_copies_the_stroke_and_gradient_of_the_artwork() {
     let shape = Shape::rect(ShapeId::new(), 0.0, 0.0, 5.0, 5.0, Rgba8::WHITE)
         .expect("rect")
         .with_stroke(stroke)
-        .with_gradient(gradient);
+        .with_gradient(gradient.clone());
     let span = FrameSpan::new(
         0,
         NonZeroU32::new(6).expect("nonzero"),
@@ -330,7 +349,7 @@ fn a_new_keyframe_copies_the_stroke_and_gradient_of_the_artwork() {
     let Content::Shape(copy) = spans[1].content() else {
         panic!("a shape expected")
     };
-    assert_eq!(copy.gradient(), Some(gradient));
+    assert_eq!(copy.gradient(), Some(gradient.clone()));
     assert_eq!(copy.stroke(), Some(stroke));
 }
 
@@ -434,6 +453,9 @@ fn a_tween_cut_off_from_its_target_is_not_copied() {
 
 #[path = "cue_tests.rs"]
 mod cues;
+
+#[path = "depth_tests.rs"]
+mod depth_keys_tests;
 
 #[path = "range_tests.rs"]
 mod ranges;

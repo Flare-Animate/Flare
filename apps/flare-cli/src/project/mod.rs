@@ -15,7 +15,12 @@ mod blend;
 mod bones;
 mod brush_stroke;
 mod camera;
+mod depth;
 mod draw;
+mod envelope;
+mod erase;
+mod freeze;
+mod hint;
 mod import_into;
 mod interchange;
 mod magic_wand;
@@ -30,6 +35,8 @@ mod text;
 mod timeline;
 mod to_bitmap;
 mod vector_erase;
+mod warp;
+mod width;
 
 pub use bend_edge::{BendEdgeRequest, bend_edge};
 pub use blend::{
@@ -40,9 +47,14 @@ pub use brush_stroke::{BrushArgs, brush_strokes};
 #[allow(unused_imports)]
 use camera::*;
 pub use camera::{CameraArgs, camera};
+pub use depth::LayerDepthArgs;
 #[allow(unused_imports)]
 use draw::*;
 pub use draw::{PlaceArgs, add_layer, add_symbol, eval, place, rename_scene, set_stage};
+pub use envelope::{BendRequest, bend_shapes};
+pub use erase::{EraseRequestArgs, erase};
+pub use freeze::{FreezeArgs, freeze};
+pub use hint::{HintAction, HintTarget, hint_edit, hint_show};
 pub use import_into::{ImportIntoArgs, import_into};
 #[allow(unused_imports)]
 use interchange::*;
@@ -60,7 +72,8 @@ pub use rect::{DrawRectArgs, draw_rect};
 #[allow(unused_imports)]
 use render::*;
 pub use render::{ExportFormat, export, export_frames};
-pub use sound::{SoundImportArgs, sound_import, sound_waveform};
+pub use sound::{SoundImportArgs, SoundStretchArgs, sound_import, sound_stretch, sound_waveform};
+pub(crate) use text::fonts_for;
 #[allow(unused_imports)]
 use text::*;
 pub use text::{TextChanges, TextOptions, add_text, break_text, font_families, set_text};
@@ -72,6 +85,8 @@ pub use timeline::{
 };
 pub use to_bitmap::{ToBitmapArgs, convert_to_bitmap};
 pub use vector_erase::{VectorEraseRequest, vector_erase};
+pub use warp::{WarpAction, WarpTarget, warp_edit};
+pub use width::{WidthAction, WidthTarget, width_edit, width_show};
 
 /// Opens a project: a `.flare`, or an Animate `.fla`, `.xfl` or XFL folder (a movie is read too,
 /// to inspect or convert, but never written back).
@@ -111,8 +126,11 @@ pub fn new(path: &Path, numerator: u32, denominator: u32, stage: Stage) -> Resul
     Ok(json!({ "created": path.to_string_lossy(), "id": document.id().as_uuid() }))
 }
 
-pub fn info(path: &Path) -> Result<Value> {
+pub fn info(path: &Path, tree: bool) -> Result<Value> {
     let session = open(path)?;
+    if tree {
+        return Ok(json!({ "outline": flare_editor::explorer::outline_json(session.document()) }));
+    }
     let format = if path.is_dir() {
         Some(flare_runtime::FileFormat::Xfl)
     } else {
@@ -133,11 +151,15 @@ pub fn info(path: &Path) -> Result<Value> {
                     json!({ "id": layer.id().as_uuid(), "name": layer.name(),
                             "visible": layer.is_visible(), "locked": layer.is_locked(),
                             "opacity": layer.view_opacity(),
+                            "muted": layer.is_muted(), "solo": layer.is_solo(),
+                            "depth": layer.depth(), "depth_keys": layer.depth_keys().iter().map(|k| json!({"frame": k.frame(), "depth": k.depth()})).collect::<Vec<_>>(), "attached": layer.is_attached(),
                             "blend": layer.blend().name(), "raster": layer.is_raster(),
                             "spans": layer.spans().len(), "elements": elements,
                             "merged": flare_tools::drawing::merged_count(layer),
                             "armature": armature, "effects": layer.effects().is_some(),
-                            "marks": layer_marks(layer) })
+                            "follows": layer.link().map(|l| l.layer().as_uuid().to_string()),
+                            "marks": layer_marks(layer),
+                            "frozen": flare_tools::freeze::frozen_starts(layer) })
                 })
                 .collect();
             let frames = scene.timeline().frame_count();

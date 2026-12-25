@@ -43,15 +43,16 @@ pub(super) fn snap_within(point: Pos2, grid: Vec2, reach: u8, scale: f32) -> Pos
     snapped
 }
 
-/// `point` rounded to the grid when there is one, then pulled onto a guide within `reach`.
-/// Guides pull whether or not the grid does.
+/// `point` pulled to the grid when there is one (its spacing and how near it pulls, as in
+/// [`snap_within`]), then onto a guide within `reach`. Guides pull whether or not the grid does.
 pub(super) fn snap_for_drawing(
     point: Pos2,
-    grid: Option<Vec2>,
+    grid: Option<(Vec2, u8)>,
     guides: &[Guide],
     reach: f32,
+    scale: f32,
 ) -> Pos2 {
-    let on_grid = grid.map_or(point, |size| super::snap_point(point, size));
+    let on_grid = grid.map_or(point, |(size, near)| snap_within(point, size, near, scale));
     snap_to_guides(on_grid, guides, reach)
 }
 

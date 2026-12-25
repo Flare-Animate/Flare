@@ -37,12 +37,7 @@ impl Workspace {
                 },
             );
             ui.add_space(4.0);
-            if flare_ui::chrome::section(
-                ui,
-                "publish_formats",
-                "file-publish",
-                &tr("pubpop-formats"),
-            ) {
+            if flare_ui::chrome::section(ui, "file-publish", &tr("pubpop-formats")) {
                 self.publish_settings_ui(ui);
             }
             ui.add_space(10.0);

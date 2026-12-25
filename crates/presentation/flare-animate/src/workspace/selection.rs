@@ -16,6 +16,16 @@ impl Workspace {
         self.tool
     }
 
+    /// A double click on merged drawing: picks the strokes joined to the one selected, or a
+    /// fill's border and the ink inside it.
+    pub(super) fn select_connected(&mut self) {
+        if let (Some(scene), Some(at)) = (self.scene_id(), self.selected)
+            && let Some(others) = flare_tools::selection::connected(self.document(), scene, at)
+        {
+            self.also_selected = others;
+        }
+    }
+
     pub fn set_tool(&mut self, tool: Tool) {
         if self.tool != tool {
             self.tour_tool(tool);
@@ -30,6 +40,16 @@ impl Workspace {
                 self.ensure_camera();
             }
             self.view_tool_picked(tool);
+            if matches!(tool, Tool::Warp | Tool::BendLine) {
+                self.warp_selected();
+            }
+            // A tool just picked shows its settings, until the selection changes.
+            self.show_props_context(PropsContext::Tool);
+            // Its tab comes to the front of its stack, as in Animate; a closed or loose Properties
+            // panel is not opened for it.
+            self.panels
+                .layout
+                .bring_forward(flare_dock::Pane::Properties);
         }
     }
 
@@ -176,21 +196,8 @@ impl Workspace {
     /// The bounds of every selected span. Kept until the document or the selection changes, so
     /// painting a big selection each frame costs nothing after the first.
     pub(super) fn selection_rects(&self) -> Vec<Rect> {
-        use std::hash::{Hash, Hasher};
         let spans = self.selection_all();
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        for span in &spans {
-            span.layer.hash(&mut hasher);
-            span.start.hash(&mut hasher);
-            span.element.hash(&mut hasher);
-        }
-        // Mid-tween the box follows the playhead.
-        self.frame.hash(&mut hasher);
-        let stamp = (
-            self.context_serial,
-            self.active().revision(),
-            hasher.finish(),
-        );
+        let stamp = self.spans_stamp(&spans);
         if let Some((cached, rects)) = &*self.selection_rects_cache.borrow()
             && *cached == stamp
         {
@@ -202,6 +209,25 @@ impl Workspace {
             .unwrap_or_default();
         *self.selection_rects_cache.borrow_mut() = Some((stamp, rects.clone()));
         rects
+    }
+
+    /// What a picture of `spans` at the playhead is made from: the document as it is, the
+    /// symbol edited, the spans and the frame, hashed, for the caches of what is drawn for it.
+    pub(super) fn spans_stamp(&self, spans: &[SpanRef]) -> (u64, u64, u64) {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        for span in spans {
+            span.layer.hash(&mut hasher);
+            span.start.hash(&mut hasher);
+            span.element.hash(&mut hasher);
+        }
+        // Mid-tween the box follows the playhead.
+        self.frame.hash(&mut hasher);
+        (
+            self.context_serial,
+            self.active().revision(),
+            hasher.finish(),
+        )
     }
 
     /// Remembers every selected span for Paste.
@@ -216,6 +242,7 @@ impl Workspace {
             .collect();
         if !items.is_empty() {
             self.clipboard = items;
+            self.clip_library = Some(self.active().snapshot());
             self.frame_focus.frames_copied_last = false;
         }
     }
@@ -266,14 +293,20 @@ impl Workspace {
         let Some(scene) = self.scene_id() else {
             return;
         };
+        // Copied in another document, the art brings what it needs from that one's library.
+        let pasting = match self.clipboard_here() {
+            Ok(pasting) => pasting,
+            Err(reason) => return self.report(format!("Cannot paste: {reason}")),
+        };
+        let here = pasting.staged.as_ref().unwrap_or(self.document());
         // The same move for every item, so a group keeps its arrangement.
         let delta = if centered {
-            let bounds = self
-                .clipboard
+            let bounds = pasting
+                .items
                 .iter()
-                .filter_map(|item| ops::clip_bounds(self.document(), item))
+                .filter_map(|item| ops::clip_bounds(here, item))
                 .reduce(|a, b| a.union(b));
-            let stage = self.document().stage();
+            let stage = here.stage();
             bounds.map_or(glamx::DVec2::ZERO, |b| {
                 glamx::DVec2::new(
                     f64::from(stage.width()) / 2.0 - f64::from(b.center().x),
@@ -290,10 +323,10 @@ impl Workspace {
             .filter(|id| self.layer(*id).is_some())
             .map_or(ops::Target::Default, ops::Target::Layer);
         let plan = ops::paste_into(
-            self.document(),
+            here,
             scene,
             target,
-            &self.clipboard,
+            &pasting.items,
             self.frame,
             delta,
             &tr!(self, "name-new-layer", &[("n", "1")]),
@@ -321,7 +354,8 @@ impl Workspace {
         if plan.commands.is_empty() {
             return;
         }
-        self.run_batch(plan.commands, "paste");
+        let commands = pasting.carried.into_iter().chain(plan.commands).collect();
+        self.run_batch(commands, "paste");
         if self.status.is_none() {
             self.selected = plan.placed.first().copied();
             self.also_selected = plan.placed.iter().skip(1).copied().collect();
@@ -338,6 +372,10 @@ impl Workspace {
             return;
         }
         self.run_batch(commands, "delete");
+        // What was deleted is gone, even where its keyframe stays, empty.
+        if self.status.is_none() {
+            self.clear_selection();
+        }
         self.validate_selection();
     }
 

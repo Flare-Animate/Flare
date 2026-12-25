@@ -1,0 +1,13 @@
+explorer-search = Hledat ve filmu
+explorer-hint = Dvojklikem na klíčový snímek na něj přejdete.
+explorer-none = Ve filmu nic neodpovídá hledání.
+explorer-frame = Snímek { $number }
+explorer-symbols = Symboly knihovny
+explorer-uses = Použito: { $count }
+explorer-kind-shape = Tvar
+explorer-kind-bitmap = Bitmapa
+explorer-kind-camera = Kamera
+explorer-kind-armature = Kosti
+explorer-kind-empty = Prázdné
+explorer-kind-instance = Symbol: { $name }
+menu-item-show-movie-explorer = Průzkumník filmu

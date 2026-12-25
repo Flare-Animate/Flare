@@ -38,17 +38,21 @@ fn the_keyframe_at_the_playhead_or_every_selected_one_is_marked_in_one_undo_step
 }
 
 #[test]
-fn a_locked_layer_or_frames_with_no_keyframe_say_so_and_change_nothing() {
+fn frames_with_no_keyframe_say_so_and_change_nothing_and_a_locked_layer_is_marked() {
     let (mut ws, layer) = two_exposures();
     ws.select_layer(layer);
     ws.toggle_layer_locked(layer);
     ws.mark_keyframes(Some(RED));
-    assert!(ws.status().is_some_and(|m| m.contains("locked")));
+    assert!(ws.status().is_none(), "a lock is for the stage");
     ws.toggle_layer_locked(layer);
     ws.select_frames(layer, 40, 45);
     ws.mark_keyframes(Some(RED));
     assert!(ws.status().is_some_and(|m| m.contains("no keyframe")));
-    assert_eq!(marks(&ws, layer), vec![None, None]);
+    assert_eq!(
+        marks(&ws, layer),
+        vec![Some(RED), None],
+        "the mark made while locked, nothing more"
+    );
 }
 
 /// Moves to `at` and clicks it with `button`, a frame apart.

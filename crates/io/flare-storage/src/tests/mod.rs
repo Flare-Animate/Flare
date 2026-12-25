@@ -23,16 +23,25 @@ mod armature;
 mod bitmaps;
 mod color_effects;
 mod compression;
+mod deformers;
 mod effects;
 mod failures;
+mod fills;
+mod frozen;
 mod game;
+mod hints;
+mod instance_settings;
 mod keyframe_marks;
 mod layer_blend;
+mod layer_depth;
+mod layer_link;
 mod many_elements;
 mod merged;
 mod models;
 mod origin;
 mod photos;
+mod primitive;
+mod property_eases;
 mod records;
 mod rigs;
 mod roundtrip;
@@ -42,6 +51,8 @@ mod symbol_kinds;
 mod text;
 mod video_symbols;
 mod view_opacity;
+mod warp;
+mod width;
 use records::{
     edit_sound, edit_text, edit_values, json, rows, set_json, set_key, set_raw, strip_key,
 };
@@ -106,7 +117,7 @@ fn sample() -> Document {
     .with_visible(false)
     .with_locked(true)
     .with_mask(true)
-    .with_cues(vec![flare_document::SoundCue { start: 3, sound }])
+    .with_cues(vec![flare_document::SoundCue::new(3, sound)])
     .expect("cues");
     let (scene_one, scene_two) = (SceneId::new(), SceneId::new());
     let scenes = vec![

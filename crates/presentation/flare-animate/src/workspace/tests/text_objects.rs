@@ -64,13 +64,11 @@ fn emptied_text_is_removed_and_a_click_elsewhere_starts_new_text() {
     assert!(ws.text.edit.as_ref().is_some_and(|e| e.editing.is_some()));
     ws.text.edit.as_mut().expect("edit").buffer = "  ".into();
     ws.place_text();
-    let spans: usize = ws.document().scenes()[0]
-        .timeline()
-        .layers()
-        .iter()
-        .map(|l| l.spans().len())
-        .sum();
-    assert_eq!(spans, 0, "the text went");
+    assert_eq!(
+        drawing_count(&ws),
+        0,
+        "the text went, leaving its keyframe empty"
+    );
     ws.undo();
     assert_eq!(drawing_count(&ws), 1, "undo brings the text back");
 
@@ -124,10 +122,15 @@ fn break_apart_makes_text_plain_outlines_in_place_and_undo_brings_the_text_back(
     let apart = selected_shape(&ws);
     assert!(apart.text().is_none());
     assert_eq!(apart.path(), before.path());
+    // A second Break Apart makes the outlines simple drawing, as in Animate.
+    assert!(!apart.is_merged(), "a drawing object first");
+    ws.perform(MenuAction::BreakApart);
+    assert!(selected_shape(&ws).is_merged());
     assert!(
         !ws.is_enabled(MenuAction::BreakApart),
         "nothing left to break"
     );
+    ws.undo();
     ws.undo();
     assert!(selected_shape(&ws).text().is_some());
 }

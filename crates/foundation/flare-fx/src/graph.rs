@@ -167,7 +167,7 @@ impl EffectGraph {
         self.order()
             .iter()
             .filter_map(|id| self.node(*id))
-            .any(|n| n.kind().is_animated())
+            .any(|n| n.kind().is_animated() || n.is_keyed())
     }
 
     /// How far, in stage units, the graph can spread a pixel of the layer: what a picture of
@@ -177,7 +177,15 @@ impl EffectGraph {
             .iter()
             .filter_map(|id| self.node(*id))
             .map(|node| {
-                let n = |i| f64::from(node.number(i));
+                // An animated setting reaches as far as its largest key.
+                let n = |i| {
+                    node.every_value(i)
+                        .filter_map(|v| match v {
+                            Value::Number(n) => Some(f64::from(n)),
+                            Value::Color(_) => None,
+                        })
+                        .fold(0.0, f64::max)
+                };
                 match node.kind() {
                     EffectKind::Blur => 1.5 * n(0) + 1.0,
                     EffectKind::DropShadow => n(0) + 1.5 * n(2) + 1.0,
@@ -205,6 +213,15 @@ impl EffectGraph {
                     Value::Color(c) => c.hash(&mut hasher),
                 }
             }
+            for keys in node.key_lists() {
+                for key in keys {
+                    key.frame.hash(&mut hasher);
+                    match key.value {
+                        Value::Number(n) => n.to_bits().hash(&mut hasher),
+                        Value::Color(c) => c.hash(&mut hasher),
+                    }
+                }
+            }
         }
         hasher.finish()
     }
@@ -218,6 +235,7 @@ impl EffectGraph {
                     && a.kind() == b.kind()
                     && a.inputs() == b.inputs()
                     && a.values() == b.values()
+                    && a.key_lists() == b.key_lists()
             })
     }
 }

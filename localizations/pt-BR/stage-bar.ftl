@@ -40,5 +40,5 @@ bar-frame-picker = Ir para um quadro
 bar-frame-number = Quadro
 bar-frame-previous-keyframe = Quadro-chave anterior
 bar-frame-next-keyframe = Próximo quadro-chave
-bar-grid-over = Mostrar sobre objetos
 bar-grid-reach = Raio px (0 = sempre)
+bar-grid-over-artwork = Mostrar grade sobre o desenho

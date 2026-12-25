@@ -1,0 +1,9 @@
+pane-layer-depth = Profundidad de capas
+menu-item-show-layer-depth = Profundidad de capa
+depth-hint = La profundidad de cada capa detrás del escenario. Arrastra el control de una capa a lo largo de su barra o escribe su profundidad. El rombo fija la profundidad en este fotograma, y la profundidad se interpola entre claves. Las capas más profundas se mueven menos al panear la cámara.
+depth-none = Ninguna capa tiene profundidad todavía. Las capas aparecen aquí a medida que se añaden.
+depth-in-symbol = La profundidad de capa pertenece a las capas de una escena. Edita la escena para cambiarla.
+depth-attach = Adjuntar
+depth-attach-tip = Adjuntar a la cámara: la capa se queda donde se ve en pantalla mientras la cámara se mueve
+depth-key-add = Crear clave de profundidad en este fotograma: la profundidad se interpola entre claves
+depth-key-remove = Quitar la clave de profundidad de este fotograma

@@ -12,10 +12,13 @@ impl Tool {
             self,
             Tool::Rectangle
                 | Tool::Ellipse
+                | Tool::RectanglePrimitive
+                | Tool::OvalPrimitive
                 | Tool::Line
                 | Tool::PolyStar
                 | Tool::Polygon
                 | Tool::Pencil
+                | Tool::PaintBrush
                 | Tool::Brush
                 | Tool::Pen
         )

@@ -5,6 +5,7 @@
 mod app;
 #[cfg(feature = "autotest")]
 mod autotest;
+mod card_budget;
 mod dialog_requests;
 mod frame;
 #[cfg(test)]
@@ -14,6 +15,9 @@ mod menu;
 mod movie;
 #[cfg(feature = "ruffle")]
 mod movie_window;
+mod presence;
+#[cfg(test)]
+mod presence_tests;
 mod shell;
 #[cfg(all(unix, not(target_os = "ios")))]
 mod tablet;

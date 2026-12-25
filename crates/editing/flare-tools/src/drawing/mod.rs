@@ -13,8 +13,10 @@ use glamx::DAffine2;
 use crate::common::{SpanRef, fresh_content, scene_timeline};
 
 mod intersections;
+mod join;
 mod merge;
-pub use merge::{Merged, TooManyPieces, merge_into, merged_count};
+pub use join::join_shapes;
+pub use merge::{Merged, TooManyPieces, join_poured, merge_into, merged_count};
 
 /// Which layer a drawing goes to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -421,5 +423,7 @@ mod tests;
 #[cfg(test)]
 mod hold_tests;
 
+#[cfg(test)]
+mod join_tests;
 #[cfg(test)]
 mod merge_tests;

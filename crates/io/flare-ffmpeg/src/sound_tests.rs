@@ -74,18 +74,32 @@ mod programs {
         }
     }
 
-    // One test, so the scripts are never written while another test's child holds them.
+    /// Runs `call` again while the script it runs is busy (`ETXTBSY`): a child forked by another
+    /// test in this binary can hold a script written a moment ago open until its exec. The
+    /// script is only busy for that moment, so a short wait and another try is the answer.
+    fn busy_retry<T>(mut call: impl FnMut() -> Result<T, FfmpegError>) -> Result<T, FfmpegError> {
+        for _ in 0..200 {
+            match call() {
+                Err(FfmpegError::Io(error)) if error.raw_os_error() == Some(26) => {
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+                other => return other,
+            }
+        }
+        call()
+    }
+
     #[test]
     fn a_movie_with_sound_without_it_and_with_too_much() {
         let dir = tempfile::tempdir().expect("dir");
         let movie = dir.path().join("walk.mp4");
         std::fs::write(&movie, b"movie").expect("movie");
         let with = tools(dir.path(), "2", 300);
-        let read = read_sound_with(&with, &movie, 1.0, 1024).expect("read");
+        let read = busy_retry(|| read_sound_with(&with, &movie, 1.0, 1024)).expect("read");
         assert_eq!(read.map(|b| b.len()), Some(300));
         let silent = tools(dir.path(), "", 300);
         assert!(
-            read_sound_with(&silent, &movie, 1.0, 1024)
+            busy_retry(|| read_sound_with(&silent, &movie, 1.0, 1024))
                 .expect("read")
                 .is_none()
         );
@@ -93,7 +107,7 @@ mod programs {
         // back a cut sound.
         let long = tools(dir.path(), "2", 5000);
         assert!(matches!(
-            read_sound_with(&long, &movie, 1.0, 1024),
+            busy_retry(|| read_sound_with(&long, &movie, 1.0, 1024)),
             Err(FfmpegError::Refused(_) | FfmpegError::Failed { .. })
         ));
     }

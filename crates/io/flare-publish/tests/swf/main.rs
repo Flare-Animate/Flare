@@ -14,6 +14,7 @@ mod camera;
 mod color_effects;
 mod elements;
 mod frames;
+mod gradients;
 mod shapes;
 mod sounds;
 mod support;

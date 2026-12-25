@@ -129,7 +129,7 @@ flare-ui = { path = "crates/presentation/flare-ui" }
 flare-animate = { path = "crates/presentation/flare-animate" }
 
 # ---- Math and vector geometry ------------------------------------------------
-emath = { version = "0.37.0", default-features = false }
+emath = { version = "0.38.0", default-features = false }
 glamx = { version = "0.3.1", default-features = false, features = ["std", "f64"] }
 i_overlay = { version = "9.1.0", default-features = false } # Polygon booleans: the Eraser cuts fills and lines.
 
@@ -142,9 +142,10 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 uuid = "1"                 # v7/serde are enabled by the consuming member.
 thiserror = "2"
 anyhow = "1"               # Executable boundaries, not public library errors.
+regex = "1"                # Find and Replace: linear-time patterns, size-limited.
 
 # ---- Persistence, compression and content identity --------------------------
-rusqlite = { version = "0.43.0", default-features = false }
+rusqlite = { version = "0.44.0", default-features = false }
 # flare-storage adds bundled/backup/blob/limits/hooks at its dependency site.
 blake3 = "1"
 tempfile = "3"
@@ -168,10 +169,10 @@ psd = "0.3.5"
 png = "0.18.1"
 jpeg-decoder = { version = "0.3.2", default-features = false }
 # No text feature: no font database is loaded for an imported drawing.
-usvg = { version = "0.49.0", default-features = false }
+usvg = { version = "0.50.0", default-features = false }
 gif = { version = "0.14", default-features = false, features = ["std", "color_quant"] }
 parley = "0.13.0"
-epaint_default_fonts = "0.37"   # egui's own fonts, for tests that need glyphs.
+epaint_default_fonts = "0.38"   # egui's own fonts, for tests that need glyphs.
 skrifa = "0.50.0"          # Glyph outlines for the text tool; one copy, shared with the rasterizer.
 # usvg/resvg, lcms2, libmypaint, specialised codecs: add when a feature needs them.
 
@@ -182,13 +183,13 @@ rten = { version = "0.28.0", default-features = false, features = ["onnx_format"
 rten-tensor = "0.28.0"
 
 # ---- GPU and desktop presentation: documented version family ----------------
-wgpu = { version = "30.0", default-features = false }
-egui = { version = "0.37.0", default-features = false }
-eframe = { version = "0.37.0", default-features = false }
-egui_tiles = { version = "0.18.0", default-features = false }
-egui_extras = { version = "0.37.0", default-features = false, features = ["svg", "image"] }
-egui-wgpu = { version = "0.37.0", default-features = false }
-egui-winit = { version = "0.37.0", default-features = false }
+wgpu = { version = "31.0", default-features = false }
+egui = { version = "0.38.0", default-features = false }
+eframe = { version = "0.38.0", default-features = false }
+egui_tiles = { version = "0.19.0", default-features = false }
+egui_extras = { version = "0.38.0", default-features = false, features = ["svg", "image"] }
+egui-wgpu = { version = "0.38.0", default-features = false }
+egui-winit = { version = "0.38.0", default-features = false }
 winit = { version = "0.30.13", default-features = false }
 # A pen's pressure from AppKit's events on macOS, which winit does not pass on. The versions the
 # file dialogs and clipboard already bring in.
@@ -200,7 +201,7 @@ objc2-foundation = { version = "0.3.2", default-features = false }
 objc2-core-graphics = { version = "0.3.2", default-features = false }
 objc2-core-foundation = { version = "0.3.2", default-features = false }
 # A pen's pressure from the X server (XInput2), which winit does not pass on; pure Rust, no libxcb.
-x11rb = { version = "0.13.2", default-features = false, features = ["xinput"] }
+x11rb = { version = "0.14.0", default-features = false, features = ["xinput"] }
 rfd = "0.18.0"
 directories = "6"
 # Downloading Google Fonts families (flare-webfonts) off the browser: blocking, rustls with ring
@@ -212,7 +213,7 @@ wasm-bindgen = "0.2.129"
 wasm-bindgen-test = "0.3"   # Tests of the browser build's bridge, run under node (scripts/tests/test_web_wasm.py).
 wasm-bindgen-futures = "0.4"
 web-sys = "0.3"
-muda = "0.21.2"          # Native menu bar (macOS); other platforms use the in-window menu.
+muda = "0.22.2"          # Native menu bar (macOS); other platforms use the in-window menu.
 # The desktop member must choose native backends/fonts/clipboard/platform features.
 # Do not assume these minimal declarations alone build a desktop application.
 vello_cpu = "0.4.0" # Selected CPU rasterizer; see experiments/renderers/results/REPORT.md. Threads are opt-in per render, and only off the web: see flare-render/Cargo.toml.
@@ -220,7 +221,7 @@ vello_cpu = "0.4.0" # Selected CPU rasterizer; see experiments/renderers/results
 # ---- CPU workers and asynchronous application services -----------------------
 rayon = "1"                 # Data parallelism inside one background job (GIF frames), on a pool that leaves a core for the window.
 tokio = { version = "1", default-features = false }
-rtrb = "0.3"                # A lock-free queue from the window thread to the audio callback, which must never wait.
+rtrb = "0.4"                # A lock-free queue from the window thread to the audio callback, which must never wait.
 # crossbeam-channel: bounded communication only at justified boundaries.
 
 # ---- Audio ---------------------------------------------------------------------

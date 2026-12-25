@@ -1,0 +1,13 @@
+explorer-search = Film durchsuchen
+explorer-hint = Doppelklicken Sie auf ein Schlüsselbild, um dorthin zu gehen.
+explorer-none = Nichts im Film passt zur Suche.
+explorer-frame = Bild { $number }
+explorer-symbols = Bibliothekssymbole
+explorer-uses = Verwendet: { $count }
+explorer-kind-shape = Form
+explorer-kind-bitmap = Bitmap
+explorer-kind-camera = Kamera
+explorer-kind-armature = Knochen
+explorer-kind-empty = Leer
+explorer-kind-instance = Symbol: { $name }
+menu-item-show-movie-explorer = Film-Explorer

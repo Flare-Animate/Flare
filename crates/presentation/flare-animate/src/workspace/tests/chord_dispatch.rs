@@ -88,21 +88,22 @@ fn a_rebound_frame_key_inserts_a_frame_and_the_old_key_does_not() {
 #[test]
 fn shift_chords_win_over_the_plain_chord_they_contain() {
     let (ctx, mut ws) = drawn_once();
-    pass(
-        &mut ws,
-        &ctx,
-        input(0.1, vec![key(Key::Z, Modifiers::COMMAND)]),
-    );
-    assert_eq!(drawing_count(&ws), 0);
+    // Ctrl+Shift+Z is Remove Transform: it must not also count as Ctrl+Z.
     pass(
         &mut ws,
         &ctx,
         input(
-            0.2,
+            0.1,
             vec![key(Key::Z, Modifiers::COMMAND | Modifiers::SHIFT)],
         ),
     );
-    assert_eq!(drawing_count(&ws), 1, "redo, not another undo");
+    assert_eq!(drawing_count(&ws), 1, "not an undo");
+    pass(
+        &mut ws,
+        &ctx,
+        input(0.2, vec![key(Key::Z, Modifiers::COMMAND)]),
+    );
+    assert_eq!(drawing_count(&ws), 0);
 }
 
 #[test]
@@ -183,7 +184,7 @@ fn a_f_key_is_a_chord_even_without_a_modifier() {
 }
 
 #[test]
-fn redo_is_ctrl_y_and_ctrl_shift_z_still_redoes() {
+fn redo_is_ctrl_y_and_ctrl_shift_z_is_remove_transform() {
     let (ctx, mut ws) = drawn_once();
     pass(
         &mut ws,
@@ -198,11 +199,12 @@ fn redo_is_ctrl_y_and_ctrl_shift_z_still_redoes() {
     );
     assert_eq!(drawing_count(&ws), 1, "Ctrl+Y redoes");
     assert_eq!(MenuAction::Redo.shortcut(), Some("CmdOrCtrl+Y"));
-    // With Ctrl+Shift+Z given to something else it is that command's, not Redo's.
+    // Ctrl+Shift+Z is Animate's Remove Transform, not a second Redo.
+    assert_eq!(
+        MenuAction::RemoveTransform.shortcut(),
+        Some("CmdOrCtrl+Shift+Z")
+    );
     ws.undo();
-    ws.shortcuts
-        .bind_taking(MenuAction::ZoomIn, "CmdOrCtrl+Shift+Z")
-        .expect("bind");
     let shifted = Modifiers::COMMAND | Modifiers::SHIFT;
     pass(&mut ws, &ctx, input(0.3, vec![key(Key::Z, shifted)]));
     assert_eq!(drawing_count(&ws), 0, "not redone");

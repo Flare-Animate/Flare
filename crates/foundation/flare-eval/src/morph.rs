@@ -9,13 +9,15 @@
 //! choose which points match, are not supported.
 
 use flare_core::{DocumentPoint, Rgba8};
-use flare_document::{Gradient, MAX_EASE, PathSegment, Shape, Stroke};
+use flare_document::{
+    Gradient, GradientStop, MAX_EASE, PathSegment, Shape, ShapeHint, Stroke, Warp, WidthProfile,
+};
 use glamx::DVec2;
 
 /// The most contours and the most segments in a contour a morph will take, so a huge shape cannot
 /// make an unbounded amount of work.
 const MAX_CONTOURS: usize = 256;
-const MAX_SEGMENTS: usize = 4096;
+pub(crate) const MAX_SEGMENTS: usize = 4096;
 /// Above this many segments a closed contour keeps its starting point instead of searching for a
 /// better one (the search compares every pair).
 const MAX_TURN_SEARCH: usize = 512;
@@ -46,14 +48,14 @@ pub fn span_fraction(span: &flare_document::FrameSpan, t: f64) -> f64 {
 }
 
 #[derive(Clone)]
-struct Contour {
-    start: DVec2,
+pub(crate) struct Contour {
+    pub(crate) start: DVec2,
     /// Cubic pieces: two control points and the end.
-    pieces: Vec<[DVec2; 3]>,
-    closed: bool,
+    pub(crate) pieces: Vec<[DVec2; 3]>,
+    pub(crate) closed: bool,
 }
 
-fn contours(path: &[PathSegment]) -> Option<Vec<Contour>> {
+pub(crate) fn contours(path: &[PathSegment]) -> Option<Vec<Contour>> {
     let mut out: Vec<Contour> = Vec::new();
     let mut at = DVec2::ZERO;
     for segment in path {
@@ -105,7 +107,7 @@ fn lerp(a: DVec2, b: DVec2, t: f64) -> DVec2 {
 }
 
 /// The cubic from `p0` through `piece` cut at `t`: the two halves.
-fn split(p0: DVec2, piece: [DVec2; 3], t: f64) -> ([DVec2; 3], [DVec2; 3]) {
+pub(crate) fn split(p0: DVec2, piece: [DVec2; 3], t: f64) -> ([DVec2; 3], [DVec2; 3]) {
     let [p1, p2, p3] = piece;
     let (a, b, c) = (lerp(p0, p1, t), lerp(p1, p2, t), lerp(p2, p3, t));
     let (d, e) = (lerp(a, b, t), lerp(b, c, t));
@@ -137,7 +139,7 @@ fn grow(contour: &mut Contour, count: usize) {
 }
 
 /// The contour shrunk to one point, with as many pieces as `like`.
-fn collapsed(like: &Contour) -> Contour {
+pub(crate) fn collapsed(like: &Contour) -> Contour {
     let sum: DVec2 = like.pieces.iter().map(|p| p[2]).sum();
     let middle = sum / like.pieces.len() as f64;
     Contour {
@@ -147,7 +149,7 @@ fn collapsed(like: &Contour) -> Contour {
     }
 }
 
-fn area(contour: &Contour) -> f64 {
+pub(crate) fn area(contour: &Contour) -> f64 {
     let mut total = 0.0;
     let mut from = contour.start;
     for piece in &contour.pieces {
@@ -157,7 +159,7 @@ fn area(contour: &Contour) -> f64 {
     total + from.perp_dot(contour.start)
 }
 
-fn reversed(contour: &Contour) -> Contour {
+pub(crate) fn reversed(contour: &Contour) -> Contour {
     let mut ends = vec![contour.start];
     ends.extend(contour.pieces.iter().map(|p| p[2]));
     let pieces = contour
@@ -211,6 +213,30 @@ fn align(a: &Contour, b: &Contour) -> Contour {
     }
 }
 
+/// A gradient part way to `y`. Two of one kind, spread and stop count blend stop by stop; any
+/// other pair takes the nearer one's kind, spread and stops, with the geometry still blending.
+fn tween_gradient(x: &Gradient, y: &Gradient, t: f64) -> Option<Gradient> {
+    let from = point(lerp(x.from().as_vec(), y.from().as_vec(), t))?;
+    let to = point(lerp(x.to().as_vec(), y.to().as_vec(), t))?;
+    if x.kind() == y.kind() && x.spread() == y.spread() && x.stops().len() == y.stops().len() {
+        let stops = x
+            .stops()
+            .iter()
+            .zip(y.stops())
+            .map(|(p, q)| {
+                GradientStop::new(
+                    p.offset() + (q.offset() - p.offset()) * t,
+                    mix(p.color(), q.color(), t),
+                )
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .ok()?;
+        return Gradient::new(x.kind(), from, to, x.spread(), &stops).ok();
+    }
+    let nearer = if t < 0.5 { x } else { y };
+    Gradient::new(nearer.kind(), from, to, nearer.spread(), nearer.stops()).ok()
+}
+
 fn mix(a: Rgba8, b: Rgba8, t: f64) -> Rgba8 {
     let channel = |x: u8, y: u8| (f64::from(x) + (f64::from(y) - f64::from(x)) * t).round() as u8;
     Rgba8::new(
@@ -238,26 +264,32 @@ fn point(p: DVec2) -> Option<DocumentPoint> {
 /// be picked on the stage. `None` when the two cannot be matched (a closed contour against an open
 /// one, or more than the limits), in which case the caller holds `a`.
 pub fn morph(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
+    morph_hinted(a, b, &[], t)
+}
+
+/// [`morph`] steered by the shape hints of the tween from `a` to `b`: each hint placed on both
+/// outlines pins its start point to its end point (see `morph_hints`). With no usable hint this is
+/// exactly [`morph`].
+pub fn morph_hinted(a: &Shape, b: &Shape, hints: &[ShapeHint], t: f64) -> Option<Shape> {
     let t = t.clamp(0.0, 1.0);
-    let (mut from, mut to) = (contours(a.path())?, contours(b.path())?);
+    let (from, to) = (contours(a.path())?, contours(b.path())?);
     if from.is_empty() || to.is_empty() {
         return None;
     }
-    let count = from.len().max(to.len());
-    let mut pairs: Vec<(Contour, Contour)> = Vec::with_capacity(count);
-    for index in 0..count {
-        let (left, right) = match (from.get(index), to.get(index)) {
-            (Some(l), Some(r)) => (l.clone(), r.clone()),
-            (Some(l), None) => (l.clone(), collapsed(l)),
-            (None, Some(r)) => (collapsed(r), r.clone()),
-            (None, None) => return None,
-        };
-        pairs.push((left, right));
-    }
-    from.clear();
-    to.clear();
+    let steer = crate::morph_hints::usable(a, b, hints);
+    let pairs = if steer.is_empty() {
+        crate::morph_hints::index_pairs(from, to)?
+    } else {
+        crate::morph_hints::hinted_pairs(&from, &to, &steer)?
+    };
+    blend(a, b, pairs, t)
+}
+
+/// The shape `t` of the way through `pairs` of contours, under `a`'s identity: points, colors,
+/// fills, strokes, warps and widths blended as the tween's own rules say.
+fn blend(a: &Shape, b: &Shape, pairs: Vec<(Contour, Contour, bool)>, t: f64) -> Option<Shape> {
     let mut path = Vec::new();
-    for (mut left, mut right) in pairs {
+    for (mut left, mut right, aligned) in pairs {
         if left.closed != right.closed {
             return None;
         }
@@ -267,7 +299,8 @@ pub fn morph(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
         }
         grow(&mut left, pieces);
         grow(&mut right, pieces);
-        let right = align(&left, &right);
+        // Hinted pairs are already matched point for point; turning them again would undo that.
+        let right = if aligned { right } else { align(&left, &right) };
         path.push(PathSegment::MoveTo(point(lerp(
             left.start,
             right.start,
@@ -286,15 +319,21 @@ pub fn morph(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
     }
     let flat = |s: &Shape| s.flat_fill();
     let mut made = Shape::new(a.id(), path, mix(flat(a), flat(b), t)).ok()?;
-    if let (Some(x), Some(y)) = (a.gradient(), b.gradient()) {
-        let g = Gradient::linear(
-            point(lerp(x.from().as_vec(), y.from().as_vec(), t))?,
-            point(lerp(x.to().as_vec(), y.to().as_vec(), t))?,
-            mix(x.start(), y.start(), t),
-            mix(x.end(), y.end(), t),
-        )
-        .ok()?;
-        made = made.with_gradient(g);
+    let nearer = if t < 0.5 { a } else { b };
+    match (a.bitmap_fill(), b.bitmap_fill()) {
+        // Two gradients blend; a picture cannot, so the nearer shape's paint takes its place.
+        (None, None) => {
+            if let (Some(x), Some(y)) = (a.gradient(), b.gradient()) {
+                made = made.with_gradient(tween_gradient(&x, &y, t)?);
+            }
+        }
+        _ => {
+            if let Some(fill) = nearer.bitmap_fill() {
+                made = made.with_bitmap_fill(fill);
+            } else if let Some(gradient) = nearer.gradient() {
+                made = made.with_gradient(gradient);
+            }
+        }
     }
     let stroke = match (a.stroke(), b.stroke()) {
         (Some(x), Some(y)) => {
@@ -326,5 +365,34 @@ pub fn morph(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
     if let Some(stroke) = stroke {
         made = made.with_stroke(stroke);
     }
+    if let Some(warp) = warp_between(a, b, t) {
+        made = made.with_warp(warp);
+    }
+    if let Some(width) = width_between(a, b, t) {
+        made = made.with_width(width);
+    }
     Some(made)
+}
+
+/// The width profile `t` of the way from `a`'s to `b`'s: its points blend as the widths do, so a
+/// stroke can taper in over a tween. `None` when neither stroke varies in width.
+pub(crate) fn width_between(a: &Shape, b: &Shape, t: f64) -> Option<WidthProfile> {
+    if a.width().is_none() && b.width().is_none() {
+        return None;
+    }
+    WidthProfile::lerp(a.width(), b.width(), t as f32)
+}
+
+/// The Asset Warp pins `t` of the way from `a`'s to `b`'s: each pin's place moves between its two
+/// places, so a warp tweens with its shape. `None` when neither is warped.
+pub(crate) fn warp_between(a: &Shape, b: &Shape, t: f64) -> Option<Warp> {
+    if a.warp().is_none() && b.warp().is_none() {
+        return None;
+    }
+    let empty = Warp::empty();
+    Some(Warp::tween(
+        a.warp().unwrap_or(&empty),
+        b.warp().unwrap_or(&empty),
+        t,
+    ))
 }

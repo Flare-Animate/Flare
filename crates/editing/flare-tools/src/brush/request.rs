@@ -8,7 +8,7 @@ use std::fmt;
 use flare_core::Rgba8;
 use flare_input::{InputSample, MAX_STABILIZER_LEVEL, PointerKind};
 
-use super::{BrushStroke, BuiltinBrushProfile, MAX_TAPER, Paint, Taper};
+use super::{BrushMode, BrushStroke, BuiltinBrushProfile, HandRequest, MAX_TAPER, Paint, Taper};
 
 /// The narrowest and widest brush, in stage units: the desktop's size slider.
 pub const BRUSH_SIZE_RANGE: (f64, f64) = (1.0, 200.0);
@@ -33,6 +33,14 @@ pub enum RequestError {
     NotANumber { stroke: usize, point: usize },
     /// Point `point` of stroke `stroke` has a pressure outside 0 to 1.
     Pressure { stroke: usize, point: usize },
+    /// No way of steadying the hand has this name.
+    UnknownSteady(String),
+    /// No ruler has this name.
+    UnknownGuide(String),
+    /// No brush mode has this name.
+    UnknownMode(String),
+    /// A ruler was given the wrong number of points, or a point that is not a finite number.
+    GuidePoints(String),
 }
 
 impl fmt::Display for RequestError {
@@ -54,6 +62,19 @@ impl fmt::Display for RequestError {
             Self::Pressure { stroke, point } => write!(
                 f,
                 "the pressure of point {point} of stroke {stroke} must be 0 to 1"
+            ),
+            Self::UnknownSteady(name) => write!(
+                f,
+                "no steadying is called {name:?}; they are off, average, catch-up and string"
+            ),
+            Self::UnknownGuide(name) => write!(
+                f,
+                "no ruler is called {name:?}; they are off, parallel, perspective and ellipse"
+            ),
+            Self::GuidePoints(why) => f.write_str(why),
+            Self::UnknownMode(name) => write!(
+                f,
+                "no brush mode is called {name:?}; they are normal, behind and inside"
             ),
         }
     }
@@ -77,6 +98,10 @@ pub struct BrushRequest {
     pub taper: Option<(f64, f64)>,
     /// How far the centre line may be simplified, in stage units.
     pub smoothing: Option<f64>,
+    /// How the hand is steadied and the ruler that guides it.
+    pub hand: HandRequest,
+    /// `normal` (the default), `behind` or `inside`.
+    pub mode: Option<String>,
 }
 
 fn out_of_range(setting: &'static str, range: String) -> RequestError {
@@ -125,11 +150,20 @@ impl BrushRequest {
         if !(0.0..=MAX_SMOOTHING).contains(&tolerance) {
             return Err(out_of_range("smoothing", format!("0 to {MAX_SMOOTHING}")));
         }
+        let (steady, string_length) = self.hand.steady()?;
         let paint = Paint {
             color: self.color,
             flow,
             stabilizer,
             tolerance,
+            steady,
+            string_length,
+            guide: self.hand.guide()?,
+            mode: match self.mode.as_deref() {
+                None => BrushMode::Normal,
+                Some(name) => BrushMode::from_key(name)
+                    .ok_or_else(|| RequestError::UnknownMode(name.to_owned()))?,
+            },
         };
         Ok((brush, paint))
     }

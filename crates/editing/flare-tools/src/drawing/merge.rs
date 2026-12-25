@@ -7,7 +7,7 @@
 //! - its fill and its line become two elements, which are picked and moved apart;
 //! - its fill cuts away the part of every merged fill and line underneath that it covers;
 //! - a merged fill of the same colour that it overlaps joins it, so the two are one fill;
-//! - a line cuts nothing.
+//! - a line cuts nothing away; where it crosses, `intersections` then divides what is there.
 //!
 //! Drawing objects, groups, symbols and bitmaps in the keyframe are never touched, and the merged
 //! drawing stays beneath them, as Animate keeps its shape under the objects on a layer. What is cut
@@ -92,7 +92,7 @@ pub fn merge_into(elements: Vec<Content>, fresh: Vec<Shape>) -> Result<Merged, T
 
 /// `shape`'s fill alone and its line alone, either absent when it has none. The fill keeps the
 /// shape's identity, or the line does when there is no fill.
-fn split(shape: &Shape) -> (Option<Shape>, Option<Shape>) {
+pub(super) fn split(shape: &Shape) -> (Option<Shape>, Option<Shape>) {
     if shape.fill_is_invisible() {
         return (None, shape.stroke().is_some().then(|| shape.clone()));
     }
@@ -100,6 +100,10 @@ fn split(shape: &Shape) -> (Option<Shape>, Option<Shape>) {
         Shape::new(ShapeId::new(), shape.path().to_vec(), Rgba8::TRANSPARENT)
             .ok()
             .map(|line| line.with_stroke(stroke).merged(true))
+            .map(|line| match shape.width() {
+                Some(width) => line.with_width(width.clone()),
+                None => line,
+            })
     });
     (Some(shape.clone().restroked(None)), line)
 }
@@ -122,6 +126,14 @@ fn joins(piece: &Shape, fill: &Shape) -> bool {
         && fill.gradient().is_none()
         && !piece.fill_is_invisible()
         && piece.fill() == fill.fill()
+}
+
+fn overlap(a: &[Contour], b: &[Contour]) -> bool {
+    boxes_meet(a, b)
+        && !a
+            .to_vec()
+            .overlay(&b.to_vec(), OverlayRule::Intersect, FillRule::NonZero)
+            .is_empty()
 }
 
 /// `pieces` with the new `fill` drawn over them: the same colour joined into it, everything else
@@ -201,6 +213,57 @@ fn cover(pieces: Vec<(Shape, bool)>, fill: Shape) -> Vec<(Shape, bool)> {
     }
     out.push((top, true));
     out
+}
+
+/// `elements` with the merged fill at `at`, just poured by the bucket, joined to every merged fill
+/// of the same solid colour it overlaps, as Animate makes one drawing of a shape and the paint
+/// poured inside it. Unlike a fill drawn with a tool, a poured one cuts nothing: it fills under
+/// the lines around it. The joined fill takes the place of the lowest of the pieces it joined,
+/// and its index comes back with the elements; with nothing to join, they come back as they were.
+pub fn join_poured(elements: Vec<Content>, at: usize) -> (Vec<Content>, usize) {
+    let Some(Content::Shape(poured)) = elements.get(at).cloned() else {
+        return (elements, at);
+    };
+    if !poured.is_merged() || poured.gradient().is_some() || poured.bitmap_fill().is_some() {
+        return (elements, at);
+    }
+    let mut joined = areas(&poured);
+    let mut absorbed = Vec::new();
+    for (index, element) in elements.iter().enumerate() {
+        let Content::Shape(piece) = element else {
+            continue;
+        };
+        if index == at || !piece.is_merged() || !joins(piece, &poured) {
+            continue;
+        }
+        let theirs = areas(piece);
+        if overlap(&theirs, &joined) {
+            joined = joined
+                .overlay(&theirs, OverlayRule::Union, FillRule::NonZero)
+                .into_iter()
+                .flatten()
+                .collect();
+            absorbed.push(index);
+        }
+    }
+    let Some(&lowest) = absorbed.first() else {
+        return (elements, at);
+    };
+    let Some(whole) = fill_piece(&poured, &joined) else {
+        return (elements, at);
+    };
+    let place = lowest.min(at);
+    let mut out = Vec::with_capacity(elements.len());
+    let mut index = 0;
+    for (i, element) in elements.into_iter().enumerate() {
+        if i == place {
+            index = out.len();
+            out.push(Content::Shape(whole.clone()));
+        } else if i != at && !absorbed.contains(&i) {
+            out.push(element);
+        }
+    }
+    (out, index)
 }
 
 /// How many of `layer`'s elements, over all its keyframes, are merged drawing rather than

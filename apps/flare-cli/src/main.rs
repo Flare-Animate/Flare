@@ -5,17 +5,30 @@ mod bend_edge;
 mod bitmaps;
 mod brush;
 mod color_effect;
+mod combine;
 mod commands;
+mod commands_media;
+mod deform;
+mod distort;
+mod draw_fill;
 mod draw_shapes;
+mod envelope;
+mod erase;
+mod fill;
+mod find;
 mod frames;
 mod fx;
 mod game;
+mod grow;
+mod hint;
 mod lipsync;
 mod magic_wand;
 mod magnet;
 mod mannequin;
 mod media;
 mod move_corner;
+mod parent;
+mod primitive;
 mod project;
 mod rate;
 mod rig_project;
@@ -23,6 +36,7 @@ mod scripts;
 mod sequence;
 mod shader;
 mod shortcuts;
+mod smooth;
 mod stick_figure;
 mod stopmotion;
 mod stopmotion_project;
@@ -33,6 +47,8 @@ mod tour;
 mod tween;
 mod vector_erase;
 mod video;
+mod warp;
+mod width;
 
 use std::fs::File;
 use std::io::{Read, Write};
@@ -104,8 +120,7 @@ fn run() -> Result<()> {
             project::new(&path, numerator, denominator, stage)?
         }
         Command::RenameScene { path, name } => project::rename_scene(&path, &name)?,
-        Command::SoundImport(args) => project::sound_import(&args.path, &args.sound, args.at)?,
-        Command::SoundWaveform { path, sound } => project::sound_waveform(&path, sound.as_deref())?,
+        Command::Assets(media) => commands_media::run(media)?,
         Command::SetStage {
             path,
             width,
@@ -119,7 +134,9 @@ fn run() -> Result<()> {
                 .transpose()?;
             project::set_stage(&path, width, height, background, fps)?
         }
-        Command::Eval { path, frame, scene } => project::eval(&path, frame, scene)?,
+        Command::Eval(crate::frames::EvalArgs { path, frame, scene }) => {
+            project::eval(&path, frame, scene)?
+        }
         Command::Camera(project::CameraArgs {
             path,
             frame,
@@ -143,14 +160,12 @@ fn run() -> Result<()> {
         Command::Fx { op } => fx::run(op)?,
         Command::Shortcuts { op } => shortcuts::run(op)?,
         Command::Mannequin { op } => mannequin::run(*op)?,
-        Command::VideoImport(args) => video::run(args)?,
-        Command::BitmapCompression(args) => bitmaps::run(args)?,
-        Command::ImportInto(args) => project::import_into(args)?,
-        Command::LipSync(args) => lipsync::run(args)?,
-        Command::BrushImport(args) => brush::run(args)?,
         Command::Media { op } => media::run(op)?,
         Command::Shader { op } => shader::run(op)?,
         Command::Symbol { op } => symbol::run_symbol(op)?,
+        Command::Fill(op) => fill::run(op)?,
+        Command::Deform(op) => deform::run(op)?,
+        Command::Parent(args) => parent::run(&args)?,
         Command::Rig { op } => symbol::run_rig(op)?,
         Command::AddLayer {
             path,
@@ -243,15 +258,17 @@ fn run() -> Result<()> {
             name,
             before,
             folder,
+            depth,
             ..
         } => project::layer_op(
             &path,
             op,
             layer,
             name.as_deref(),
-            project::LayerPlace { before, folder },
+            project::LayerPlace::at(before, folder).with_depth(depth),
         )?,
-        Command::Info { path } => project::info(&path)?,
+        Command::Find(args) => find::run(args)?,
+        Command::Info { path, tree } => project::info(&path, tree)?,
         Command::AddSymbol {
             path,
             name,
@@ -270,9 +287,19 @@ fn run() -> Result<()> {
         Command::Draw { op } => draw_shapes::run(op)?,
         Command::MagicWand(args) => magic_wand::run(args)?,
         Command::BendEdge(args) => bend_edge::run(args)?,
+        Command::Envelope(args) => envelope::run(args)?,
+        Command::Distort(args) => distort::run(args)?,
         Command::MoveCorner(args) => move_corner::run(args)?,
         Command::Magnet(args) => magnet::run(args)?,
+        Command::Warp { op } => warp::run(op)?,
+        Command::Width { op } => width::run(op)?,
+        Command::Primitive(op) => primitive::run(op)?,
+        Command::Hint { op } => hint::run(op)?,
+        Command::Combine(args) => combine::run(args)?,
+        Command::Smooth(args) => smooth::run(args)?,
+        Command::Grow(args) => grow::run(args)?,
         Command::VectorErase(args) => vector_erase::run(args)?,
+        Command::Erase(args) => erase::run(args)?,
         Command::Brush(args) => project::brush_strokes(&args)?,
         Command::Blur(args) => project::blend_stroke(flare_tools::blend::BlendKind::Blur, &args)?,
         Command::Smudge(args) => {
@@ -281,6 +308,7 @@ fn run() -> Result<()> {
         Command::RasterBrush(args) => project::raster_brush(&args)?,
         Command::RasterErase(args) => project::raster_erase(&args)?,
         Command::ConvertToBitmap(args) => project::convert_to_bitmap(&args)?,
+        Command::Freeze(args) => project::freeze(&args)?,
         Command::AddText {
             path,
             text,

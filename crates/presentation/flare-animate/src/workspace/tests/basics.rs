@@ -75,8 +75,7 @@ fn keyboard_shortcuts_undo_and_redo() {
     let command = Modifiers::COMMAND;
     pass(&mut ws, &ctx, input(0.1, vec![key(Key::Z, command)]));
     assert_eq!(drawing_count(&ws), 0);
-    let both = Modifiers::COMMAND | Modifiers::SHIFT;
-    pass(&mut ws, &ctx, input(0.2, vec![key(Key::Z, both)]));
+    pass(&mut ws, &ctx, input(0.2, vec![key(Key::Y, command)]));
     assert_eq!(drawing_count(&ws), 1);
 }
 
@@ -85,7 +84,7 @@ fn escape_cancels_a_drag_without_committing() {
     let (ctx, mut ws) = (egui::Context::default(), workspace());
     run(&mut ws, &ctx, 0.0);
     ws.drag = Some(Drag {
-        bounds: Rect::NOTHING,
+        frame: flare_tools::free_transform::Frame::upright(Rect::NOTHING),
         mode: DragMode::Draw,
         start: Pos2::new(1.0, 1.0),
         current: Pos2::new(50.0, 50.0),
@@ -202,7 +201,10 @@ fn select_tool_selects_the_shape_under_the_pointer_and_clears_on_empty_space() {
     assert!(ws.has_selection());
     ws.begin_drag(Pos2::new(700.0, 400.0));
     assert!(!ws.has_selection());
-    assert!(ws.drag.is_none(), "nothing to move");
+    assert!(
+        matches!(ws.drag.map(|d| d.mode), Some(DragMode::Marquee { .. })),
+        "nothing to move: a selection box starts"
+    );
 }
 
 #[test]
@@ -390,11 +392,11 @@ fn drawing_leaves_its_layer_active_and_frame_ops_act_on_it() {
     ws.set_frame(10);
     ws.frame_edit(FrameOp::InsertKeyframe);
     assert_eq!(active_spans(&ws), vec![(0, 10), (10, 14)]);
-    ws.frame_edit(FrameOp::InsertBlankKeyframe); // already a keyframe at 10
-    assert!(
-        ws.status()
-            .is_some_and(|s| s.contains("Cannot insert a blank keyframe"))
-    );
+    // Already a keyframe at 10: F7 puts the blank one on the next frame, and the playhead goes.
+    ws.frame_edit(FrameOp::InsertBlankKeyframe);
+    assert_eq!(active_spans(&ws), vec![(0, 10), (10, 1), (11, 13)]);
+    assert_eq!(ws.frame(), 11);
+    ws.undo();
     ws.set_frame(3);
     ws.frame_edit(FrameOp::InsertFrame);
     assert_eq!(active_spans(&ws), vec![(0, 11), (11, 14)]);

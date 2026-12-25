@@ -101,6 +101,7 @@ impl Movie {
             ShapeParts {
                 fills: tables.fills,
                 gradients: std::collections::HashMap::new(),
+                pictures: std::collections::HashMap::new(),
                 strokes: tables.strokes,
                 fill_edges,
                 stroke_edges,

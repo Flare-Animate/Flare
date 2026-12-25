@@ -34,7 +34,7 @@ pub(super) enum Pour {
     Shape(SpanRef),
     /// A new shape filling the area around the click: just above the element it was clicked on,
     /// or with none, under the drawings of the layer being drawn on.
-    Area(Shape, Option<SpanRef>),
+    Area(Box<Shape>, Option<SpanRef>),
     /// The click is on a shape inside a group or symbol instance, which is painted by editing it.
     InsideSymbol,
     Nothing,
@@ -82,7 +82,9 @@ impl Workspace {
                     self.run_batch(commands, "paint");
                 }
             }
+            // In Merge Drawing the paint poured becomes part of the drawing around it.
             Pour::Area(shape, Some(above)) => {
+                let shape = shape.merged(!self.paint.object_drawing);
                 match paint::pour_above(self.document(), scene, above, shape.clone()) {
                     Some(commands) => self.run_batch(commands, "fill"),
                     // A keyframe that cannot take another element: the layer's drawings rules
@@ -90,7 +92,10 @@ impl Workspace {
                     None => self.draw_shape_under(shape),
                 }
             }
-            Pour::Area(shape, None) => self.draw_shape_under(shape),
+            Pour::Area(shape, None) => {
+                let shape = shape.merged(!self.paint.object_drawing);
+                self.draw_shape_under(shape);
+            }
             Pour::InsideSymbol => self.report(tr!(self, "msg-paint-inside-symbol")),
             Pour::Nothing => {
                 // Text is painted anywhere in its box, as it is selected.
@@ -106,8 +111,10 @@ impl Workspace {
 
     /// What a click at `point` on frame `number` lands on: for the bucket, a fill or an area to
     /// fill; for the ink bottle, any shape there. Shapes on locked layers, and with `only` on
-    /// other layers than that one, are looked through, as selection looks through them, but
-    /// their lines still close an area, looked for in at most `budget` pixels.
+    /// other layers than that one, are looked through, as selection looks through them. The
+    /// bucket sees only the layer it pours on (`only`, or else the active layer), as in Animate:
+    /// the drawings of other layers neither take its paint nor close its areas, which are looked
+    /// for in at most `budget` pixels.
     pub(super) fn pour_target(
         &self,
         point: Pos2,
@@ -124,6 +131,12 @@ impl Workspace {
         };
         let at = stage_point(point);
         let gap = self.paint_gap();
+        let bucket = self.tool == Tool::Bucket;
+        let poured_on = bucket
+            .then(|| only.or_else(|| self.active_layer_id()))
+            .flatten();
+        let only = only.or(poured_on);
+        let sheet = poured_on.and_then(|id| self.drawn_layer_number(id));
         let top = flare_render::paint_hits(&frame, at, gap)
             .into_iter()
             .find_map(|hit| {
@@ -139,8 +152,8 @@ impl Workspace {
         let Some((hit, span, inside)) = top else {
             return match self.tool {
                 Tool::Bucket => self
-                    .area_at(&frame, 0, at, gap, budget)
-                    .map_or(Pour::Nothing, |shape| Pour::Area(shape, None)),
+                    .area_at(&frame, 0, sheet, at, gap, budget)
+                    .map_or(Pour::Nothing, |shape| Pour::Area(Box::new(shape), None)),
                 _ => Pour::Nothing,
             };
         };
@@ -157,23 +170,52 @@ impl Workspace {
             return Pour::Nothing;
         }
         // On a fill: an area the lines over it close off, or else the fill itself.
-        match self.area_at(&frame, hit.index + 1, at, gap, budget) {
-            Some(shape) => Pour::Area(shape, Some(span)),
+        match self.area_at(&frame, hit.index + 1, sheet, at, gap, budget) {
+            Some(shape) => Pour::Area(Box::new(shape), Some(span)),
             None => own,
         }
     }
 
-    /// A shape filling the area around `at` that the shapes `frame.shapes[from..]` close off,
-    /// looked for at the detail the stage is shown at, in at most `budget` pixels (and never more
-    /// than [`MAX_AREA_PIXELS`]). `None` when they leave it open.
+    /// The number the evaluated frame gives what scene layer `id` drew (`DrawnShape::layer`):
+    /// its place in the timeline, counted from 1 at the top.
+    fn drawn_layer_number(&self, id: LayerId) -> Option<u32> {
+        let layers = self.document().scenes().first()?.timeline().layers();
+        let index = layers.iter().position(|layer| layer.id() == id)?;
+        u32::try_from(index + 1).ok()
+    }
+
+    /// A shape filling the area around `at` that the shapes `frame.shapes[from..]` close off
+    /// (with `layer`, only those that scene layer drew), looked for at the detail the stage is
+    /// shown at, in at most `budget` pixels (and never more than [`MAX_AREA_PIXELS`]). `None`
+    /// when they leave it open.
     fn area_at(
         &self,
         frame: &Frame<'_>,
         from: usize,
+        layer: Option<u32>,
         at: DVec2,
         gap: f64,
         budget: usize,
     ) -> Option<Shape> {
+        let own;
+        let (frame, from) = match layer {
+            Some(number) => {
+                own = Frame {
+                    placed: frame.placed.clone(),
+                    shapes: frame
+                        .shapes
+                        .get(from..)?
+                        .iter()
+                        .filter(|drawn| drawn.layer == number)
+                        .cloned()
+                        .collect(),
+                    clips: frame.clips.clone(),
+                    ..Frame::default()
+                };
+                (&own, 0)
+            }
+            None => (frame, from),
+        };
         let bounds = flare_render::ink_bounds(frame, from)?;
         let inside = (bounds.x..=bounds.x + bounds.width).contains(&at.x)
             && (bounds.y..=bounds.y + bounds.height).contains(&at.y);
@@ -246,7 +288,7 @@ impl Workspace {
         };
         match sample {
             Some(Sample::Fill(fill, gradient)) => {
-                self.paint.fill = color(gradient.map_or(fill, |g| g.start()));
+                self.paint.fill = color(gradient.as_ref().map_or(fill, |g| g.start()));
                 self.paint.gradient_enabled = gradient.is_some();
                 if let Some(gradient) = gradient {
                     self.paint.gradient_end = color(gradient.end());
@@ -296,17 +338,28 @@ impl Workspace {
         self.paint.gap.on_stage(f64::from(self.stage_scale()))
     }
 
-    /// What the Paint Bucket pours: the fill color, or the gradient when one is on.
-    pub(super) fn bucket_fill(&self) -> Fill {
+    /// What the Paint Bucket pours: the fill color, or the gradient when one is on. A two-color
+    /// straight gradient keeps its own form; a radial one, or one with stops, is poured as stops.
+    pub(in crate::workspace) fn bucket_fill(&self) -> Fill {
         let start = rgba(self.paint.fill);
-        if self.paint.gradient_enabled {
-            Fill::Linear {
-                start,
-                end: rgba(self.paint.gradient_end),
+        if !self.paint.gradient_enabled {
+            return Fill::Solid(start);
+        }
+        if self.paint.gradient_radial
+            || !self.paint.gradient_inner.is_empty()
+            || self.paint.gradient_spread != flare_document::Spread::Pad
+        {
+            return Fill::Stops {
+                kind: self.paint_gradient_kind(),
+                spread: self.paint.gradient_spread,
+                stops: self.paint_stops(),
                 vertical: self.paint.gradient_vertical,
-            }
-        } else {
-            Fill::Solid(start)
+            };
+        }
+        Fill::Linear {
+            start,
+            end: rgba(self.paint.gradient_end),
+            vertical: self.paint.gradient_vertical,
         }
     }
 

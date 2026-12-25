@@ -289,6 +289,11 @@ impl Workspace {
             "opentoonz" => tr!(ws, "shortcuts-set-opentoonz"),
             "animate" => tr!(ws, "shortcuts-set-animate"),
             "tahoma" => tr!(ws, "shortcuts-set-tahoma"),
+            "adobe" => tr!(ws, "shortcuts-set-adobe"),
+            "flash" => tr!(ws, "shortcuts-set-flash"),
+            "harmony" => tr!(ws, "shortcuts-set-harmony"),
+            "retas" => tr!(ws, "shortcuts-set-retas"),
+            "flipaclip" => tr!(ws, "shortcuts-set-flipaclip"),
             _ => tr!(ws, "shortcuts-set-flare"),
         };
         let mut chosen = None;

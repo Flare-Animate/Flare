@@ -5,9 +5,10 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
+use crate::svg_fill::gradient_def;
 use base64::Engine as _;
 use flare_core::{BitmapId, Rgba8};
-use flare_document::{Bitmap, ColorTransform, PathSegment, Shape, StrokeStyle};
+use flare_document::{Bitmap, ColorTransform, PathSegment, Shape, StrokeStyle, warp_mesh};
 use flare_eval::{DrawnBitmap, DrawnShape, Frame};
 
 /// An SVG file's text, and what the file leaves out of the frame.
@@ -33,7 +34,7 @@ pub fn frame_svg(
     let mut body = String::new();
     let mut defs = String::new();
     let mut notes: Vec<String> = Vec::new();
-    let mut gradients = 0usize;
+    let mut ids = Ids::default();
     let mut pictures: HashMap<(BitmapId, u64), String> = HashMap::new();
 
     if background.a > 0 {
@@ -64,13 +65,20 @@ pub fn frame_svg(
             if picture.after_shapes > index {
                 break;
             }
-            picture_element(picture, &mut body, &mut pictures)?;
+            picture_element(picture, &mut body, &mut defs, &mut ids, &mut pictures)?;
             next_picture += 1;
         }
-        shape_element(drawn, &mut body, &mut defs, &mut gradients, &mut notes);
+        let mut shape = ShapeOut {
+            body: &mut body,
+            defs: &mut defs,
+            ids: &mut ids,
+            pictures: &mut pictures,
+            notes: &mut notes,
+        };
+        shape_element(drawn, &mut shape)?;
     }
     for picture in &frame.bitmaps[next_picture..] {
-        picture_element(picture, &mut body, &mut pictures)?;
+        picture_element(picture, &mut body, &mut defs, &mut ids, &mut pictures)?;
     }
 
     let mut text = format!(
@@ -94,49 +102,91 @@ pub fn frame_svg(
     Ok(Svg { text, notes })
 }
 
-fn shape_element(
-    drawn: &DrawnShape<'_>,
-    body: &mut String,
-    defs: &mut String,
-    gradients: &mut usize,
-    notes: &mut Vec<String>,
-) {
+/// Counters for the ids of the definitions a frame needs, so each is unique in the file.
+#[derive(Default)]
+struct Ids {
+    gradients: usize,
+    patterns: usize,
+    fill_clips: usize,
+    pictures: usize,
+}
+
+/// Where a shape writes: its drawing, its definitions, and what the file leaves out.
+struct ShapeOut<'a> {
+    body: &'a mut String,
+    defs: &'a mut String,
+    ids: &'a mut Ids,
+    pictures: &'a mut HashMap<(BitmapId, u64), String>,
+    notes: &'a mut Vec<String>,
+}
+
+fn shape_element(drawn: &DrawnShape<'_>, out: &mut ShapeOut<'_>) -> Result<(), SvgError> {
     let shape: &Shape = &drawn.shape;
-    let fill = match shape.gradient() {
-        Some(gradient) => {
-            let id = format!("grad{gradients}");
-            *gradients += 1;
-            let (from, to) = (gradient.from().as_vec(), gradient.to().as_vec());
-            writeln!(
-                defs,
-                concat!(
-                    r#"<linearGradient id="{id}" gradientUnits="userSpaceOnUse" "#,
-                    r#"x1="{}" y1="{}" x2="{}" y2="{}">"#
-                ),
-                from.x,
-                from.y,
-                to.x,
-                to.y,
-                id = id
-            )
-            .ok();
-            for (offset, color) in [(0, gradient.start()), (1, gradient.end())] {
+    // Elements a fill needs before the shape is drawn (a picture that is not tiled).
+    let mut before = String::new();
+    let fill = match (shape.bitmap_fill(), drawn.fill_bitmap) {
+        // A bitmap fill whose picture is missing keeps the solid fill, as the renderer does.
+        (Some(fill), Some(picture)) => {
+            let href = picture_href(out.pictures, picture)?;
+            let (w, h) = (picture.width(), picture.height());
+            if fill.tiled() {
+                let id = format!("pat{}", out.ids.patterns);
+                out.ids.patterns += 1;
                 writeln!(
-                    defs,
-                    r#"<stop offset="{offset}" {}/>"#,
-                    paint("stop-color", color, 1.0)
+                    out.defs,
+                    r#"<pattern id="{id}" patternUnits="userSpaceOnUse" width="{w}" height="{h}" patternTransform="{}">"#,
+                    matrix(&fill.transform().as_affine().to_cols_array())
                 )
                 .ok();
+                writeln!(
+                    out.defs,
+                    r#"<image width="{w}" height="{h}" xlink:href="{href}" preserveAspectRatio="none"{}/>"#,
+                    rendering(fill.smooth())
+                )
+                .ok();
+                out.defs.push_str("</pattern>\n");
+                format!(r#"fill="url(#{id})""#)
+            } else {
+                // One picture, in its own rectangle: placed in the shape's space and clipped to the
+                // shape, so nothing of it shows beyond the outline.
+                let clip = format!("fillclip{}", out.ids.fill_clips);
+                out.ids.fill_clips += 1;
+                writeln!(
+                    out.defs,
+                    r#"<clipPath id="{clip}"><path d="{}" transform="{}"/></clipPath>"#,
+                    outline_data(shape),
+                    matrix(&drawn.transform.to_cols_array())
+                )
+                .ok();
+                let placed = drawn.transform * fill.transform().as_affine();
+                writeln!(
+                    before,
+                    r#"<g clip-path="url(#{clip})"><image width="{w}" height="{h}" xlink:href="{href}"{} transform="{}"/></g>"#,
+                    rendering(fill.smooth()),
+                    matrix(&placed.to_cols_array())
+                )
+                .ok();
+                r#"fill="none""#.to_owned()
             }
-            defs.push_str("</linearGradient>\n");
-            format!(r#"fill="url(#{id})""#)
         }
-        None => paint("fill", shape.fill(), 1.0),
+        _ => match shape.gradient() {
+            Some(gradient) => {
+                let id = format!("grad{}", out.ids.gradients);
+                out.ids.gradients += 1;
+                gradient_def(&id, &gradient, out.defs);
+                format!(r#"fill="url(#{id})""#)
+            }
+            None => paint("fill", shape.fill(), 1.0),
+        },
     };
+    // SVG cannot vary a stroke's width, so a stroke that varies is written as the outline it is
+    // drawn as, filled in its colour, right after the shape (same clips and group).
+    let variable = shape.stroke().and(shape.width_outline());
     let stroke = match shape.stroke() {
+        Some(_) if variable.is_some() => String::new(),
         Some(stroke) => {
             if stroke.style() != StrokeStyle::Solid {
-                notes.push(
+                out.notes.push(
                     "a dashed, dotted, stippled, hatched or otherwise patterned stroke is written as a solid line"
                         .to_owned(),
                 );
@@ -159,18 +209,60 @@ fn shape_element(
         }
         None => String::new(),
     };
-    let element = format!(
+    let mut element = format!(
         r#"<path d="{}" {fill}{stroke} transform="{}"/>"#,
-        path_data(shape.path()),
+        outline_data(shape),
         matrix(&drawn.transform.to_cols_array())
     );
-    body.push_str(&wrap_in_masks(&element, &drawn.clips));
-    body.push('\n');
+    if let (Some(outline), Some(stroke)) = (variable, shape.stroke()) {
+        element.push('\n');
+        element.push_str(&format!(
+            r#"<path d="{}" {} transform="{}"/>"#,
+            path_data(&outline),
+            paint("fill", stroke.color(), stroke.opacity()),
+            matrix(&drawn.transform.to_cols_array())
+        ));
+    }
+    out.body.push_str(&before);
+    out.body.push_str(&wrap_in_masks(&element, &drawn.clips));
+    out.body.push('\n');
+    Ok(())
+}
+
+/// The picture as a data URI, written once per bitmap in the file.
+fn picture_href(
+    pictures: &mut HashMap<(BitmapId, u64), String>,
+    picture: &Bitmap,
+) -> Result<String, SvgError> {
+    let identity = ColorTransform::default();
+    let key = (picture.id(), identity.fingerprint());
+    if let Some(href) = pictures.get(&key) {
+        return Ok(href.clone());
+    }
+    let href = png_data_uri(picture, &identity)?;
+    pictures.insert(key, href.clone());
+    Ok(href)
+}
+
+/// The `image-rendering` attribute for a picture: smooth when it is sampled, pixels when not.
+fn rendering(smooth: bool) -> &'static str {
+    if smooth {
+        ""
+    } else {
+        r#" image-rendering="pixelated""#
+    }
+}
+
+/// The data of a shape's outline, bent through its Asset Warp pins when it has them.
+fn outline_data(shape: &Shape) -> String {
+    path_data(&shape.drawn_path())
 }
 
 fn picture_element(
     picture: &DrawnBitmap<'_>,
     body: &mut String,
+    defs: &mut String,
+    ids: &mut Ids,
     pictures: &mut HashMap<(BitmapId, u64), String>,
 ) -> Result<(), SvgError> {
     // A picture inside an instance with a color effect is written recolored, once per color.
@@ -184,15 +276,51 @@ fn picture_element(
             href
         }
     };
-    let element = format!(
-        r#"<image width="{}" height="{}" xlink:href="{href}" opacity="{}" transform="{}"/>"#,
-        picture.bitmap.width(),
-        picture.bitmap.height(),
-        picture.opacity,
-        matrix(&picture.transform.to_cols_array())
-    );
-    body.push_str(&wrap_in_masks(&element, &picture.clips));
-    body.push('\n');
+    let (width, height) = (picture.bitmap.width(), picture.bitmap.height());
+    match picture.warp.filter(|warp| !warp.is_empty()) {
+        // A bent picture is its mesh: the picture once in the definitions, and each cell of it
+        // shown under the transform the warp gives it, clipped to the cell.
+        Some(warp) => {
+            let id = format!("pic{}", ids.pictures);
+            ids.pictures += 1;
+            writeln!(
+                defs,
+                r##"<image id="{id}" width="{width}" height="{height}" xlink:href="{href}"/>"##
+            )
+            .ok();
+            for (index, cell) in warp_mesh(warp, f64::from(width), f64::from(height))
+                .into_iter()
+                .enumerate()
+            {
+                let [x0, y0, x1, y1] = cell.rest;
+                let clip = format!("{id}cell{index}");
+                writeln!(
+                    defs,
+                    r##"<clipPath id="{clip}"><rect x="{x0}" y="{y0}" width="{}" height="{}"/></clipPath>"##,
+                    x1 - x0,
+                    y1 - y0
+                )
+                .ok();
+                let placed = picture.transform * cell.map;
+                let element = format!(
+                    r##"<use xlink:href="#{id}" opacity="{}" transform="{}" clip-path="url(#{clip})"/>"##,
+                    picture.opacity,
+                    matrix(&placed.to_cols_array())
+                );
+                body.push_str(&wrap_in_masks(&element, &picture.clips));
+                body.push('\n');
+            }
+        }
+        None => {
+            let element = format!(
+                r#"<image width="{width}" height="{height}" xlink:href="{href}" opacity="{}" transform="{}"/>"#,
+                picture.opacity,
+                matrix(&picture.transform.to_cols_array())
+            );
+            body.push_str(&wrap_in_masks(&element, &picture.clips));
+            body.push('\n');
+        }
+    }
     Ok(())
 }
 

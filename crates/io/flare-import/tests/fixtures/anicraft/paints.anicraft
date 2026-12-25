@@ -1,0 +1,42 @@
+{
+  "format": "anicraft",
+  "version": 6,
+  "generator": "AniCraft test fixture",
+  "paths": ["M0 0L50 0L50 50L0 50Z"],
+  "document": {
+    "stage": {"width": 200, "height": 100, "fps": 24.0, "background": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}},
+    "scenes": [
+      {"name": "Paints", "timeline": {"layers": [
+        {"id": 1, "name": "Fills", "keyframes": [
+          {"start": 0, "duration": 1, "elements": [
+            {"id": 1, "name": "linear", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+             "kind": {"Shape": {"path": 0, "merge": false, "stroke": null,
+               "fill": {"Linear": {"start": {"x": 0.0, "y": 0.0}, "end": {"x": 50.0, "y": 0.0},
+                 "stops": [{"offset": 0.0, "color": {"r": 1.0, "g": 0.0, "b": 0.0, "a": 1.0}},
+                           {"offset": 1.0, "color": {"r": 0.0, "g": 0.0, "b": 1.0, "a": 1.0}}],
+                 "spread": "Pad", "linear_rgb": false}}}}},
+            {"id": 2, "name": "radial", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 60.0, 0.0]},
+             "kind": {"Shape": {"path": 0, "merge": false, "stroke": null,
+               "fill": {"Radial": {"center": {"x": 25.0, "y": 25.0}, "radius": 25.0,
+                 "stops": [{"offset": 0.0, "color": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}},
+                           {"offset": 1.0, "color": {"r": 0.0, "g": 0.0, "b": 0.0, "a": 1.0}}],
+                 "spread": "Reflect", "linear_rgb": false, "focal": 0.0}}}}},
+            {"id": 3, "name": "picture", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 120.0, 0.0]},
+             "kind": {"Shape": {"path": 0, "merge": false, "stroke": null,
+               "fill": {"Bitmap": {"bitmap": 7, "repeat": true, "matrix": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}}}}}},
+            {"id": 4, "name": "caption", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+             "kind": {"Text": {"text": "hello"}}},
+            {"id": 5, "name": "eye", "transform": {"m": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]},
+             "kind": "Camera"}
+          ]}
+        ]}
+      ]}}
+    ],
+    "library": [],
+    "bitmaps": [
+      {"id": 7, "name": "dot", "width": 1, "height": 1,
+       "png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="}
+    ],
+    "sounds": [{"name": "click"}]
+  }
+}

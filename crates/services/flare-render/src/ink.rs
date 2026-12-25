@@ -23,7 +23,10 @@ pub fn ink_bounds(frame: &Frame<'_>, from: usize) -> Option<Viewport> {
             continue;
         }
         // A whole width rather than half, so a mitred corner is inside too.
-        let reach = drawn.shape.stroke().map_or(0.0, |s| s.width());
+        let reach = drawn
+            .shape
+            .stroke()
+            .map_or(0.0, |_| drawn.shape.stroke_reach() * 2.0);
         let local = bez_path(drawn.shape.path())
             .bounding_box()
             .inflate(reach, reach);

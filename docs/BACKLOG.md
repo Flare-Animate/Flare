@@ -60,7 +60,7 @@ calls it "AnimationCraft"; its README title is "Flare (Rust)"). The largest feat
 Its README, the part read in this session, lists:
 
 - Tools: Free Transform with skew, Distort and Envelope; 3D Rotation and Translation; Bone with
-  inverse kinematics; Asset Warp; Width; Magic Wand and Break Apart; Paint Brush modes; Fluid
+  inverse kinematics; Width; Magic Wand and Break Apart; Paint Brush modes; Fluid
   Brush; Gradient Transform; Camera and a free camera (VCam) that follows a named object.
 - Files: `.acx` (a ZIP of JSON parts and PNG), XFL and `.fla` import and export with custom eases,
   PNG, SVG, animated GIF, PNG sequence, video through ffmpeg, Publish Settings, HTML5 Canvas,
@@ -113,7 +113,7 @@ renders GIF, PNG and video (ffmpeg). Its model covers folders, masks, guides and
 motion and shape tweens (`motion.rs`, `shape_tween.rs`), buttons (`button.rs`), gradients,
 bitmaps, filters and blend modes (`filters.rs`), sound (`sound.rs`), layer tree (`layer_tree.rs`),
 and a frame-script subset (`script.rs`: stop, play, goto, next and previous frame, trace,
-navigateToURL). Not yet, by its README: bones, 3D, Asset Warp, input text, several documents, custom
+navigateToURL). Not yet, by its README: bones, 3D, input text, several documents, custom
 workspaces. Its layout follows Animate 2024's Essentials workspace.
 
 ### 6. OpenToonz (`opentoonz/opentoonz`)
@@ -210,12 +210,13 @@ found), **Not planned** (ROADMAP or PARITY says so).
 | XDTS timing sheet import and export | AnimationCraft (`xdts.rs`) | Gap | no match |
 | Sprite sheets (JSON hash, array, Starling XML) | AnimationCraft | Gap | no match; ROADMAP lower priority (sprite export) |
 | Animated SVG (SMIL) and Lottie JSON | AnimationCraft | Gap | no match |
-| Editable keyboard shortcuts and shortcut sets | AnimationCraft (keyboard section), OpenToonz `shortcuts/*.ini` | Partial | `ShortcutMap` (`flare-menubar/src/shortcuts/`) holds four sets, conflict checks and a validated file; the Keyboard Shortcuts window edits it, tool letters follow it; Ctrl/Alt chords are still fixed key handling in `furniture.rs` and the macOS native menu |
+| Editable keyboard shortcuts and shortcut sets | AnimationCraft (keyboard section), OpenToonz `shortcuts/*.ini` | Partial | `ShortcutMap` (`flare-menubar/src/shortcuts/`) holds nine sets, conflict checks and a validated file; the Keyboard Shortcuts window edits it, tool letters follow it; Ctrl/Alt chords are still fixed key handling in `furniture.rs` and the macOS native menu |
 | Scripting: sandboxed frame scripts, Script Console, JSFL | AnimationCraft (`ac-script`), minnamate frame-script subset | Gap | not built; ROADMAP lists ActionScript 3 as lower priority |
 | Lip sync (mouth-shape workflow) | AnimationCraft, `original/` (`ac_audio` heuristic, Rhubarb adapter) | Partial | `flare_audio::lipsync`, `flare_tools::lipsync`, `flare_runtime::lip_sync`: ten shapes, Rhubarb or the built-in analysis, every surface; the mapping is not saved in the project (SURFACES) |
-| Shape hints | AnimationCraft | Partial | `flare-eval/src/morph.rs` mentions shape hints; ROADMAP says not done |
-| Free Transform Distort and Envelope | AnimationCraft | Gap | no match for Distort or Envelope in the code |
-| Gradient Transform tool | AnimationCraft, nflare | Partial | gradient fills exist (50 files); the tool is ROADMAP lower priority |
+| Shape hints | AnimationCraft | Built | `flare_document::hints`, `flare_eval::morph_hints`, `flare_tools::hints`: the morph, the stage's dots and Modify > Shape, `flare hint`, the `hint_*` MCP tools and `.anicraft` import (schema 13); see [decisions/SHAPE-HINTS.md](decisions/SHAPE-HINTS.md) |
+| Rectangle and Oval Primitives | AnimationCraft (ADR 0142) | Built | `flare_document::primitive` (the outline and its placement), `flare_tools::primitive` (draw, set, handles, Break Apart), the handles and Properties on desktop and browser, `flare draw rect-primitive` and `oval-primitive`, `flare primitive`, the `*_primitive` MCP tools and `.anicraft` import (schema 14); see SURFACES |
+| Free Transform Distort and Envelope | AnimationCraft | Built | `flare_document::envelope`, `flare_tools::envelope`: Modify > Transform > Envelope and Distort on the desktop and in the browser, `flare envelope` and `flare distort`, `envelope_bend` and `distort_bend`; the bends are baked into the outlines (SURFACES) |
+| Gradient Transform tool | AnimationCraft, nflare | Built | the handles of a gradient's ends and a picture fill's origin (`flare_tools::gradient_transform`); Animate's width, height, skew and rotate handles are not |
 | Find and Replace | AnimationCraft (not checked), ROADMAP lower priority | Gap | dock pane `Pane::FindReplace` (`flare-dock/src/lib.rs`) and an empty `find_replace_panel` stub (`flare-animate/src/workspace/panels/info.rs`); no behaviour |
 | Stop motion camera capture | OpenToonz `stopmotion`, `flare-stopmotion` | Partial | `NoCamera` refuses by name (SURFACES) |
 | Toonz import (`.tnz`, `.pli`, `.tlv`) | OpenToonz | Partial | `flare-toonz` reads headers; levels not decoded (ROADMAP) |
@@ -237,13 +238,13 @@ approach" names the library tests (with failure paths) and the wiring tests the 
 
 ### WP-1 Editable keyboard shortcuts (S, high)
 
-- **Goal:** the shortcut table can be edited and saved, with named sets (`flare`, `animate`,
-  `opentoonz`, which profiles name).
+- **Goal:** the shortcut table can be edited and saved, with named sets (`flare`, `opentoonz`,
+  `animate`, `tahoma`, `adobe`, `flash`, `harmony`, `retas`, `flipaclip`, which profiles name).
 - **Read in reference:** AnimationCraft README "Keyboard" section; OpenToonz `stuff/config/shortcuts/`
   (the `.ini` set format, BSD).
 - **Target:** `flare-input` (foundation: key parsing and maps) and `flare-menubar` (presentation:
   the table), with settings stored in `flare-recent`'s neighbour config, whichever fits.
-- **Surfaces:** desktop yes, browser yes (same workspace); CLI and MCP n/a (no keys).
+- **Surfaces:** desktop yes, browser yes (same workspace); CLI and MCP list, export and edit them.
 - **Test approach:** map round trip, conflict detection, a rejected duplicate leaves the map
   unchanged, a corrupt file falls back to the default set with a message.
 - **Licence:** OpenToonz format and AnimationCraft behaviour are portable; write the parser fresh.

@@ -109,7 +109,12 @@ pub fn run(
             EffectKind::Output => {
                 return Ok(inputs.pop().unwrap_or_else(|| blank.clone()));
             }
-            _ => apply(&in_pixels(node, space.scale)?, inputs, space, frame),
+            _ => apply(
+                &in_pixels(&node.at_frame(frame), space.scale)?,
+                inputs,
+                space,
+                frame,
+            ),
         };
         made.insert(id, picture);
     }

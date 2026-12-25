@@ -26,3 +26,4 @@ lipsync-done-rhubarb =
         [one] Sincronizado con Rhubarb Lip Sync: { $n } fotograma clave.
        *[other] Sincronizado con Rhubarb Lip Sync: { $n } fotogramas clave.
     }
+lipsync-pick-graphic = Selecciona una instancia de gráfico con los dibujos de la boca para sincronizarla con un sonido.

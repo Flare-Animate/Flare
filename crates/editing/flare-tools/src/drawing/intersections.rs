@@ -9,6 +9,7 @@ use i_overlay::float::slice::FloatSlice;
 
 use super::{DrawRefusal, Merged};
 use crate::common::cut::{Contour, fill_piece, hull, hulls_meet, path_of, subpaths};
+use crate::common::cut_width::piece_profile;
 
 type Run = Vec<DVec2>;
 const EPS: f64 = 1e-8;
@@ -94,6 +95,23 @@ fn divide(
     if cutters.is_empty() {
         return Ok(None);
     }
+    if shape.stroke().is_some() && !shape.fill_is_invisible() {
+        // Break Apart leaves a fill and its outline as one shape. They are divided apart, as
+        // each is by itself, so that cutting the outline does not lose the fill.
+        let (fill, line) = super::merge::split(shape);
+        let mut changed = false;
+        let mut both = Vec::new();
+        for part in [fill, line].into_iter().flatten() {
+            match divide(&part, cutters, budget)? {
+                Some(parts) => {
+                    changed = true;
+                    both.extend(parts);
+                }
+                None => both.push(part),
+            }
+        }
+        return Ok(changed.then_some(both));
+    }
     if let Some(ink) = shape.stroke() {
         let mut changed = false;
         let mut result = Vec::new();
@@ -103,18 +121,27 @@ fn divide(
             if result.len() + parts.len() > MAX_ELEMENTS {
                 return Err(DrawRefusal::TooMany);
             }
-            result.extend(parts);
+            // A varying stroke: each piece keeps the part of its profile it covers.
+            let line: Contour = run.iter().map(|p| p.to_array()).collect();
+            result.extend(parts.into_iter().map(|part| {
+                let piece: Contour = part.iter().map(|p| p.to_array()).collect();
+                let width = shape.width().and_then(|w| piece_profile(w, &line, &piece));
+                (piece, width)
+            }));
         }
         if !changed {
             return Ok(None);
         }
         let mut shapes = Vec::new();
-        for part in result {
-            let path = path_of(&[part.into_iter().map(|p| p.to_array()).collect()], false)
-                .ok_or(DrawRefusal::TooMany)?;
+        for (piece, width) in result {
+            let path = path_of(&[piece], false).ok_or(DrawRefusal::TooMany)?;
             let line = Shape::new(ShapeId::new(), path, Rgba8::TRANSPARENT)
                 .map_err(|_| DrawRefusal::TooMany)?;
-            shapes.push(line.with_stroke(ink).merged(true));
+            let line = line.with_stroke(ink).merged(true);
+            shapes.push(match width {
+                Some(width) => line.with_width(width),
+                None => line,
+            });
         }
         return Ok(Some(shapes));
     }
@@ -240,6 +267,7 @@ fn join_straight(mut merged: Merged) -> Merged {
         if let [PathSegment::MoveTo(a), PathSegment::LineTo(b)] = s.path()
             && let Some(ink) = s.stroke()
             && ink.style() == StrokeStyle::Solid
+            && s.width().is_none()
         {
             straight.insert(i, ([a.as_vec(), b.as_vec()], ink));
         }

@@ -56,13 +56,7 @@ fn a_sound_goes_on_a_new_layer_or_starts_on_one_that_is_there() {
     f.session.apply(placed.commands).expect("applies");
     let new = layers(&f).last().expect("bottom").clone();
     assert_eq!((new.id(), new.name()), (placed.layer, "beat"));
-    assert_eq!(
-        new.cues(),
-        &[SoundCue {
-            start: 6,
-            sound: id
-        }]
-    );
+    assert_eq!(new.cues(), &[SoundCue::new(6, id)]);
 
     // On the drawing's layer, beside its frames, which stay.
     let on = place(
@@ -75,13 +69,7 @@ fn a_sound_goes_on_a_new_layer_or_starts_on_one_that_is_there() {
     .expect("placed");
     f.session.apply(on.commands).expect("applies");
     let drawing = layers(&f)[0].clone();
-    assert_eq!(
-        drawing.cues(),
-        &[SoundCue {
-            start: 2,
-            sound: id
-        }]
-    );
+    assert_eq!(drawing.cues(), &[SoundCue::new(2, id)]);
     assert_eq!(drawing.spans().len(), 1, "the drawing is untouched");
     // A second sound on the same frame of that layer is refused.
     assert_eq!(
@@ -122,13 +110,7 @@ fn a_sound_moves_along_its_row_to_another_row_or_to_a_new_one_in_one_step() {
             .map(|l| l.cues().to_vec())
             .expect("layer")
     };
-    assert_eq!(
-        cues(&f, own),
-        vec![SoundCue {
-            start: 10,
-            sound: id
-        }]
-    );
+    assert_eq!(cues(&f, own), vec![SoundCue::new(10, id)]);
     // Onto the drawing's row.
     let (commands, onto) = move_cue(
         f.session.document(),
@@ -142,33 +124,15 @@ fn a_sound_moves_along_its_row_to_another_row_or_to_a_new_one_in_one_step() {
     f.session.apply(commands).expect("applies");
     assert_eq!(onto, f.layer);
     assert!(cues(&f, own).is_empty(), "gone from where it was");
-    assert_eq!(
-        cues(&f, f.layer),
-        vec![SoundCue {
-            start: 3,
-            sound: id
-        }]
-    );
+    assert_eq!(cues(&f, f.layer), vec![SoundCue::new(3, id)]);
     assert!(f.session.undo(), "one undo step");
-    assert_eq!(
-        cues(&f, own),
-        vec![SoundCue {
-            start: 10,
-            sound: id
-        }]
-    );
+    assert_eq!(cues(&f, own), vec![SoundCue::new(10, id)]);
     // Below the layers, onto a new one.
     let (commands, onto) =
         move_cue(f.session.document(), f.scene, own, 10, Track::NewLayer, 20).expect("moved");
     f.session.apply(commands).expect("applies");
     assert_ne!(onto, own);
-    assert_eq!(
-        cues(&f, onto),
-        vec![SoundCue {
-            start: 20,
-            sound: id
-        }]
-    );
+    assert_eq!(cues(&f, onto), vec![SoundCue::new(20, id)]);
     assert!(cues(&f, own).is_empty());
 }
 
@@ -224,4 +188,31 @@ fn a_sound_on_the_timeline_cannot_be_removed_and_one_off_it_can() {
     let commands = remove(f.session.document(), AssetId::Sound(id)).expect("removable");
     f.session.apply(commands).expect("applies");
     assert!(f.session.document().sounds().is_empty());
+}
+
+#[test]
+fn a_cue_is_stretched_in_one_step_and_its_bar_grows_with_it() {
+    let mut f = fixture();
+    let id = beat(&mut f);
+    let placed = place(
+        f.session.document(),
+        f.scene,
+        AssetId::Sound(id),
+        Track::NewLayer,
+        0,
+    )
+    .expect("placed");
+    f.session.apply(placed.commands).expect("applies");
+    let twice = flare_document::Stretch::new(200).expect("stretch");
+    let commands =
+        stretch_cue(f.session.document(), f.scene, placed.layer, 0, twice).expect("stretched");
+    f.session.apply(commands).expect("applies");
+    let cue = layers(&f).last().expect("layer").cues()[0];
+    assert_eq!(cue.stretch, twice);
+    assert_eq!(cue.played_seconds(2.0), 4.0);
+    // Heard at frame 70 now (past the two seconds it was), and asking again changes nothing.
+    assert!(cue_at(f.session.document(), f.scene, placed.layer, 70).is_some());
+    let again = stretch_cue(f.session.document(), f.scene, placed.layer, 0, twice).expect("same");
+    assert!(again.is_empty());
+    assert!(stretch_cue(f.session.document(), f.scene, placed.layer, 5, twice).is_err());
 }

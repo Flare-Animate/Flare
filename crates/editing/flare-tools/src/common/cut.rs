@@ -3,6 +3,7 @@
 //! outlined shape is a fill and a line, as erasing does in Animate: the cut edge of a fill gets no
 //! outline of its own.
 
+use super::cut_width::{owner, piece_profile};
 use flare_core::{DocumentPoint, Rgba8, ShapeId};
 use flare_document::{MAX_SEGMENTS, PathSegment, Shape};
 use glamx::DVec2;
@@ -219,7 +220,22 @@ pub fn cut(shape: &Shape, eraser: &[Vec<DVec2>]) -> Cut {
                     boundary_included: false,
                 },
             );
-            if !outside.is_empty() {
+            if let Some(width) = shape.width() {
+                // A varying stroke: each piece keeps the part of its profile it covers.
+                for piece in &outside {
+                    let profile = piece
+                        .first()
+                        .and_then(|p| owner(&lines, *p))
+                        .and_then(|i| piece_profile(width, lines.get(i)?, piece));
+                    let made = path_of(std::slice::from_ref(piece), false)
+                        .and_then(|path| Shape::new(ShapeId::new(), path, Rgba8::TRANSPARENT).ok())
+                        .map(|s| s.with_stroke(stroke).merged(shape.is_merged()));
+                    left.push(match (made, profile) {
+                        (Some(s), Some(p)) => Some(s.with_width(p)),
+                        (made, _) => made,
+                    });
+                }
+            } else if !outside.is_empty() {
                 let line = path_of(&outside, false)
                     .and_then(|path| Shape::new(ShapeId::new(), path, Rgba8::TRANSPARENT).ok())
                     .map(|s| s.with_stroke(stroke).merged(shape.is_merged()));
@@ -237,15 +253,76 @@ pub fn cut(shape: &Shape, eraser: &[Vec<DVec2>]) -> Cut {
     }
 }
 
-/// The fill of `shape` over `rest`, its colour or gradient kept, with no line. What is left of
+/// The fill of `shape` over `rest`, its colour, gradient or bitmap kept, with no line. What is left of
 /// merged drawing is merged drawing still.
 pub(crate) fn fill_piece(shape: &Shape, rest: &[Contour]) -> Option<Shape> {
     let path = path_of(rest, true)?;
     let piece = Shape::new(ShapeId::new(), path, shape.fill())
         .ok()?
         .merged(shape.is_merged());
-    Some(match shape.gradient() {
-        Some(gradient) => piece.with_gradient(gradient),
-        None => piece,
+    Some(match (shape.bitmap_fill(), shape.gradient()) {
+        (Some(bitmap), _) => piece.with_bitmap_fill(bitmap),
+        (None, Some(gradient)) => piece.with_gradient(gradient),
+        (None, None) => piece,
     })
+}
+
+/// What of `shape` lies inside the closed outlines `area`: its fill over the area and its line's
+/// stretches inside it, as separate pieces, in drawing order. What [`cut`] takes away, kept; text
+/// keeps nothing.
+pub(crate) fn inside(shape: &Shape, area: &[Vec<DVec2>]) -> Vec<Shape> {
+    let area: Vec<Contour> = area
+        .iter()
+        .filter(|outline| outline.len() >= 3)
+        .map(|outline| outline.iter().map(|p| [p.x, p.y]).collect())
+        .collect();
+    if area.is_empty() || shape.text().is_some() {
+        return Vec::new();
+    }
+    let parts = subpaths(shape.path());
+    let mut kept = Vec::new();
+    if !shape.fill_is_invisible() {
+        let areas: Vec<Contour> = parts
+            .iter()
+            .map(|(c, _)| c.clone())
+            .filter(|c| c.len() >= 3)
+            .collect();
+        let over: Vec<Contour> = areas
+            .overlay(&area, OverlayRule::Intersect, FillRule::NonZero)
+            .into_iter()
+            .flatten()
+            .collect();
+        if !over.is_empty()
+            && let Some(piece) = fill_piece(shape, &over)
+        {
+            kept.push(piece);
+        }
+    }
+    if let Some(stroke) = shape.stroke() {
+        let lines: Vec<Contour> = parts
+            .iter()
+            .map(|(c, closed)| {
+                let mut line = c.clone();
+                if *closed && c.first() != c.last() {
+                    line.extend(c.first().copied());
+                }
+                line
+            })
+            .collect();
+        let within = lines.clip_by(
+            &area,
+            FillRule::NonZero,
+            ClipRule {
+                invert: false,
+                boundary_included: false,
+            },
+        );
+        if let Some(line) = path_of(&within, false)
+            .and_then(|path| Shape::new(ShapeId::new(), path, Rgba8::TRANSPARENT).ok())
+            .map(|s| s.with_stroke(stroke).merged(shape.is_merged()))
+        {
+            kept.push(line);
+        }
+    }
+    kept
 }

@@ -158,7 +158,7 @@ fn sounds_stay_in_the_scene_on_the_new_layer() {
         Command::SetCues {
             scene,
             layer: ids[3],
-            cues: vec![SoundCue { start: 4, sound }],
+            cues: vec![SoundCue::new(4, sound)],
         },
     ])
     .expect("cue");
@@ -171,7 +171,7 @@ fn sounds_stay_in_the_scene_on_the_new_layer() {
         .iter()
         .find(|l| l.id() == done.layer)
         .expect("new layer");
-    assert_eq!(layer.cues(), &[SoundCue { start: 4, sound }]);
+    assert_eq!(layer.cues(), &[SoundCue::new(4, sound)]);
     let symbol = s.document().symbol(done.symbol).expect("made");
     assert!(symbol.timeline().layers()[0].cues().is_empty());
 }

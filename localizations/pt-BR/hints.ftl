@@ -1,0 +1,12 @@
+menu-item-add-shape-hint = Adicionar dica de forma
+menu-item-remove-shape-hint = Remover dica
+menu-item-remove-all-shape-hints = Remover todas as dicas
+hint-err-no-tween = Selecione um quadro de uma interpolação de forma, ou o quadro-chave onde ela termina, para editar as dicas de forma.
+hint-err-locked = Esta camada está bloqueada; desbloqueie-a para editar as dicas de forma.
+hint-err-full = Uma interpolação de forma tem no máximo 26 dicas de forma (de a a z).
+hint-err-no-shape = Este quadro-chave não tem uma forma onde colocar uma dica de forma.
+hint-err-no-hint = Não há essa dica de forma.
+hint-added = Dica de forma adicionada no centro das duas formas; arraste seus pontos até as bordas.
+hint-moved = Dica de forma movida.
+hint-removed = Dica de forma removida.
+hint-cleared = Todas as dicas de forma foram removidas.

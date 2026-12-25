@@ -3,7 +3,7 @@
 //! loop, at one frame, as a drag with the desktop app's Eraser does, in one undo step.
 
 use anyhow::{Context, Result, anyhow};
-use flare_core::LayerId;
+use flare_core::{LayerId, ShapeId};
 use flare_tools::eraser::vector::{self, VectorEraseError, VectorEraserType};
 use glamx::DVec2;
 use serde_json::{Value, json};
@@ -20,6 +20,8 @@ pub struct VectorEraseRequest {
     pub frame: u32,
     /// Only the shapes on this layer; every shown, unlocked layer without it.
     pub layer: Option<uuid::Uuid>,
+    /// Object Drawing shapes that are selected, which the Eraser takes; the others are spared.
+    pub selected: Vec<uuid::Uuid>,
 }
 
 /// Takes away what `request` covers and writes the project back. Taking nothing is an error,
@@ -46,6 +48,12 @@ pub fn vector_erase(path: &Path, request: &VectorEraseRequest) -> Result<Value> 
         &[area],
         request.kind.take(),
         request.layer.map(LayerId::from_uuid),
+        &request
+            .selected
+            .iter()
+            .copied()
+            .map(ShapeId::from_uuid)
+            .collect::<Vec<_>>(),
     );
     if commands.is_empty() {
         return Err(refuse(VectorEraseError::NothingTaken));

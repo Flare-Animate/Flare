@@ -283,7 +283,7 @@ fn the_library_draws_a_preview_of_the_selected_symbol_once_per_change() {
     ws.confirm_symbol_dialog();
     let symbol = ws.library.selected.expect("the new symbol is selected");
     let first = ws.symbol_preview(&ctx, symbol).expect("a preview");
-    assert!(first.size()[0] > 0 && first.size()[1] > 0);
+    assert!(first.resolution()[0] > 0 && first.resolution()[1] > 0);
     // Same project, same texture; an edit makes a new one.
     let again = ws.symbol_preview(&ctx, symbol).expect("a preview");
     assert_eq!(first.id(), again.id());

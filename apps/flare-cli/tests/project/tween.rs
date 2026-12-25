@@ -103,3 +103,41 @@ fn set_interpolation_and_inbetween_edit_the_file_and_refuse_bad_requests() {
     let info = json(&["info", &file]);
     assert!(info.to_string().len() > 2);
 }
+
+#[test]
+fn one_part_of_a_tween_takes_an_ease_of_its_own_and_gives_it_back() {
+    let dir = tempfile::tempdir().expect("dir");
+    let file = two_keyframes(dir.path());
+    let set = |args: &[&str]| {
+        let mut all = vec!["tween", "set-interpolation", file.as_str(), "--at", "0"];
+        all.extend_from_slice(args);
+        json(&all)
+    };
+    let scale = set(&["--property", "scale", "--family", "back", "--easing", "out"]);
+    assert_eq!(scale["property_eases"], serde_json::json!(["scale"]));
+    let both = set(&["--property", "rotation", "--family", "elastic"]);
+    assert_eq!(
+        both["property_eases"],
+        serde_json::json!(["rotation", "scale"])
+    );
+    set(&["--property", "rotation", "--clear"]);
+    let last = set(&["--property", "scale", "--clear"]);
+    assert_eq!(
+        last["property_eases"],
+        serde_json::json!([]),
+        "one ease for all again"
+    );
+    let bad = run(&[
+        "tween",
+        "set-interpolation",
+        &file,
+        "--at",
+        "0",
+        "--property",
+        "skew",
+        "--family",
+        "quad",
+    ]);
+    assert!(!bad.status.success());
+    assert!(String::from_utf8_lossy(&bad.stderr).contains("position, rotation, scale or color"));
+}

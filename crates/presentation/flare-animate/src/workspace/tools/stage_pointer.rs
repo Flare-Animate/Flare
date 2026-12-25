@@ -51,7 +51,9 @@ pub(in crate::workspace) fn stage_pointer(tool: Tool, rubs: bool) -> StagePointe
     // Every tool is named, so a new one has to choose its pointer.
     match tool {
         Tool::Select => StagePointer::Arrow,
-        Tool::Brush | Tool::Pencil | Tool::Blur | Tool::Smudge => StagePointer::Tip,
+        Tool::Brush | Tool::Pencil | Tool::PaintBrush | Tool::Blur | Tool::Smudge => {
+            StagePointer::Tip
+        }
         Tool::Eraser if rubs => StagePointer::Tip,
         // Faucet deletes what is clicked; a vector eraser's Rectangle and Freehand draw a box or
         // loop round what they take.
@@ -65,12 +67,19 @@ pub(in crate::workspace) fn stage_pointer(tool: Tool, rubs: bool) -> StagePointe
         Tool::Subselection => picture("tool-subselection", 6.5, 3.8),
         // The circle drawn around the pointer shows where a pull reaches; this marks its middle.
         Tool::Magnet => marked("tool-magnet"),
+        Tool::AssetWarp => marked("tool-asset-warp"),
+        Tool::Width => marked("tool-width"),
+        Tool::Warp => marked("tool-warp-grid"),
+        Tool::BendLine => marked("tool-bend-line"),
+        Tool::GradientTransform => marked("tool-gradient-transform"),
         Tool::Hand => picture("tool-hand", 12.4, 12.0),
         // The middle of the turning arrows.
         Tool::RotateView => picture("tool-rotate-view", 12.0, 12.0),
         Tool::Zoom => picture("tool-zoom", 10.5, 10.5),
         Tool::Rectangle => marked("tool-rectangle"),
         Tool::Ellipse => marked("tool-oval"),
+        Tool::RectanglePrimitive => marked("tool-rectangle-primitive"),
+        Tool::OvalPrimitive => marked("tool-oval-primitive"),
         Tool::PolyStar => marked("tool-polystar"),
         Tool::Polygon => marked("tool-polygon"),
         Tool::Line => marked("tool-line"),

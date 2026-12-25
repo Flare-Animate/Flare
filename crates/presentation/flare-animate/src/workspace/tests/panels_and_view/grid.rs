@@ -147,11 +147,16 @@ fn the_grid_settings_are_kept_with_the_preferences_and_old_files_still_read() {
     let tint = egui::Color32::from_rgba_unmultiplied(10, 20, 30, 128);
     ws.set_grid_spacing(12.0, 30.0);
     ws.set_grid_color(Some(tint));
+    ws.display.grid_over_artwork = false;
     let json = ws.preferences_json().expect("json");
     let mut other = workspace();
     other.restore_preferences(&json).expect("restore");
     assert_eq!(other.grid_spacing(), Vec2::new(12.0, 30.0));
     assert_eq!(other.grid_color(), Some(tint));
+    assert!(
+        !other.display.grid_over_artwork,
+        "under the artwork was kept"
+    );
     // A file from before the grid had two spacings and a color: one spacing for both, automatic.
     other
         .restore_preferences(r#"{"grid_size": 15.0}"#)
@@ -160,14 +165,59 @@ fn the_grid_settings_are_kept_with_the_preferences_and_old_files_still_read() {
     assert_eq!(other.grid_color(), None);
 }
 
+/// Where the first grid line and the stage's artwork are painted, in the order of one pass's
+/// shapes: the smaller index is painted first, so under everything painted later.
+fn grid_and_artwork_order(ws: &mut Workspace, ink: egui::Color32) -> (usize, usize) {
+    let ctx = egui::Context::default();
+    let mut order = (0, 0);
+    for step in 0..3 {
+        let mut out = ctx.run_ui(input(f64::from(step) * 0.1, vec![]), |ui| ws.show(ui));
+        out.textures_delta.clear();
+        let texture = ws.texture.as_ref().map(|t| t.handle.id());
+        let grid = out.shapes.iter().position(|s| {
+            matches!(
+                &s.shape,
+                egui::epaint::Shape::LineSegment { stroke, .. } if stroke.color == ink
+            )
+        });
+        let art = out.shapes.iter().position(|s| {
+            matches!(
+                &s.shape,
+                egui::epaint::Shape::Mesh(m) if Some(m.texture_id) == texture
+            )
+        });
+        if let (Some(grid), Some(art)) = (grid, art) {
+            order = (grid, art);
+        }
+    }
+    order
+}
+
+#[test]
+fn the_grid_shows_over_the_artwork_or_under_it_as_asked() {
+    let red = egui::Color32::from_rgb(200, 0, 0);
+    let mut ws = workspace();
+    ws.perform(MenuAction::ToggleGrid);
+    ws.set_grid_color(Some(red));
+    let (grid, art) = grid_and_artwork_order(&mut ws, red);
+    assert!(
+        grid > art,
+        "by default the grid is an overlay over the drawing"
+    );
+    ws.display.grid_over_artwork = false;
+    let (grid, art) = grid_and_artwork_order(&mut ws, red);
+    assert!(grid < art, "under the drawing it is painted before it");
+}
+
 /// Where a button named `name` is, by what a screen reader is told.
 fn button_named(ws: &mut Workspace, ctx: &egui::Context, name: &str) -> Option<Pos2> {
     ctx.enable_accesskit();
     let mut found = None;
     for step in 0..3 {
-        let mut out = ctx.run_ui(input(10.0 + f64::from(step) * 0.1, vec![]), |ui| {
-            ws.show(ui)
-        });
+        let mut out = ctx.run_ui(
+            input(now(ctx) + 0.1 + f64::from(step) * 0.1, vec![]),
+            |ui| ws.show(ui),
+        );
         out.textures_delta.clear();
         if let Some(update) = out.platform_output.accesskit_update {
             found = update
@@ -181,7 +231,13 @@ fn button_named(ws: &mut Workspace, ctx: &egui::Context, name: &str) -> Option<P
     found
 }
 
-fn click(ws: &mut Workspace, ctx: &egui::Context, at: Pos2, time: f64) {
+/// The time of the last pass: egui's hover animations assume time only moves forward.
+fn now(ctx: &egui::Context) -> f64 {
+    ctx.input(|i| i.time)
+}
+
+fn click(ws: &mut Workspace, ctx: &egui::Context, at: Pos2) {
+    let time = now(ctx) + 1.0;
     let press = |pressed| Event::PointerButton {
         pos: at,
         button: egui::PointerButton::Primary,
@@ -201,7 +257,7 @@ fn the_arrow_by_the_grid_button_opens_its_settings_and_reset_puts_them_back() {
     ws.set_grid_spacing(40.0, 60.0);
     ws.set_grid_color(Some(egui::Color32::RED));
     let arrow = button_named(&mut ws, &ctx, "Grid settings").expect("the arrow is in the bar");
-    click(&mut ws, &ctx, arrow, 1.0);
+    click(&mut ws, &ctx, arrow);
     let reset = button_named(&mut ws, &ctx, "Reset grid").expect("the popup is open");
     for name in ["Horizontal spacing", "Vertical spacing", "Automatic color"] {
         assert!(
@@ -209,13 +265,13 @@ fn the_arrow_by_the_grid_button_opens_its_settings_and_reset_puts_them_back() {
             "{name} is in the popup"
         );
     }
-    click(&mut ws, &ctx, reset, 20.0);
+    click(&mut ws, &ctx, reset);
     assert_eq!(ws.grid_spacing(), Vec2::splat(20.0));
     assert_eq!(ws.grid_color(), None);
 }
 
 fn drawn_text(ws: &mut Workspace, ctx: &egui::Context) -> Vec<String> {
-    let mut out = ctx.run_ui(input(15.0, vec![]), |ui| ws.show(ui));
+    let mut out = ctx.run_ui(input(now(ctx) + 0.1, vec![]), |ui| ws.show(ui));
     out.textures_delta.clear();
     out.shapes
         .iter()
@@ -244,7 +300,7 @@ fn the_grid_can_be_painted_below_the_stage_texture() {
     let ctx = egui::Context::default();
     run(&mut ws, &ctx, 0.);
     for over in [true, false] {
-        ws.display.grid_over = over;
+        ws.display.grid_over_artwork = over;
         let mut out = ctx.run_ui(input(1., vec![]), |ui| ws.show(ui));
         out.textures_delta.clear();
         let texture = ws.texture.as_ref().expect("picture").handle.id();

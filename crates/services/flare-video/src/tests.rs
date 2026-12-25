@@ -68,7 +68,7 @@ fn with_sound(frames: u32, start: u32, bytes: Vec<u8>) -> Document {
     let scene = doc.scenes()[0].clone();
     let layer = scene.timeline().layers()[0]
         .clone()
-        .with_cues(vec![SoundCue { start, sound: id }])
+        .with_cues(vec![SoundCue::new(start, id)])
         .expect("cues");
     let scene = Scene::new(scene.id(), "S", Timeline::new(vec![layer]));
     Document::new(doc.id(), doc.frame_rate(), vec![scene], vec![])

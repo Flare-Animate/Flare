@@ -6,7 +6,7 @@
 //! own blend. Anything else, or two contents that do not pair up, gives `None`.
 
 use flare_core::{DocumentPoint, InstanceId, ShapeId, Transform2D};
-use flare_document::{Content, Instance, PathSegment, Shape};
+use flare_document::{Content, Instance, PathSegment, Shape, ShapeHint};
 use flare_tween::{Easing, Interpolation, MAX_POINTS, Params, SequenceOptions, StrokePoint};
 
 /// The polyline's points, if the path is exactly one open `MoveTo` then `LineTo`s.
@@ -30,9 +30,14 @@ fn polyline(path: &[PathSegment]) -> Option<Vec<StrokePoint>> {
     (points.len() >= 2).then_some(points)
 }
 
-fn shape_between(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
-    let path = match (polyline(a.path()), polyline(b.path())) {
-        (Some(from), Some(to)) => {
+fn shape_between(a: &Shape, b: &Shape, hints: &[ShapeHint], t: f64) -> Option<Shape> {
+    // Shape hints steer the contour morph, so a hinted tween never takes the point sequence.
+    let sequence = match (hints.is_empty(), polyline(a.path()), polyline(b.path())) {
+        (true, Some(from), Some(to)) => Some((from, to)),
+        _ => None,
+    };
+    let path = match sequence {
+        Some((from, to)) => {
             let options = SequenceOptions {
                 factor: t.clamp(0.0, 1.0),
                 interpolation: Interpolation::Linear,
@@ -52,26 +57,53 @@ fn shape_between(a: &Shape, b: &Shape, t: f64) -> Option<Shape> {
             }
             path
         }
-        _ => return crate::morph(a, b, t).and_then(|m| renewed(&m, m.path().to_vec())),
+        _ => {
+            let morphed = crate::morph_hinted(a, b, hints, t)?;
+            return renewed(
+                &morphed,
+                morphed.path().to_vec(),
+                morphed.warp().cloned(),
+                morphed.width().cloned(),
+            );
+        }
     };
-    renewed(a, path)
-}
-
-/// `like`'s paint on `path`, under a new identity.
-fn renewed(like: &Shape, path: Vec<PathSegment>) -> Option<Shape> {
-    Some(
-        Shape::new(ShapeId::new(), path, like.fill())
-            .ok()?
-            .painted_like(like),
+    renewed(
+        a,
+        path,
+        crate::morph::warp_between(a, b, t),
+        crate::morph::width_between(a, b, t),
     )
 }
 
-pub fn inbetween_content(a: &Content, b: &Content, t: f64) -> Option<Content> {
+/// `like`'s paint on `path`, under a new identity, bent by `warp` when it has one and with the
+/// stroke width `width` (its own when `None`, as a uniform stroke has none).
+fn renewed(
+    like: &Shape,
+    path: Vec<PathSegment>,
+    warp: Option<flare_document::Warp>,
+    width: Option<flare_document::WidthProfile>,
+) -> Option<Shape> {
+    let shape = Shape::new(ShapeId::new(), path, like.fill())
+        .ok()?
+        .painted_like(like);
+    let shape = match width {
+        Some(width) => shape.with_width(width),
+        None => shape.without_width(),
+    };
+    Some(match warp {
+        Some(warp) => shape.with_warp(warp),
+        None => shape,
+    })
+}
+
+/// The content `t` of the way from `a` to `b`. `hints` are the shape hints of the tween that
+/// starts at `a` (empty for none); only a shape tween between two shapes reads them.
+pub fn inbetween_content(a: &Content, b: &Content, hints: &[ShapeHint], t: f64) -> Option<Content> {
     if !t.is_finite() {
         return None;
     }
     match (a, b) {
-        (Content::Shape(x), Content::Shape(y)) => shape_between(x, y, t).map(Content::Shape),
+        (Content::Shape(x), Content::Shape(y)) => shape_between(x, y, hints, t).map(Content::Shape),
         (Content::Instance(x), Content::Instance(y)) if x.symbol() == y.symbol() => {
             let m = crate::affine::interpolate(
                 x.transform().as_affine(),

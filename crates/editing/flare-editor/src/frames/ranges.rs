@@ -74,7 +74,26 @@ pub fn remove_frames(scene: SceneId, layer: &Layer, from: u32, to: u32) -> Optio
             cues,
         });
     }
-    Some(commands)
+    super::depth_keys::remove_keys(layer, from, to, scene, commands)
+}
+
+/// Clear Keyframe (Shift+F6) on frames `from..=to`: every keyframe that starts in them is cleared,
+/// as [`clear_keyframe`] clears one, first to last, as one change. `None` when none starts there.
+pub fn clear_keyframes(scene: SceneId, layer: &Layer, from: u32, to: u32) -> Option<Vec<Command>> {
+    let starts: Vec<u32> = layer
+        .spans()
+        .iter()
+        .map(FrameSpan::start)
+        .filter(|s| (from..=to).contains(s))
+        .collect();
+    if starts.is_empty() {
+        return None;
+    }
+    let mut out: Vec<FrameSpan> = layer.spans().to_vec();
+    for start in starts {
+        clear_in(&mut out, start)?;
+    }
+    Some(replace_spans(scene, layer, out))
 }
 
 /// Reverses the keyframes in frames `from..=to` of `layer`: the last becomes the first, with the
@@ -113,7 +132,11 @@ pub fn reverse_frames(
         let start = u32::try_from(u64::from(from) + stop - s.end())
             .map_err(|_| ReverseRefusal::NothingThere)?;
         // Every element stays; only the motion is rebuilt below.
-        let mut mirrored = s.held().retimed(start, s.duration()).with_interp(None);
+        let mut mirrored = s
+            .held()
+            .retimed(start, s.duration())
+            .with_interp(None)
+            .with_property_eases(None);
         // The tween that led from the span before this one into it now leads out of it.
         if let Some(before) = i.checked_sub(1).map(|b| touched[b])
             && before.end() == u64::from(s.start())
@@ -121,7 +144,8 @@ pub fn reverse_frames(
             mirrored = mirrored
                 .with_tween(before.tween())
                 .with_ease(before.ease().saturating_neg())
-                .with_interp(before.interp().map(|i| i.mirrored()));
+                .with_interp(before.interp().map(|i| i.mirrored()))
+                .with_property_eases(before.property_eases().map(|e| e.mirrored()));
         }
         out.push(mirrored);
     }

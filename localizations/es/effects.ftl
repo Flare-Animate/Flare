@@ -43,3 +43,7 @@ fx-param-speed = Velocidad
 fx-param-wind = Viento
 fx-param-sway = Vaivén
 fx-param-seed = Semilla
+fx-key-add = Poner un fotograma clave de este ajuste en este fotograma
+fx-key-remove = Quitar el fotograma clave de este ajuste en este fotograma
+fx-key-count = Animado: { $count } claves
+fx-key-hint = El rombo pone una clave en el fotograma del cabezal; entre claves el valor cambia poco a poco.

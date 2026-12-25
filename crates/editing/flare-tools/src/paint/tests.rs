@@ -51,17 +51,17 @@ fn a_gradient_fill_spans_the_outline_across_or_down() {
         end: RED,
         vertical: false,
     };
-    assert!(pour(&mut f, across));
+    assert!(pour(&mut f, across.clone()));
     let painted = shape_at(&f);
     let gradient = painted.gradient().expect("gradient");
-    let ends = |g: Gradient| (g.from().as_vec(), g.to().as_vec());
-    let (from, to) = ends(gradient);
+    let ends = |g: &Gradient| (g.from().as_vec(), g.to().as_vec());
+    let (from, to) = ends(&gradient);
     assert_eq!((from.x, from.y, to.x, to.y), (10.0, 20.0, 110.0, 20.0));
     assert_eq!((gradient.start(), gradient.end()), (BLUE, RED));
     assert!(!runs_vertically(&gradient));
     assert_eq!(painted.stroke(), Some(stroke), "the outline stays");
     assert!(
-        !pour(&mut f, across),
+        !pour(&mut f, across.clone()),
         "the same gradient again changes nothing"
     );
     let down = Fill::Linear {
@@ -71,7 +71,7 @@ fn a_gradient_fill_spans_the_outline_across_or_down() {
     };
     assert!(pour(&mut f, down));
     let gradient = shape_at(&f).gradient().expect("gradient");
-    let (from, to) = ends(gradient);
+    let (from, to) = ends(&gradient);
     assert_eq!((from.x, from.y, to.x, to.y), (10.0, 20.0, 10.0, 70.0));
     assert!(runs_vertically(&gradient));
     // A solid fill afterwards drops the gradient.
@@ -156,10 +156,59 @@ fn the_eyedropper_takes_a_gradient_whole() {
     let gradient = Gradient::linear(from, to, RED, BLUE).expect("gradient");
     let shape = Shape::rect(ShapeId::new(), 0.0, 0.0, 10.0, 10.0, RED)
         .expect("rect")
-        .with_gradient(gradient);
+        .with_gradient(gradient.clone());
     assert_eq!(
         sample(&shape, false, true, false),
-        Some(Sample::Fill(RED, Some(gradient)))
+        Some(Sample::Fill(RED, Some(gradient.clone())))
     );
     assert!(runs_vertically(&gradient));
+}
+
+#[test]
+fn a_radial_gradient_with_stops_is_poured_across_the_shape_and_a_flat_one_falls_back() {
+    use flare_document::{GradientKind, GradientStop, Spread};
+    let mut f = fixture();
+    add(&mut f, rect_span(0, 4, 10.0, 20.0, 100.0, 50.0));
+    let stops = vec![
+        GradientStop::new(0.0, RED).expect("stop"),
+        GradientStop::new(0.5, BLUE).expect("stop"),
+        GradientStop::new(1.0, Rgba8::opaque(0, 255, 0)).expect("stop"),
+    ];
+    let radial = Fill::Stops {
+        kind: GradientKind::Radial,
+        spread: Spread::Reflect,
+        stops: stops.clone(),
+        vertical: false,
+    };
+    assert!(pour(&mut f, radial.clone()));
+    let gradient = shape_at(&f).gradient().expect("a gradient");
+    assert_eq!(gradient.kind(), GradientKind::Radial);
+    assert_eq!(gradient.spread(), Spread::Reflect);
+    assert_eq!(gradient.stops().len(), 3);
+    // Centred on the shape, out to its side: 60 is the centre's x, 50 the radius.
+    assert_eq!(gradient.from().as_vec().x, 60.0);
+    assert_eq!(gradient.to().as_vec().x, 110.0);
+    assert!(
+        !pour(&mut f, radial),
+        "the same gradient again changes nothing"
+    );
+    // A shape with no width has no radius to run out to, so it takes its first colour instead.
+    let mut flat = fixture();
+    add(&mut flat, rect_span(0, 4, 0.0, 0.0, 0.0, 10.0));
+    let green = Rgba8::opaque(0, 255, 0);
+    let flat_stops = vec![
+        GradientStop::new(0.0, green).expect("stop"),
+        GradientStop::new(1.0, BLUE).expect("stop"),
+    ];
+    assert!(pour(
+        &mut flat,
+        Fill::Stops {
+            kind: GradientKind::Radial,
+            spread: Spread::Pad,
+            stops: flat_stops,
+            vertical: false,
+        }
+    ));
+    assert!(shape_at(&flat).gradient().is_none());
+    assert_eq!(shape_at(&flat).fill(), green);
 }

@@ -3,7 +3,9 @@
 
 use std::borrow::Cow;
 
-use flare_document::{ColorEffect, ColorTransform, Content, Instance, Layer, Shape, Tween};
+use flare_document::{
+    ColorEffect, ColorTransform, Content, Instance, Layer, Shape, Tween, TweenProperty,
+};
 use glamx::DAffine2;
 
 use crate::{EvalError, affine, guide, morph};
@@ -29,21 +31,49 @@ pub(crate) fn shape_at<'a>(
         span,
         f64::from(frame - span.start()) / f64::from(span.duration().get()),
     );
-    match morph::morph(shape, target, t) {
+    match morph::morph_hinted(shape, target, span.hints(), t) {
         // Not zero, so a step is never taken for the shape itself.
         Some(step) => (Cow::Owned(step), t.to_bits().max(1)),
         None => own,
     }
 }
 
+/// How far along each part of a classic tween is at `raw` (0 to 1) of its time: by the part's
+/// own ease when the parts ease separately, else all by the keyframe's.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Progress {
+    pub matrix: affine::Fractions,
+    pub color: f64,
+}
+
+impl Progress {
+    fn of(span: &flare_document::FrameSpan, raw: f64) -> Self {
+        let main = morph::span_fraction(span, raw);
+        let eases = span.property_eases();
+        let part = |p: TweenProperty| {
+            eases
+                .and_then(|e| e.get(p))
+                .map_or(main, |ease| ease.fraction(raw))
+        };
+        Self {
+            matrix: affine::Fractions {
+                position: part(TweenProperty::Position),
+                rotation: part(TweenProperty::Rotation),
+                scale: part(TweenProperty::Scale),
+            },
+            color: part(TweenProperty::Color),
+        }
+    }
+}
+
 /// Where a motion tween on `instance` is going at `frame`: the instance it ends at and how far
-/// along (eased) it is. `None` when the span does not tween or nothing it can tween to is next:
-/// the keyframe then holds.
+/// along (eased) each part is. `None` when the span does not tween or nothing it can tween to is
+/// next: the keyframe then holds.
 fn motion_target<'l>(
     layer: &'l Layer,
     frame: u32,
     instance: &Instance,
-) -> Option<(&'l Instance, f64)> {
+) -> Option<(&'l Instance, Progress)> {
     let span = layer.span_at(frame)?;
     if span.tween() != Tween::Linear {
         return None;
@@ -54,11 +84,8 @@ fn motion_target<'l>(
     if target.symbol() != instance.symbol() {
         return None;
     }
-    let t = morph::span_fraction(
-        span,
-        f64::from(frame - span.start()) / f64::from(span.duration().get()),
-    );
-    Some((target, t))
+    let raw = f64::from(frame - span.start()) / f64::from(span.duration().get());
+    Some((target, Progress::of(span, raw)))
 }
 
 /// Applies a linear motion tween toward the next adjacent span on the same layer.
@@ -78,8 +105,8 @@ pub(crate) fn tweened(
     let to = target.transform().as_affine();
     // With a guide the registration point rides the guide's path, from its start to its end,
     // instead of going straight from one position to the other.
-    let position = guide.and_then(|shape| guide::point_along(shape.path(), t));
-    affine::interpolate(from, to, t, position).ok_or(EvalError::UnsupportedTween(id))
+    let position = guide.and_then(|shape| guide::point_along(shape.path(), t.matrix.position));
+    affine::interpolate_parts(from, to, t.matrix, position).ok_or(EvalError::UnsupportedTween(id))
 }
 
 /// The color effect of `instance` at `frame`: its own, or on a motion tween blended toward the
@@ -89,7 +116,7 @@ pub(crate) fn tweened_color(layer: &Layer, frame: u32, instance: &Instance) -> C
     let from = instance.color_effect().transform();
     match motion_target(layer, frame, instance) {
         // Narrowed to f32 only here: a channel needs nothing finer.
-        Some((target, t)) => from.lerp(target.color_effect().transform(), t as f32),
+        Some((target, t)) => from.lerp(target.color_effect().transform(), t.color as f32),
         None => from,
     }
 }
@@ -107,10 +134,10 @@ pub fn tweened_instance(
     let Some((target, t)) = motion_target(layer, frame, instance) else {
         return Some((from, instance.color_effect()));
     };
-    let matrix = affine::interpolate(from, target.transform().as_affine(), t, None)?;
+    let matrix = affine::interpolate_parts(from, target.transform().as_affine(), t.matrix, None)?;
     let color = instance
         .color_effect()
-        .between(target.color_effect(), t as f32);
+        .between(target.color_effect(), t.color as f32);
     Some((matrix, color))
 }
 

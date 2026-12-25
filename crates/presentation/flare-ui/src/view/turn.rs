@@ -15,8 +15,9 @@ pub fn turn_shape(shape: &mut Shape, pivot: Pos2, rot: Rot2) {
     let turn = |p: &mut Pos2| *p = pivot + rot * (*p - pivot);
     match shape {
         // A band (a plot's filled range) turns only about the origin, and the stage paints none,
-        // so it stays as it is; a callback paints itself.
-        Shape::Noop | Shape::Callback(_) | Shape::Band(_) => {}
+        // so it stays as it is; a callback paints itself; a clear wipes an upright rectangle and the
+        // stage paints none.
+        Shape::Noop | Shape::Callback(_) | Shape::Band(_) | Shape::Clear(_) => {}
         Shape::Vec(shapes) => {
             for s in shapes {
                 turn_shape(s, pivot, rot);

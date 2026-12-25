@@ -1,0 +1,12 @@
+menu-item-add-shape-hint = Ajouter un repère de forme
+menu-item-remove-shape-hint = Retirer le repère
+menu-item-remove-all-shape-hints = Retirer tous les repères
+hint-err-no-tween = Sélectionne une image d'une interpolation de forme, ou l'image clé où elle se termine, pour modifier ses repères de forme.
+hint-err-locked = Ce calque est verrouillé ; déverrouille-le pour modifier ses repères de forme.
+hint-err-full = Une interpolation de forme accepte au plus 26 repères de forme (a à z).
+hint-err-no-shape = Cette image clé n'a pas de forme où placer un repère de forme.
+hint-err-no-hint = Il n'y a pas de tel repère de forme.
+hint-added = Repère de forme ajouté au centre des deux formes ; fais glisser ses points sur les bords.
+hint-moved = Repère de forme déplacé.
+hint-removed = Repère de forme retiré.
+hint-cleared = Tous les repères de forme ont été retirés.

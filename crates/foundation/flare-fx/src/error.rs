@@ -63,6 +63,10 @@ pub enum FxError {
     BadField(String),
     #[error("at most {0} settings are given at once")]
     TooManyFields(usize),
+    #[error("a setting holds at most {0} keys")]
+    TooManyKeys(usize),
+    #[error("{name} has no key at frame {frame}")]
+    NoSuchKey { name: String, frame: u32 },
     #[error("the picture's pixels do not match its size")]
     BadPixels,
     #[error("the scale from stage to picture must be finite and above zero")]

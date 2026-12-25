@@ -57,7 +57,7 @@ pub fn takes_sound(layer: &Layer) -> bool {
     sound_refusal(layer).is_ok()
 }
 
-fn sound_refusal(layer: &Layer) -> Result<(), MediaRefusal> {
+pub(super) fn sound_refusal(layer: &Layer) -> Result<(), MediaRefusal> {
     if layer.is_locked() {
         Err(MediaRefusal::Locked)
     } else if layer.is_folder() {
@@ -69,7 +69,7 @@ fn sound_refusal(layer: &Layer) -> Result<(), MediaRefusal> {
     }
 }
 
-fn scene_layer(
+pub(super) fn scene_layer(
     document: &Document,
     scene: SceneId,
     layer: LayerId,
@@ -97,10 +97,7 @@ pub(super) fn place_sound(
 ) -> Result<Placed, MediaRefusal> {
     let found = document.sound(sound).ok_or(MediaRefusal::NoSuchAsset)?;
     let frames = sound_asset(document, found).frames;
-    let cue = SoundCue {
-        start: frame,
-        sound,
-    };
+    let cue = SoundCue::new(frame, sound);
     let (commands, layer) = cue_on(document, scene, track, cue, found.name(), None)?;
     Ok(Placed {
         commands,
@@ -220,3 +217,62 @@ pub(super) fn cued(document: &Document, sound: SoundId) -> bool {
 #[cfg(test)]
 #[path = "audio_tests.rs"]
 mod tests;
+
+/// The command that trims the sound `layer` starts at frame `start` to `trim` (Animate's Edit
+/// Envelope: how much is cut from its beginning, how long of it is heard), as one undo step.
+pub fn trim_cue(
+    document: &Document,
+    scene: SceneId,
+    layer: LayerId,
+    start: u32,
+    trim: flare_document::SoundTrim,
+) -> Result<Vec<Command>, MediaRefusal> {
+    let on = scene_layer(document, scene, layer)?;
+    sound_refusal(on)?;
+    if !on.cues().iter().any(|c| c.start == start) {
+        return Err(MediaRefusal::NoSuchAsset);
+    }
+    let cues: Vec<SoundCue> = on
+        .cues()
+        .iter()
+        .map(|c| {
+            if c.start == start {
+                c.trimmed(trim)
+            } else {
+                *c
+            }
+        })
+        .collect();
+    Ok(vec![Command::SetCues { scene, layer, cues }])
+}
+
+/// The command that plays the sound `layer` starts at frame `start` `stretch` as long, at its
+/// own pitch, as one undo step; none when it already is.
+pub fn stretch_cue(
+    document: &Document,
+    scene: SceneId,
+    layer: LayerId,
+    start: u32,
+    stretch: flare_document::Stretch,
+) -> Result<Vec<Command>, MediaRefusal> {
+    let on = scene_layer(document, scene, layer)?;
+    sound_refusal(on)?;
+    let Some(found) = on.cues().iter().find(|c| c.start == start) else {
+        return Err(MediaRefusal::NoSuchAsset);
+    };
+    if found.stretch == stretch {
+        return Ok(Vec::new());
+    }
+    let cues: Vec<SoundCue> = on
+        .cues()
+        .iter()
+        .map(|c| {
+            if c.start == start {
+                c.stretched(stretch)
+            } else {
+                *c
+            }
+        })
+        .collect();
+    Ok(vec![Command::SetCues { scene, layer, cues }])
+}

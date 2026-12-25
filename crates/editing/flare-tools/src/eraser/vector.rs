@@ -7,7 +7,7 @@
 //! undo step are the Eraser's.
 
 use flare_commands::Command;
-use flare_core::{LayerId, SceneId};
+use flare_core::{LayerId, SceneId, ShapeId};
 use flare_document::Document;
 use glamx::DVec2;
 
@@ -195,6 +195,7 @@ pub fn erase_with(
     area: &[Vec<DVec2>],
     take: Take,
     only: Option<LayerId>,
+    selected: &[ShapeId],
 ) -> Vec<Command> {
     if take == Take::Segments {
         let eraser: Vec<Vec<[f64; 2]>> = area
@@ -202,11 +203,16 @@ pub fn erase_with(
             .filter(|outline| outline.len() >= 3)
             .map(|outline| outline.iter().map(|p| [p.x, p.y]).collect())
             .collect();
-        return rework(document, scene, frame, only, |span, index, shape| {
-            erase_segments(span, index, shape, &eraser)
-        });
+        return rework(
+            document,
+            scene,
+            frame,
+            only,
+            selected,
+            |span, index, shape| erase_segments(span, index, shape, &eraser),
+        );
     }
-    rework(document, scene, frame, only, |_, _, shape| {
+    rework(document, scene, frame, only, selected, |_, _, shape| {
         match cut(shape, area) {
             Cut::Untouched => Cut::Untouched,
             // Nothing of it is left outside the area: it was inside.

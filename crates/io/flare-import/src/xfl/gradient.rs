@@ -1,7 +1,7 @@
-//! Gradient fills of XFL drawn shapes. A shape's fill is a flat color in the document model unless
-//! it is a two-color linear gradient, so a gradient is read as that when it can be, and as the
-//! average of its first and last stop when it cannot (a radial gradient, or one this file places
-//! somewhere that does not make sense for its shape).
+//! Gradient fills of XFL drawn shapes: linear and radial, with every stop and the spread
+//! (`spreadMethod`). A gradient is read as a gradient when it can be, and as the average of its
+//! first and last stop when it cannot (one this file places somewhere that does not make sense
+//! for its shape, or with more stops than a gradient may have). A focal point is not read.
 //!
 //! The gradient's `Matrix` is in pixels, unlike the edges, which are in twips: a real file has
 //! `tx="218.45"`, a number of pixels to the twentieth, and `a="0.0262451171875"`, which is exactly
@@ -13,14 +13,18 @@
 use super::color_from;
 use crate::xml::Node;
 use flare_core::{DocumentPoint, Rgba8};
-use flare_document::Gradient;
+use flare_document::{Gradient, GradientKind, GradientStop, MAX_GRADIENT_STOPS, Spread};
 
 /// Half the width of the square a gradient matrix maps, in gradient units.
 const HALF_SQUARE: f64 = 16384.0;
 
 /// A linear gradient as the file gives it, before it meets its shape.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct LinearFill {
+    /// Every stop with its ratio along the square, in order.
+    stops: Vec<(Rgba8, f64)>,
+    radial: bool,
+    spread: Spread,
     first: Rgba8,
     last: Rgba8,
     /// Where along the square the first and last stops sit, 0 to 1.
@@ -31,7 +35,7 @@ pub(crate) struct LinearFill {
 }
 
 /// What a gradient fill says.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct Read {
     /// The average of the first and last stop, for when it is drawn as one color.
     pub(super) flat: Rgba8,
@@ -79,7 +83,14 @@ pub(super) fn read(style: &Node) -> Option<Read> {
     ];
     Some(Read {
         flat: average(first, last),
-        linear: (!radial && stops.len() >= 2).then_some(LinearFill {
+        linear: (stops.len() >= 2 && stops.len() <= MAX_GRADIENT_STOPS).then(|| LinearFill {
+            stops: stops.clone(),
+            radial,
+            spread: match node.attr("spreadMethod") {
+                Some("reflect") => Spread::Reflect,
+                Some("repeat") => Spread::Repeat,
+                _ => Spread::Pad,
+            },
             first,
             last,
             from,
@@ -87,7 +98,7 @@ pub(super) fn read(style: &Node) -> Option<Read> {
             matrix,
         }),
         radial,
-        extra_stops: stops.len() > 2,
+        extra_stops: stops.len() > MAX_GRADIENT_STOPS,
     })
 }
 
@@ -103,7 +114,8 @@ pub(super) fn place(fill: &LinearFill, bounds: (f64, f64, f64, f64)) -> Option<G
     let (min_x, min_y, max_x, max_y) = bounds;
     let [a, b, _, _, tx, ty] = fill.matrix;
     let diagonal = (max_x - min_x).hypot(max_y - min_y);
-    if diagonal.is_nan() || diagonal <= 0.0 || (fill.to - fill.from).abs() < 1e-6 {
+    if diagonal.is_nan() || diagonal <= 0.0 || (!fill.radial && (fill.to - fill.from).abs() < 1e-6)
+    {
         return None;
     }
     // The square's length along the gradient, in pixels, against the shape it is for.
@@ -123,7 +135,38 @@ pub(super) fn place(fill: &LinearFill, bounds: (f64, f64, f64, f64)) -> Option<G
         let x = -HALF_SQUARE + 2.0 * HALF_SQUARE * t;
         DocumentPoint::new(a * x + tx, b * x + ty).ok()
     };
-    Gradient::linear(at(fill.from)?, at(fill.to)?, fill.first, fill.last).ok()
+    let mut ordered = fill.stops.clone();
+    ordered.sort_by(|p, q| p.1.total_cmp(&q.1));
+    if fill.radial {
+        // Centred on the matrix's middle, reaching its edge at ratio 1.
+        let stops = ordered
+            .iter()
+            .map(|&(color, ratio)| GradientStop::new(ratio, color).ok())
+            .collect::<Option<Vec<_>>>()?;
+        return Gradient::new(
+            GradientKind::Radial,
+            at(0.5)?,
+            at(1.0)?,
+            fill.spread,
+            &stops,
+        )
+        .ok();
+    }
+    // Linear: from the first stop's place on the square to the last's, the stops between spread
+    // over that stretch.
+    let (first, last) = (ordered.first()?.1, ordered.last()?.1);
+    let stops = ordered
+        .iter()
+        .map(|&(color, ratio)| GradientStop::new((ratio - first) / (last - first), color).ok())
+        .collect::<Option<Vec<_>>>()?;
+    Gradient::new(
+        GradientKind::Linear,
+        at(first)?,
+        at(last)?,
+        fill.spread,
+        &stops,
+    )
+    .ok()
 }
 
 #[cfg(test)]

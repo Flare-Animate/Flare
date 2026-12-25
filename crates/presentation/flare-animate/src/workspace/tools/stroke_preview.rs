@@ -32,6 +32,9 @@ pub(in crate::workspace) struct PreviewStroke {
     pub(in crate::workspace) halves: Vec<f32>,
     pub(in crate::workspace) color: Color32,
     pub(in crate::workspace) sides: Option<PreviewSides>,
+    /// A closed convex outline filled solid, as a square eraser tip's area is: empty when the
+    /// stroke is drawn from its points or sides instead.
+    pub(in crate::workspace) area: Vec<Pos2>,
 }
 
 /// [`flare_tools::brush::StrokeSides`] in stage units for drawing.
@@ -106,6 +109,7 @@ fn outline_previews(
     if pieces.is_empty() {
         // A press with no movement yet still shows its nib-wide dot as a ribbon.
         return vec![PreviewStroke {
+            area: Vec::new(),
             points: spine
                 .iter()
                 .map(|p| Pos2::new(p.x as f32, p.y as f32))
@@ -124,6 +128,7 @@ fn outline_previews(
     pieces
         .iter()
         .map(|piece| PreviewStroke {
+            area: Vec::new(),
             points: if solid {
                 spine
                     .iter()
@@ -163,35 +168,6 @@ impl Workspace {
             }
         } else if !near && !full {
             self.freehand.push(sample);
-        }
-    }
-
-    /// `sample` steadied by the Brush's stabilizer, which starts afresh with each stroke. Other
-    /// tools, and a brush with the stabilizer off, take the sample as it is.
-    pub(in crate::workspace) fn steady_freehand(
-        &mut self,
-        sample: InputSample,
-        scale: f32,
-    ) -> InputSample {
-        let level = self.brush_shelf.stabilizer();
-        if self.tool != Tool::Brush || level == 0 {
-            self.stabilizer = None;
-            return sample;
-        }
-        if self.freehand.is_empty() {
-            self.stabilizer = None;
-        }
-        self.stabilizer
-            .get_or_insert_with(|| flare_input::Stabilizer::new(level, true, f64::from(scale)))
-            .push(sample)
-    }
-
-    /// Brings a steadied stroke, which trails the pointer, to where the pointer was let go.
-    pub(in crate::workspace) fn catch_up_freehand(&mut self, scale: f32) {
-        if let Some(mut stabilizer) = self.stabilizer.take() {
-            for sample in stabilizer.finish() {
-                self.push_freehand(sample, scale);
-            }
         }
     }
 
@@ -239,6 +215,33 @@ impl Workspace {
                 .map(|p| Pos2::new(p.x as f32, p.y as f32))
                 .collect()
         };
+        if self.tool == Tool::PaintBrush {
+            // The centre line the line is laid on, as wide as it will be at each point.
+            let brush = self.paint_brush.stroke();
+            let width = brush.width as f32;
+            return strokes
+                .iter()
+                .filter_map(|stroke| {
+                    let line =
+                        flare_tools::paint_brush::paint_line(&brush, stroke, f64::from(tolerance))?;
+                    Some(PreviewStroke {
+                        area: Vec::new(),
+                        halves: line
+                            .factors
+                            .iter()
+                            .map(|f| width / 2.0 * *f as f32)
+                            .collect(),
+                        points: line
+                            .centre
+                            .iter()
+                            .map(|p| Pos2::new(p.x as f32, p.y as f32))
+                            .collect(),
+                        color: self.paint.stroke_color,
+                        sides: None,
+                    })
+                })
+                .collect();
+        }
         if self.tool != Tool::Brush {
             // The curve the Pencil commits, not the points the pointer passed through; under a
             // pen, the pressed outline it commits instead.
@@ -263,6 +266,7 @@ impl Workspace {
                         tolerance,
                     );
                     vec![PreviewStroke {
+                        area: Vec::new(),
                         halves: vec![half; points.len()],
                         points,
                         color: self.paint.stroke_color,

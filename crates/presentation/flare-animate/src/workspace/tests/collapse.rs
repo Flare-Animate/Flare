@@ -70,19 +70,20 @@ impl Window {
 #[test]
 fn one_section_can_fold_without_disturbing_its_neighbor() {
     let mut window = Window::new();
-    window.ws.set_tool(Tool::Select);
-    let before = window.control("Document", Some(true));
-    assert!(window.text("Flash (.swf)").is_some());
-    window.toggle("Publish Settings", Some(true));
-    assert!(window.text("Flash (.swf)").is_none());
+    window.ws.show_props_context(PropsContext::Document);
+    let before = window.control("Publish Settings", Some(false));
+    assert!(window.text("Flash (.swf)").is_none(), "folded at first");
     assert!(window.text("Scenes").is_some());
-    assert!(window.control("Document", Some(true)).y < before.y);
-    window.toggle("Document", Some(true));
+    window.toggle("Details", Some(true));
+    assert!(window.text("Scenes").is_none());
+    assert!(window.control("Publish Settings", Some(false)).y < before.y);
     window.toggle("Publish Settings", Some(false));
     assert!(window.text("Flash (.swf)").is_some());
     assert!(window.text("Scenes").is_none());
-    window.toggle("Document", Some(false));
+    window.toggle("Details", Some(false));
     assert!(window.text("Scenes").is_some());
+    window.toggle("Publish Settings", Some(true));
+    assert!(window.text("Flash (.swf)").is_none());
 }
 
 #[test]

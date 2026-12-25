@@ -1,0 +1,12 @@
+menu-item-add-shape-hint = Přidat nápovědu tvaru
+menu-item-remove-shape-hint = Odebrat nápovědu
+menu-item-remove-all-shape-hints = Odebrat všechny nápovědy
+hint-err-no-tween = Vyber snímek tvarové animace nebo klíčový snímek, ve kterém končí, abys mohl upravit její nápovědy tvaru.
+hint-err-locked = Tato vrstva je zamčená; odemkni ji, abys mohl upravit nápovědy tvaru.
+hint-err-full = Tvarová animace má nejvýše 26 nápověd tvaru (a až z).
+hint-err-no-shape = Tento klíčový snímek nemá tvar, na který by šla nápověda umístit.
+hint-err-no-hint = Taková nápověda tvaru neexistuje.
+hint-added = Nápověda tvaru přidána do středu obou tvarů; přetáhni její body na okraje.
+hint-moved = Nápověda tvaru přesunuta.
+hint-removed = Nápověda tvaru odebrána.
+hint-cleared = Všechny nápovědy tvaru odebrány.

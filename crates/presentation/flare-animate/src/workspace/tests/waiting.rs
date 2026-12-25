@@ -10,7 +10,7 @@ pub(super) fn wait_until(
     done: impl Fn(&Workspace) -> bool,
 ) {
     let started = std::time::Instant::now();
-    let mut time = 100.0;
+    let mut time = ctx.input(|i| i.time).max(100.0);
     while !done(ws) {
         assert!(
             started.elapsed().as_secs() < 15,

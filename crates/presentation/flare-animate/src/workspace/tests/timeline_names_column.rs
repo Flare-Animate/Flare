@@ -109,3 +109,34 @@ fn the_layer_buttons_sit_over_the_names_and_playback_starts_over_the_frames() {
     let frame = text_at(&mut ws, &ctx, time, "Frame ").expect("the frame field");
     assert!(frame.x > folder.x + 40.0);
 }
+
+#[test]
+fn the_frame_field_counts_from_one_as_the_ruler_does() {
+    let (ctx, mut ws, mut time) = drawn();
+    time += 0.1;
+    assert_eq!(ws.frame, 0);
+    let field = |ws: &mut Workspace, time: f64| {
+        let mut out = ctx.run_ui(input(time, vec![]), |ui| ws.show(ui));
+        out.textures_delta.clear();
+        // The timeline's field draws the number alone, a size up from the rest of its bar.
+        out.shapes
+            .iter()
+            .find_map(|s| match &s.shape {
+                egui::epaint::Shape::Text(t)
+                    if t.galley
+                        .job
+                        .sections
+                        .first()
+                        .is_some_and(|f| f.format.font_id.size == 15.0) =>
+                {
+                    Some(t.galley.text().to_owned())
+                }
+                _ => None,
+            })
+            .expect("the frame number")
+    };
+    assert_eq!(field(&mut ws, time), "1");
+    ws.set_frame(2);
+    time += 0.1;
+    assert_eq!(field(&mut ws, time), "3");
+}

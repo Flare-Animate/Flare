@@ -15,6 +15,7 @@ mod blend;
 mod camera;
 mod color_effects;
 mod effects;
+mod fills;
 mod masks;
 mod paint_hits;
 mod shapes;
@@ -22,6 +23,8 @@ mod still;
 mod stroke_patterns;
 mod view_alpha;
 mod viewport;
+mod warp;
+mod width;
 
 const RED: Rgba8 = Rgba8::opaque(255, 0, 0);
 

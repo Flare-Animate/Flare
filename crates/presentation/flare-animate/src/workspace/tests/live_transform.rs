@@ -155,7 +155,7 @@ fn with_workers_a_drag_that_never_rests_still_shows_the_art_moving() {
         );
         to += 0.5;
         ws.update_drag(Pos2::new(to, to));
-        run(&mut ws, &ctx, 1.0 + f64::from(to) * 0.001);
+        run(&mut ws, &ctx, ctx.input(|i| i.time) + 0.001);
     }
     ws.end_drag();
     wait_until(&mut ws, &ctx, |w| {
@@ -192,6 +192,7 @@ fn a_new_position_waits_for_the_held_drag_picture_in_flight_but_a_release_does_n
         signature: 0,
         text_epoch: texture.text_epoch,
         preview: texture.preview,
+        look: texture.look,
     };
     ws.pending_render = Some(in_flight);
     let drawn = ws.frames_rendered;

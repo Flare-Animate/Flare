@@ -73,6 +73,12 @@ pub fn preferences_file() -> Option<PathBuf> {
     config_dir().map(|dir| dir.join("preferences.json"))
 }
 
+/// Where what went wrong is written down when the program meets a bug (a panic), for whoever
+/// looks into it: in the settings folder, beside the preferences.
+pub fn crash_log_file() -> Option<PathBuf> {
+    config_dir().map(|dir| dir.join("crash.log"))
+}
+
 /// Reads a saved layout of at most `max_bytes`. A missing file is `None`; the read itself is
 /// capped so an oversized file is never loaded whole.
 pub fn read_layout(path: &Path, max_bytes: usize) -> Option<String> {

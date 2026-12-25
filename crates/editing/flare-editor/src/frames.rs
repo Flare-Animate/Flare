@@ -29,7 +29,11 @@ fn duplicate(content: &Content) -> Option<Content> {
                 .with_opacity(b.opacity()),
         ),
         Content::Instance(i) => Content::Instance(
-            Instance::new(InstanceId::new(), i.symbol(), i.transform()).with_playback(i.playback()),
+            Instance::new(InstanceId::new(), i.symbol(), i.transform())
+                .with_playback(i.playback())
+                .with_deformer(i.deformer().cloned())
+                .with_silent(i.silent())
+                .with_pivot(i.pivot()),
         ),
         Content::Shape(s) => {
             let copy = Shape::new(ShapeId::new(), s.path().to_vec(), s.fill()).ok()?;
@@ -82,11 +86,13 @@ fn shifted(span: &FrameSpan, start: u32) -> Option<FrameSpan> {
     Some(span.retimed(start, span.duration()))
 }
 
-/// A run of frames lifted from a layer: its spans, relative to the first frame copied.
+/// A run of frames lifted from a layer: its spans and the sounds that start in them, relative to
+/// the first frame copied. A sound goes with its frames, as a keyframe's sound does in Animate.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FrameClip {
     length: NonZeroU32,
     spans: Vec<FrameSpan>,
+    cues: Vec<SoundCue>,
 }
 
 impl FrameClip {
@@ -98,11 +104,31 @@ impl FrameClip {
     pub fn spans(&self) -> &[FrameSpan] {
         &self.spans
     }
+
+    /// The sounds that start in the clip, each from the clip's first frame.
+    pub fn cues(&self) -> &[SoundCue] {
+        &self.cues
+    }
+
+    /// The clip with each picture `same` names drawn from its other copy ([`crate::carry`]).
+    pub fn rebound(
+        &self,
+        same: &std::collections::HashMap<flare_core::BitmapId, flare_core::BitmapId>,
+    ) -> Self {
+        Self {
+            spans: self
+                .spans
+                .iter()
+                .map(|s| crate::carry::rebind_span(s, same))
+                .collect(),
+            ..self.clone()
+        }
+    }
 }
 
-/// Copies frames `start..=end` of `layer`. Spans the range cuts through are cut to it, and a
-/// tween that loses its target by the cut is dropped. `None` when the range is empty or backwards,
-/// or holds no span at all.
+/// Copies frames `start..=end` of `layer`, with the sounds that start in them. Spans the range
+/// cuts through are cut to it, and a tween that loses its target by the cut is dropped. `None`
+/// when the range is empty or backwards, or holds neither a span nor the start of a sound.
 pub fn copy_frames(layer: &Layer, start: u32, end: u32) -> Option<FrameClip> {
     if start > end {
         return None;
@@ -124,11 +150,24 @@ pub fn copy_frames(layer: &Layer, start: u32, end: u32) -> Option<FrameClip> {
         );
         spans.push(if cut_end { piece.held() } else { piece });
     }
-    if spans.is_empty() {
+    let cues: Vec<SoundCue> = layer
+        .cues()
+        .iter()
+        .filter(|c| (start..=end).contains(&c.start))
+        .map(|c| SoundCue {
+            start: c.start - start,
+            ..*c
+        })
+        .collect();
+    if spans.is_empty() && cues.is_empty() {
         return None;
     }
     let length = NonZeroU32::new(end.checked_sub(start)?.checked_add(1)?)?;
-    Some(FrameClip { length, spans })
+    Some(FrameClip {
+        length,
+        spans,
+        cues,
+    })
 }
 
 /// Pastes `clip` over the frames starting at `at`, replacing what is there and leaving the rest of
@@ -154,7 +193,13 @@ pub fn paste_frames(
         )?);
     }
     out.sort_by_key(FrameSpan::start);
-    Some(replace_spans(scene, layer, out))
+    let mut commands = if out.as_slice() == layer.spans() {
+        Vec::new()
+    } else {
+        replace_spans(scene, layer, out)
+    };
+    commands.extend(cues_placed(scene, layer, layer.cues(), at, clip));
+    Some(commands)
 }
 
 /// `spans` with the frames from `at` up to `stop` emptied: a span inside goes, and one the range
@@ -178,39 +223,32 @@ pub(crate) fn cleared(spans: &[FrameSpan], at: u32, stop: u64) -> Option<Vec<Fra
     Some(out)
 }
 
-/// Moves the sound cues after `frame` along with the spans they sit beside, by `delta` frames.
-fn with_cue_shift(
-    layer: &Layer,
-    frame: u32,
-    delta: i64,
-    scene: SceneId,
-    mut commands: Vec<Command>,
-) -> Option<Vec<Command>> {
-    if layer.cues().iter().any(|c| c.start > frame) {
-        let cues = layer
-            .cues()
-            .iter()
-            .map(|c| {
-                let start = if c.start > frame {
-                    u32::try_from(i64::from(c.start) + delta).ok()?
-                } else {
-                    c.start
-                };
-                Some(SoundCue { start, ..*c })
-            })
-            .collect::<Option<Vec<_>>>()?;
-        commands.push(Command::SetCues {
-            scene,
-            layer: layer.id(),
-            cues,
-        });
-    }
-    Some(commands)
-}
-
 /// Insert Frame (F5): lengthens the span at `frame` by one and shifts later spans right.
 /// Past the end of the layer it extends the last span to cover `frame`.
 pub fn insert_frame(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Command>> {
+    insert_frame_count(scene, layer, frame, 1)
+}
+
+/// Insert Frame (F5) on the frames selected from `from` to `to`, as Animate does it: when the
+/// selection reaches past the end of the layer, the layer's last span is extended to its last
+/// frame; when it lies within the layer, as many frames as are selected go in at its first frame
+/// (the span there lengthened, later spans shifted right).
+pub fn insert_frames(scene: SceneId, layer: &Layer, from: u32, to: u32) -> Option<Vec<Command>> {
+    let (from, to) = (from.min(to), from.max(to));
+    let end = layer.spans().last().map_or(0, FrameSpan::end);
+    if u64::from(to) >= end {
+        return insert_frame(scene, layer, to);
+    }
+    insert_frame_count(scene, layer, from, to - from + 1)
+}
+
+/// [`insert_frame`] with `count` frames at once.
+fn insert_frame_count(
+    scene: SceneId,
+    layer: &Layer,
+    frame: u32,
+    count: u32,
+) -> Option<Vec<Command>> {
     let spans = layer.spans();
     let mut out = Vec::with_capacity(spans.len());
     if let Some(at) = spans
@@ -221,9 +259,9 @@ pub fn insert_frame(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Com
             out.push(match i.cmp(&at) {
                 std::cmp::Ordering::Less => s.clone(),
                 std::cmp::Ordering::Equal => {
-                    retime(s, s.start(), s.duration().get().checked_add(1)?)?
+                    retime(s, s.start(), s.duration().get().checked_add(count)?)?
                 }
-                std::cmp::Ordering::Greater => shifted(s, s.start().checked_add(1)?)?,
+                std::cmp::Ordering::Greater => shifted(s, s.start().checked_add(count)?)?,
             });
         }
     } else {
@@ -244,7 +282,14 @@ pub fn insert_frame(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Com
         out.extend(spans[..spans.len() - 1].iter().cloned());
         out.push(retime(last, last.start(), grown)?);
     }
-    with_cue_shift(layer, frame, 1, scene, replace_spans(scene, layer, out))
+    with_cue_shift(
+        layer,
+        frame,
+        i64::from(count),
+        scene,
+        replace_spans(scene, layer, out),
+    )
+    .and_then(|commands| insert_keys(layer, frame, count, scene, commands))
 }
 
 /// Remove Frame (Shift+F5): shortens the span at `frame` by one and shifts later spans
@@ -271,55 +316,7 @@ pub fn remove_frame(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Com
         }
     }
     with_cue_shift(layer, frame, -1, scene, replace_spans(scene, layer, out))
-}
-
-/// Splits the span at `frame` so a new keyframe starts there with `content` for the new
-/// part. On an empty frame, past the end of the layer or in a gap between keyframes, the span
-/// before is held up to `frame` first, and the new keyframe lasts up to the next one (one frame
-/// past the end).
-fn split_at(scene: SceneId, layer: &Layer, frame: u32, blank: bool) -> Option<Vec<Command>> {
-    let spans = layer.spans();
-    // The new part: nothing for a blank keyframe, else a copy of everything the span holds. It is
-    // a keyframe of its own, so it starts unmarked.
-    let make = |from: &FrameSpan, start: u32, duration: u32| {
-        if blank {
-            span(start, duration, Content::Empty, from)
-        } else {
-            fresh(from, start, duration)
-        }
-        .map(|s| s.with_mark(None))
-    };
-    let mut out = Vec::with_capacity(spans.len() + 1);
-    if let Some(at) = spans
-        .iter()
-        .position(|s| s.start() <= frame && u64::from(frame) < s.end())
-    {
-        let target = &spans[at];
-        if target.start() == frame {
-            return None; // already a keyframe
-        }
-        out.extend(spans[..at].iter().cloned());
-        out.push(retime(target, target.start(), frame - target.start())?);
-        let rest = u32::try_from(target.end() - u64::from(frame)).ok()?;
-        out.push(make(target, frame, rest)?);
-        out.extend(spans[at + 1..].iter().cloned());
-    } else {
-        // Nothing before the first keyframe to hold or copy.
-        let before = spans.iter().rposition(|s| s.end() <= u64::from(frame))?;
-        let held = &spans[before];
-        let length = spans
-            .get(before + 1)
-            .map_or(Some(1), |next| next.start().checked_sub(frame))?;
-        out.extend(spans[..before].iter().cloned());
-        out.push(retime(
-            held,
-            held.start(),
-            frame.checked_sub(held.start())?,
-        )?);
-        out.push(make(held, frame, length)?);
-        out.extend(spans[before + 1..].iter().cloned());
-    }
-    Some(replace_spans(scene, layer, out))
+        .and_then(|commands| remove_keys(layer, frame, frame, scene, commands))
 }
 
 /// Insert Keyframe (F6): a new keyframe at `frame` holding a copy of the current content.
@@ -360,9 +357,14 @@ pub fn insert_blank_keyframe(scene: SceneId, layer: &Layer, frame: u32) -> Optio
 /// Clear Keyframe (Shift+F6): the keyframe starting at `frame` is absorbed by the span
 /// before it when adjacent, otherwise it becomes an empty span.
 pub fn clear_keyframe(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<Command>> {
-    let spans = layer.spans();
-    let at = spans.iter().position(|s| s.start() == frame)?;
-    let mut out: Vec<FrameSpan> = spans.to_vec();
+    let mut out: Vec<FrameSpan> = layer.spans().to_vec();
+    clear_in(&mut out, frame)?;
+    Some(replace_spans(scene, layer, out))
+}
+
+/// [`clear_keyframe`] on a list of spans in order, so several can be cleared in one batch.
+pub(crate) fn clear_in(out: &mut Vec<FrameSpan>, frame: u32) -> Option<()> {
+    let at = out.iter().position(|s| s.start() == frame)?;
     let target = out.remove(at);
     match at.checked_sub(1).map(|p| &out[p]) {
         Some(prev) if prev.end() == u64::from(target.start()) => {
@@ -383,7 +385,7 @@ pub fn clear_keyframe(scene: SceneId, layer: &Layer, frame: u32) -> Option<Vec<C
             )?,
         ),
     }
-    Some(replace_spans(scene, layer, out))
+    Some(())
 }
 
 /// Whether `candidate` (start, end) would overlap any span of `layer` other than the one
@@ -452,19 +454,31 @@ pub fn resize_span(
     ])
 }
 
+mod depth_keys;
 mod drop;
+mod keyframe_move;
 mod marks;
 mod moves;
 mod ranges;
+mod sounds;
+mod split;
+use depth_keys::{insert_keys, remove_keys};
 pub use drop::drop_span;
+pub use keyframe_move::move_keyframe;
 pub use marks::mark_keyframes;
 pub use moves::{FramePlacement, place_frames};
-pub use ranges::{ReverseRefusal, remove_frames, reverse_frames};
+pub use ranges::{ReverseRefusal, clear_keyframes, remove_frames, reverse_frames};
+pub use sounds::{copy_frames_heard, cues_heard, remove_sounds};
+use sounds::{cues_placed, with_cue_shift};
+use split::split_at;
+pub use split::{MAX_KEYFRAMES_AT_ONCE, insert_keyframes};
 
 #[cfg(test)]
 mod drop_tests;
 #[cfg(test)]
 mod element_tests;
+#[cfg(test)]
+mod keyframe_move_tests;
 #[cfg(test)]
 mod mark_tests;
 #[cfg(test)]

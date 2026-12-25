@@ -120,10 +120,7 @@ fn random_batch(rng: &mut Rng, session: &EditorSession, scene: SceneId) -> Vec<C
                 sounds[rng.below(sounds.len())].id()
             };
             let cues = (0..rng.below(4))
-                .map(|_| SoundCue {
-                    start: rng.below(45) as u32,
-                    sound,
-                })
+                .map(|_| SoundCue::new(rng.below(45) as u32, sound))
                 .collect();
             vec![Command::SetCues {
                 scene,

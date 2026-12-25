@@ -33,7 +33,8 @@ format is known from notes but no real file was checked by hand. "Not built" mea
 | FLV (Flash Video) | `flare-import` `video.rs` through `flare-ffmpeg` | Built: read like any movie, one picture a keyframe; the sound is not imported. The doc said "not built" until 2026-11-13; the row was stale, the reader was not | none of the corpus's 24 `.flv` were run by hand; the reader is exercised by the movie tests |
 | Adobe's MP4 profiles | `flare-import` `video.rs` | `.f4v` and `.f4p` read as movies; audio-only `.f4a`/`.f4b`, the `.f4f` fragment and the `.f4m` manifest are refused by name (audio comes in through sound import) | synthetic classification tests |
 | MP3 and other sounds (WAV, Ogg Vorbis, FLAC) | `flare-runtime` `sound_layer` (decoded audio) | Built as sound import, not project import: a sound joins an existing project as a layer with one cue (`flare sound-import`, the desktop and browser Import > Sound). A sound is not a document, so it is not in the project-import list | the sound import tests |
-| JSFL | none | Not built (read only was the ask; no reader yet) | 1 `.jsfl` file in the corpus, not run |
+| JSFL | none | Refused by name: a `.jsfl` script runs inside Animate and is not an animation | 1 `.jsfl` file in the corpus, not run |
+| ZXP, MXP, ANE (Animate extensions) | none | Refused by name: a `.zxp` or `.mxp` installs a panel or plugin, and a `.ane` is compiled native code a runtime loads; none is an animation | none |
 
 ## The SWF repair pass
 

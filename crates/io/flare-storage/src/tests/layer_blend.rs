@@ -60,3 +60,29 @@ fn a_blend_mode_this_build_does_not_know_is_a_damaged_file() {
     });
     assert!(matches!(load(&path), Err(StorageError::Corrupt(_))));
 }
+
+#[test]
+fn muted_and_solo_layers_are_kept() {
+    let dir = tempfile::tempdir().expect("dir");
+    let path = dir.path().join("a.flare");
+    let layers = vec![
+        Layer::new(LayerId::new(), "Voice", vec![])
+            .expect("layer")
+            .with_muted(true),
+        Layer::new(LayerId::new(), "Hero", vec![])
+            .expect("layer")
+            .with_solo(true),
+        Layer::new(LayerId::new(), "Ink", vec![]).expect("layer"),
+    ];
+    let document = document_of(layers);
+    save(&document, &path).expect("save");
+    let loaded = load(&path).expect("load");
+    assert_eq!(loaded, document);
+    let kept: Vec<(bool, bool)> = loaded.scenes()[0]
+        .timeline()
+        .layers()
+        .iter()
+        .map(|l| (l.is_muted(), l.is_solo()))
+        .collect();
+    assert_eq!(kept, vec![(true, false), (false, true), (false, false)]);
+}

@@ -2,18 +2,26 @@
 //! and taking whole elements out of their spans.
 
 use flare_commands::Command;
-use flare_core::{LayerId, SceneId};
+use flare_core::{LayerId, SceneId, ShapeId};
 use flare_document::{Content, Document, FrameSpan, Layer, Shape, Tween};
 use flare_input::{InputSample, PressureCurve};
 use glamx::DVec2;
 
 use crate::brush::{BrushStroke, StrokeSides};
-use crate::common::{SpanRef, by_span, find_span, remove_element, replace_span, scene_timeline};
+use crate::common::{SpanRef, by_span, find_span, replace_span, scene_timeline};
 
+mod faucet;
 mod frame;
+mod mode;
+mod request;
 mod segment;
+mod tip;
 pub mod vector;
 pub use crate::common::cut::{Cut, cut};
+pub use faucet::{faucet, faucet_part};
+pub use mode::{EraseMode, MAX_SHAPES_TOUCHED, Rub, erase_mode};
+pub use request::{EraseError, EraseRequest, plan};
+pub use tip::{MAX_SQUARE_POINTS, TipShape, tip_outlines};
 
 /// The widest eraser, in stage units.
 pub const MAX_ERASER_SIZE: f64 = 400.0;
@@ -93,20 +101,28 @@ pub fn erase(
     eraser: &[Vec<DVec2>],
     only: Option<LayerId>,
 ) -> Vec<Command> {
-    rework(document, scene, frame, only, |_, _, shape| {
+    rework(document, scene, frame, only, &[], |_, _, shape| {
         cut(shape, eraser)
     })
+}
+
+/// Whether the Eraser leaves `shape` alone: an Object Drawing shape (one kept out of the merged
+/// drawing) is spared unless it is one of the `selected` shapes, as Animate's eraser spares it.
+pub fn spared(shape: &Shape, selected: &[ShapeId]) -> bool {
+    !shape.is_merged() && !selected.contains(&shape.id())
 }
 
 /// The commands that put what `change` makes of each shape in place of it, at `frame` on the
 /// layers an eraser may change, as [`erase`] says; the Eraser and the Vector Eraser differ only
 /// in `change`, which is given the span the shape is in and its place there too, so it can see
-/// what else is drawn with it. A shape `change` leaves [`Cut::Untouched`] stays as it was.
-fn rework(
+/// what else is drawn with it. A shape `change` leaves [`Cut::Untouched`] stays as it was, and so
+/// does a shape [`spared`] by `selected`.
+pub(crate) fn rework(
     document: &Document,
     scene: SceneId,
     frame: u32,
     only: Option<LayerId>,
+    selected: &[ShapeId],
     change: impl Fn(&FrameSpan, usize, &Shape) -> Cut,
 ) -> Vec<Command> {
     let Some(timeline) = scene_timeline(document, scene) else {
@@ -133,13 +149,15 @@ fn rework(
         let mut kept = Vec::with_capacity(span.element_count());
         for (index, content) in span.elements().enumerate() {
             match content {
-                Content::Shape(shape) => match change(span, index, shape) {
-                    Cut::Untouched => kept.push(content.clone()),
-                    Cut::Left(pieces) => {
-                        changed = true;
-                        kept.extend(pieces.into_iter().map(Content::Shape));
+                Content::Shape(shape) if !spared(shape, selected) => {
+                    match change(span, index, shape) {
+                        Cut::Untouched => kept.push(content.clone()),
+                        Cut::Left(pieces) => {
+                            changed = true;
+                            kept.extend(pieces.into_iter().map(Content::Shape));
+                        }
                     }
-                },
+                }
                 other => kept.push(other.clone()),
             }
         }
@@ -194,10 +212,17 @@ fn hidden(layers: &[Layer], index: usize) -> bool {
     false
 }
 
-/// Takes the element `at` names out of its span: the span goes when it was the only element, and
-/// stays with the others when not. Empty when the element is not there.
+/// Takes the element `at` names out of its span, which stays with the others; when it was the
+/// only element the keyframe stays, empty, as Delete leaves it in Animate. Empty when the element
+/// is not there.
 pub fn delete(document: &Document, scene: SceneId, at: SpanRef) -> Vec<Command> {
-    remove_element(document, scene, at).unwrap_or_default()
+    delete_many(document, scene, &[at])
+}
+
+/// `span` with nothing in it: the keyframe and its length, label and sounds stay, its tween goes.
+fn emptied(span: &FrameSpan) -> Option<FrameSpan> {
+    let empty = span.with_elements(vec![Content::Empty]).ok().flatten()?;
+    Some(empty.with_tween(Tween::None).with_ease(0))
 }
 
 /// [`delete`] as the Eraser's Faucet does it, on `frame` only: on a frame held from an earlier
@@ -225,7 +250,7 @@ pub fn delete_on_frame(
 }
 
 /// [`delete`] for every element of `refs` as one list of commands: the elements of one span leave
-/// together, and a span left with nothing goes.
+/// together, and a span left with nothing stays as an empty keyframe.
 pub fn delete_many(document: &Document, scene: SceneId, refs: &[SpanRef]) -> Vec<Command> {
     let mut out = Vec::new();
     for group in by_span(refs) {
@@ -235,6 +260,9 @@ pub fn delete_many(document: &Document, scene: SceneId, refs: &[SpanRef]) -> Vec
         let Some(span) = find_span(document, scene, *first) else {
             continue;
         };
+        if span.content() == &Content::Empty {
+            continue;
+        }
         let kept: Vec<_> = span
             .elements()
             .enumerate()
@@ -246,11 +274,11 @@ pub fn delete_many(document: &Document, scene: SceneId, refs: &[SpanRef]) -> Vec
         }
         match span.with_elements(kept) {
             Ok(Some(rest)) => out.extend(replace_span(scene, *first, rest)),
-            Ok(None) => out.push(Command::RemoveSpan {
-                scene,
-                layer: first.layer,
-                start: first.start,
-            }),
+            Ok(None) => {
+                if let Some(empty) = emptied(span) {
+                    out.extend(replace_span(scene, *first, empty));
+                }
+            }
             Err(_) => {}
         }
     }
@@ -259,6 +287,10 @@ pub fn delete_many(document: &Document, scene: SceneId, refs: &[SpanRef]) -> Vec
 
 #[cfg(test)]
 mod cut_tests;
+#[cfg(test)]
+mod faucet_tests;
+#[cfg(test)]
+mod mode_tests;
 #[cfg(test)]
 mod segment_tests;
 #[cfg(test)]

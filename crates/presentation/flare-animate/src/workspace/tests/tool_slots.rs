@@ -69,7 +69,7 @@ fn a_right_click_opens_the_slots_list_and_picking_from_it_changes_what_the_cell_
     ] {
         assert!(names.contains(&name), "{name} is in the list: {names:?}");
     }
-    // The tool that is not built cannot be picked.
+    // A built primitive is picked like the others.
     let primitive = open
         .iter()
         .find(|(t, _)| t == "Rectangle Primitive")
@@ -79,11 +79,13 @@ fn a_right_click_opens_the_slots_list_and_picking_from_it_changes_what_the_cell_
     slot_pass(&mut ws, &ctx, 0.6, vec![Event::PointerMoved(primitive)]);
     slot_pass(&mut ws, &ctx, 0.7, vec![button(primitive, primary, true)]);
     let (picked, _) = slot_pass(&mut ws, &ctx, 0.8, vec![button(primitive, primary, false)]);
-    assert_eq!(
-        picked, None,
-        "a tool that is not built is dimmed and does nothing"
-    );
+    assert_eq!(picked, Some(Tool::RectanglePrimitive));
     // A built one is picked and the cell then shows it.
+    // The pick closed the list; open it again for the oval.
+    slot_pass(&mut ws, &ctx, 0.85, vec![button(cell, secondary, true)]);
+    slot_pass(&mut ws, &ctx, 0.86, vec![button(cell, secondary, false)]);
+    slot_pass(&mut ws, &ctx, 0.87, vec![]);
+    let (_, open) = slot_pass(&mut ws, &ctx, 0.88, vec![]);
     let oval = open.iter().find(|(t, _)| t == "Oval").expect("row").1;
     slot_pass(&mut ws, &ctx, 0.9, vec![Event::PointerMoved(oval)]);
     slot_pass(&mut ws, &ctx, 1.0, vec![button(oval, primary, true)]);

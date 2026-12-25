@@ -3,7 +3,10 @@
 #![forbid(unsafe_code)]
 
 mod camera;
+pub mod carry;
 mod context;
+pub mod explorer;
+pub mod find;
 pub mod frame_picker;
 pub mod frames;
 pub mod import_into;

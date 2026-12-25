@@ -26,6 +26,7 @@ flare-text.workspace = true
 flare-tools.workspace = true
 flare-input.workspace = true
 flare-commands.workspace = true
+flare-editor.workspace = true
 emath.workspace = true
 png.workspace = true
 thiserror.workspace = true
@@ -35,6 +36,7 @@ rayon.workspace = true
 
 [dev-dependencies]
 psd.workspace = true
+flare-fx.workspace = true
 flare-history.workspace = true
 proptest.workspace = true
 tempfile.workspace = true

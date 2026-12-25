@@ -38,6 +38,11 @@ pub(crate) fn transform_shape_as(shape: &Shape, id: ShapeId, matrix: DAffine2) -
     // Rebuilding must not drop the stroke or the gradient, and the gradient moves with the
     // artwork.
     let moved = moved.painted_like(shape);
+    // Asset Warp's pins are in the outline's own coordinates, so they move with it.
+    let moved = match shape.warp() {
+        Some(warp) => moved.with_warp(warp.mapped(matrix)),
+        None => moved,
+    };
     // Text stays text through a move and an even scale, where the source can follow; a turn, a
     // shear or a stretch makes the letters something a font cannot set, so they become outlines.
     let moved = match text_after(shape, matrix) {
@@ -50,7 +55,15 @@ pub(crate) fn transform_shape_as(shape: &Shape, id: ShapeId, matrix: DAffine2) -
                 let q = matrix.transform_point2(p.as_vec());
                 DocumentPoint::new(q.x, q.y).ok()
             };
-            let mapped = Gradient::linear(map(g.from())?, map(g.to())?, g.start(), g.end()).ok()?;
+            // Its kind, spread and every stop stay: only where it lies moves.
+            let mapped = Gradient::new(
+                g.kind(),
+                map(g.from())?,
+                map(g.to())?,
+                g.spread(),
+                g.stops(),
+            )
+            .ok()?;
             moved.with_gradient(mapped)
         }
         None => moved,
@@ -94,7 +107,8 @@ pub(crate) fn fresh_content(content: &Content, matrix: DAffine2) -> Option<Conte
                 Instance::new(InstanceId::new(), instance.symbol(), transform)
                     .with_playback(instance.playback())
                     .with_color_effect(instance.color_effect())
-                    .ok()?,
+                    .ok()?
+                    .with_deformer(instance.deformer().cloned()),
             )
         }
     })

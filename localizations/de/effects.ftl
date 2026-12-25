@@ -43,3 +43,7 @@ fx-param-speed = Tempo
 fx-param-wind = Wind
 fx-param-sway = Schwanken
 fx-param-seed = Startwert
+fx-key-add = Schlüsselbild für diese Einstellung in diesem Bild setzen
+fx-key-remove = Schlüsselbild dieser Einstellung in diesem Bild entfernen
+fx-key-count = Animiert: { $count } Schlüssel
+fx-key-hint = Die Raute setzt einen Schlüssel im Bild des Abspielkopfs; dazwischen ändert sich der Wert gleichmäßig.

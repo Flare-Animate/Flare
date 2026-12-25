@@ -1,6 +1,6 @@
 //! Where the camera is at a frame, and the picture it takes.
 
-use flare_document::{Camera, Content, Document, Layer, Timeline, Tween};
+use flare_document::{Camera, Content, Document, Layer, Stage, Timeline, Tween};
 use glamx::DAffine2;
 
 use super::morph;
@@ -25,13 +25,41 @@ pub fn camera_at(layer: &Layer, frame: u32) -> Option<Camera> {
     Some(*camera)
 }
 
+/// The scene's camera at a frame and the stage it looks at: what the picture is taken with, and
+/// how each layer is seen through it (at its depth, or attached to the camera).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Lens {
+    camera: Camera,
+    stage: Stage,
+}
+
+impl Lens {
+    /// The lens of the timeline's visible camera layer at `frame`, `None` when there is none or
+    /// it has nothing at the frame.
+    pub(crate) fn of(document: &Document, timeline: &Timeline, frame: u32) -> Option<Self> {
+        let layer = timeline
+            .layers()
+            .iter()
+            .find(|layer| layer.is_camera() && layer.is_visible())?;
+        Some(Self {
+            camera: camera_at(layer, frame)?,
+            stage: document.stage(),
+        })
+    }
+
+    /// The picture as a whole: what the camera does to everything (a layer at depth 0).
+    pub(crate) fn view(&self) -> DAffine2 {
+        self.camera.view(&self.stage)
+    }
+
+    /// How `layer` is seen at `frame`, `None` when the camera has passed it and it is not drawn.
+    pub(crate) fn layer_view(&self, layer: &Layer, frame: u32) -> Option<DAffine2> {
+        self.camera.layer_view(&self.stage, layer, frame)
+    }
+}
+
 /// What to apply to a scene's timeline at `frame` to get the camera's picture: the identity
 /// when the timeline has no camera layer, the layer is hidden, or it has nothing at the frame.
 pub fn camera_view(document: &Document, timeline: &Timeline, frame: u32) -> DAffine2 {
-    timeline
-        .layers()
-        .iter()
-        .find(|layer| layer.is_camera() && layer.is_visible())
-        .and_then(|layer| camera_at(layer, frame))
-        .map_or(DAffine2::IDENTITY, |camera| camera.view(&document.stage()))
+    Lens::of(document, timeline, frame).map_or(DAffine2::IDENTITY, |lens| lens.view())
 }

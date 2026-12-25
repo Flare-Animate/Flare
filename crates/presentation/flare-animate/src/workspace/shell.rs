@@ -88,9 +88,10 @@ impl Workspace {
     /// kept there.
     pub(super) fn show_pane(&mut self, pane: Pane) {
         self.panels.collapsed = false;
-        if self.panels.layout.in_strip(pane) {
+        // Shown wherever it is: docked and brought to the front (docked again if it had been
+        // closed), or opened beside the strip.
+        if !self.panels.layout.reveal(pane) {
             self.panels.flyout = Some(pane);
-            return;
         }
         // A panel asked for is shown: an expanded stack that is not its own gives the dock back,
         // and a folded one opens.
@@ -99,6 +100,5 @@ impl Workspace {
             folds.unexpand();
         }
         folds.unfold(tree, pane, flare_ui::theme::GUTTER);
-        tree.make_active(|_, tile| matches!(tile, egui_tiles::Tile::Pane(p) if *p == pane));
     }
 }

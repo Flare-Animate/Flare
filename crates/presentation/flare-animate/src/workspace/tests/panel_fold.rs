@@ -111,7 +111,8 @@ fn the_minimize_button_folds_the_timeline_to_its_tabs_and_a_tab_opens_it_again()
     window.click(*minimize.last().expect("the timeline's, lowest"));
 
     assert_eq!(window.folded(Pane::Timeline), Some(FoldWay::Down));
-    assert!((window.stack(Pane::Timeline).height() - 22.0).abs() < 0.5);
+    let tabs = crate::workspace::dock::TAB_BAR_HEIGHT;
+    assert!((window.stack(Pane::Timeline).height() - tabs).abs() < 0.5);
     assert!(window.ws.stage_panel.height() > stage.height() + timeline.height() - 30.0);
     assert_eq!(window.buttons(OPEN_AGAIN).len(), 1);
 

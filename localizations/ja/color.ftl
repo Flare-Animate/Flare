@@ -29,3 +29,5 @@ col-green-short = G
 col-green = 緑
 col-blue-short = B
 col-blue = 青
+col-fill-solid = 単色
+col-ramp-hint = マーカーをクリックして色を選び、バーをクリックして追加します。マーカーをドラッグして移動し、バーの下へドラッグすると削除します

@@ -61,8 +61,10 @@ fn drawing_on_a_frame_with_no_keyframe_starts_one_there() {
     let mut ws = workspace();
     rect(&mut ws);
     let first = ws.active_layer_id().expect("layer");
-    // A second layer 60 frames long makes the scene long enough to stand at frame 30.
+    // A second layer 60 frames long makes the scene long enough to stand at frame 30. It is
+    // moved under the first, so the first stays the top one.
     ws.add_layer();
+    ws.move_active_layer(1);
     let scene = ws.scene_id().expect("scene");
     let other = ws.active_layer_id().expect("layer");
     let span = FrameSpan::new(0, NonZeroU32::new(60).expect("nonzero"), Content::Empty);
@@ -417,19 +419,20 @@ fn the_layer_menu_hold_switch_keeps_a_drawing_on_show_and_is_one_undo_step() {
 }
 
 #[test]
-fn a_new_layer_goes_just_under_the_active_one_not_to_the_bottom() {
+fn a_new_layer_goes_just_above_the_active_one_not_to_the_top() {
     let mut ws = blank_workspace();
     ws.add_layer();
     ws.add_layer();
-    let top = layers(&ws)[0].id();
-    ws.select_layer(top);
+    let middle = layers(&ws)[1].id();
+    ws.select_layer(middle);
     ws.add_layer();
     let added = ws.active_layer_id().expect("active");
     assert_eq!(
         layers(&ws)[1].id(),
         added,
-        "right under the layer worked on"
+        "right above the layer worked on"
     );
+    assert_eq!(layers(&ws)[2].id(), middle);
     assert_eq!(layer_count(&ws), 4);
     ws.undo();
     assert_eq!(layer_count(&ws), 3, "one undo step");

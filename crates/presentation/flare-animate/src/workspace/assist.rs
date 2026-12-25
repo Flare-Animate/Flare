@@ -83,6 +83,7 @@ impl Workspace {
         let (nib, size) = match self.tool {
             Tool::Brush => (self.brush_shelf.nib(), self.brush_size),
             Tool::Pencil => (flare_tools::brush::Nib::ROUND, self.paint.stroke_width),
+            Tool::PaintBrush => (flare_tools::brush::Nib::ROUND, self.paint_brush.size as f32),
             Tool::Eraser if self.eraser_rubs() => {
                 (flare_tools::brush::Nib::ROUND, self.eraser_size)
             }
@@ -168,6 +169,7 @@ impl Workspace {
         let to_screen = |p: Pos2| image.min + p.to_vec2() * scale;
         self.retire_settled();
         self.draw_settling(painter, to_screen, scale);
+        self.draw_steadying(painter, to_screen);
         if let Some(outline) = self.brush_cursor() {
             let points: Vec<Pos2> = outline.into_iter().map(to_screen).collect();
             // A dark line under a light one reads on any color, and neither covers the artwork.
@@ -194,8 +196,10 @@ impl Workspace {
                 Stroke::new(1.0, Color32::WHITE),
             ));
         }
-        let drawing =
-            matches!(self.tool, Tool::Pencil | Tool::Brush | Tool::Mirror) || self.eraser_rubs();
+        let drawing = matches!(
+            self.tool,
+            Tool::Pencil | Tool::PaintBrush | Tool::Brush | Tool::Mirror
+        ) || self.eraser_rubs();
         let (vertical, horizontal) = self.paint.symmetry.axes();
         if drawing && (vertical || horizontal) {
             let center = self.symmetry_center();
@@ -267,6 +271,13 @@ impl Workspace {
         scale: f32,
     ) {
         self.draw_magnet(painter, &to_screen, scale);
+        self.draw_asset_warp(painter, &to_screen);
+        self.draw_width(painter, &to_screen);
+        self.draw_warp(painter, &to_screen);
+        self.draw_bend(painter, &to_screen);
+        self.draw_primitive(painter, &to_screen);
+        self.draw_shape_hints(painter, &to_screen);
+        self.draw_gradient_transform(painter, &to_screen);
         for joint in self.line_joint_rings() {
             let at = to_screen(joint);
             painter.circle_stroke(
@@ -287,7 +298,7 @@ impl Workspace {
                         Stroke::new(self.paint.stroke_width * scale, self.paint.stroke_color),
                     );
                 }
-                Tool::Ellipse => {
+                Tool::Ellipse | Tool::OvalPrimitive => {
                     let radius = preview.size() / 2.0;
                     painter.add(egui::epaint::EllipseShape::filled(
                         preview.center(),

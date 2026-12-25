@@ -1,0 +1,169 @@
+{
+ "format": "anicraft",
+ "version": 6,
+ "generator": "AniCraft test fixture (Rectangle and Oval Primitives)",
+ "paths": [
+  "M30.000000 0.000000C30.000000 5.304330 26.839295 10.391408 21.213203 14.142136C15.587112 17.892863 7.956495 20.000000 0.000000 20.000000",
+  "M-60 -40L60 -40L60 40L-60 40Z",
+  "M0 0L10 0L10 10Z"
+ ],
+ "document": {
+  "stage": {
+   "width": 640,
+   "height": 480,
+   "fps": 12.0,
+   "background": {
+    "r": 1.0,
+    "g": 1.0,
+    "b": 1.0,
+    "a": 1.0
+   }
+  },
+  "scenes": [
+   {
+    "name": "Main",
+    "timeline": {
+     "layers": [
+      {
+       "id": 1,
+       "name": "Shapes",
+       "kind": "Normal",
+       "visible": true,
+       "locked": false,
+       "keyframes": [
+        {
+         "start": 0,
+         "duration": 2,
+         "label": "",
+         "elements": [
+          {
+           "id": 10,
+           "name": "rectangle primitive",
+           "transform": {
+            "m": [
+             1.0,
+             0.0,
+             0.0,
+             1.0,
+             200.0,
+             100.0
+            ]
+           },
+           "color": null,
+           "kind": {
+            "Shape": {
+             "path": 1,
+             "fill": null,
+             "stroke": null,
+             "fill_rule": "NonZero",
+             "merge": false,
+             "primitive": {
+              "kind": "rect",
+              "w": 120.0,
+              "h": 80.0,
+              "radii": [
+               0.0,
+               0.0,
+               0.0,
+               0.0
+              ]
+             }
+            }
+           }
+          }
+         ],
+         "tween": null
+        },
+        {
+         "start": 2,
+         "duration": 2,
+         "label": "",
+         "elements": [
+          {
+           "id": 11,
+           "name": "oval primitive",
+           "transform": {
+            "m": [
+             1.0,
+             0.0,
+             0.0,
+             1.0,
+             300.0,
+             200.0
+            ]
+           },
+           "color": null,
+           "kind": {
+            "Shape": {
+             "path": 0,
+             "fill": null,
+             "stroke": null,
+             "fill_rule": "NonZero",
+             "merge": false,
+             "primitive": {
+              "kind": "oval",
+              "w": 60.0,
+              "h": 40.0,
+              "start": 0.0,
+              "end": 90.0,
+              "inner": 0.0,
+              "closed": false
+             }
+            }
+           }
+          }
+         ],
+         "tween": null
+        },
+        {
+         "start": 4,
+         "duration": 2,
+         "label": "",
+         "elements": [
+          {
+           "id": 12,
+           "name": "outline changed",
+           "transform": {
+            "m": [
+             1.0,
+             0.0,
+             0.0,
+             1.0,
+             40.0,
+             40.0
+            ]
+           },
+           "color": null,
+           "kind": {
+            "Shape": {
+             "path": 2,
+             "fill": null,
+             "stroke": null,
+             "fill_rule": "NonZero",
+             "merge": false,
+             "primitive": {
+              "kind": "rect",
+              "w": 120.0,
+              "h": 80.0,
+              "radii": [
+               0.0,
+               0.0,
+               0.0,
+               0.0
+              ]
+             }
+            }
+           }
+          }
+         ],
+         "tween": null
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "symbols": []
+ }
+}

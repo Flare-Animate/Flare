@@ -109,7 +109,7 @@ into the new crate architecture.
 
 ### minnamate (clean-room Adobe Animate in Rust)
 - Status: early, vibecoded. Features: shapes, symbols, tweens, masks, guides, layer folders, parenting, filters, blend modes, sound, frame scripts, publishing to SWF/HTML5/GIF/PNG/JPEG/video
-- Not yet: bones, 3D, Asset Warp, input text, multiple documents, custom workspaces
+- Not yet: bones, 3D, input text, multiple documents, custom workspaces
 - Useful for: clean-room reference for Animate feature parity
 
 ### Next2Flash (SWF round-trip editor, MIT)

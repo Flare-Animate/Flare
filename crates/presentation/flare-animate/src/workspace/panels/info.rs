@@ -31,12 +31,7 @@ impl Workspace {
                 ui.label(number.map_or_else(|| "-".to_owned(), |n| format!("{n:.1}")));
             });
         };
-        if chrome::section(
-            ui,
-            "selection",
-            "panel-properties",
-            &tr!(self, "inf-selection"),
-        ) {
+        if chrome::section(ui, "panel-properties", &tr!(self, "inf-selection")) {
             let rects = self.selection_rects();
             let bounds = rects.iter().copied().reduce(|a, b| a.union(b));
             value(ui, &tr!(self, "doc-width"), bounds.map(|b| b.width()));
@@ -44,7 +39,7 @@ impl Workspace {
             value(ui, "X", bounds.map(|b| b.min.x));
             value(ui, "Y", bounds.map(|b| b.min.y));
         }
-        if !chrome::section(ui, "pointer", "tool-eyedropper", &tr!(self, "inf-pointer")) {
+        if !chrome::section(ui, "tool-eyedropper", &tr!(self, "inf-pointer")) {
             return;
         }
         let pointer = self.pointer_stage;
@@ -73,7 +68,5 @@ impl Workspace {
             }
         });
     }
-    pub(crate) fn find_replace_panel(&mut self, _ui: &mut Ui) {}
-
     pub(crate) fn assets_panel(&mut self, _ui: &mut Ui) {}
 }

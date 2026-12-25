@@ -61,7 +61,7 @@ fn scenario(analysis: Analysis) -> Scenario {
         Layer::new(mouth_layer, "Mouth", vec![key]).expect("layer"),
         Layer::new(LayerId::new(), "Voice", vec![])
             .expect("layer")
-            .with_cues(vec![SoundCue { start: 0, sound }])
+            .with_cues(vec![SoundCue::new(0, sound)])
             .expect("cue"),
     ];
     let bytes = voice();
@@ -177,13 +177,7 @@ fn the_sound_is_found_by_name_or_id_or_is_the_one_on_the_timeline() {
             flare_commands::Command::SetCues {
                 scene,
                 layer: voice_layer,
-                cues: vec![
-                    SoundCue { start: 0, sound },
-                    SoundCue {
-                        start: 5,
-                        sound: other,
-                    },
-                ],
+                cues: vec![SoundCue::new(0, sound), SoundCue::new(5, other)],
             },
         ])
         .expect("second sound");

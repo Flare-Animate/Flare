@@ -81,6 +81,22 @@ pub(super) struct Paint {
     pub(super) gradient_enabled: bool,
     pub(super) gradient_end: Color32,
     pub(super) gradient_vertical: bool,
+    /// The angle Apply gradient lays a linear gradient at, in degrees; 0 keeps Vertical's choice.
+    pub(super) gradient_angle: f32,
+    /// A radial gradient instead of a linear one, centred on the shape it paints.
+    pub(super) gradient_radial: bool,
+    /// What lies beyond a gradient's ends: pad, reflect or repeat.
+    pub(super) gradient_spread: flare_document::Spread,
+    /// The colour stops between the two ends, as (offset from 0 to 1, colour).
+    pub(super) gradient_inner: Vec<(f32, Color32)>,
+    /// The stop of the gradient the Color panel's picker edits.
+    pub(super) gradient_pick: super::gradient_ramp::StopPick,
+    /// The library picture the shape's Picture fill uses, and how it is placed.
+    pub(super) picture: Option<flare_core::BitmapId>,
+    pub(super) picture_tiled: bool,
+    pub(super) picture_smooth: bool,
+    /// Whether new shapes take the picture in hand as their fill, in place of a gradient.
+    pub(super) picture_new: bool,
     pub(super) stroke_enabled: bool,
     pub(super) stroke_color: Color32,
     pub(super) stroke_width: f32,
@@ -95,13 +111,17 @@ pub(super) struct Paint {
     pub(super) symmetry_center: Option<Pos2>,
     /// Pencil and brush strokes are straightened to a line between their ends.
     pub(super) straight_edge: bool,
+    /// How the Pencil, Brush and Eraser steady the hand, and the ruler that guides them.
+    pub(super) steady: super::tools::steady_stroke::SteadySettings,
     /// Object Drawing: each shape drawn is a drawing object of its own. Off is Merge Drawing,
-    /// where shapes on a layer cut and join each other. On by default, unlike Animate: Merge
-    /// Drawing turns what it cuts into straight pieces and has no edge bending yet, so it is
-    /// chosen, not imposed on drawings made the way Flare always made them.
+    /// where shapes on a layer cut and join each other, Animate's default and the preferences'
+    /// (`Preferences::object_drawing`); a bare workspace, as tests make, starts on.
     pub(super) object_drawing: bool,
     /// The Pencil's mode: Straighten, Smooth or Ink, as in Animate.
     pub(super) pencil_mode: flare_tools::stroke_mode::PencilMode,
+    /// The Brush's mode: Normal, Behind or Inside, as Animate's Paint Normal, Paint Behind and
+    /// Paint Inside.
+    pub(super) brush_mode: flare_tools::brush::BrushMode,
     /// Shift is held, which straightens a stroke for as long as it is.
     pub(super) straight_held: bool,
     /// The stroke just committed, shown until the stage picture that has it arrives.
@@ -110,6 +130,8 @@ pub(super) struct Paint {
     pub(super) swatches: flare_core::swatches::CustomSwatches,
     /// Blur and Smudge: their settings and the stroke being laid.
     pub(super) blend: super::tools::blend::BlendTools,
+    /// The colors last seen, so a change can repaint the selection.
+    pub(super) follow: super::paint_follow::PaintFollow,
 }
 
 impl Default for Paint {
@@ -119,6 +141,15 @@ impl Default for Paint {
             gradient_enabled: false,
             gradient_end: Color32::from_rgb(60, 90, 220),
             gradient_vertical: false,
+            gradient_angle: 0.0,
+            gradient_radial: false,
+            gradient_spread: flare_document::Spread::Pad,
+            gradient_inner: Vec::new(),
+            gradient_pick: Default::default(),
+            picture: None,
+            picture_tiled: false,
+            picture_smooth: false,
+            picture_new: false,
             stroke_enabled: false,
             stroke_color: Color32::BLACK,
             stroke_width: 4.0,
@@ -129,12 +160,15 @@ impl Default for Paint {
             symmetry: Symmetry::Off,
             symmetry_center: None,
             straight_edge: false,
+            steady: Default::default(),
             object_drawing: true,
             pencil_mode: Default::default(),
+            brush_mode: Default::default(),
             straight_held: false,
             settling: None,
             swatches: flare_core::swatches::CustomSwatches::default(),
             blend: Default::default(),
+            follow: Default::default(),
         }
     }
 }
@@ -143,10 +177,16 @@ impl Default for Paint {
 pub(super) struct Display {
     pub(super) show_rulers: bool,
     pub(super) show_grid: bool,
-    pub(super) grid_over: bool,
+    /// The grid is drawn over the artwork; off, it is under it, as tracing paper is.
+    pub(super) grid_over_artwork: bool,
+    /// How near the grid pulls, in screen pixels; 0 always rounds to it.
     pub(super) grid_reach: u8,
     /// Points drawn and moves are rounded to the grid.
     pub(super) snap_to_grid: bool,
+    /// Snap Align: smart guides while a selection moves.
+    pub(super) align: flare_tools::snap_align::AlignSettings,
+    /// Screen pixels per stage unit of the stage as it is drawn, for Snap Align's tolerance.
+    pub(super) stage_zoom: f32,
     /// Grid spacing in stage units, across and down.
     pub(super) grid_size: Vec2,
     /// The grid's color; `None` picks one that shows on the stage's background.
@@ -158,6 +198,9 @@ pub(super) struct Display {
     pub(super) guide_drag: Option<usize>,
     /// The stage draws outlines in layer colors instead of the artwork.
     pub(super) outline_mode: bool,
+    /// Layers drawn as outlines in their color while the others show as they are: a click on
+    /// a layer's color square, as in Animate.
+    pub(super) outlined_layers: std::collections::HashSet<flare_core::LayerId>,
     /// Artwork off the stage shows on the pasteboard around it, as Animate's View > Pasteboard;
     /// off, the view is cut to the stage, as the published movie is.
     pub(super) show_pasteboard: bool,
@@ -174,15 +217,18 @@ impl Default for Display {
         Self {
             show_rulers: true,
             show_grid: false,
-            grid_over: true,
+            grid_over_artwork: true,
             grid_reach: 0,
             snap_to_grid: false,
+            align: Default::default(),
+            stage_zoom: 1.0,
             grid_size: Vec2::splat(super::stage_furniture::DEFAULT_GRID),
             grid_color: None,
             guides: Vec::new(),
             show_guides: true,
             guide_drag: None,
             outline_mode: false,
+            outlined_layers: Default::default(),
             show_pasteboard: true,
             measure: None,
             timeline_names: super::timeline::LABEL_W,
@@ -348,6 +394,9 @@ pub(super) struct AudioState {
     /// The sound being imported goes into the Library only, not onto a new layer.
     pub(super) to_library: bool,
     pub(super) synced: Option<(bool, u32)>,
-    /// Whether a scrub slice may still be sounding, so the next move of the playhead stops it.
-    pub(super) scrubbing: bool,
+    /// The parts of sounds that stretched cues play, made ahead of playing on the sound worker.
+    pub(super) stretched: HashMap<flare_runtime::StretchKey, std::sync::Arc<flare_audio::Audio>>,
+    pub(super) stretching: HashSet<flare_runtime::StretchKey>,
+    /// The document revision the stretched parts were last looked for at.
+    pub(super) stretch_revision: Option<u64>,
 }

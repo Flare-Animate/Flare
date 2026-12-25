@@ -1,0 +1,12 @@
+menu-item-add-shape-hint = 形状ヒントを追加
+menu-item-remove-shape-hint = ヒントを削除
+menu-item-remove-all-shape-hints = すべてのヒントを削除
+hint-err-no-tween = 形状補間のフレーム、または補間が終わるキーフレームを選んで、形状ヒントを編集してください。
+hint-err-locked = このレイヤーはロックされています。形状ヒントを編集するにはロックを解除してください。
+hint-err-full = 形状補間には形状ヒントを最大 26 個（a から z）まで置けます。
+hint-err-no-shape = このキーフレームには形状ヒントを置く図形がありません。
+hint-err-no-hint = そのような形状ヒントはありません。
+hint-added = 両方の図形の中央に形状ヒントを追加しました。点を輪郭までドラッグしてください。
+hint-moved = 形状ヒントを移動しました。
+hint-removed = 形状ヒントを削除しました。
+hint-cleared = すべての形状ヒントを削除しました。

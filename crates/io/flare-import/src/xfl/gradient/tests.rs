@@ -95,26 +95,52 @@ fn a_square_of_the_wrong_size_or_in_the_wrong_place_is_not_laid_on_the_shape() {
 }
 
 #[test]
-fn a_radial_gradient_is_one_color_and_says_so() {
-    let radial = fill(
-        r##"<RadialGradient><matrix><Matrix a="0.0244" d="0.0244"/></matrix>
-<GradientEntry color="#FFFFFF" ratio="0"/><GradientEntry color="#CC0000" ratio="1"/></RadialGradient>"##,
-    );
+fn a_radial_gradient_is_centred_on_its_matrix_and_reaches_its_edge_at_the_last_stop() {
+    let k = 720.0 / 32768.0;
+    let radial = fill(&format!(
+        r##"<RadialGradient spreadMethod="reflect"><matrix><Matrix a="{k}" d="{k}" tx="640" ty="360"/></matrix>
+<GradientEntry color="#FFFFFF" ratio="0"/><GradientEntry color="#CC0000" ratio="1"/></RadialGradient>"##
+    ));
     let read = read(&radial).expect("gradient");
-    assert!(read.radial && read.linear.is_none());
+    assert!(read.radial);
     assert_eq!(read.flat, Rgba8::opaque(229, 127, 127));
+    let gradient = place(&read.linear.expect("grad"), BOUNDS).expect("placed");
+    assert_eq!(gradient.kind(), GradientKind::Radial);
+    assert_eq!(gradient.spread(), Spread::Reflect);
+    let (from, to) = (gradient.from().as_vec(), gradient.to().as_vec());
+    assert!(
+        (from.x - 640.0).abs() < 0.01 && (from.y - 360.0).abs() < 0.01,
+        "{from:?}"
+    );
+    assert!(
+        (to.x - 1000.0).abs() < 0.01 && (to.y - 360.0).abs() < 0.01,
+        "radius 360: {to:?}"
+    );
 }
 
 #[test]
-fn more_than_two_stops_keep_the_first_and_the_last() {
+fn every_stop_is_kept_and_more_than_the_most_a_gradient_holds_is_one_color() {
     let three = vertical().replace(
         r##"<GradientEntry color="#0000FF" ratio="1"/>"##,
         r##"<GradientEntry color="#00FF00" ratio="0.5"/><GradientEntry color="#0000FF" ratio="1"/>"##,
     );
     let read = read(&fill(&three)).expect("gradient");
-    assert!(read.extra_stops);
-    let linear = read.linear.expect("linear");
-    assert_eq!((linear.first, linear.last), (RED, BLUE));
+    assert!(!read.extra_stops);
+    let gradient = place(&read.linear.expect("grad"), BOUNDS).expect("placed");
+    let offsets: Vec<f64> = gradient.stops().iter().map(|s| s.offset()).collect();
+    assert_eq!(offsets, vec![0.0, 0.5, 1.0]);
+    assert_eq!(gradient.stops()[1].color(), Rgba8::opaque(0, 255, 0));
+    let many: String = (0..16)
+        .map(|i| {
+            format!(
+                r##"<GradientEntry color="#FF0000" ratio="{}"/>"##,
+                f64::from(i) / 15.0
+            )
+        })
+        .collect();
+    let many = fill(&format!("<LinearGradient>{many}</LinearGradient>"));
+    let read = super::read(&many).expect("gradient");
+    assert!(read.extra_stops && read.linear.is_none());
 }
 
 #[test]
@@ -171,10 +197,7 @@ fn a_gradient_from_a_real_file_runs_across_a_square_860_pixels_wide() {
 <GradientEntry color="#AB1917" ratio="1"/></LinearGradient>"##,
     );
     let read = read(&real).expect("gradient");
-    assert!(
-        read.extra_stops,
-        "four stops, of which the document keeps two"
-    );
+    assert!(!read.extra_stops, "four stops, all kept");
     // A shape of about the size the matrix is made for: its middle is (218.45, 83), and the
     // square is about twice as wide as it is.
     let shape = (0.0, 0.0, 436.9, 166.0);
@@ -190,4 +213,5 @@ fn a_gradient_from_a_real_file_runs_across_a_square_860_pixels_wide() {
     );
     assert_eq!(gradient.start(), Rgba8::opaque(0xE6, 0x34, 0x26));
     assert_eq!(gradient.end(), Rgba8::opaque(0xAB, 0x19, 0x17));
+    assert_eq!(gradient.stops().len(), 4);
 }

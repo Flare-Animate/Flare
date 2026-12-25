@@ -86,6 +86,10 @@ creates or moves a tag.
 since the last nightly it does nothing. Otherwise it builds the packages of a release (through `platforms.yml`), the
 Android debug APKs (`android.yml`) and the browser build, and publishes them to one pre-release:
 
+- Targets: only Windows x64 and Linux x64. The nightly passes them to `platforms.yml` as `targets` and to
+  `package_release.py finalize --targets`, so a macOS runner that never turns up no longer holds it back. A `v*`
+  release passes no `targets` and still builds and requires every target.
+
 - Version: `<workspace version>-nightly.<YYYYMMDD>.<short commit>`, for example `0.1.0-nightly.20261105.1c42933`. The
   workspace version is still the one in `Cargo.toml`, and a release still has to be plain semver.
 - Tag and release: the `nightly` tag is moved to the built commit by a force update of that one ref. It is not a

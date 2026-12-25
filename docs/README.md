@@ -9,6 +9,7 @@ Flash workspaces and OpenToonz-inspired features follow once the core workflow i
 - [PERFORMANCE.md](PERFORMANCE.md): how the editor stays responsive, measurements, and the rules new work follows
 - [BUILDING.md](BUILDING.md): how to build and run on each platform, with the toolchain and submodule
 - [GAME.md](GAME.md): the game description (entities, components, systems), game runs under scripted input, and the game export
+- [DISCORD.md](DISCORD.md): Discord Rich Presence on the desktop: what is sent, the build-time application id, and how to turn it off
 - [WEB.md](WEB.md): the browser build, what it shares with the desktop and what is missing
 - [TESTING.md](TESTING.md): what is tested, how, and in CI
 - [RELEASE.md](RELEASE.md): release checklist, packaging, the manual smoke test
@@ -18,6 +19,7 @@ Flash workspaces and OpenToonz-inspired features follow once the core workflow i
 
 - [MOHO.md](MOHO.md): Moho and Anime Studio projects and BVH: what is read, verified, and still a gap
 - [WICK.md](WICK.md): Wick Editor projects (`.wick`): the zip layout, what is imported, what is reported, and what is spec-only
+- [ANICRAFT.md](ANICRAFT.md): AniCraft documents (`.anicraft`): the envelope, what is imported, what is reported, and the limits
 - [PARITY.md](PARITY.md): what the archived C++ project had and what Flare does with it
 - [ROADMAP.md](ROADMAP.md): milestones, what is done, and the next independent branches
 - [BACKLOG.md](BACKLOG.md): the reference backlog: what the absorbed and upstream projects have, the licences, and the work packages

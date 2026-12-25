@@ -1,0 +1,9 @@
+pane-layer-depth = Profondeur des calques
+menu-item-show-layer-depth = Profondeur des calques
+depth-hint = La profondeur de chaque calque derrière la scène. Fais glisser la poignée d'un calque le long de sa piste, ou saisis sa profondeur. Le losange pose une clé de profondeur sur cette image, et la profondeur s'interpole ensuite entre les clés. Les calques plus profonds bougent moins quand la caméra panote.
+depth-none = Aucun calque n'a encore de profondeur. Les calques apparaissent ici au fur et à mesure qu'on les ajoute.
+depth-in-symbol = La profondeur des calques concerne les calques d'une scène. Modifie la scène pour la régler.
+depth-attach = Attacher
+depth-attach-tip = Attacher à la caméra : le calque reste à l'endroit où il apparaît à l'écran quand la caméra bouge
+depth-key-add = Poser une clé de profondeur sur cette image : la profondeur s'interpole ensuite entre les clés
+depth-key-remove = Retirer la clé de profondeur de cette image

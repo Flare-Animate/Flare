@@ -108,10 +108,20 @@ job says otherwise.
 | `nightly.yml` | a daily build of `main` when it has new commits, and by hand: the platform packages, Android APKs and browser build, published to the rolling `nightly` pre-release (never a `v*` tag, so `release.yml` does not run) | Windows, macOS, Linux, Android, Web |
 
 FreeBSD is not built: its workflow built a path that no longer exists and always reported success.
+
+## Code scanning
+
+CodeQL runs through GitHub's default setup rather than a workflow of ours: Rust,
+JavaScript/TypeScript and Actions, on every push to the default branch and weekly. Copilot Autofix
+is enabled for the repository, so an open code-scanning alert carries a suggested patch; a fix is
+read, made in the code with a test, and committed like any other change. An alert that is wrong, or
+that only fires in a test's fixed inputs, is dismissed with the reason GitHub offers for it, not
+left open.
 Add it back as a non-blocking job when a maintainer wants it.
 
 Owner-only settings and secrets (no workflow can set these): Settings > Pages > Source "GitHub
-Actions"; a Play upload keystore, Apple signing identity and Windows code-signing certificate
+Actions"; a `DISCORD_APP_ID` repository secret, the public Discord application id that the desktop build
+reads as `FLARE_DISCORD_APP_ID` for Rich Presence (optional: without it the feature is off, see DISCORD.md); a Play upload keystore, Apple signing identity and Windows code-signing certificate
 as repository secrets when signed builds are wanted.
 
 ## Code map for tools and newcomers
@@ -195,6 +205,11 @@ could not be read from this environment, so nothing from it may be ported until 
   handle pairs, which channels are offsets and which are absolute). Behaviour reference only, no
   code taken. `crates/io/flare-import/src/xfl/motion/` is written from that description and from
   Flare's own tests (`tests/xfl_motion.rs`).
+- Lazy Nezumi Pro's stroke helpers (proprietary, no licence for its code): its public pages and
+  pictures, for what its Pulled String, Moving Average and Catch Up smoothing and its parallel,
+  perspective and ellipse rulers do. Behaviour reference only, no code taken.
+  `crates/foundation/flare-input/src/steady.rs` and `crates/editing/flare-tools/src/guide/` are
+  written fresh from that description and from Flare's own tests.
 - Clip Studio Paint brush behaviour (Celsys; proprietary, no licence for its code): a written report
   of a static analysis of version 1.11.8's default tool database and of two older, unprotected Celsys
   libraries shipped with it, given to the project by the maintainer. Ideas and a few numbers only:

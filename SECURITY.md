@@ -78,3 +78,6 @@ that `zbus` 6 has absorbed them), and the unsoundness in `glib`'s `VariantStrIte
 (`RUSTSEC-2024-0429`; `glib` reaches the lock file only through the GTK backend of `muda`, the
 macOS menu library, so no target Flare builds selects it). They are tracked and will be replaced
 when their parents move.
+
+CodeQL scans the repository through GitHub's default setup, and Copilot Autofix is enabled for
+its alerts; [docs/ENGINEERING.md](docs/ENGINEERING.md) says how a suggested fix is handled.

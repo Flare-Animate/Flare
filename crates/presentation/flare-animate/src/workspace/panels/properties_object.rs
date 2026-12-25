@@ -59,40 +59,23 @@ impl Workspace {
             self.instance_section(ui, *id, name, *kind);
         }
         self.position_size_section(ui, bounds);
-        // The tween the selected object's span carries is reached from the object, not only from
-        // a frame selection, so the picker and curve preview are where the person already is.
-        if count == 1
-            && self.selection_tween().is_some()
-            && chrome::section(ui, "object_tween", "frame-tween", &tr!(self, "prop-tween"))
-        {
-            self.tween_controls(ui);
-        }
         match &picked {
             Picked::Shape(at, shape) => {
                 if let Some(source) = shape.text() {
                     self.character_section(ui, Some(source));
                 }
+                // Smooth is under the colors of the tool strip.
+                self.primitive_section(ui, *at, shape);
                 self.shape_paint_section(ui, *at, shape);
             }
             Picked::Instance { .. } => {
                 self.looping_section(ui);
-                self.lip_sync_section(ui);
                 self.color_effect_section(ui);
-                let none = tr!(self, "opt-none");
-                for (icon, title, label) in [
-                    ("eye", "opt-display", "opt-blend"),
-                    ("gradient", "opt-filters", "opt-filters"),
-                ] {
-                    if !chrome::section(ui, title, icon, &self.tr(title)) {
-                        continue;
-                    }
-                    chrome::row(ui, &self.tr(label), |ui| {
-                        ui.add_enabled(false, egui::Button::new(&none))
-                            .on_disabled_hover_text(chrome::NOT_YET);
-                    });
-                }
+                self.lip_sync_button(ui);
+                self.layer_effects_section(ui);
             }
-            Picked::Other => {}
+            // Several Graphics share their Looping settings: changed here, they change together.
+            Picked::Other => self.looping_section(ui),
         }
     }
 
@@ -126,12 +109,7 @@ impl Workspace {
         name: &str,
         kind: SymbolKind,
     ) {
-        if !chrome::section(
-            ui,
-            "instance",
-            "symbol-movie-clip",
-            &tr!(self, "opt-instance"),
-        ) {
+        if !chrome::section(ui, "symbol-movie-clip", &tr!(self, "opt-instance")) {
             return;
         }
         chrome::row(ui, &tr!(self, "opt-symbol"), |ui| {
@@ -161,19 +139,22 @@ impl Workspace {
         if chosen != kind {
             self.set_symbol_kind(id, chosen);
         }
-        if ui.button(tr!(self, "opt-edit-symbol")).clicked() {
+        self.instance_sound_row(ui);
+        // Under the checkbox's column, as the rows' controls are.
+        let edit = tr!(self, "opt-edit-symbol");
+        let mut clicked = false;
+        chrome::row(ui, "", |ui| {
+            clicked =
+                flare_ui::fields::action_button(ui, "symbol-movie-clip", &edit, false).clicked();
+        });
+        if clicked {
             self.perform(flare_menubar::MenuAction::EditSymbol);
         }
     }
 
     /// Position and size of the selection, editable.
     fn position_size_section(&mut self, ui: &mut Ui, bounds: egui::Rect) {
-        if !chrome::section(
-            ui,
-            "position_size",
-            "stage-size",
-            &tr!(self, "opt-position-size"),
-        ) {
+        if !chrome::section(ui, "stage-size", &tr!(self, "opt-position-size")) {
             return;
         }
         let mut v = self.object_edit.unwrap_or([
@@ -184,10 +165,16 @@ impl Workspace {
         ]);
         let mut changed = false;
         let mut done = false;
-        for (label, a, b) in [("opt-position", 0, 1), ("opt-size", 2, 3)] {
+        // Each number says which it is (X and Y, W for the width and H for the height), and
+        // looks like a field to type in, not a button.
+        for (label, (a, axis_a), (b, axis_b)) in [
+            ("opt-position", (0, "X"), (1, "Y")),
+            ("opt-size", (2, "W"), (3, "H")),
+        ] {
             chrome::row(ui, &self.tr(label), |ui| {
-                for i in [a, b] {
-                    let r = ui.add(flare_ui::number_field(&mut v[i]).speed(0.5).max_decimals(1));
+                for (i, axis) in [(a, axis_a), (b, axis_b)] {
+                    let field = flare_ui::number_field(&mut v[i]).speed(0.5).max_decimals(1);
+                    let r = flare_ui::fields::quiet_number(ui, Some(axis), field);
                     changed |= r.changed();
                     done |= r.drag_stopped() || r.lost_focus();
                 }
@@ -224,12 +211,7 @@ impl Workspace {
             style: stroke.map_or(self.paint.stroke_style, |s| s.style()),
             stroke_changed: false,
         });
-        if !chrome::section(
-            ui,
-            "shape_paint",
-            "fill-color",
-            &tr!(self, "opt-fill-stroke"),
-        ) {
+        if !chrome::section(ui, "fill-color", &tr!(self, "opt-fill-stroke")) {
             return;
         }
         let (gradient_word, outline_word) = (tr!(self, "opt-gradient"), tr!(self, "opt-outline"));
@@ -250,6 +232,7 @@ impl Workspace {
                 ui.weak(&gradient_word);
             }
         });
+        self.shape_fill_extras(ui, at);
         chrome::row(ui, &tr!(self, "opt-stroke"), |ui| {
             if flare_ui::color_picker::color_button(ui, &mut e.color, &texts).changed() {
                 e.stroke_changed = true;
@@ -383,6 +366,105 @@ impl Workspace {
         if let Some(commands) = ops::restyle(self.document(), scene, edit.at, fill, stroke) {
             let label = tr!(self, "opt-change-paint");
             self.run_batch(commands, &label);
+        }
+    }
+}
+
+impl Workspace {
+    /// The gradient and picture fills of the selected shape. The gradient is the one the paint
+    /// controls describe, and Apply gradient gives it to the shape; a picture from the library
+    /// is placed at the shape's top-left corner, tiled or once, and applied the same way.
+    pub(in crate::workspace) fn shape_fill_extras(&mut self, ui: &mut Ui, at: SpanRef) {
+        let gradient = tr!(self, "opt-gradient-check");
+        let mut enabled = self.paint.gradient_enabled;
+        if ui.checkbox(&mut enabled, &gradient).changed() {
+            self.paint.gradient_enabled = enabled;
+        }
+        if self.paint.gradient_enabled {
+            self.gradient_controls(ui);
+            let apply = tr!(self, "opt-apply-gradient");
+            if ui.button(apply).clicked() {
+                self.apply_gradient_to_shape(at);
+            }
+        }
+        let (tiled, smooth, apply) = (
+            tr!(self, "opt-tiled"),
+            tr!(self, "opt-smooth"),
+            tr!(self, "opt-apply-picture"),
+        );
+        self.picture_combo(ui, "shape_picture");
+        ui.horizontal(|ui| {
+            ui.checkbox(&mut self.paint.picture_tiled, &tiled);
+            ui.checkbox(&mut self.paint.picture_smooth, &smooth);
+        });
+        ui.add_enabled_ui(self.paint.picture.is_some(), |ui| {
+            if ui.button(apply).clicked() {
+                self.apply_picture_to_shape(at);
+            }
+        });
+    }
+
+    /// Gives the shape the gradient the paint controls describe, across its outline: one undo step.
+    pub(in crate::workspace) fn apply_gradient_to_shape(&mut self, at: SpanRef) {
+        let Some(scene) = self.scene_id() else { return };
+        if !self.paint.gradient_radial && self.paint.gradient_angle != 0.0 {
+            return self.apply_angled_gradient(at);
+        }
+        let fill = self.bucket_fill();
+        if let Some(commands) = flare_tools::paint::fill(self.document(), scene, at, fill) {
+            let label = tr!(self, "opt-apply-gradient");
+            self.run_batch(commands, &label);
+        }
+    }
+
+    /// Gives the shape the linear gradient laid across its bounds at the angle chosen.
+    fn apply_angled_gradient(&mut self, at: SpanRef) {
+        let Some(scene) = self.scene_id() else { return };
+        let spec = flare_tools::paint::FillSpec::AngledGradient {
+            degrees: f64::from(self.paint.gradient_angle),
+            length_percent: 100.0,
+            spread: self.paint.gradient_spread,
+            stops: self.paint_stops(),
+        };
+        match flare_tools::paint::set_fill(self.document(), scene, at, &spec) {
+            Ok(Some(commands)) => {
+                let label = tr!(self, "opt-apply-gradient");
+                self.run_batch(commands, &label);
+            }
+            Ok(None) => {}
+            Err(error) => self.report(error.to_string()),
+        }
+    }
+
+    /// Gives the shape the chosen library picture as its fill: one undo step.
+    pub(in crate::workspace) fn apply_picture_to_shape(&mut self, at: SpanRef) {
+        let Some(scene) = self.scene_id() else { return };
+        let Some(bitmap) = self.paint.picture else {
+            let message = tr!(self, "tools-picture-needed");
+            return self.report(message);
+        };
+        let origin = flare_tools::ops::span_bounds(self.document(), scene, at)
+            .map_or((0.0, 0.0), |bounds| {
+                (f64::from(bounds.min.x), f64::from(bounds.min.y))
+            });
+        let placed = glamx::DAffine2::from_translation(glamx::DVec2::new(origin.0, origin.1));
+        let transform = match flare_core::Transform2D::new(placed) {
+            Ok(transform) => transform,
+            Err(error) => return self.report(error.to_string()),
+        };
+        let spec = flare_tools::paint::FillSpec::Bitmap {
+            bitmap,
+            transform,
+            tiled: self.paint.picture_tiled,
+            smooth: self.paint.picture_smooth,
+        };
+        match flare_tools::paint::set_fill(self.document(), scene, at, &spec) {
+            Ok(Some(commands)) => {
+                let label = tr!(self, "opt-apply-picture");
+                self.run_batch(commands, &label);
+            }
+            Ok(None) => {}
+            Err(error) => self.report(error.to_string()),
         }
     }
 }

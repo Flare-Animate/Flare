@@ -1,13 +1,11 @@
 //! Pointer gestures on the stage.
 
 use egui::{Pos2, Rect};
-use flare_core::{Rgba8, ShapeId};
-use flare_document::{Shape, Stroke as ShapeStroke};
-use flare_tools::free_transform::{Grab, handles};
-use flare_tools::ops::{self};
-use glamx::DAffine2;
+use flare_tools::brush::BrushMode;
+use flare_tools::free_transform::{Frame, Grab, handles};
+use glamx::{DAffine2, DVec2};
 
-use flare_input::{InputSample, PointerKind};
+use flare_input::PointerKind;
 
 use super::*;
 
@@ -30,17 +28,29 @@ impl Workspace {
         if matches!(
             self.tool,
             Tool::Pencil
+                | Tool::PaintBrush
                 | Tool::Brush
                 | Tool::Rectangle
                 | Tool::Ellipse
+                | Tool::RectanglePrimitive
+                | Tool::OvalPrimitive
                 | Tool::Line
                 | Tool::PolyStar
         ) {
             self.selected = None;
             self.also_selected.clear();
         }
+        // A handle of the selected primitive is taken before anything else under the pointer.
+        if !additive && self.begin_primitive(point) {
+            return;
+        }
         let mode = match self.tool {
-            Tool::Rectangle | Tool::Ellipse | Tool::Line | Tool::PolyStar => Some(DragMode::Draw),
+            Tool::Rectangle
+            | Tool::Ellipse
+            | Tool::RectanglePrimitive
+            | Tool::OvalPrimitive
+            | Tool::Line
+            | Tool::PolyStar => Some(DragMode::Draw),
             // The pen builds a path point by point; see `pen_press`.
             Tool::Pen | Tool::Text => None,
             Tool::Hand
@@ -57,12 +67,16 @@ impl Workspace {
             | Tool::Camera
             | Tool::Bone
             | Tool::Pencil
+            | Tool::PaintBrush
             | Tool::Brush
             | Tool::Ruler
             | Tool::Mirror
             | Tool::Blur
             | Tool::Smudge => None,
             Tool::Subselection | Tool::ConvertAnchor => {
+                if !additive && self.begin_hint_drag(point) {
+                    return;
+                }
                 self.begin_anchor_drag(point);
                 None
             }
@@ -70,11 +84,38 @@ impl Workspace {
                 self.begin_magnet(point);
                 None
             }
+            Tool::AssetWarp => {
+                self.begin_asset_warp(point);
+                None
+            }
+            Tool::Width => {
+                self.begin_width(point);
+                None
+            }
+            Tool::Warp | Tool::BendLine => {
+                self.begin_warp(point);
+                None
+            }
+            Tool::GradientTransform => {
+                self.begin_gradient_transform(point);
+                None
+            }
             // These two act on a click; see `anchor_click`.
             Tool::AddAnchor | Tool::DeleteAnchor => None,
             Tool::Select | Tool::FreeTransform => {
+                // A shape hint's dot is held before anything else under the pointer.
+                if !additive && self.begin_hint_drag(point) {
+                    return;
+                }
+                // An open envelope or distortion takes its handles first.
+                if self.begin_bend(point) {
+                    return;
+                }
                 // Only the free transform tool has a frame to grab; the hover pointer asks the
                 // same question, so it always shows what a press here does.
+                if !additive && self.begin_pivot_drag(point) {
+                    return;
+                }
                 let grabbed = if additive {
                     None
                 } else {
@@ -86,9 +127,9 @@ impl Workspace {
                     Some((Grab::Rotate, _)) => Some(DragMode::Rotate),
                     Some((Grab::Move, _)) | None => None,
                 };
-                if let (Some(mode), Some((_, bounds))) = (mode, grabbed) {
+                if let (Some(mode), Some((_, frame))) = (mode, grabbed) {
                     self.drag = Some(Drag {
-                        bounds,
+                        frame,
                         mode,
                         start: point,
                         current: point,
@@ -113,6 +154,20 @@ impl Workspace {
                     return;
                 }
                 if !on_selection {
+                    // A press on empty stage starts a selection box; a click on it still lets
+                    // go of the selection.
+                    if self.pick(point).is_none() && !inside_frame {
+                        if !additive {
+                            self.clear_selection();
+                        }
+                        self.drag = Some(Drag {
+                            frame: Frame::upright(Rect::NOTHING),
+                            mode: DragMode::Marquee { additive },
+                            start: point,
+                            current: point,
+                        });
+                        return;
+                    }
                     self.select_at(point, additive);
                 }
                 // Shift only edits the selection; it never starts a move.
@@ -120,7 +175,7 @@ impl Workspace {
             }
         };
         self.drag = mode.map(|mode| Drag {
-            bounds: Rect::NOTHING,
+            frame: Frame::upright(Rect::NOTHING),
             mode,
             start: point,
             current: point,
@@ -146,7 +201,16 @@ impl Workspace {
                 // Faucet: the shape goes from this frame only, and from the chosen layer only, as
                 // rubbing out does.
                 if let (Some(scene), Some(at)) = (self.scene_id(), self.faucet_hit(point)) {
-                    let commands = ops::delete_on_frame(self.document(), scene, at, self.frame);
+                    let selected = self.selected_shape_ids();
+                    let at_stage = glamx::DVec2::new(f64::from(point.x), f64::from(point.y));
+                    let commands = flare_tools::eraser::faucet_part(
+                        self.document(),
+                        scene,
+                        at,
+                        self.frame,
+                        at_stage,
+                        &selected,
+                    );
                     self.run_batch(commands, "paint");
                 }
             }
@@ -189,112 +253,68 @@ impl Workspace {
         let strokes = self.stroke_set(samples);
         let tolerance = self.smoothing / scale.max(f32::EPSILON);
         let mut shapes = Vec::new();
+        let mut starts = Vec::new();
         for stroke in &strokes {
             let shape = match self.tool {
                 Tool::Brush => self.brush_shape(stroke, f64::from(tolerance)),
+                Tool::PaintBrush => self.paint_brush_shape(stroke, f64::from(tolerance)),
                 _ => self.pencil_shape(stroke, tolerance),
             };
             match shape {
-                Ok(Some(shape)) => shapes.push(shape),
+                Ok(Some(shape)) => {
+                    shapes.push(shape);
+                    starts.push(stroke.first().map_or(DVec2::ZERO, |s| DVec2::new(s.x, s.y)));
+                }
                 Ok(None) => {} // a click, not a drag
                 Err(error) => return self.report(error),
             }
         }
-        let name = self.tr(if self.tool == Tool::Brush {
-            "msg-brush-stroke"
-        } else {
-            "msg-pencil-line"
+        let name = self.tr(match self.tool {
+            Tool::Brush => "msg-brush-stroke",
+            Tool::PaintBrush => "msg-paint-brush-line",
+            _ => "msg-pencil-line",
         });
         let preview = if shapes.is_empty() {
             Vec::new()
         } else {
             self.previews_of(&strokes, scale)
         };
+        // Behind and Inside lay less than the stroke, so its preview is not held over the stage.
+        let in_mode = self.tool == Tool::Brush && self.paint.brush_mode != BrushMode::Normal;
+        if in_mode {
+            let strokes = shapes.into_iter().zip(starts).collect();
+            return self.draw_brush_strokes(strokes, &name);
+        }
         self.draw_shapes(shapes, &name);
         if self.status.is_none() && !preview.is_empty() {
             self.settle(preview);
         }
     }
 
-    fn pencil_shape(
-        &self,
-        samples: &[InputSample],
-        tolerance: f32,
-    ) -> Result<Option<Shape>, String> {
-        if self.pencil_follows_pressure(samples) {
-            return self.pressed_pencil_shape(samples, tolerance);
+    /// Selects what the selection box from `start` to `end` takes in, as the lasso does: every
+    /// element with its middle or a point of its outline inside. A box too small to see is a
+    /// click, which selected nothing.
+    fn finish_marquee(&mut self, start: Pos2, end: Pos2, additive: bool) {
+        let rect = Rect::from_two_pos(start, end);
+        if rect.width() < 1.0 && rect.height() < 1.0 {
+            return;
         }
-        let points: Vec<Pos2> = samples
-            .iter()
-            .map(|s| Pos2::new(s.x as f32, s.y as f32))
-            .collect();
-        let Some(path) =
-            flare_tools::stroke_mode::pencil_path(self.paint.pencil_mode, &points, tolerance)
-        else {
-            return Ok(None);
-        };
-        let c = self.paint.stroke_color.to_array();
-        let stroke = ShapeStroke::new(
-            f64::from(self.paint.stroke_width),
-            Rgba8::new(c[0], c[1], c[2], c[3]),
-        )
-        .map_err(|e| e.to_string())?
-        .with_cap(self.paint.stroke_cap)
-        .with_join(self.paint.stroke_join)
-        .with_style(self.paint.stroke_style);
-        Shape::new(ShapeId::new(), path, Rgba8::TRANSPARENT)
-            .map(|shape| Some(shape.with_stroke(stroke)))
-            .map_err(|e| e.to_string())
-    }
-
-    /// Whether the Pencil line through `samples` is drawn as a pressed outline: the Pencil follows
-    /// pressure, a pen drew it, and the line is solid (a dashed or drawn style is a stroke of one
-    /// width, so it keeps that).
-    pub(super) fn pencil_follows_pressure(&self, samples: &[InputSample]) -> bool {
-        self.tool == Tool::Pencil
-            && self.paint.stroke_style == flare_document::StrokeStyle::Solid
-            && self.pencil_pressure.applies(samples)
-    }
-
-    /// A Pencil line under a pen: the outline of a fine line whose width follows the pressure,
-    /// filled with the stroke color.
-    fn pressed_pencil_shape(
-        &self,
-        samples: &[InputSample],
-        tolerance: f32,
-    ) -> Result<Option<Shape>, String> {
-        let Some(path) = self
-            .pencil_pressure
-            .stroke(f64::from(self.paint.stroke_width))
-            .outline(samples, f64::from(tolerance))
-        else {
-            return Ok(None);
-        };
-        let c = self.paint.stroke_color.to_array();
-        Shape::new(ShapeId::new(), path, Rgba8::new(c[0], c[1], c[2], c[3]))
-            .map(Some)
-            .map_err(|e| e.to_string())
-    }
-
-    fn brush_shape(
-        &self,
-        samples: &[InputSample],
-        tolerance: f64,
-    ) -> Result<Option<Shape>, String> {
-        let c = self.paint.fill.to_array();
-        flare_tools::brush::stroke_shape(
-            &self.brush_shelf.stroke(f64::from(self.brush_size)),
-            samples,
-            Rgba8::new(c[0], c[1], c[2], c[3]),
-            self.brush_shelf.flow(),
-            tolerance,
-        )
-        .map_err(|e| e.to_string())
+        self.lasso = vec![
+            rect.left_top(),
+            rect.right_top(),
+            rect.right_bottom(),
+            rect.left_bottom(),
+        ];
+        self.finish_lasso(additive);
     }
 
     /// Selects what the finished lasso loop encloses; with `additive` it adds to the selection.
     pub(super) fn finish_lasso(&mut self, additive: bool) {
         let polygon = std::mem::take(&mut self.lasso);
+        if self.lasso_fill && self.tool == Tool::Lasso {
+            self.fill_lasso(&polygon);
+            return;
+        }
         let Some(scene) = self.scene_id() else { return };
         let found = match self.multi_frame_range() {
             Some(r) => flare_tools::multi_frame::spans_in_polygon_range(
@@ -305,7 +325,7 @@ impl Workspace {
                 self.multi_frame_layer(),
                 &polygon,
             ),
-            None => ops::spans_in_polygon(self.document(), scene, self.frame, &polygon),
+            None => self.select_part_of_merged(scene, &polygon),
         };
         let all =
             flare_tools::lasso::freehand::selection_after(&self.selection_all(), found, additive);
@@ -314,9 +334,18 @@ impl Workspace {
     }
 
     pub(super) fn update_drag(&mut self, point: Pos2) {
+        self.update_hint_drag(point);
         self.update_anchor_drag(point);
+        self.update_pivot_drag(point);
         self.update_magnet(point);
+        self.update_asset_warp(point);
+        self.update_width(point);
+        self.update_gradient_transform(point);
         self.update_edge_bend(point);
+        self.update_warp(point);
+        self.update_bend(point);
+        self.update_primitive(point);
+        self.update_gradient_transform(point);
         if let Some(drag) = &mut self.drag {
             drag.current = point;
         }
@@ -324,14 +353,25 @@ impl Workspace {
 
     pub(super) fn end_drag(&mut self) {
         let cancelled = std::mem::take(&mut self.drag_cancelled);
+        self.end_hint_drag(cancelled);
         self.end_anchor_drag(cancelled);
+        self.end_pivot_drag(cancelled);
         self.end_magnet(cancelled);
+        self.end_asset_warp(cancelled);
+        self.end_width(cancelled);
+        self.end_gradient_transform(cancelled);
         self.end_edge_bend(cancelled);
+        self.end_warp(cancelled);
+        self.end_bend(cancelled);
+        self.end_primitive(cancelled);
+        self.end_gradient_transform(cancelled);
         if let Some(drag) = self.drag.take()
             && !cancelled
         {
             if drag.mode == DragMode::Draw {
                 self.commit_shape(self.tool, drag.start, self.draw_end(&drag));
+            } else if let DragMode::Marquee { additive } = drag.mode {
+                self.finish_marquee(drag.start, drag.current, additive);
             } else if let Some(edit) = self.drag_edit(&drag) {
                 // The same edit the stage was drawn with while the drag was held.
                 self.commit_drag_edit(edit);
@@ -350,7 +390,7 @@ impl Workspace {
         }
         match self.tool {
             Tool::Line => flare_tools::line::constrain(drag.start, drag.current),
-            Tool::Rectangle | Tool::Ellipse => {
+            Tool::Rectangle | Tool::Ellipse | Tool::RectanglePrimitive | Tool::OvalPrimitive => {
                 flare_tools::square::square(drag.start, drag.current)
             }
             _ => drag.current,
@@ -399,12 +439,24 @@ impl Workspace {
     pub(super) fn cancel_drag(&mut self) {
         self.timeline_grab = None;
         self.bone_drag = None;
+        if self.cancel_hint_drag() {
+            self.drag_cancelled = true;
+        }
         self.lasso.clear();
         self.freehand.clear();
-        self.stabilizer = None;
+        self.steady_stroke = None;
         self.cancel_erase();
         self.cancel_blend();
-        if self.anchor_drag.take().is_some() || self.cancel_magnet() || self.cancel_edge_bend() {
+        if self.anchor_drag.take().is_some()
+            || self.pivot_drag.take().is_some()
+            || self.cancel_magnet()
+            || self.cancel_asset_warp()
+            || self.cancel_width()
+            || self.cancel_gradient_transform()
+            || self.cancel_edge_bend()
+            || self.cancel_warp()
+            || self.cancel_bend()
+        {
             self.drag_cancelled = true;
         }
         if self.drag.take().is_some() {
@@ -416,7 +468,7 @@ impl Workspace {
     pub(super) fn drag_matrix(&self, drag: &Drag) -> Option<DAffine2> {
         match drag.mode {
             DragMode::Rotate => {
-                let center = drag.bounds.center();
+                let center = self.selection_pivot().unwrap_or(drag.frame.center());
                 let angle = handles::rotation_between(
                     center,
                     drag.start,
@@ -425,33 +477,8 @@ impl Workspace {
                 )?;
                 (angle != 0.0).then(|| handles::rotation_matrix(center, angle))
             }
-            DragMode::Skew(handle) => {
-                let k = handles::skew_for(drag.bounds, handle, drag.current)?;
-                (k != 0.0).then(|| handles::skew_matrix(drag.bounds, handle, k))
-            }
-            DragMode::Draw | DragMode::Move | DragMode::Scale(_) => None,
-        }
-    }
-
-    /// Maps every selected span through `about` (stage coordinates), as one undo step.
-    pub(super) fn apply_to_selection(&mut self, about: DAffine2) {
-        let Some(scene) = self.scene_id() else {
-            return;
-        };
-        let moved = ops::transform_many_at(
-            self.document(),
-            scene,
-            &self.selection_all(),
-            self.frame,
-            about,
-        );
-        match moved {
-            None => {
-                if about != DAffine2::IDENTITY {
-                    self.report(tr!(self, "msg-nothing-transformed"));
-                }
-            }
-            Some((commands, refs)) => self.run_selection_batch(commands, refs, "transform"),
+            DragMode::Skew(handle) => drag.frame.skew_matrix(handle, drag.current),
+            DragMode::Draw | DragMode::Move | DragMode::Scale(_) | DragMode::Marquee { .. } => None,
         }
     }
 }

@@ -167,10 +167,7 @@ fn a_sound_is_stored_as_its_own_bytes_not_as_text_made_from_them() {
 fn busy_with(sound: flare_document::Sound, id: flare_core::SoundId) -> Document {
     let layer = Layer::new(LayerId::new(), "L", vec![])
         .expect("layer")
-        .with_cues(vec![flare_document::SoundCue {
-            start: 0,
-            sound: id,
-        }])
+        .with_cues(vec![flare_document::SoundCue::new(0, id)])
         .expect("cues");
     let scene = Scene::new(SceneId::new(), "S", Timeline::new(vec![layer]));
     Document::new(

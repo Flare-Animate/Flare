@@ -40,5 +40,5 @@ bar-frame-picker = Vai a un fotogramma
 bar-frame-number = Fotogramma
 bar-frame-previous-keyframe = Fotogramma chiave precedente
 bar-frame-next-keyframe = Fotogramma chiave successivo
-bar-grid-over = Mostra sopra gli oggetti
 bar-grid-reach = Soglia px (0 = sempre)
+bar-grid-over-artwork = Mostra la griglia sopra il disegno

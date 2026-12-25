@@ -9,12 +9,14 @@ use vello_cpu::peniko::ImageAlphaType;
 use vello_cpu::peniko::{Extend, ImageBrush, ImageQuality, ImageSampler};
 use vello_cpu::{ImageSource, Pixmap, RenderContext, Resources};
 
+use crate::bitmap_fill::{fill_with_bitmap, premultiplied_pixmap};
 use crate::effects;
 #[allow(unused_imports)]
 use crate::image::unpremultiply_in_place;
 #[allow(unused_imports)]
-use crate::paint::{bez_path, clip_path, color, linear_gradient, stroke_style};
+use crate::paint::{bez_path, clip_path, color, gradient_paint, stroke_style};
 use crate::pattern::pattern;
+use crate::warp::mesh_cells;
 #[allow(unused_imports)]
 use crate::{Image, MAX_DIMENSION, MAX_PIXELS, PremultipliedImage, RenderError, Viewport};
 
@@ -303,19 +305,36 @@ fn draw_shape(
     }
     let [a, b, c, d, e, f] = drawn.transform.to_cols_array();
     ctx.set_transform(base * Affine::new([a, b, c, d, e, f]));
-    let path = bez_path(drawn.shape.path());
-    match drawn.shape.gradient() {
-        Some(gradient) => ctx.set_paint(linear_gradient(&gradient)),
-        None => ctx.set_paint(color(drawn.shape.fill())),
+    let segments = drawn.shape.drawn_path();
+    let path = bez_path(&segments);
+    match (drawn.shape.bitmap_fill(), drawn.fill_bitmap) {
+        // A bitmap fill whose picture is missing keeps the solid fill, as a missing picture does.
+        (Some(fill), Some(bitmap)) => fill_with_bitmap(ctx, &path, &fill, bitmap),
+        _ => {
+            match drawn.shape.gradient() {
+                Some(gradient) => ctx.set_paint(gradient_paint(&gradient)),
+                None => ctx.set_paint(color(drawn.shape.fill())),
+            }
+            ctx.fill_path(&path);
+        }
     }
-    ctx.fill_path(&path);
     if let Some(stroke) = drawn.shape.stroke() {
-        ctx.set_stroke(stroke_style(stroke.width(), stroke));
-        ctx.set_paint(color(stroke.color()));
-        // A geometric style is drawn as the path it builds from the line, not the line.
-        match pattern(&path, stroke.width(), stroke.style()) {
-            Some(built) => ctx.stroke_path(&built),
-            None => ctx.stroke_path(&path),
+        match drawn.shape.width_outline_of(&segments) {
+            // A stroke that varies in width is the outline it makes, filled (non-zero, so the
+            // pieces it is made of join without cancelling).
+            Some(outline) => {
+                ctx.set_paint(color(stroke.color()));
+                ctx.fill_path(&bez_path(&outline));
+            }
+            None => {
+                ctx.set_stroke(stroke_style(stroke.width(), stroke));
+                ctx.set_paint(color(stroke.color()));
+                // A geometric style is drawn as the path it builds from the line, not the line.
+                match pattern(&path, stroke.width(), stroke.style()) {
+                    Some(built) => ctx.stroke_path(&built),
+                    None => ctx.stroke_path(&path),
+                }
+            }
         }
     }
     for _ in 0..pushed {
@@ -331,35 +350,12 @@ fn draw_bitmap(
     clip_paths: &[BezPath],
     drawn: &flare_eval::DrawnBitmap<'_>,
 ) {
-    let bitmap = drawn.bitmap;
-    // Both fit u16 because a bitmap's side is at most 8192.
-    let (Ok(w), Ok(h)) = (
-        u16::try_from(bitmap.width()),
-        u16::try_from(bitmap.height()),
-    ) else {
-        return;
-    };
-    let mut pixmap = Pixmap::new(w, h);
     // The color effect of the symbols it is in works on straight colors, so before premultiplying.
     let effect = (!drawn.color.is_identity()).then_some(drawn.color);
-    for (out, rgba) in pixmap
-        .data_mut()
-        .iter_mut()
-        .zip(bitmap.pixels().as_chunks::<4>().0)
-    {
-        let rgba = match effect {
-            Some(effect) => effect
-                .apply(Rgba8::new(rgba[0], rgba[1], rgba[2], rgba[3]))
-                .to_array(),
-            None => *rgba,
-        };
-        let a = u16::from(rgba[3]);
-        let mul = |c: u8| ((u16::from(c) * a + 127) / 255) as u8;
-        out.r = mul(rgba[0]);
-        out.g = mul(rgba[1]);
-        out.b = mul(rgba[2]);
-        out.a = rgba[3];
-    }
+    let Some(pixmap) = premultiplied_pixmap(drawn.bitmap, effect) else {
+        return;
+    };
+    let (w, h) = (pixmap.width(), pixmap.height());
     ctx.set_transform(base);
     let mut pushed = 0;
     for index in &drawn.clips {
@@ -369,8 +365,8 @@ fn draw_bitmap(
         }
     }
     let [a, b, c, d, e, f] = drawn.transform.to_cols_array();
-    ctx.set_transform(base * Affine::new([a, b, c, d, e, f]));
-    ctx.set_paint(ImageBrush {
+    let placed = base * Affine::new([a, b, c, d, e, f]);
+    let brush = ImageBrush {
         image: ImageSource::Pixmap(std::sync::Arc::new(pixmap)),
         sampler: ImageSampler {
             x_extend: Extend::Pad,
@@ -378,8 +374,22 @@ fn draw_bitmap(
             quality: ImageQuality::Low,
             alpha: drawn.opacity,
         },
-    });
-    ctx.fill_rect(&Rect::new(0.0, 0.0, f64::from(w), f64::from(h)));
+    };
+    match drawn.warp.filter(|warp| !warp.is_empty()) {
+        // A bent picture is drawn cell by cell, each cell mapped to where the warp put it.
+        Some(warp) => {
+            for (cell, rect) in mesh_cells(drawn.bitmap, warp) {
+                ctx.set_transform(placed * cell);
+                ctx.set_paint(brush.clone());
+                ctx.fill_rect(&rect);
+            }
+        }
+        None => {
+            ctx.set_transform(placed);
+            ctx.set_paint(brush);
+            ctx.fill_rect(&Rect::new(0.0, 0.0, f64::from(w), f64::from(h)));
+        }
+    }
     for _ in 0..pushed {
         ctx.pop_layer();
     }

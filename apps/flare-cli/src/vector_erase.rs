@@ -31,6 +31,9 @@ pub struct VectorEraseArgs {
     /// Only the shapes on this layer (or in this folder); without it, every shown, unlocked one.
     #[arg(long)]
     layer: Option<uuid::Uuid>,
+    /// A shape (its id) an Object Drawing shape must be to be taken; repeat for more.
+    #[arg(long)]
+    selected: Vec<uuid::Uuid>,
 }
 
 /// Takes away what `args` asks for.
@@ -55,6 +58,7 @@ pub fn run(args: VectorEraseArgs) -> Result<Value> {
             size: args.size,
             frame: args.frame,
             layer: args.layer,
+            selected: args.selected,
         },
     )
 }

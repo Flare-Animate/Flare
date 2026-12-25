@@ -71,6 +71,13 @@ pub(super) fn write_frame(
         (Tween::Shape, Content::Shape(_)) => attrs.push(a("tweenType", "shape")),
         _ => {}
     }
+    if !span.hints().is_empty() {
+        ctx.notes.push(Diagnostic {
+            severity: Severity::Info,
+            location: place.to_owned(),
+            message: "the shape hints of this shape tween were not written, so Animate morphs it without them".into(),
+        });
+    }
     if span.tween() != Tween::None && span.ease() != 0 {
         attrs.push(a("acceleration", span.ease()));
     }
@@ -198,6 +205,13 @@ pub(super) fn write_layer(
             message: "the camera layer is not written to XFL; its keyframes were left out".into(),
         });
     }
+    if layer.has_depth() || layer.is_attached() {
+        ctx.notes.push(Diagnostic {
+            severity: Severity::Warning,
+            location: format!("{place} / layer \"{}\"", layer.name()),
+            message: "the layer's depth and its attachment to the camera are not written to XFL; the layer is written on the stage plane".into(),
+        });
+    }
     if layer
         .spans()
         .iter()
@@ -208,6 +222,29 @@ pub(super) fn write_layer(
             location: format!("{place} / layer \"{}\"", layer.name()),
             message: "the bones are not written to XFL; each pose was written as its instances \
                       where the pose puts them, held until the next"
+                .into(),
+        });
+    }
+    let bent = |c: &Content| matches!(c, Content::Instance(i) if i.deformer().is_some());
+    if layer
+        .spans()
+        .iter()
+        .any(|s| s.deformer().is_some() || s.elements().any(bent))
+    {
+        ctx.notes.push(Diagnostic {
+            severity: Severity::Warning,
+            location: format!("{place} / layer \"{}\"", layer.name()),
+            message: "Animate cannot read Flare's deformers, so the artwork they bend was \
+                      written as it is without them"
+                .into(),
+        });
+    }
+    if layer.link().is_some() {
+        ctx.notes.push(Diagnostic {
+            severity: Severity::Warning,
+            location: format!("{place} / layer \"{}\"", layer.name()),
+            message: "Flare's layer parenting is not written to XFL: the layer was written \
+                      where its own keyframes put it, without following its parent layer"
                 .into(),
         });
     }

@@ -40,6 +40,7 @@ pub fn foreign_kind(path: &Path) -> Option<&'static str> {
         "ppm" | "kwz" | "kwc" => Some("flipnote"),
         "fc" => Some("flipaclip"),
         "wick" => Some("wick"),
+        "anicraft" => Some("anicraft"),
         _ => None,
     }
 }
@@ -95,6 +96,7 @@ pub fn import_foreign_bytes(name: &Path, bytes: Vec<u8>) -> Result<Imported, Imp
         }
         Some("flipaclip") => crate::flipaclip::import(file, &bytes),
         Some("wick") => crate::wick::import(file, &bytes),
+        Some("anicraft") => crate::anicraft::import(file, &bytes),
         Some("png") => crate::bitmap::import_png(file, &bytes),
         Some("jpeg") => crate::bitmap::import_jpeg(file, &bytes),
         Some("bmp") => crate::bitmap::import_raster(file, &bytes, image::ImageFormat::Bmp),

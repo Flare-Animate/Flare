@@ -58,7 +58,8 @@ fn tool_keys_are_unique_letters_and_every_menu_icon_exists() {
     for action in MenuAction::ALL {
         if let Some(key) = action.tool_key() {
             assert!(keys.insert(key), "{key} is used twice");
-            assert_eq!(key.len(), 1);
+            // A letter, or Shift and a letter.
+            assert_eq!(key.trim_start_matches("Shift+").len(), 1, "{key}");
         }
         if let Some(icon) = action.icon() {
             assert!(
@@ -95,6 +96,10 @@ mod labels {
             rulers_shown: true,
             grid_shown: true,
             snapping: true,
+            snap_align: true,
+            snap_align_edges: false,
+            snap_align_centers: false,
+            snap_align_tolerance: 2,
             loop_playback: true,
             muted: true,
             transparent_export: true,

@@ -40,5 +40,5 @@ bar-frame-picker = Aller à une image
 bar-frame-number = Image
 bar-frame-previous-keyframe = Image clé précédente
 bar-frame-next-keyframe = Image clé suivante
-bar-grid-over = Afficher sur les objets
 bar-grid-reach = Seuil px (0 = toujours)
+bar-grid-over-artwork = Afficher la grille au-dessus du dessin

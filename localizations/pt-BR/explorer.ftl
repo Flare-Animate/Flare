@@ -1,0 +1,13 @@
+explorer-search = Pesquisar no filme
+explorer-hint = Clique duas vezes em um quadro-chave para ir até ele.
+explorer-none = Nada no filme corresponde à pesquisa.
+explorer-frame = Quadro { $number }
+explorer-symbols = Símbolos da biblioteca
+explorer-uses = Usos: { $count }
+explorer-kind-shape = Forma
+explorer-kind-bitmap = Bitmap
+explorer-kind-camera = Câmera
+explorer-kind-armature = Ossos
+explorer-kind-empty = Vazio
+explorer-kind-instance = Símbolo: { $name }
+menu-item-show-movie-explorer = Explorador do filme

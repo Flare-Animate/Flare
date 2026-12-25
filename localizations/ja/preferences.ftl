@@ -34,3 +34,7 @@ prefs-theme-synthwave = シンセウェイブ
 prefs-theme-liquidglass = リキッドグラス
 prefs-theme-sepia = セピア
 prefs-theme-mint = ミント
+prefs-discord-presence = Discord のステータスに Flare を表示
+prefs-discord-browser = ブラウザーでは使えません。ブラウザーのタブから Discord アプリには接続できません。
+prefs-discord-device = この端末では使えません。Discord アプリはコンピューターで動作します。
+prefs-discord-not-built = この版では使えません。Discord のアプリケーション ID なしで作られています。

@@ -5,6 +5,7 @@ use egui::epaint::Mesh;
 
 fn stroke(points: &[(f32, f32)], half: f32) -> PreviewStroke {
     PreviewStroke {
+        area: Vec::new(),
         points: points.iter().map(|&(x, y)| Pos2::new(x, y)).collect(),
         halves: vec![half; points.len()],
         color: Color32::RED,

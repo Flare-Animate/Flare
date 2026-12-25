@@ -31,6 +31,19 @@ pub(crate) fn fixture() -> Fixture {
 }
 
 pub(crate) fn rect_span(start: u32, duration: u32, x: f64, y: f64, w: f64, h: f64) -> FrameSpan {
+    let shape = Shape::rect(ShapeId::new(), x, y, w, h, RED)
+        .expect("rect")
+        .merged(true);
+    FrameSpan::new(
+        start,
+        NonZeroU32::new(duration).expect("nonzero"),
+        Content::Shape(shape),
+    )
+}
+
+/// A rectangle drawn as an object (not merged), as the Rectangle tool draws it with Object
+/// Drawing on; `rect_span` is the merged drawing the other tests start from.
+pub(crate) fn object_span(start: u32, duration: u32, x: f64, y: f64, w: f64, h: f64) -> FrameSpan {
     let shape = Shape::rect(ShapeId::new(), x, y, w, h, RED).expect("rect");
     FrameSpan::new(
         start,

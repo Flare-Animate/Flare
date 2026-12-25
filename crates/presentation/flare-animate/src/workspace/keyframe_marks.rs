@@ -17,10 +17,6 @@ impl Workspace {
             return;
         };
         let Some(layer) = self.layer(id) else { return };
-        if layer.is_locked() {
-            self.report(tr!(self, "msg-cannot-mark-locked"));
-            return;
-        }
         let any = layer
             .spans()
             .iter()
@@ -54,8 +50,7 @@ impl Workspace {
             return false;
         };
         self.layer(id).is_some_and(|layer| {
-            !layer.is_locked()
-                && !layer.is_folder()
+            !layer.is_folder()
                 && layer
                     .spans()
                     .iter()

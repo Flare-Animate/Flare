@@ -29,9 +29,9 @@ impl Workspace {
             tr!(self, "prefs-show-grid"),
             tr!(self, "prefs-snap-to-grid"),
         );
+        let over_artwork = tr!(self, "bar-grid-over-artwork");
         ui.checkbox(&mut self.display.show_grid, show);
-        let over = tr!(self, "bar-grid-over");
-        ui.checkbox(&mut self.display.grid_over, over);
+        ui.checkbox(&mut self.display.grid_over_artwork, over_artwork);
         ui.checkbox(&mut self.display.snap_to_grid, snap);
         let reach = tr!(self, "bar-grid-reach");
         ui.add(egui::Slider::new(&mut self.display.grid_reach, 0..=32).text(reach));
@@ -56,7 +56,7 @@ impl Workspace {
         self.set_grid_color((!automatic).then_some(color));
         if ui.button(tr!(self, "bar-grid-reset")).clicked() {
             self.set_grid_spacing(DEFAULT_GRID, DEFAULT_GRID);
-            self.display.grid_over = true;
+            self.display.grid_over_artwork = true;
             self.display.grid_reach = 0;
             self.set_grid_color(None);
         }

@@ -1,0 +1,9 @@
+pane-layer-depth = Profondità dei livelli
+menu-item-show-layer-depth = Profondità dei livelli
+depth-hint = La profondità di ogni livello dietro il palco. Trascina la maniglia di un livello lungo la sua traccia, oppure digita la profondità. Il rombo imposta una chiave di profondità su questo fotogramma, e la profondità poi si interpola tra le chiavi. I livelli più lontani si muovono meno quando la camera panoramica.
+depth-none = Nessun livello ha ancora una profondità. I livelli compaiono qui man mano che vengono aggiunti.
+depth-in-symbol = La profondità dei livelli appartiene ai livelli di una scena. Modifica la scena per impostarla.
+depth-attach = Collega
+depth-attach-tip = Collega alla camera: il livello resta dove si vede sullo schermo mentre la camera si muove
+depth-key-add = Imposta una chiave di profondità su questo fotogramma: la profondità poi si interpola tra le chiavi
+depth-key-remove = Rimuovi la chiave di profondità su questo fotogramma

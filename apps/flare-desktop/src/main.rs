@@ -33,6 +33,7 @@ fn main() -> Result<()> {
         }
         _ => {}
     }
+    log_crashes();
     let result = run();
     if let Err(error) = &result {
         // The workspace may not exist yet, so the box speaks the system's language, not the one
@@ -53,6 +54,44 @@ fn main() -> Result<()> {
         dialogs::startup_failed_in("Flare", &text);
     }
     result
+}
+
+/// The most a crash log grows to: past it, it starts again with the newest fault.
+const MAX_CRASH_LOG_BYTES: u64 = 512 * 1024;
+
+/// Writes every panic down in the crash log ([`dirs::crash_log_file`]) with where it happened
+/// and the calls that led there, before the usual report. The window catches a panic in a frame
+/// and keeps going, so this note is what is left to find the bug by.
+fn log_crashes() {
+    let Some(path) = dirs::crash_log_file() else {
+        return;
+    };
+    let usual = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let seconds = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let calls = std::backtrace::Backtrace::force_capture();
+        let note = format!(
+            "--- flare-desktop {} ({}), {seconds} s since 1970\n{info}\n{calls}\n\n",
+            env!("CARGO_PKG_VERSION"),
+            std::env::consts::OS,
+        );
+        let fresh = std::fs::metadata(&path).is_ok_and(|m| m.len() > MAX_CRASH_LOG_BYTES);
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .write(true)
+            .append(!fresh)
+            .truncate(fresh)
+            .open(&path);
+        if let Ok(mut file) = file {
+            let _ = std::io::Write::write_all(&mut file, note.as_bytes());
+        }
+        usual(info);
+    }));
 }
 
 fn run() -> Result<()> {

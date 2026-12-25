@@ -30,6 +30,10 @@ pub(in crate::workspace) fn mesh(
     };
     let mut mesh = Mesh::default();
     for stroke in strokes {
+        if !stroke.area.is_empty() {
+            fill_area(&mut mesh, &stroke.area, &to_screen, stroke.color);
+            continue;
+        }
         let sides = match &stroke.sides {
             Some(sides) => sides.clone(),
             None => ribbon(&stroke.points, &stroke.halves),
@@ -44,6 +48,22 @@ pub(in crate::workspace) fn mesh(
         feathered(&mut mesh, &screen, stroke.color, pixel);
     }
     mesh
+}
+
+/// The closed outline `area` (convex, as the square tip's hexagons are) filled solid as a fan of
+/// triangles, mapped to the screen by `to_screen`.
+fn fill_area(mesh: &mut Mesh, area: &[Pos2], to_screen: &impl Fn(Pos2) -> Pos2, color: Color32) {
+    let corners: Vec<Pos2> = area.iter().map(|p| to_screen(*p)).collect();
+    let base = mesh.vertices.len() as u32;
+    mesh.vertices.extend(corners.iter().map(|p| Vertex {
+        pos: *p,
+        uv: WHITE_UV,
+        color,
+    }));
+    for i in 1..corners.len().saturating_sub(1) {
+        mesh.indices
+            .extend_from_slice(&[base, base + i as u32, base + i as u32 + 1]);
+    }
 }
 
 /// The sides of a ribbon through `points`, `halves[i]` to each side of point `i`, with round

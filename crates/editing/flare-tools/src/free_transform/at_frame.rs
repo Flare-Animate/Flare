@@ -19,7 +19,7 @@ use flare_core::{InstanceId, LayerId, SceneId, Transform2D};
 use flare_document::{Content, Document, FrameSpan, Instance, Layer, Tween};
 use glamx::{DAffine2, DVec2};
 
-use super::{transform_many, translate_many};
+use super::transform_many;
 use crate::common::{SpanRef, find_span, fresh_content, scene_timeline};
 
 /// The keyframes that start at `frame` for every ref whose span is only held there, or is a
@@ -138,8 +138,12 @@ fn tween_copy(layer: &Layer, span: &FrameSpan, frame: u32) -> Option<FrameSpan> 
         Transform2D::new(matrix).ok()?,
     )
     .with_playback(first.playback())
+    .with_silent(first.silent())
+    .with_pivot(first.pivot())
     .with_color_effect(color)
-    .ok()?;
+    .ok()?
+    // The pose the tween shows there, so the new keyframe looks as that frame did.
+    .with_deformer(flare_eval::tweened_deformer(layer, frame, first));
     let mut elements = vec![Content::Instance(posed)];
     for element in span.elements().skip(1) {
         if !matches!(element, Content::Empty) {
@@ -150,6 +154,7 @@ fn tween_copy(layer: &Layer, span: &FrameSpan, frame: u32) -> Option<FrameSpan> 
     FrameSpan::new(frame, length, Content::Empty)
         .with_motion_of(span)
         .with_mark(None)
+        .with_deformer(flare_eval::tweened_span_deformer(layer, span, frame))
         .with_elements(elements)
         .ok()
         .flatten()
@@ -187,12 +192,21 @@ pub fn translate_many_at(
     frame: u32,
     delta: DVec2,
 ) -> Option<(Vec<Command>, Vec<SpanRef>)> {
-    at_frame(document, scene, refs, frame, |doc, refs| {
-        translate_many(doc, scene, refs, delta)
-    })
+    if delta == DVec2::ZERO {
+        return None;
+    }
+    transform_many_at(
+        document,
+        scene,
+        refs,
+        frame,
+        DAffine2::from_translation(delta),
+    )
 }
 
 /// [`transform_many`] for the frame `frame`: a held drawing is copied to a keyframe there first.
+/// `matrix` is in the stage's space: on a layer that follows another it is carried into the
+/// layer's own space, so what is dragged goes where the pointer took it.
 pub fn transform_many_at(
     document: &Document,
     scene: SceneId,
@@ -201,6 +215,24 @@ pub fn transform_many_at(
     matrix: DAffine2,
 ) -> Option<(Vec<Command>, Vec<SpanRef>)> {
     at_frame(document, scene, refs, frame, |doc, refs| {
-        transform_many(doc, scene, refs, matrix)
+        let timeline = scene_timeline(doc, scene)?;
+        let mut layers: Vec<LayerId> = Vec::new();
+        for at in refs {
+            if !layers.contains(&at.layer) {
+                layers.push(at.layer);
+            }
+        }
+        let mut commands = Vec::new();
+        for layer in layers {
+            let link = flare_eval::link_matrix(timeline, layer, frame);
+            let own: Vec<SpanRef> = refs
+                .iter()
+                .filter(|at| at.layer == layer)
+                .copied()
+                .collect();
+            let local = link.inverse() * matrix * link;
+            commands.extend(transform_many(doc, scene, &own, local).unwrap_or_default());
+        }
+        (!commands.is_empty()).then_some(commands)
     })
 }

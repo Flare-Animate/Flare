@@ -57,15 +57,15 @@ fn a_sounds_bar_is_dragged_along_its_row_below_the_layers_and_onto_another_row()
     run(&mut ws, &ctx, 0.0);
     // Along its own row: grabbed four frames in, let go eight frames on.
     drag(&mut ws, &ctx, 0.1, (1, 14.0), (1, 22.0));
-    assert_eq!(cues(&ws, 1), vec![SoundCue { start: 18, sound }]);
+    assert_eq!(cues(&ws, 1), vec![SoundCue::new(18, sound)]);
     // Onto the empty row under the layers: a layer of its own.
     drag(&mut ws, &ctx, 1.0, (1, 20.0), (2, 30.0));
     assert_eq!(layer_count(&ws), 3);
     assert!(cues(&ws, 1).is_empty(), "gone from where it was");
-    assert_eq!(cues(&ws, 2), vec![SoundCue { start: 28, sound }]);
+    assert_eq!(cues(&ws, 2), vec![SoundCue::new(28, sound)]);
     // Onto the drawing's row, past its drawing, which stays.
     drag(&mut ws, &ctx, 2.0, (2, 28.0), (0, 30.0));
-    assert_eq!(cues(&ws, 0), vec![SoundCue { start: 30, sound }]);
+    assert_eq!(cues(&ws, 0), vec![SoundCue::new(30, sound)]);
     assert!(cues(&ws, 2).is_empty());
     assert_eq!(
         ws.document().scenes()[0].timeline().layers()[0]
@@ -75,7 +75,7 @@ fn a_sounds_bar_is_dragged_along_its_row_below_the_layers_and_onto_another_row()
     );
     // Each move was one step.
     assert!(ws.session.undo());
-    assert_eq!(cues(&ws, 2), vec![SoundCue { start: 28, sound }]);
+    assert_eq!(cues(&ws, 2), vec![SoundCue::new(28, sound)]);
 }
 
 #[test]
@@ -116,13 +116,7 @@ fn a_sound_comes_into_the_library_or_onto_the_stage_and_is_placed_from_the_libra
     };
     // Dragged out onto the timeline, it starts there on a new layer.
     ws.place_media(sound.id, Track::NewLayer, 5);
-    assert_eq!(
-        cues(&ws, 1),
-        vec![SoundCue {
-            start: 5,
-            sound: id
-        }]
-    );
+    assert_eq!(cues(&ws, 1), vec![SoundCue::new(5, id)]);
     // Import to Stage puts it at the playhead on a layer of its own.
     ws.set_frame(9);
     ws.import_file(&path, true);

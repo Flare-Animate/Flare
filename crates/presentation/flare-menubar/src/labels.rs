@@ -31,6 +31,11 @@ pub struct LabelState {
     pub rulers_shown: bool,
     pub grid_shown: bool,
     pub snapping: bool,
+    /// Snap Align: on, what it lines up with, and the reach in use (0 close, 1 normal, 2 distant).
+    pub snap_align: bool,
+    pub snap_align_edges: bool,
+    pub snap_align_centers: bool,
+    pub snap_align_tolerance: u8,
     pub loop_playback: bool,
     pub muted: bool,
     /// Exports leave the stage colour out, so what is not drawn is see-through.
@@ -60,6 +65,10 @@ impl Default for LabelState {
             rulers_shown: false,
             grid_shown: false,
             snapping: false,
+            snap_align: false,
+            snap_align_edges: true,
+            snap_align_centers: true,
+            snap_align_tolerance: 1,
             loop_playback: false,
             muted: false,
             transparent_export: false,
@@ -198,6 +207,30 @@ impl MenuAction {
                     "menu-item-toggle-snap-off"
                 }
             }
+            Self::ToggleSnapAlign => {
+                if state.snap_align {
+                    "menu-item-toggle-snap-align-on"
+                } else {
+                    "menu-item-toggle-snap-align-off"
+                }
+            }
+            Self::ToggleSnapAlignEdges => {
+                if state.snap_align_edges {
+                    "menu-item-toggle-snap-align-edges-on"
+                } else {
+                    "menu-item-toggle-snap-align-edges-off"
+                }
+            }
+            Self::ToggleSnapAlignCenters => {
+                if state.snap_align_centers {
+                    "menu-item-toggle-snap-align-centers-on"
+                } else {
+                    "menu-item-toggle-snap-align-centers-off"
+                }
+            }
+            Self::SnapAlignClose => snap_reach_key("close", state.snap_align_tolerance == 0),
+            Self::SnapAlignNormal => snap_reach_key("normal", state.snap_align_tolerance == 1),
+            Self::SnapAlignDistant => snap_reach_key("distant", state.snap_align_tolerance == 2),
             Self::ToggleLoop => {
                 if state.loop_playback {
                     "menu-item-toggle-loop-on"
@@ -259,6 +292,9 @@ impl MenuAction {
             Self::CutFrames => "menu-item-cut-frames",
             Self::SelectAllFrames => "menu-item-select-all-frames",
             Self::ReverseFrames => "menu-item-reverse-frames",
+            Self::FreezeEffects => "menu-item-freeze-effects",
+            Self::UnfreezeEffects => "menu-item-unfreeze-effects",
+            Self::SplitSound => "menu-item-split-sound",
             Self::Paste => "menu-item-paste",
             Self::PasteInPlace => "menu-item-paste-in-place",
             Self::FlipHorizontal => "menu-item-flip-horizontal",
@@ -276,6 +312,10 @@ impl MenuAction {
             Self::SendToBack => "menu-item-send-to-back",
             Self::Ungroup => "menu-item-ungroup",
             Self::BreakApart => "menu-item-break-apart",
+            Self::CombineUnion => "menu-item-combine-union",
+            Self::CombineIntersect => "menu-item-combine-intersect",
+            Self::CombinePunch => "menu-item-combine-punch",
+            Self::CombineCrop => "menu-item-combine-crop",
             Self::Publish => "menu-item-publish",
             Self::DocumentSettings => "menu-item-document-settings",
             Self::Preferences => "menu-item-preferences",
@@ -283,6 +323,7 @@ impl MenuAction {
             Self::ToolFreeTransform => "menu-item-tool-free-transform",
             Self::EditSymbol => "menu-item-edit-symbol",
             Self::ExitSymbol => "menu-item-exit-symbol",
+            Self::FindReplace => "menu-item-find-replace",
             Self::ToolSelect => "menu-item-tool-select",
             Self::ToolRectangle => "menu-item-tool-rectangle",
             Self::ToolEllipse => "menu-item-tool-ellipse",
@@ -300,10 +341,16 @@ impl MenuAction {
             Self::ToolPolygon => "menu-item-tool-polygon",
             Self::ToolLasso => "menu-item-tool-lasso",
             Self::ToolPencil => "menu-item-tool-pencil",
+            Self::ToolPaintBrush => "menu-item-tool-paint-brush",
             Self::ToolBrush => "menu-item-tool-brush",
             Self::ToolRuler => "menu-item-tool-ruler",
             Self::ToolMirror => "menu-item-tool-mirror",
             Self::ToolMagnet => "menu-item-tool-magnet",
+            Self::ToolAssetWarp => "menu-item-tool-asset-warp",
+            Self::ToolWidth => "menu-item-tool-width",
+            Self::ToolGradientTransform => "menu-item-tool-gradient-transform",
+            Self::ToolWarp => "menu-item-tool-warp",
+            Self::ToolBendLine => "menu-item-tool-bend-line",
             Self::MirrorCopyHorizontal => "menu-item-mirror-copy-horizontal",
             Self::MirrorCopyVertical => "menu-item-mirror-copy-vertical",
             Self::ZoomIn => "menu-item-zoom-in",
@@ -325,6 +372,17 @@ impl MenuAction {
             Self::IncrementInstances => "menu-item-increment-instances",
             Self::AddInstanceToSymbol => "menu-item-add-instance-to-symbol",
             Self::BakeTransform => "menu-item-bake-transform",
+            Self::RemoveTransform => "menu-item-remove-transform",
+            Self::Distort => "menu-item-distort",
+            Self::Envelope => "menu-item-envelope",
+            Self::SmoothShape => "menu-item-smooth-shape",
+            Self::UnionShapes => "menu-item-union-shapes",
+            Self::ExpandFill => "menu-item-expand-fill",
+            Self::SoftenFillEdges => "menu-item-soften-fill-edges",
+            Self::ConvertLinesToFills => "menu-item-convert-lines-to-fills",
+            Self::AddShapeHint => "menu-item-add-shape-hint",
+            Self::RemoveAllShapeHints => "menu-item-remove-all-shape-hints",
+            Self::SwapColors => "menu-item-swap-colors",
             Self::WorkspaceEssentials => "menu-item-workspace-essentials",
             Self::WorkspaceAnimator => "menu-item-workspace-animator",
             Self::WorkspaceDesigner => "menu-item-workspace-designer",
@@ -347,6 +405,8 @@ impl MenuAction {
             Self::ShowRigs => "menu-item-show-rigs",
             Self::ShowStopMotion => "menu-item-show-stop-motion",
             Self::ShowGame => "menu-item-show-game",
+            Self::ShowLayerDepth => "menu-item-show-layer-depth",
+            Self::ShowMovieExplorer => "menu-item-show-movie-explorer",
             Self::ClearGuides => "menu-item-clear-guides",
             Self::About => "menu-item-about",
             Self::Learn => "menu-item-learn",
@@ -400,4 +460,16 @@ fn slug_key(prefix: &str, name: &str) -> String {
 fn english() -> &'static Translator {
     static ENGLISH: OnceLock<Translator> = OnceLock::new();
     ENGLISH.get_or_init(|| Translator::new(Language::English))
+}
+
+/// The key of a Snap Align reach, marked when it is the one in use.
+fn snap_reach_key(reach: &str, in_use: bool) -> &'static str {
+    match (reach, in_use) {
+        ("close", true) => "menu-item-snap-align-close-on",
+        ("close", false) => "menu-item-snap-align-close-off",
+        ("normal", true) => "menu-item-snap-align-normal-on",
+        ("normal", false) => "menu-item-snap-align-normal-off",
+        ("distant", true) => "menu-item-snap-align-distant-on",
+        _ => "menu-item-snap-align-distant-off",
+    }
 }

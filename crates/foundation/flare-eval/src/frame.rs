@@ -156,6 +156,9 @@ pub struct DrawnShape<'a> {
     pub clips: Vec<usize>,
     /// The color of the layer the shape is on, which outline mode draws it in.
     pub outline: Rgba8,
+    /// The library picture the shape's bitmap fill paints with, looked up in the document. `None`
+    /// when the shape has no bitmap fill, or the picture is not in the document.
+    pub fill_bitmap: Option<&'a flare_document::Bitmap>,
     /// How opaque the stage draws the shape while it is edited, from 0 to 1: the view opacity of
     /// the layers it is on, multiplied down through symbols. Exports ignore it.
     pub view_alpha: f32,
@@ -163,6 +166,9 @@ pub struct DrawnShape<'a> {
     /// each transparent layer as a sheet of its own, so two layers of one opacity do not become
     /// one sheet in which the upper hides the lower.
     pub sheet: u32,
+    /// The scene layer that drew it, counted from 1 from the bottom (0 when no scene layer did):
+    /// the stage draws a layer shown as outlines by it.
+    pub layer: u32,
 }
 
 /// A bitmap placed on the stage.
@@ -183,4 +189,6 @@ pub struct DrawnBitmap<'a> {
     pub view_alpha: f32,
     /// As [`DrawnShape::sheet`].
     pub sheet: u32,
+    /// Asset Warp's pins over the picture, when it is bent: drawn as a mesh of the warp's grid.
+    pub warp: Option<&'a flare_document::Warp>,
 }

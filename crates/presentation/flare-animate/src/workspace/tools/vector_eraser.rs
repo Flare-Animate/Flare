@@ -88,6 +88,7 @@ impl Workspace {
         if area.is_empty() {
             return;
         }
+        let selected = self.selected_shape_ids();
         let commands = vector::erase_with(
             self.document(),
             scene,
@@ -95,6 +96,7 @@ impl Workspace {
             &[area],
             Take::Inside,
             self.eraser_layer(),
+            &selected,
         );
         if !commands.is_empty() {
             self.run_batch(commands, &self.tr("msg-erase"));

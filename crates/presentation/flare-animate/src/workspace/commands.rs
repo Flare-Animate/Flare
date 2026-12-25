@@ -2,8 +2,8 @@
 
 use super::mannequin::PlaceInto;
 use flare_dock::Preset;
-use flare_document::Tween;
 use flare_menubar::MenuAction;
+use flare_tools::combine::CombineOp;
 use flare_tools::ops::Stack;
 use flare_ui::view::{self};
 use glamx::{DAffine2, DVec2};
@@ -53,13 +53,16 @@ impl Workspace {
             MenuAction::Undo => self.undo(),
             MenuAction::Redo => self.redo(),
             MenuAction::Delete => {
-                if !self.wand_clear() {
+                if !self.wand_clear()
+                    && !self.asset_warp_remove_selected()
+                    && !self.width_remove_selected()
+                {
                     self.delete_selection();
                 }
             }
             MenuAction::Duplicate => self.duplicate_selection(),
-            MenuAction::Copy => self.copy_selection(),
-            MenuAction::Cut => self.cut_selection(),
+            MenuAction::Copy => self.copy_in_focus(),
+            MenuAction::Cut => self.cut_in_focus(),
             MenuAction::SelectAll => self.select_all(),
             MenuAction::DeselectAll => {
                 self.clear_selection();
@@ -75,7 +78,9 @@ impl Workspace {
             MenuAction::CutFrames => self.cut_frames(),
             MenuAction::SelectAllFrames => self.select_all_frames(),
             MenuAction::ReverseFrames => self.reverse_frames(),
-            MenuAction::Paste => self.paste(),
+            MenuAction::FreezeEffects | MenuAction::UnfreezeEffects => self.freeze(action),
+            MenuAction::SplitSound => self.split_sound(),
+            MenuAction::Paste => self.paste_in_focus(),
             // Onto every frame selected in the timeline, when there are some and the timeline was
             // clicked last; a range left selected by an earlier frame paste or drag does not count.
             MenuAction::PasteInPlace
@@ -110,9 +115,22 @@ impl Workspace {
             MenuAction::SendToBack => self.stack_selection(Stack::Back),
             MenuAction::Group => self.group_selection(),
             MenuAction::Ungroup | MenuAction::BreakApart => self.break_apart_selection(),
+            MenuAction::CombineUnion => self.combine_selection(CombineOp::Union),
+            MenuAction::CombineIntersect => self.combine_selection(CombineOp::Intersect),
+            MenuAction::CombinePunch => self.combine_selection(CombineOp::Punch),
+            MenuAction::CombineCrop => self.combine_selection(CombineOp::Crop),
             MenuAction::IncrementInstances => self.show_increment_instances(),
             MenuAction::AddInstanceToSymbol => self.add_selection_to_symbol(),
             MenuAction::BakeTransform => self.bake_selection_transform(),
+            MenuAction::RemoveTransform => self.remove_selection_transform(),
+            MenuAction::Envelope => self.open_bend(flare_tools::envelope::Kind::Envelope),
+            MenuAction::Distort => self.open_bend(flare_tools::envelope::Kind::Distort),
+            MenuAction::SmoothShape | MenuAction::UnionShapes => self.reshape(action),
+            MenuAction::ExpandFill
+            | MenuAction::SoftenFillEdges
+            | MenuAction::ConvertLinesToFills => self.grow_selection_action(action),
+            MenuAction::AddShapeHint => self.add_shape_hint(),
+            MenuAction::RemoveAllShapeHints => self.clear_shape_hints(),
             MenuAction::Publish => self.windows.publish = true,
             MenuAction::DocumentSettings => {
                 self.show_props_context(PropsContext::Document);
@@ -125,6 +143,8 @@ impl Workspace {
             MenuAction::ExitSymbol => {
                 self.exit_symbol();
             }
+            MenuAction::FindReplace => self.show_pane(Pane::FindReplace),
+            MenuAction::ShowMovieExplorer => self.show_pane(Pane::MovieExplorer),
             MenuAction::ToolSelect => self.set_tool(Tool::Select),
             MenuAction::ToolRectangle => self.set_tool(Tool::Rectangle),
             MenuAction::ToolEllipse => self.set_tool(Tool::Ellipse),
@@ -142,10 +162,15 @@ impl Workspace {
             MenuAction::ToolPolygon => self.set_tool(Tool::Polygon),
             MenuAction::ToolLasso => self.set_tool(Tool::Lasso),
             MenuAction::ToolPencil => self.set_tool(Tool::Pencil),
+            MenuAction::ToolPaintBrush => self.set_tool(Tool::PaintBrush),
             MenuAction::ToolBrush => self.set_tool(Tool::Brush),
             MenuAction::ToolRuler => self.set_tool(Tool::Ruler),
             MenuAction::ToolMirror => self.set_tool(Tool::Mirror),
             MenuAction::ToolMagnet => self.set_tool(Tool::Magnet),
+            MenuAction::ToolAssetWarp => self.set_tool(Tool::AssetWarp),
+            MenuAction::ToolWidth => self.set_tool(Tool::Width),
+            MenuAction::ToolWarp | MenuAction::ToolBendLine => self.set_tool(Tool::warp(action)),
+            MenuAction::ToolGradientTransform => self.set_tool(Tool::GradientTransform),
             MenuAction::MirrorCopyHorizontal => self.mirror_copy_selection(true),
             MenuAction::MirrorCopyVertical => self.mirror_copy_selection(false),
             MenuAction::InsertFrame => self.frame_edit(FrameOp::InsertFrame),
@@ -154,15 +179,8 @@ impl Workspace {
             MenuAction::InsertBlankKeyframe => self.frame_edit(FrameOp::InsertBlankKeyframe),
             MenuAction::ClearKeyframe => self.frame_edit(FrameOp::ClearKeyframe),
             MenuAction::ConvertToKeyframes => self.frame_edit(FrameOp::ConvertToKeyframes),
-            MenuAction::ToggleMotionTween => self.toggle_motion_tween(),
-            MenuAction::ToggleShapeTween => {
-                let next = if self.selection_tween() == Some(Tween::Shape) {
-                    Tween::None
-                } else {
-                    Tween::Shape
-                };
-                self.set_selection_tween(next);
-            }
+            MenuAction::ToggleMotionTween => self.toggle_tween(false),
+            MenuAction::ToggleShapeTween => self.toggle_tween(true),
             MenuAction::PlayPause => self.playing = !self.playing,
             MenuAction::ZoomIn => self.zoom_stage(view::STEP),
             MenuAction::ZoomOut => self.zoom_stage(1.0 / view::STEP),
@@ -189,7 +207,7 @@ impl Workspace {
             }
             MenuAction::MoveLayerUp => self.move_active_layer(-1),
             MenuAction::MoveLayerDown => self.move_active_layer(1),
-            MenuAction::DeleteLayer => self.delete_active_layer(),
+            MenuAction::DeleteLayer => self.delete_picked_layers(),
             MenuAction::ResetLayout => self.reset_layout(),
             MenuAction::WorkspaceEssentials => self.switch_preset(Preset::Essentials),
             MenuAction::WorkspaceAnimator => self.switch_preset(Preset::Animator),
@@ -258,21 +276,35 @@ impl Workspace {
             MenuAction::ShowRigs => self.show_pane(Pane::Rigs),
             MenuAction::ShowStopMotion => self.show_pane(Pane::StopMotion),
             MenuAction::ShowGame => self.show_pane(Pane::Game),
+            MenuAction::ShowLayerDepth => self.show_pane(Pane::LayerDepth),
             MenuAction::ShowHome => self.windows.home = !self.windows.home,
             MenuAction::ToggleOnionSkin => self.set_onion_skin(!self.onion.enabled),
             MenuAction::ToggleEditMultipleFrames => {
                 self.set_edit_multiple_frames(!self.editing_multiple_frames());
             }
             MenuAction::ToggleOutlineMode => self.display.outline_mode = !self.display.outline_mode,
-            MenuAction::TogglePasteboard => {
-                self.display.show_pasteboard = !self.display.show_pasteboard;
-            }
+            MenuAction::TogglePasteboard => self.display.show_pasteboard ^= true,
             MenuAction::ToggleRulers => self.display.show_rulers = !self.display.show_rulers,
             MenuAction::ToggleGrid => self.display.show_grid = !self.display.show_grid,
             MenuAction::ToggleSnap => self.display.snap_to_grid = !self.display.snap_to_grid,
-            MenuAction::ToggleObjectDrawing => {
-                self.paint.object_drawing = !self.paint.object_drawing;
+            MenuAction::ToggleSnapAlign => self.display.align.enabled = !self.display.align.enabled,
+            MenuAction::ToggleSnapAlignEdges => {
+                self.display.align.edges = !self.display.align.edges;
             }
+            MenuAction::ToggleSnapAlignCenters => {
+                self.display.align.centers = !self.display.align.centers;
+            }
+            MenuAction::SnapAlignClose => {
+                self.display.align.tolerance = flare_tools::snap_align::Tolerance::Close;
+            }
+            MenuAction::SnapAlignNormal => {
+                self.display.align.tolerance = flare_tools::snap_align::Tolerance::Normal;
+            }
+            MenuAction::SnapAlignDistant => {
+                self.display.align.tolerance = flare_tools::snap_align::Tolerance::Distant;
+            }
+            MenuAction::ToggleObjectDrawing => self.paint.object_drawing ^= true,
+            MenuAction::SwapColors => self.swap_colors(),
             MenuAction::ToggleLoop => self.looping.on = !self.looping.on,
             MenuAction::ToggleMute => {
                 self.muted = !self.muted;

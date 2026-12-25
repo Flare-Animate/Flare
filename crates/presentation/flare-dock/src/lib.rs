@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 mod arrange;
+mod floating;
 mod fold;
 mod layout;
 mod migrate;
@@ -20,9 +21,12 @@ pub use arrange::{
     DEFAULT_SIDE, DEFAULT_STRIP, Plan, TIMELINE_SHARE, arrange, arrangement, simplification,
     stack_lone_panels,
 };
+pub use floating::{FLOAT_AT, FLOAT_SIZE};
 pub use fold::{FoldSizes, FoldWay, Folds, Hidden, stack_of};
-pub use layout::{Layout, check, default_layout, from_json, to_json};
-pub use resize::{MIN_STAGE_SIDE, MIN_TIMELINE, MIN_TOOL_STRIP, keep_panel_sizes};
+pub use layout::{Floating, Layout, check, default_layout, from_json, to_json};
+pub use resize::{
+    MIN_STAGE_SIDE, MIN_TIMELINE, MIN_TOOL_STRIP, keep_panel_sizes, too_small_for_panels,
+};
 pub use workspaces::{
     Custom, MAX_CUSTOM, MAX_NAME_CHARS, MAX_WORKSPACES_BYTES, Preset, WorkspaceId, Workspaces,
     workspaces_from_json, workspaces_to_json,
@@ -51,6 +55,8 @@ pub enum Pane {
     MotionEditor,
     /// Find and Replace across text, fonts, colors and symbols.
     FindReplace,
+    /// The movie as a tree: scenes, layers, keyframes and what they hold, and the symbols.
+    MovieExplorer,
     /// Shared and external libraries.
     Assets,
     /// The web-safe colors, greys and the person's own swatches.
@@ -67,10 +73,12 @@ pub enum Pane {
     StopMotion,
     /// The game description: gravity, entities and their components, and a scripted run.
     Game,
+    /// Each layer's depth behind the stage, and the camera's parallax (Animate's Layer Depth).
+    LayerDepth,
 }
 
 impl Pane {
-    pub const ALL: [Pane; 22] = [
+    pub const ALL: [Pane; 24] = [
         Pane::Tools,
         Pane::Stage,
         Pane::Library,
@@ -85,6 +93,7 @@ impl Pane {
         Pane::Output,
         Pane::MotionEditor,
         Pane::FindReplace,
+        Pane::MovieExplorer,
         Pane::Assets,
         Pane::Swatches,
         Pane::Mannequin,
@@ -93,6 +102,7 @@ impl Pane {
         Pane::Rigs,
         Pane::StopMotion,
         Pane::Game,
+        Pane::LayerDepth,
     ];
 
     /// The icon of the panel in the strip at the right edge, for the panels that can be kept
@@ -109,6 +119,7 @@ impl Pane {
             Self::Info => "panel-info",
             Self::MotionEditor => "panel-motion-editor",
             Self::FindReplace => "panel-find",
+            Self::MovieExplorer => "panel-explorer",
             Self::Assets => "panel-assets",
             Self::Swatches => "panel-swatches",
             Self::Mannequin => "panel-mannequin",
@@ -117,6 +128,7 @@ impl Pane {
             Self::Rigs => "panel-rigs",
             Self::StopMotion => "panel-stop-motion",
             Self::Game => "panel-game",
+            Self::LayerDepth => "panel-layer-depth",
             Self::Tools | Self::Stage | Self::Timeline | Self::Output => return None,
         })
     }
@@ -158,6 +170,7 @@ impl Pane {
             Self::Output => "pane-output",
             Self::MotionEditor => "pane-motion-editor",
             Self::FindReplace => "pane-find-replace",
+            Self::MovieExplorer => "pane-movie-explorer",
             Self::Assets => "pane-assets",
             Self::Swatches => "pane-swatches",
             Self::Mannequin => "pane-mannequin",
@@ -166,6 +179,7 @@ impl Pane {
             Self::Rigs => "pane-rigs",
             Self::StopMotion => "pane-stop-motion",
             Self::Game => "pane-game",
+            Self::LayerDepth => "pane-layer-depth",
         }
     }
 
@@ -186,6 +200,7 @@ impl Pane {
             Self::Output => "Output",
             Self::MotionEditor => "Motion Editor",
             Self::FindReplace => "Find and Replace",
+            Self::MovieExplorer => "Movie Explorer",
             Self::Assets => "Assets",
             Self::Swatches => "Swatches",
             Self::Mannequin => "Mannequin",
@@ -194,6 +209,7 @@ impl Pane {
             Self::Rigs => "Rigs",
             Self::StopMotion => "Stop Motion",
             Self::Game => "Game",
+            Self::LayerDepth => "Layer Depth",
         }
     }
 }

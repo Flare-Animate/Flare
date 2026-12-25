@@ -26,3 +26,4 @@ lipsync-done-rhubarb =
         [one] 已用 Rhubarb Lip Sync 完成口型同步：{ $n } 个关键帧。
        *[other] 已用 Rhubarb Lip Sync 完成口型同步：{ $n } 个关键帧。
     }
+lipsync-pick-graphic = 选择含有嘴形画面的图形实例，即可与声音同步。

@@ -281,10 +281,28 @@ impl Workspace {
 
     /// The Rotation tool's controls in Properties: the angle and a way back upright.
     pub(in crate::workspace) fn rotate_view_options(&mut self, ui: &mut Ui) {
+        self.view_turn_controls(ui);
+        let key = tap_key(ui.ctx());
+        ui.weak(tr!(self, "tools-help-rotate-view", &[("key", key)]));
+    }
+
+    /// The view's angle and Upright, in the tool's options and always in the Doc tab.
+    pub(in crate::workspace) fn view_turn_controls(&mut self, ui: &mut Ui) {
         let label = tr!(self, "view-turn-angle");
-        let mut degrees = self.stage_view.rotation_degrees();
-        if chrome::slider(ui, &label, &mut degrees, -180.0..=180.0, "\u{b0}", false).changed() {
-            self.stage_view.set_rotation_degrees(degrees);
+        let degrees = self.stage_view.rotation_degrees();
+        let mut turn = f64::from(degrees);
+        let mut changed = false;
+        chrome::row(ui, &label, |ui| {
+            changed = flare_ui::fields::angle_field_sized(
+                ui,
+                &mut turn,
+                -180.0..=180.0,
+                flare_ui::fields::LARGE_DIAL,
+            )
+            .changed();
+        });
+        if changed {
+            self.stage_view.set_rotation_degrees(turn as f32);
         }
         let upright = tr!(self, "view-turn-reset");
         if ui
@@ -293,8 +311,6 @@ impl Workspace {
         {
             self.stage_view.reset_rotation();
         }
-        let key = tap_key(ui.ctx());
-        ui.weak(tr!(self, "tools-help-rotate-view", &[("key", key)]));
     }
 
     /// In the bar over the stage while the view is turned: the angle, and a click sets it upright.

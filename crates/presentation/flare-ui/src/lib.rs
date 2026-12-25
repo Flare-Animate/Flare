@@ -6,6 +6,7 @@
 pub mod chrome;
 pub mod color_picker;
 pub mod dialog;
+pub mod fields;
 pub mod icons;
 mod number_field;
 pub mod scale;

@@ -7,7 +7,8 @@ use serde::Deserialize;
 pub struct EditShortcutsParams {
     /// The command, by id ("Save", "ToolBrush"; `list_shortcuts` shows them).
     pub action: String,
-    /// The set to start from: "flare" (the default), "opentoonz", "animate" or "tahoma".
+    /// The set to start from: "flare" (the default), "opentoonz", "animate", "tahoma", "adobe",
+    /// "flash", "harmony", "retas" or "flipaclip".
     pub set: Option<String>,
     /// The text of a shortcut file to start from instead of `set`.
     pub file: Option<String>,

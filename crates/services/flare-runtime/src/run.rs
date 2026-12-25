@@ -2,6 +2,7 @@
 //! answer.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use crate::jobs::{AudioJob, Done, IoJob, RenderJob, Rendered};
 
@@ -39,6 +40,10 @@ pub fn run_audio(job: AudioJob) -> Done {
             result: flare_audio::decode(&data)
                 .map(flare_audio::Decoded::new)
                 .map_err(|e| e.to_string()),
+        },
+        AudioJob::Stretch { key, audio } => Done::SoundStretched {
+            key,
+            audio: key.make(&audio).map(Arc::new),
         },
         AudioJob::LipSync {
             id,
@@ -92,6 +97,10 @@ fn draw(job: &RenderJob) -> Result<Rendered, String> {
     };
     if let Some(preview) = &job.text_preview {
         show_text_preview(&mut current, preview);
+    }
+    if !job.outline_layers.is_empty() {
+        let pixel = job.viewport.width / f64::from(job.size[0].max(1));
+        flare_render::outline_layers(&mut current, &job.outline_layers, pixel);
     }
     // A ghost that fails to evaluate is simply left out; the current frame matters.
     let tint = |frame: u32| {
@@ -307,8 +316,10 @@ fn show_text_preview(frame: &mut flare_eval::Frame<'_>, preview: &crate::jobs::T
             transform: glamx::DAffine2::IDENTITY,
             clips: Vec::new(),
             outline: flare_core::Rgba8::TRANSPARENT,
+            fill_bitmap: None,
             view_alpha: 1.0,
             sheet: 0,
+            layer: 0,
         }),
         (None, None) => {}
     }

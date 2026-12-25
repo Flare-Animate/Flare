@@ -51,8 +51,8 @@ pub fn evaluate_frame(
     scene: SceneId,
     frame: u32,
 ) -> Result<Frame<'_>, EvalError> {
-    let view = camera_view(document, scene_of(document, scene)?.timeline(), frame);
-    evaluate_frame_seen_by(document, scene, frame, view, false, None)
+    let lens = Lens::of(document, scene_of(document, scene)?.timeline(), frame);
+    evaluate_frame_seen_by(document, scene, frame, lens, false, None)
 }
 
 /// [`evaluate_frame`] with the camera ignored: the scene in its own coordinates, which is what
@@ -62,14 +62,14 @@ pub fn evaluate_frame_without_camera(
     scene: SceneId,
     frame: u32,
 ) -> Result<Frame<'_>, EvalError> {
-    evaluate_frame_seen_by(document, scene, frame, DAffine2::IDENTITY, true, None)
+    evaluate_frame_seen_by(document, scene, frame, None, true, None)
 }
 
 fn evaluate_frame_seen_by(
     document: &Document,
     scene: SceneId,
     frame: u32,
-    view: DAffine2,
+    lens: Option<Lens>,
     show_reference: bool,
     only: Option<LayerId>,
 ) -> Result<Frame<'_>, EvalError> {
@@ -79,13 +79,14 @@ fn evaluate_frame_seen_by(
         document,
         scene.timeline(),
         frame,
-        view,
+        lens.map_or(DAffine2::IDENTITY, |lens| lens.view()),
         &mut Vec::new(),
         &[],
         ColorTransform::IDENTITY,
         Top {
             show_reference,
             only,
+            lens,
         },
         &mut out,
     )?;
@@ -107,13 +108,20 @@ fn walk<'a>(
     let Top {
         show_reference,
         only,
+        lens,
     } = top;
     if path.len() >= MAX_DEPTH {
         return Err(EvalError::TooDeep);
     }
     let layers = timeline.layers();
-    // Layers are ordered top to bottom, so draw in reverse.
-    for (index, layer) in layers.iter().enumerate().rev() {
+    // A scene's own layers are drawn deepest first (see `depth::draw_order`); a symbol's are not.
+    let order = if path.is_empty() {
+        depth::draw_order(layers, frame)
+    } else {
+        (0..layers.len()).rev().collect()
+    };
+    for index in order {
+        let layer = &layers[index];
         // A mask layer is never drawn itself; a hidden one stops masking.
         if !layer.is_visible()
             || layer.is_mask()
@@ -124,10 +132,21 @@ fn walk<'a>(
             // an export, in a symbol or in what is published.
             || (layer.is_reference() && !(show_reference && path.is_empty()))
             || hidden_by_folder(layers, index)
+            // Solo is a way of looking at the scene being edited: exports draw every layer.
+            || (show_reference && path.is_empty() && layer_flags::hidden_by_solo(layers, index))
             || only.is_some_and(|layer| !within(layers, index, layer))
         {
             continue;
         }
+        // A scene layer is seen through the camera at its own depth (or attached to it); a
+        // layer the camera has passed is not drawn.
+        let parent = match lens.filter(|_| path.is_empty()) {
+            Some(lens) => match lens.layer_view(layer, frame) {
+                Some(view) => view,
+                None => continue,
+            },
+            None => parent,
+        };
         let mut clips = inherited.to_vec();
         if let Some(mask) = index
             .checked_sub(1)
@@ -139,7 +158,7 @@ fn walk<'a>(
                 document,
                 mask,
                 frame,
-                parent,
+                parent * link::of(layers, index - 1, frame),
                 path,
                 Steer::default(),
                 &mut scratch,
@@ -161,21 +180,13 @@ fn walk<'a>(
             );
         }
         // A visible motion guide directly above steers this layer's motion tweens.
-        let guide = index
-            .checked_sub(1)
-            .map(|above| &layers[above])
-            .filter(|above| above.is_guide() && above.is_visible())
-            .and_then(|above| above.span_at(frame))
-            .and_then(|span| match span.content() {
-                Content::Shape(shape) => Some(shape),
-                _ => None,
-            });
+        let guide = link::guide_over(layers, index, frame);
         let (shapes, bitmaps) = (out.shapes.len(), out.bitmaps.len());
         walk_layer(
             document,
             layer,
             frame,
-            parent,
+            parent * link::of(layers, index, frame),
             path,
             Steer {
                 clips: &clips,
@@ -185,6 +196,19 @@ fn walk<'a>(
             },
             out,
         )?;
+        // A layer that follows another is bent by that one's deformers, as its artwork is.
+        if layer.link().is_some() {
+            deform::bend_by_followed(out, (shapes, bitmaps), layers, index, frame, parent);
+        }
+        // What a scene layer drew, symbols inside it too, knows the layer, to draw it as
+        // outlines when that layer is shown so.
+        if path.is_empty() {
+            let number = u32::try_from(index + 1).unwrap_or(u32::MAX);
+            out.shapes[shapes..]
+                .iter_mut()
+                .filter(|s| s.layer == 0)
+                .for_each(|s| s.layer = number);
+        }
         // A transparent layer (or folder) fades all it drew, symbols inside it too.
         let alpha = view_alpha_of(layers, index);
         if alpha < 1.0 {
@@ -226,15 +250,36 @@ fn walk_layer<'a>(
     steer: Steer<'_>,
     out: &mut Frame<'a>,
 ) -> Result<(), EvalError> {
+    let Some(span) = layer.span_at(frame) else {
+        return Ok(());
+    };
+    let started = (out.shapes.len(), out.bitmaps.len());
+    walk_elements(document, layer, span, frame, parent, path, steer, out)?;
+    // A keyframe's deformer bends all it drew, in the layer's space.
+    if let Some(deformer) = deform::of_span(layer, span, frame) {
+        deform::bend(out, started, parent, &deformer);
+    }
+    Ok(())
+}
+
+/// The elements of `layer`'s keyframe `span` at `frame`, added to `out`.
+#[allow(clippy::too_many_arguments)]
+fn walk_elements<'a>(
+    document: &'a Document,
+    layer: &'a Layer,
+    span: &'a flare_document::FrameSpan,
+    frame: u32,
+    parent: DAffine2,
+    path: &mut Vec<InstanceId>,
+    steer: Steer<'_>,
+    out: &mut Frame<'a>,
+) -> Result<(), EvalError> {
     let Steer {
         clips,
         guide,
         outline,
         color,
     } = steer;
-    let Some(span) = layer.span_at(frame) else {
-        return Ok(());
-    };
     // Every element of the span is drawn, the first at the bottom. A tween is the first element's:
     // the in-between shape and transform apply to it alone, and the others stay as they are.
     for (index, element) in span.elements().enumerate() {
@@ -253,6 +298,9 @@ fn walk_layer<'a>(
                     phase = color::phase_with(phase, &color);
                     shape = Cow::Owned(color::recolored(&shape, &color));
                 }
+                let fill_bitmap = shape
+                    .bitmap_fill()
+                    .and_then(|fill| document.bitmap(fill.bitmap()));
                 out.shapes.push(DrawnShape {
                     path: path.clone(),
                     shape,
@@ -260,8 +308,10 @@ fn walk_layer<'a>(
                     transform: parent,
                     clips: clips.to_vec(),
                     outline: outline.unwrap_or(flare_document::OUTLINE_PALETTE[0]),
+                    fill_bitmap,
                     view_alpha: 1.0,
                     sheet: 0,
+                    layer: 0,
                 });
             }
             Content::Instance(instance) => {
@@ -281,6 +331,7 @@ fn walk_layer<'a>(
                 } else {
                     instance.transform().as_affine()
                 };
+                let started = (out.shapes.len(), out.bitmaps.len());
                 walk_instance(
                     document,
                     instance,
@@ -291,6 +342,10 @@ fn walk_layer<'a>(
                     clips,
                     out,
                 )?;
+                // An instance's deformer bends its symbol's artwork, in the symbol's space.
+                if let Some(deformer) = deform::of_instance(layer, frame, instance, index) {
+                    deform::bend(out, started, parent * local, &deformer);
+                }
             }
             Content::Bitmap(placed) => {
                 if let Some(bitmap) = document.bitmap(placed.bitmap()) {
@@ -304,6 +359,7 @@ fn walk_layer<'a>(
                         clips: clips.to_vec(),
                         view_alpha: 1.0,
                         sheet: 0,
+                        warp: placed.warp(),
                     });
                 }
             }
@@ -381,59 +437,37 @@ fn walk_instance<'a>(
     Ok(())
 }
 
-/// The frame of its symbol an instance shows `elapsed` frames after its span began. A Button
-/// holds its first frame. A Graphic follows its playback: it starts at its first frame and then
-/// loops, plays to the end and holds the last frame, or holds the first frame; the reverse modes
-/// count down instead, wrapping or holding the symbol's first frame. A Movie Clip
-/// loops from its first frame, as it would in a movie.
-fn child_frame(
-    kind: flare_document::SymbolKind,
-    playback: flare_document::Playback,
-    elapsed: u64,
-    length: u64,
-) -> u32 {
-    use flare_document::{PlayMode, SymbolKind};
-    // A symbol with no frames has nothing to show; frame 0 keeps the modulo below defined.
-    if length == 0 {
-        return 0;
-    }
-    let last = length - 1;
-    let frame = match kind {
-        SymbolKind::Button => 0,
-        SymbolKind::MovieClip => elapsed % length,
-        SymbolKind::Graphic => {
-            let first = u64::from(playback.first_frame).min(last);
-            match playback.mode {
-                PlayMode::SingleFrame => first,
-                PlayMode::PlayOnce => (first + elapsed).min(last),
-                PlayMode::Loop => (first + elapsed) % length,
-                PlayMode::PlayOnceReverse => first.saturating_sub(elapsed),
-                // `first < length`, so adding `length` keeps the subtraction from going below 0.
-                PlayMode::LoopReverse => (first + length - elapsed % length) % length,
-            }
-        }
-    };
-    u32::try_from(frame).unwrap_or(u32::MAX)
-}
-
 mod affine;
 mod armature;
+mod child;
 mod color;
+mod deform;
 mod tween;
 
+use child::child_frame;
 use tween::{hold_on_error, shape_at, tweened, tweened_color};
 
+pub use deform::{tweened_deformer, tweened_span_deformer};
 pub use tween::{can_tween, tweened_instance};
 mod camera;
+mod depth;
 mod guide;
 mod inbetween;
 mod level;
+mod link;
 mod morph;
+mod morph_hints;
+mod sounds;
 
 pub use armature::armature_at;
+use camera::Lens;
 pub use camera::{camera_at, camera_view};
+pub use depth::draw_order;
 pub use level::{Level, LevelContent, LevelItem, evaluate_level, symbol_frame};
-pub use morph::{eased, morph, span_fraction};
+pub use link::{followed_instance, link_matrix};
+pub use morph::{eased, morph, morph_hinted, span_fraction};
+pub use morph_hints::{HINT_TOLERANCE, nearest_outline_point};
+pub use sounds::{SoundStart, sound_starts};
 
 pub use guide::{flatten, point_along};
 pub use inbetween::inbetween_content;

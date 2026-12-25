@@ -3,13 +3,12 @@ use super::*;
 #[test]
 fn dragging_a_span_body_moves_it_and_the_edge_resizes_it() {
     let (mut ws, id) = spans_workspace();
-    assert!(ws.begin_span_drag(id, 1.5, 0.3));
-    ws.update_span_drag(4, None);
-    assert_eq!(
-        ws.span_drag_preview(),
-        Some((id, 3, 3)),
-        "grabbed one frame in"
-    );
+    // A held frame, or a keyframe not yet picked, starts a box; a picked keyframe is dragged.
+    assert!(!ws.begin_span_drag(id, 1.5, 0.3));
+    ws.select_frames(id, 0, 0);
+    assert!(ws.begin_span_drag(id, 0.5, 0.3));
+    ws.update_span_drag(3, None);
+    assert_eq!(ws.span_drag_preview(), Some((id, 3, 3)));
     ws.end_span_drag();
     assert_eq!(active_spans_of(&ws, id), vec![(3, 3), (6, 2)]);
     ws.undo();
@@ -32,17 +31,16 @@ fn gaps_locked_layers_and_escape_do_not_drag_spans() {
     assert!(!ws.begin_span_drag(id, 4.5, 0.3), "a gap scrubs instead");
     assert!(!ws.begin_span_drag(id, -1.0, 0.3));
     assert!(!ws.begin_span_drag(id, f32::NAN, 0.3));
+    ws.select_frames(id, 0, 0);
     assert!(ws.begin_span_drag(id, 0.5, 0.3));
     ws.update_span_drag(2, None);
     ws.cancel_drag();
     ws.end_span_drag();
-    assert_eq!(
-        active_spans_of(&ws, id),
-        vec![(0, 3), (6, 2)],
-        "escape cancels"
-    );
+    assert_eq!(active_spans_of(&ws, id), vec![(0, 3), (6, 2)], "escape");
     ws.toggle_layer_locked(id);
-    assert!(!ws.begin_span_drag(id, 0.5, 0.3), "locked layers refuse");
+    ws.select_frames(id, 0, 0);
+    assert!(ws.begin_span_drag(id, 0.5, 0.3), "a lock is for the stage");
+    ws.cancel_drag();
 }
 
 #[test]
@@ -439,6 +437,38 @@ fn panning_changes_the_texture_view_but_not_the_document() {
         "{before:?} then {after:?}"
     );
     assert_eq!(after.size, before.size);
+}
+
+#[test]
+fn a_small_pan_keeps_the_picture_and_a_long_one_still_covers_the_panel() {
+    let (ctx, mut ws) = (egui::Context::default(), workspace());
+    ws.set_stage_size(2000, 1000);
+    run(&mut ws, &ctx, 0.0);
+    for _ in 0..4 {
+        ws.perform(MenuAction::ZoomIn);
+    }
+    run(&mut ws, &ctx, 0.1);
+    run(&mut ws, &ctx, 0.15);
+    let drawn = ws.frames_rendered;
+    let before = ws.texture.as_ref().expect("texture").view;
+    // The picture reaches past the panel, so a short pan shows it instead of drawing another.
+    ws.stage_view.pan_by(Vec2::new(-24.0, 12.0));
+    run(&mut ws, &ctx, 0.2);
+    assert_eq!(ws.frames_rendered, drawn, "a short pan draws nothing");
+    assert_eq!(ws.texture.as_ref().expect("texture").view, before);
+    // A pan past the margin asks for a new picture, and it holds the whole panel.
+    ws.stage_view.pan_by(Vec2::new(-400.0, 0.0));
+    run(&mut ws, &ctx, 0.25);
+    run(&mut ws, &ctx, 0.3);
+    let after = ws.texture.as_ref().expect("texture").view;
+    let visible = ws
+        .stage_view
+        .visible_pasteboard(ws.stage_panel, ws.stage_extent())
+        .expect("the stage is on screen");
+    assert!(
+        after.region.contains_rect(visible),
+        "{after:?} does not hold {visible:?}"
+    );
 }
 
 #[test]

@@ -89,12 +89,21 @@ pub fn mock_icon_button(ui: &mut Ui, icon: &str, size: f32, hint: &str) -> Respo
     icon_button_for(ui, icon, size, false, false, hint, true)
 }
 
-/// The whole row toggles, including the space after the title. Keep its identity independent
-/// of translated labels, layer names and the number of controls in earlier sections.
-fn disclosure(ui: &mut Ui, key: &str, icon: &str, title: &str, large: bool) -> bool {
-    let id = ui.make_persistent_id(("section", key));
+/// Tells a screen reader that `heading` folds what is under it, and whether that is open.
+fn describe_fold(ui: &Ui, heading: &Response, title: &str, open: bool) {
+    heading.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::DisclosureTriangle, ui.is_enabled(), title)
+    });
+    ui.ctx()
+        .accesskit_node_builder(heading.id, |node| node.set_expanded(open));
+}
+
+/// The heading of a [`group`]: the whole row toggles, including the space after the title. Its
+/// identity does not depend on the translated title or on what the groups before it hold.
+fn disclosure(ui: &mut Ui, icon: &str, title: &str) -> bool {
+    let id = ui.make_persistent_id(("section", icon));
     let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(true));
-    let size = if large { 16.0 } else { 14.0 };
+    let size = 16.0;
     let height = ui.spacing().interact_size.y.max(size + 6.0);
     let (_, rect) = ui.allocate_space(egui::vec2(ui.available_width(), height));
     let mut response = ui.interact(rect, id, Sense::click());
@@ -103,11 +112,7 @@ fn disclosure(ui: &mut Ui, key: &str, icon: &str, title: &str, large: bool) -> b
         ui.data_mut(|d| d.insert_temp(id, open));
         response.mark_changed();
     }
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::DisclosureTriangle, ui.is_enabled(), title)
-    });
-    ui.ctx()
-        .accesskit_node_builder(id, |node| node.set_expanded(open));
+    describe_fold(ui, &response, title, open);
     if ui.is_rect_visible(rect) {
         if response.hovered() || response.has_focus() {
             ui.painter().rect_filled(rect, 3.0, theme::hover());
@@ -122,8 +127,10 @@ fn disclosure(ui: &mut Ui, key: &str, icon: &str, title: &str, large: bool) -> b
         };
         icons::image(arrow, 14.0, theme::text()).paint_at(ui, at(8.0, 14.0));
         icons::image(icon, size, theme::text_dim()).paint_at(ui, at(18.0 + size / 2.0, size));
-        let text = egui::RichText::new(title).strong().color(theme::text());
-        let text = if large { text.size(15.0) } else { text };
+        let text = egui::RichText::new(title)
+            .strong()
+            .size(15.0)
+            .color(theme::text());
         let inset = 24.0 + size;
         let galley = egui::WidgetText::from(text).into_galley(
             ui,
@@ -140,27 +147,72 @@ fn disclosure(ui: &mut Ui, key: &str, icon: &str, title: &str, large: bool) -> b
     open
 }
 
-/// Draws the section heading and returns whether to show its controls.
+/// A small heading that opens a group of controls in a panel. A click on it folds the group away
+/// and another opens it again, as Animate's panels fold theirs; which groups are folded is kept
+/// for the session, by title, so the same group stays folded in every panel that shows it.
+/// Returns whether the group is open: the caller draws its controls only then.
 #[must_use]
-pub fn section(ui: &mut Ui, key: &str, icon: &str, title: &str) -> bool {
-    ui.add_space(6.0);
-    let open = disclosure(ui, key, icon, title, false);
+pub fn section(ui: &mut Ui, icon: &str, title: &str) -> bool {
+    section_folding(ui, icon, title, false)
+}
+
+/// A [`section`] that starts folded, for settings seldom changed.
+#[must_use]
+pub fn folded_section(ui: &mut Ui, icon: &str, title: &str) -> bool {
+    section_folding(ui, icon, title, true)
+}
+
+fn section_folding(ui: &mut Ui, icon: &str, title: &str, at_first: bool) -> bool {
+    let id = egui::Id::NULL.with(("panel-section-folded", title));
+    let folded = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(at_first);
+    ui.add_space(5.0);
+    // Filled in under the heading once it is known to be pointed at or focused.
+    let highlight = ui.painter().add(egui::Shape::Noop);
+    let header = ui
+        .horizontal(|ui| {
+            ui.add(icons::image(icon, 13.0, theme::text_dim()));
+            ui.label(egui::RichText::new(title).strong().color(theme::text()));
+            ui.allocate_space(egui::vec2(ui.available_width(), 0.0));
+        })
+        .response;
+    // The arrow is painted at the row's right end, over room the row already has, so a long
+    // title in a narrow panel is not pushed wider by it.
+    let chevron = if folded {
+        "chevron-right"
+    } else {
+        "chevron-down"
+    };
+    let arrow = egui::Rect::from_center_size(
+        egui::pos2(header.rect.right() - 7.0, header.rect.center().y),
+        egui::vec2(11.0, 11.0),
+    );
+    icons::image(chevron, 11.0, theme::text_dim()).paint_at(ui, arrow);
+    let click = ui.interact(header.rect, id.with("header"), egui::Sense::click());
+    let folded = folded != click.clicked();
+    if click.clicked() {
+        ui.data_mut(|d| d.insert_temp(id, folded));
+    }
+    describe_fold(ui, &click, title, !folded);
+    if click.hovered() || click.has_focus() {
+        let fill = egui::Shape::rect_filled(click.rect, 3.0, theme::hover());
+        ui.painter().set(highlight, fill);
+    }
+    click.on_hover_cursor(egui::CursorIcon::PointingHand);
+    ui.add_space(1.0);
     let rect = ui.available_rect_before_wrap();
     ui.painter().hline(
         rect.x_range(),
         rect.top(),
         egui::Stroke::new(1.0, theme::border()),
     );
-    if open {
-        ui.add_space(4.0);
-    }
-    open
+    ui.add_space(3.0);
+    !folded
 }
 
 /// A category in a dialog, with its controls in a box below the heading.
 pub fn group(ui: &mut Ui, icon: &str, title: &str, add: impl FnOnce(&mut Ui)) {
     ui.add_space(12.0);
-    if !disclosure(ui, icon, icon, title, true) {
+    if !disclosure(ui, icon, title) {
         return;
     }
     ui.add_space(4.0);

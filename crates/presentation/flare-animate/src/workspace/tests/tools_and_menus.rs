@@ -6,8 +6,8 @@ fn a_new_layer_goes_on_top_becomes_active_and_is_one_undo_step() {
     ws.add_layer();
     assert_eq!(layer_count(&ws), 2);
     let layers = ws.document().scenes()[0].timeline().layers();
-    assert_eq!(layers[1].name(), "Layer 2");
-    assert_eq!(ws.active_layer_id(), Some(layers[1].id()));
+    assert_eq!(layers[0].name(), "Layer 2", "above the active layer");
+    assert_eq!(ws.active_layer_id(), Some(layers[0].id()));
     ws.undo();
     assert_eq!(layer_count(&ws), 1);
 }
@@ -145,6 +145,8 @@ fn the_eyedropper_takes_the_fill_or_with_shift_the_stroke() {
 #[test]
 fn the_eraser_with_faucet_deletes_the_clicked_shape_and_undo_brings_it_back() {
     let mut ws = workspace();
+    // Drawn merged, as the Eraser cuts; object drawings are spared.
+    ws.paint.object_drawing = false;
     rect(&mut ws);
     ws.set_tool(Tool::Eraser);
     ws.eraser_faucet = true;

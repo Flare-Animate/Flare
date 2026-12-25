@@ -17,6 +17,8 @@ use std::num::NonZeroU32;
 
 use flare_document::{PlayMode, Playback, SymbolKind};
 
+use super::set_silent;
+
 /// A fixture holding a 5-frame symbol of the given kind and one instance span of it, tweened.
 fn with_instance(kind: SymbolKind) -> (Fixture, SymbolId) {
     let mut f = fixture();
@@ -147,4 +149,23 @@ fn moving_and_copying_keep_the_frame_setting() {
         panic!("an instance");
     };
     assert_eq!(copy.playback(), want, "pasting");
+}
+
+#[test]
+fn an_instance_of_any_kind_can_be_kept_silent_and_heard_again() {
+    let (mut f, _) = with_instance(SymbolKind::MovieClip);
+    let silent = |f: &Fixture| match find_span(f.session.document(), f.scene, at(f, 0))
+        .expect("span")
+        .content()
+    {
+        Content::Instance(i) => i.silent(),
+        other => panic!("{other:?}"),
+    };
+    assert!(!silent(&f));
+    assert!(set_silent(f.session.document(), f.scene, at(&f, 0), false).is_none());
+    let commands = set_silent(f.session.document(), f.scene, at(&f, 0), true).expect("changes");
+    f.session.apply(commands).expect("applies");
+    assert!(silent(&f));
+    f.session.undo();
+    assert!(!silent(&f));
 }

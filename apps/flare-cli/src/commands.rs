@@ -15,8 +15,7 @@ pub(crate) enum Command {
     /// Stop-motion sessions, their captures and their views.
     #[command(flatten)]
     StopMotion(stopmotion::Commands),
-    /// The stop-motion session a project keeps: start, add a PNG as the next frame, list, hold,
-    /// remove, change the rate, lay the frames on a layer, end; each one undo step.
+    /// A project's stop-motion session: start, add a PNG frame, list, hold, remove, rate, lay, end.
     StopMotionProject {
         #[command(subcommand)]
         op: crate::stopmotion_project::ProjectCommands,
@@ -53,24 +52,8 @@ pub(crate) enum Command {
     },
     /// Rename the first scene of a project.
     RenameScene { path: PathBuf, name: String },
-    /// Add a sound file (WAV, MP3, Ogg Vorbis or FLAC) on a new layer.
-    SoundImport(crate::project::SoundImportArgs),
-    /// Bring a video in to draw over: its pictures (at --fps, one a frame from --frame) in a
-    /// Graphic symbol on a new bottom layer, its sound in step ("sound" says if it was kept).
-    /// Prints what it makes; refuses one too large, saying what would fit. Needs ffmpeg.
-    VideoImport(crate::video::VideoImportArgs),
-    /// Store the library's bitmaps as photos (JPEG, about a ninth of the room for video frames)
-    /// or lossless, as Animate's Bitmap Properties do; every bitmap unless `--bitmap` names some.
-    BitmapCompression(crate::bitmaps::BitmapCompressionArgs),
-    /// Bring a Flash movie into a project, as File > Import > Import to Stage or Library.
-    ImportInto(crate::project::ImportIntoArgs),
-    /// Key a mouth Graphic to a voice, as Single Frame keyframes of its drawings.
-    LipSync(crate::lipsync::LipSyncArgs),
-    /// Read another art tool's pen profiles (Photoshop `.abr`, Krita `.kpp` or `.bundle`) and
-    /// print them as Flare's brush presets, with notes of what the file held that does not map.
-    /// The same reading the desktop app's File > Import > Import Brush Presets uses. With
-    /// `--out` also writes them as Flare's portable brush-profile file.
-    BrushImport(crate::brush::BrushImportArgs),
+    #[command(flatten)]
+    Assets(crate::commands_media::MediaCommands),
     /// The Library's pictures and videos: list, import, place as clips, trim, remove.
     Media {
         #[command(subcommand)]
@@ -81,15 +64,14 @@ pub(crate) enum Command {
         #[command(subcommand)]
         op: crate::shader::ShaderCommand,
     },
-    /// How loud each sound is on every frame from its cue (`[low, high]` samples), to animate to.
-    SoundWaveform {
+    /// Find and replace text, fonts, colors and symbols in a project; without --replace, the hits.
+    Find(crate::find::FindArgs),
+    /// Summarize a project (--tree: its outline).
+    Info {
         path: PathBuf,
-        /// Only this sound, by name or id.
         #[arg(long)]
-        sound: Option<String>,
+        tree: bool,
     },
-    /// Summarize a project.
-    Info { path: PathBuf },
     /// Add a symbol to the library, optionally holding one filled rectangle. A name the library
     /// already has is refused.
     AddSymbol {
@@ -120,27 +102,46 @@ pub(crate) enum Command {
         #[command(subcommand)]
         op: crate::draw_shapes::DrawCommand,
     },
-    /// Magic Wand: pick the pixels of a bitmap whose color is like the one at each point (stage
-    /// coordinates, in the first scene) and clear them, or with --keep clear all the others.
+    /// Magic Wand: clear bitmap pixels like the color at each stage point (first scene).
     MagicWand(crate::magic_wand::MagicWandArgs),
-    /// Bend Edge: take hold of the merged line or shape edge nearest a stage point (first scene)
-    /// and drag it to another, as the Selection tool does on the desktop: the edge curves through
-    /// the drop and its ends stay; one undo step. No edge near the point is an error.
+    /// Bend Edge: drag the merged edge nearest a stage point (first scene); one undo step.
     BendEdge(crate::bend_edge::BendEdgeArgs),
-    /// Move Corner: take hold of the end or corner of merged drawing nearest a stage point (first
-    /// scene) and move it to another, as the Selection tool does on the desktop; every merged
-    /// line that meets it there moves with it, so joined lines stay joined; one undo step. No end
-    /// or corner near the point is an error.
+    /// Modify > Transform > Envelope: bend a keyframe's shapes by one of the 16 handles of a mesh.
+    Envelope(crate::envelope::EnvelopeArgs),
+    /// Modify > Transform > Distort: reshape a keyframe's shapes by one corner or side of a frame.
+    Distort(crate::distort::DistortArgs),
+    /// Move Corner: move the merged end or corner nearest a stage point (first scene) to another.
     MoveCorner(crate::move_corner::MoveCornerArgs),
-    /// Magnet: pull the lines and shapes near a stage point (first scene) toward another, most
-    /// at the point and not at all at the edge of the circle, adding points where a line has too
-    /// few to bend; one undo step. Nothing in reach is an error.
+    /// Magnet: pull the lines and shapes near a stage point (first scene) toward another.
     Magnet(crate::magnet::MagnetArgs),
-    /// Vector Eraser: take from the lines (first scene) a round tip along the points touches the
-    /// stretch out to where other lines cross them (segment, the default), the shapes it touches
-    /// whole, or those wholly inside a box or loop, at one frame; one undo step. Taking nothing
-    /// is an error.
+    /// Combine Objects: union, intersect, punch or crop the filled shapes of a keyframe.
+    Combine(crate::combine::CombineArgs),
+    /// Modify > Shape > Smooth: soften the outlines of a keyframe's shapes into few curves.
+    Smooth(crate::smooth::SmoothArgs),
+    /// Expand Fill, Soften Fill Edges and Convert Lines to Fills on a keyframe's shapes.
+    Grow(crate::grow::GrowArgs),
+    /// Asset Warp: place, drag or remove the pins that bend a shape or bitmap.
+    Warp {
+        #[command(subcommand)]
+        op: crate::warp::WarpCommand,
+    },
+    /// Rectangle and Oval Primitives: `primitive set` and `primitive show`.
+    #[command(subcommand)]
+    Primitive(crate::primitive::PrimitiveCommand),
+    /// Width tool: a stroke's width varied along its length, by a profile or by width points.
+    Width {
+        #[command(subcommand)]
+        op: crate::width::WidthCommand,
+    },
+    /// Shape hints: the points that steer a shape tween's morph, added, moved, removed and listed.
+    Hint {
+        #[command(subcommand)]
+        op: crate::hint::HintCommand,
+    },
+    /// Vector Eraser: take what a tip touches from the lines and shapes.
     VectorErase(crate::vector_erase::VectorEraseArgs),
+    /// Erase along a path: Animate's Eraser modes, a square tip, Faucet.
+    Erase(crate::erase::EraseArgs),
     /// Brush: lay brush strokes through stage points on a layer of the first scene, as one undo step.
     Brush(project::BrushArgs),
     /// Blur: soften the bitmap under the first point along a stroke of stage points.
@@ -151,11 +152,12 @@ pub(crate) enum Command {
     /// mixing in the colors there (a new bitmap the size of the stage when none is under the
     /// first point); one undo step.
     RasterBrush(project::RasterBrushArgs),
-    /// Raster Erase: rub pixels out of the painting under the first point along a stroke of stage
-    /// points, as the Eraser does on a raster layer; one undo step.
+    /// Raster Erase: rub out the painting under a stroke of stage points, as the Eraser; one step.
     RasterErase(project::RasterEraseArgs),
     /// Convert to Bitmap: one keyframe's elements become one bitmap of how they look; one step.
     ConvertToBitmap(project::ToBitmapArgs),
+    /// Freeze Effects for Export (or with --unfreeze put the keyframes back); one undo step.
+    Freeze(project::FreezeArgs),
     /// Add editable text to a layer of the first scene.
     AddText {
         path: PathBuf,
@@ -360,8 +362,7 @@ pub(crate) enum Command {
         #[arg(long)]
         mark: Option<String>,
     },
-    /// Rename, hide/show, lock/unlock, reorder, duplicate, delete or make transparent a layer;
-    /// show all layers, or lock or hide all but one.
+    /// Rename, hide, lock, reorder, duplicate, delete, or set a layer's opacity, depth or camera attachment.
     Layer {
         #[arg(value_enum)]
         op: project::LayerOperation,
@@ -374,8 +375,7 @@ pub(crate) enum Command {
         /// For `move`: the layer to go just above; without it, the layer goes to the bottom.
         #[arg(long)]
         before: Option<uuid::Uuid>,
-        /// For `move`: the folder to go into (a folder above the new place); without it, the
-        /// layer is taken out of any folder.
+        /// For `move`: the folder to go into, above the new place; without it, the layer leaves it.
         #[arg(long)]
         folder: Option<uuid::Uuid>,
         /// For `opacity`: how opaque the stage draws the layer while editing, 0 to 100 (100 is
@@ -387,6 +387,8 @@ pub(crate) enum Command {
         /// difference, exclusion, hue, saturation, color, luminosity or add.
         #[arg(long)]
         mode: Option<String>,
+        #[command(flatten)]
+        depth: project::LayerDepthArgs,
     },
     /// Import an XFL, .fla, .swf, Moho, BVH or Toonz file as a project, listing what was lost.
     Import { source: PathBuf, out: PathBuf },
@@ -404,6 +406,13 @@ pub(crate) enum Command {
     },
     /// Export a project as an XFL folder, or a zipped .fla when OUT ends in .fla.
     ExportXfl { path: PathBuf, out: PathBuf },
+    #[command(subcommand)]
+    Fill(crate::fill::FillCommand),
+    /// Bend vector artwork with a grid or a bend line, on an instance or a keyframe.
+    #[command(subcommand)]
+    Deform(crate::deform::DeformCommand),
+    /// Layer parenting: make a layer follow the symbol instance on another layer.
+    Parent(crate::parent::ParentArgs),
     /// A symbol's kind and how an instance plays it.
     Symbol {
         #[command(subcommand)]
@@ -455,13 +464,7 @@ pub(crate) enum Command {
     /// next-keyframe or previous-keyframe, from frame `--from`.
     Goto(crate::frames::GotoArgs),
     /// Evaluate one frame and print the placed instances.
-    Eval {
-        path: PathBuf,
-        #[arg(long, default_value_t = 0)]
-        frame: u32,
-        #[arg(long)]
-        scene: Option<uuid::Uuid>,
-    },
+    Eval(crate::frames::EvalArgs),
     /// Render a frame range to numbered PNGs (default: the whole first scene).
     ExportFrames {
         path: PathBuf,

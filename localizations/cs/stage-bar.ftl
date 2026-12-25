@@ -40,5 +40,5 @@ bar-frame-picker = Přejít na snímek
 bar-frame-number = Snímek
 bar-frame-previous-keyframe = Předchozí klíčový snímek
 bar-frame-next-keyframe = Další klíčový snímek
-bar-grid-over = Zobrazit nad objekty
 bar-grid-reach = Dosah v px (0 = vždy)
+bar-grid-over-artwork = Zobrazit mřížku nad kresbou

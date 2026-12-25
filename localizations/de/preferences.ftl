@@ -34,3 +34,7 @@ prefs-theme-synthwave = Synthwave
 prefs-theme-liquidglass = Flüssigglas
 prefs-theme-sepia = Sepia
 prefs-theme-mint = Mint
+prefs-discord-presence = Flare in meinem Discord-Status anzeigen
+prefs-discord-browser = Im Browser nicht verfügbar: Ein Browser-Tab kann die Discord-App nicht erreichen.
+prefs-discord-device = Auf diesem Gerät nicht verfügbar: Die Discord-App läuft auf Computern.
+prefs-discord-not-built = In diesem Build nicht verfügbar, er wurde ohne Discord-Anwendungs-ID erstellt.

@@ -148,7 +148,8 @@ fn a_file_with_too_many_keys_or_one_key_twice_builds_nothing() {
         Err(ShortcutError::Conflict { .. })
     ));
     // A swap of keys between two commands is not a conflict.
-    let swap = r#"{"schema":1,"set":"flare","bindings":{"Undo":["CmdOrCtrl+Shift+Z"],"Redo":"CmdOrCtrl+Z"}}"#;
+    let swap =
+        r#"{"schema":1,"set":"flare","bindings":{"Undo":["CmdOrCtrl+Y"],"Redo":"CmdOrCtrl+Z"}}"#;
     assert!(ShortcutMap::from_json(swap).is_ok());
 }
 

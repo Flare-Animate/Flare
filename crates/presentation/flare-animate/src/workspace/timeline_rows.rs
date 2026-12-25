@@ -53,7 +53,7 @@ impl Workspace {
             if !layer.is_folder() {
                 timeline_cells::grid_lines(painter, l.track_left, y, ROW, l.per_frame, shown);
             }
-            if Some(layer.id()) == active {
+            if Some(layer.id()) == active || self.is_layer_picked(layer.id()) {
                 // Fainter over the frames than over the name, so it marks the row without
                 // coloring the frames.
                 painter.rect_filled(band, 0.0, active_row().gamma_multiply(0.45));
@@ -108,7 +108,8 @@ impl Workspace {
                 let Some(sound) = self.document().sound(cue.sound) else {
                     continue;
                 };
-                let length = timeline_view::sound_frames(sound.seconds(), per_second) as f32;
+                let heard = cue.played_seconds(sound.seconds());
+                let length = timeline_view::sound_frames(heard, per_second) as f32;
                 let x0 = l.frame_x(cue.start as f32);
                 let bar = Rect::from_min_max(
                     Pos2::new(x0, y + 2.0),
@@ -119,7 +120,9 @@ impl Workspace {
                     bar,
                     sound.name(),
                     self.sound_peaks(cue.sound),
-                    1.0 / (per_second * f64::from(l.per_frame)),
+                    cue.trim.skip_seconds(),
+                    // A stretched sound's bar shows its waveform drawn out with it.
+                    1.0 / (per_second * f64::from(l.per_frame) * cue.stretch.factor()),
                 );
             }
             // The frames selected, in Animate's blue, so a click on any cell (an empty one too)
@@ -162,7 +165,9 @@ impl Workspace {
             return None;
         }
         match self.frame_range {
-            Some(range) => (range.layer == layer.id()).then_some((range.from, range.to)),
+            Some(range) => (range.layer == layer.id()
+                || self.frame_range_more.contains(&layer.id()))
+            .then_some((range.from, range.to)),
             None => {
                 (self.active_layer_id() == Some(layer.id())).then_some((self.frame, self.frame))
             }

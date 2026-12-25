@@ -18,6 +18,10 @@ impl Workspace {
         self.paint.gradient_enabled = from.paint.gradient_enabled;
         self.paint.gradient_end = from.paint.gradient_end;
         self.paint.gradient_vertical = from.paint.gradient_vertical;
+        self.paint.gradient_angle = from.paint.gradient_angle;
+        self.paint.gradient_radial = from.paint.gradient_radial;
+        self.paint.gradient_spread = from.paint.gradient_spread;
+        self.paint.gradient_inner = from.paint.gradient_inner.clone();
         self.text.family = std::mem::take(&mut from.text.family);
         self.text.size = from.text.size;
         self.text.bold = from.text.bold;
@@ -46,6 +50,11 @@ impl Workspace {
         self.apply_preferences(&from.preferences());
         self.panels = std::mem::take(&mut from.panels);
         self.onion = from.onion;
+        // What was copied belongs to the window: it is pasted into whichever document is shown.
+        self.clipboard = std::mem::take(&mut from.clipboard);
+        self.clip_library = from.clip_library.take();
+        self.frame_clipboard = from.frame_clipboard.take();
+        self.frame_focus.frames_copied_last = from.frame_focus.frames_copied_last;
         // Whatever was playing belonged to the old project.
         self.audio.events = std::mem::take(&mut from.audio.events);
         self.audio.events.push(AudioEvent::Stop);

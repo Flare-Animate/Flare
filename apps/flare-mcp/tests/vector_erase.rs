@@ -23,7 +23,7 @@ async fn each_type_takes_whole_shapes_as_one_step() {
     for x in [0.0, 100.0, 200.0] {
         f.ok(
             "draw_rect",
-            json!({ "x": x, "y": 0.0, "width": 40.0, "height": 40.0 }),
+            json!({ "merge": true, "x": x, "y": 0.0, "width": 40.0, "height": 40.0 }),
         )
         .await;
     }
@@ -62,7 +62,7 @@ async fn nothing_taken_a_wrong_request_or_no_write_access_is_refused() {
     let f = fixture(true, false).await;
     f.ok(
         "draw_rect",
-        json!({ "x": 0.0, "y": 0.0, "width": 40.0, "height": 40.0 }),
+        json!({ "merge": true, "x": 0.0, "y": 0.0, "width": 40.0, "height": 40.0 }),
     )
     .await;
     for (args, says) in [
@@ -92,10 +92,15 @@ async fn nothing_taken_a_wrong_request_or_no_write_access_is_refused() {
 async fn segment_takes_a_stroke_out_to_where_another_crosses_it() {
     let f = fixture(true, false).await;
     // Two thin strokes, as the Brush draws them: one across, one down through it at x = 48..52.
-    for (x, y, width, height) in [(0.0, -2.0, 100.0, 4.0), (48.0, -50.0, 4.0, 100.0)] {
+    // The across stroke is merged; the one down is an object drawing, spared by the eraser and
+    // a crossing it still counts as.
+    for (x, y, width, height, merge) in [
+        (0.0, -2.0, 100.0, 4.0, true),
+        (48.0, -50.0, 4.0, 100.0, false),
+    ] {
         f.ok(
             "draw_rect",
-            json!({ "x": x, "y": y, "width": width, "height": height }),
+            json!({ "merge": merge, "x": x, "y": y, "width": width, "height": height }),
         )
         .await;
     }

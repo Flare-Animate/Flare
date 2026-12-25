@@ -87,6 +87,7 @@ fn rapid_pans_allow_a_worker_picture_to_finish_and_edits_still_overtake_it() {
         signature: 0,
         text_epoch: texture.text_epoch,
         preview: None,
+        look: texture.look,
     });
     for n in 1..=5 {
         ws.stage_view.pan_by(Vec2::new(20., 8.));

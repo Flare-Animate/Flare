@@ -10,9 +10,9 @@ animating with Flare misses the thing, not how hard it is. It was drawn up from 
 `original/` (see [PARITY.md](PARITY.md)) and from Animate's own feature list, and it is the
 maintainer's to reorder.
 
-### Open GitHub issue triage (2026-11-26)
+### Open GitHub issue triage (2026-12-11)
 
-This checks the eleven open issues against the Rust workspace. Sizes are relative estimates;
+This checks the ten open issues against the Rust workspace. Sizes are relative estimates;
 priority is estimated against the roadmap above. Rows are ordered by priority, then size
 (smallest first). Partial work does not close an issue.
 
@@ -21,7 +21,6 @@ priority is estimated against the roadmap above. Rows are ordered by priority, t
 | [#11](https://github.com/Flare-Animate/Flare/issues/11) Custom toolbar | Medium | L | Built-in tools can be pinned, removed and saved in preferences; the issue's three workflows are commands (Increment Instances, Add Instance to Symbol, Bake Transform) on every surface | User-defined script actions and command buttons on the toolbar |
 | [#25](https://github.com/Flare-Animate/Flare/issues/25) Editable vector brush | Medium | XL | Brush pressure profiles, nib settings and custom presets | Pencil strokes do not retain editable centerlines, pressure samples or width profiles |
 | [#49](https://github.com/Flare-Animate/Flare/issues/49) Rigging | Medium | XL | Bones drawn on the stage, keyed poses and IK goals in the Rigs panel, forward kinematics and bounded inverse kinematics | Weighted mesh deformation, node constraints, master controllers and auto-patching |
-| [#258](https://github.com/Flare-Animate/Flare/issues/258) Stick-figure tools (question) | Low | S | The Bone tool and Rigs panel pose a figure, and the Mannequin is a posable reference | No one-click rigged stickman or dedicated template; the issue needs an answer, not new code |
 | [#207](https://github.com/Flare-Animate/Flare/issues/207) ArtCraft UI modules | Low | M | Flare has its own tested egui/egui_tiles presentation stack | ArtCraft module reuse is unimplemented; the issue gives no reproducible UI defect |
 | [#15](https://github.com/Flare-Animate/Flare/issues/15) Migrate features from Tahoma | Low | XL | OpenToonz-derived work: the Mannequin, the Magnet tool and the Pencil/brush plan | A general migration (the look, node compositing, plastic deformation, the FX schematic) is not scoped |
 | [#52](https://github.com/Flare-Animate/Flare/issues/52) JSFL and extensions | Low | XL | No JSFL or plugin integration | JSFL compatibility and safe ZXP/MXP plugin loading |
@@ -29,7 +28,7 @@ priority is estimated against the roadmap above. Rows are ordered by priority, t
 | [#123](https://github.com/Flare-Animate/Flare/issues/123) Interactive projects | Low | XL | Imported scripts are preserved as data; SWF playback is delegated to Ruffle | Authoring or running ActionScript 2/3 or JavaScript in Flare |
 | [#230](https://github.com/Flare-Animate/Flare/issues/230) Flash 3D engines | Low | XL | Engine and binary block detection, class and string inspection, recovery of simple statements on all four surfaces and string patches via CLI and MCP | General control flow, recompilation, patching from the window and 3D scene reconstruction |
 
-Issue #213 (vector mechanics) covers selection, snapping, zoom and the grid. Merge Drawing divides strokes at crossings and T joints, cuts fills, joins matching straight continuations and supports connected selection. The Line tool snaps to anchors and edges. The grid has a stacking choice and a snap radius. Subselection previews point and handle drags and nudges individual points with endpoint snapping. Remaining work includes partial marquee selection, multiple selected anchors, preserving curves through cuts and full shared-edge editing. Issue #25 has its plan in [decisions/BRUSH-STROKES.md](decisions/BRUSH-STROKES.md).
+Issue #213 (vector mechanics) covers selection, snapping, zoom and the grid. Merge Drawing divides strokes at crossings and T joints, cuts fills, joins matching straight continuations and supports connected selection. The Line tool snaps to anchors and edges. The grid has a "show grid over artwork" choice and a snap radius, kept with the preferences. Subselection previews point and handle drags and nudges individual points with endpoint snapping. Remaining work includes a grid origin tied to a symbol's 0,0, multiple selected anchors, preserving curves through cuts and full shared-edge editing. Issue #25 has its plan in [decisions/BRUSH-STROKES.md](decisions/BRUSH-STROKES.md).
 
 The largest risks are model/format changes or untrusted code execution; those need separate
 designs, fixtures and surface-specific tests. The issue links are cross-references, not a claim
@@ -43,8 +42,11 @@ that this documentation change resolves them.
 - Motion Editor, remaining: per-property graphs (the segment editor with draggable handles, family, easing, handle kind, copy, paste and reset is in)
 - Importing artwork from SVG and Photoshop files
 - Bones and inverse kinematics (the Bone and Bind tools)
-- Editable keyboard shortcuts: done (registry, four sets, editor, CLI and MCP, up to four shortcuts to a command or tool; every chord — a command on Ctrl, Cmd, Alt or a function key — is dispatched from the map in the window, see SURFACES)
+- Editable keyboard shortcuts: done (registry, nine sets, editor, CLI and MCP, up to four shortcuts to a command or tool; every chord - a command on Ctrl, Cmd, Alt or a function key - is dispatched from the map in the window, see SURFACES)
 - The Magnet, for bending line art by pulling it: done (library, desktop and browser tool, CLI and MCP; after OpenToonz's)
+- Rectangle and Oval Primitives, as AniCraft's: a drawn box keeps its corner radii, or its oval's angles, hole and closing, editable by handles and in Properties on desktop and browser, `flare draw rect-primitive` and `oval-primitive`, `flare primitive`, the MCP primitive tools, and `.anicraft` import (schema 14; after AniCraft's ADR 0142)
+- Free Transform's Envelope and Distort (Modify > Transform): done (`flare_document::envelope` and `flare_tools::envelope`, the handles and previews on desktop and browser, `flare envelope` and `flare distort`, `envelope_bend` and `distort_bend`; after AniCraft's ADR 0080 and ADR 0142)
+- The Paint Brush, as Animate's: a drag lays a variable-width line in the stroke colour whose width follows the pen's pressure, with a light touch, tapers and a width profile the Width tool reshapes, in the Pencil's slot, on every surface (`flare_tools::paint_brush`, `flare brush --paint-brush`, `brush_stroke` with `paint_brush`; after AniCraft's ADR 0068 and its Paint Brush)
 - Vector erasers in the Eraser's list (Segment, which erases a line out to where other lines cross it; Whole Line; Rectangle; Freehand): done (library, desktop and browser, CLI and MCP; after OpenToonz's; Polyline open)
 
 ### Lower priority
@@ -52,9 +54,9 @@ that this documentation change resolves them.
 Where Animate already has a feature (mask layers, the Width tool, Asset Warp rigging, lip sync, a camera layer) its version comes first and the improvements below build on it.
 
 Drawing and tools
-- The rest of Animate's tools: 3D Rotation and Translation, Deco, Width, Asset Warp and Gradient Transform
-- Art and pattern brushes for the Paint Brush, and tablet tilt
-- Layer depth (2.5D with the camera), and, for the camera, layers attached to it, following frames added to the movie and XFL import and export
+- The rest of Animate's tools: 3D Rotation and Translation and Deco
+- Art and pattern brushes for the Paint Brush (the Paint Brush itself is in: see UI.md), and tablet tilt
+- Layer depth (2.5D with the camera) and layers attached to the camera: done (see [decisions/LAYER-DEPTH.md](decisions/LAYER-DEPTH.md)); still to do: XFL import and export of depth and attachment
 - Rich text (mixed styles in one field) and text menu commands
 - Bitmap compression settings; importing Illustrator (`.ai`) files
 - Editable vector brushes: a stroke that keeps its centerline, pressure samples and a width profile, so its taper and curve can be changed after it is drawn, with reusable brush presets and a better width-profile editor
@@ -67,7 +69,7 @@ Drawing and tools
 - Selecting objects inside a bitmap, as Photoshop's Object Selection does
 
 Timeline, symbols and library
-- Shape hints and more than one scene; a scene manager that reorders scenes by dragging and shows thumbnails
+- More than one scene; a scene manager that reorders scenes by dragging and shows thumbnails
 - Several named cameras and a shot track that picks the camera for each stretch of time, with hard cuts first, so a close-up can be framed without keyframes or a copy of the scene
 - Masking beyond mask layers: clipping groups, clip to base, and alpha and luminance masks, each with a defined order and no cycles
 - Effects beyond a scene layer's node graph (built: the Effects panel, `flare fx` and the MCP effect tools, see ARCHITECTURE.md): effects on symbols, folders and the scene's output, settings keyed over time, and more kinds of node (motion blur along real movement, rain, light rays)
@@ -152,7 +154,7 @@ If drawing, exporting and playing do not all work well, Flare is not released. W
 1. **MP4**: done, in pure Rust and desktop only (`flare-video`: `rusty_h264` for the picture, OxideAV's `oxideav-aac` for the sound, `muxide` for the container). Checked against the decoders of `rusty_h264` and `oxideav-aac` and, where one is installed, against ffprobe and ffmpeg. The sound encoder's one-frame delay is cancelled by holding the first picture that long (the container has no edit list), pinned by a test against the encoder itself. `rusty_h264` runs with its SIMD kernels (1.9 times faster than the scalar build on arm64, same bytes out; not measured on x86-64). Shipping H.264 and AAC encoders is accepted, as every media application does. Not measured: how the encoders hold up on long real animation and music.
 2. **Symbols that behave like Animate's**: done in the model, the file, XFL, `flare-eval` and the Properties panel: a symbol is a Graphic, a Movie Clip (its own clock) or a Button (shows Up), a Graphic instance has Loop, Play Once, Single Frame, Loop Reverse and Play Once Reverse with a first frame (`symbol_frame`, property-tested), and `SetInstancePlayback` sets it as one undo step from every surface. An instance has Animate's Color Effect (Brightness, Tint, Alpha, Advanced), which a motion tween blends from one keyframe to the next, on every surface and in every format that has a place for it (see SURFACES.md). Still to do: a Graphic's Last frame (Animate loops between First and Last), Button states beyond Up, a Movie Clip's instance name for scripts, filters, blend modes, cache-as-bitmap and 9-slice scaling grids.
 3. **Merge drawing**, after **many elements in a keyframe** (done through stage 3 of [decisions/ELEMENTS.md](decisions/ELEMENTS.md): drawing no longer makes a layer per shape; stage 4, keeping a whole FLA's elements through save and open, remains; stage 5 is done in its first part: with Object Drawing off, overlapping shapes cut and join each other and strokes and fills are separate elements, without shared edges yet): Flash's planar-map shapes, where overlapping shapes cut and merge each other and strokes and fills are edited separately. The largest gap in [PARITY.md](PARITY.md) and a change to the document model, not a feature on top of it.
-4. **Camera**: done in code: a camera layer and tool whose keyframed position, zoom and rotation drive every export, the SWF and HTML5 pages, and a preview of the stage (real Ruffle draws the same picture as Flare). Still to do: someone using it by hand, XFL import and export of the camera, a camera that follows frames added to the movie, and attaching layers to it.
+4. **Camera**: done in code: a camera layer and tool whose keyframed position, zoom and rotation drive every export, the SWF and HTML5 pages, and a preview of the stage (real Ruffle draws the same picture as Flare). Layer depth and attaching layers to the camera are done too (the Layer Depth panel, `docs/decisions/LAYER-DEPTH.md`). Still to do: someone using it by hand, XFL import and export of the camera, and XFL import and export of depth and attachment.
 5. **Bones**: done in code: the Bone tool links symbol instances into an armature layer, the Selection tool poses it by inverse kinematics (joint limits, roots that move the whole armature), poses are keyframes that tween, and every export, SWF and HTML5 shows them; the command line and the MCP server do the same. Still to do: someone using it by hand, bones inside a shape and the Bind tool, XFL import and export of the armature itself (Animate's IK format), and pinning a joint while the rest is dragged.
 6. **Timeline controls** good enough to animate with, and **Ruffle** playback proven against a real player.
 7. **SWF that keeps its symbols**: symbols are published as sprites, each on the clock its playback says, and a real Ruffle plays them as Flare does (done). Still to do: buttons as buttons with their states (`DefineButton2`; today a Button is a sprite showing its Up state), shape tweens as morphs (`DefineMorphShape`; today each step is its own shape), masks of several shapes, and sounds inside symbols. The HTML5 page is still baked.
@@ -207,7 +209,7 @@ extras, and the remaining menu commands.
 Each of these can be its own branch and PR:
 
 1. Text: rich text (mixed styles in one field), paragraph settings, text on a path, and the text menu's commands. Text objects that are edited again after they are placed are done.
-2. Fills and strokes: radial and multi-stop gradients, editing gradients, gradients and masks in XFL import and SWF, and the rest of the Paint Bucket: Lock Fill. It fills a shape, the inside of an outline whose ends meet or come within the chosen gap size (Animate's four, from none to 48 screen points), or any area lines close off, whatever drew them and however many shapes they are (a new shape under the lines), with the fill color or gradient; the Eyedropper takes a line's whole stroke or a fill's color or gradient, through empty insides and inside groups, and otherwise the color shown there. All three act on the press and are their own pointer over the stage.
+2. Fills and strokes: gradients and picture fills in XFL import and export and in SWF and HTML5 (see PARITY.md; radial and multi-stop gradients are built), a gradient angle and the Gradient Transform tool, picture fills for the drawing tools and the eyedropper, and the rest of the Paint Bucket: Lock Fill. It fills a shape, the inside of an outline whose ends meet or come within the chosen gap size (Animate's four, from none to 48 screen points), or any area lines of the layer it pours on close off, whatever drew them and however many shapes they are (a new shape under the lines; other layers' drawings are looked through, as in Animate), with the fill color or gradient; the Eyedropper takes a line's whole stroke or a fill's color or gradient, through empty insides and inside groups, and otherwise the color shown there. All three act on the press and are their own pointer over the stage.
 3. Timeline UX: sound: start/stop/loop options per cue, volume, playback that starts mid-sound (Animate's Stream sync), sounds in XFL and SWF. A loop range on the ruler, the waveform on a sound's bar, hearing a scrub, cells to the end of the longest sound, layer names and ruler that stay in view, F5 on a layer with no frames, and drag-moving keyframes and selected frame ranges (along a row or onto another layer, replacing what they land on, Alt to copy; layers drag up and down the stack) are done.
 4. Compatibility evidence: a lawful corpus of real Animate files to test import and export against, and check what the importer keeps against files Animate wrote.
 5. Input and accessibility: pen, IME and screen-reader results.
@@ -246,7 +248,7 @@ appear, docs/UI.md); the profiles place them, but the interface does not read pr
 | Xsheet | Xsheet | Planned panel; the timeline does the job today | P1 |
 | Tool strip and options | ToolBar, ToolOptions | Built; More tools lists the unbuilt ones dimmed | Built |
 | Workspace profiles | rooms, `layouts.txt` | Data model, loader and four built-in profiles in `flare-profile`; the interface does not read them yet | P1 |
-| Shortcut sets | `shortcuts/*.ini` | Four sets as data (`flare`, `opentoonz`, `animate`, `tahoma`) in `flare-menubar`'s `ShortcutMap`; edited, saved in Preferences, listed by `flare shortcuts` | P1 |
+| Shortcut sets | `shortcuts/*.ini` | Nine sets as data (`flare`, `opentoonz`, `animate`, `tahoma`, `adobe`, `flash`, `harmony`, `retas`, `flipaclip`) in `flare-menubar`'s `ShortcutMap`; edited, saved in Preferences, listed by `flare shortcuts` | P1 |
 | Themes | `config/qss` (Clay, Synthwave, LiquidGlass, ...) | Sixteen palettes in `flare-ui` `theme_palettes.rs`, all in Preferences: Animate's grey steps from Darkest to Lightest, High contrast, and tinted dark and light ones; text at least 7:1 on every surface (tested) | Built |
 | Preferences | Preferences | Built in part (General, Stage, Timeline, Recent) | Built |
 | FX schematic and FX settings | Schematic, FxBrowser, FxSettings | Built for one scene layer at a time as the Effects panel (graph view and the chosen node's settings); a browser of saved effect presets is not built | Built |

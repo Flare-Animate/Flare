@@ -13,6 +13,7 @@ impl MenuAction {
             Self::Open => "CmdOrCtrl+O",
             Self::Save => "CmdOrCtrl+S",
             Self::SaveAs => "CmdOrCtrl+Shift+S",
+            Self::AddShapeHint => "CmdOrCtrl+Shift+H",
             Self::Quit => "CmdOrCtrl+Q",
             Self::Undo => "CmdOrCtrl+Z",
             // Ctrl+Y, as Animate and Windows have it; Ctrl+Shift+Z also redoes (`chords.rs`).
@@ -21,9 +22,13 @@ impl MenuAction {
             Self::ConvertToSymbol => "F8",
             Self::EditSymbol => "CmdOrCtrl+E",
             Self::ExitSymbol => "CmdOrCtrl+Shift+E",
+            Self::FindReplace => "CmdOrCtrl+F",
             Self::CopyFrames => "CmdOrCtrl+Alt+C",
             Self::PasteFrames => "CmdOrCtrl+Alt+V",
             Self::CutFrames => "CmdOrCtrl+Alt+X",
+            // Animate's keys for Edit > Select All and Deselect All.
+            Self::SelectAll => "CmdOrCtrl+A",
+            Self::DeselectAll => "CmdOrCtrl+Shift+A",
             Self::SelectAllFrames => "CmdOrCtrl+Alt+A",
             Self::InsertFrame => "F5",
             Self::RemoveFrame => "Shift+F5",
@@ -46,6 +51,12 @@ impl MenuAction {
             Self::ShowTimeline => "CmdOrCtrl+Alt+T",
             Self::ShowOutput => "F2",
             Self::CommandPalette => "CmdOrCtrl+Shift+P",
+            // Animate's keys for Modify > Transform > Remove Transform and Create Classic Tween
+            // in the studio's own set. Redo stays on Ctrl+Y.
+            Self::RemoveTransform => "CmdOrCtrl+Shift+Z",
+            Self::ToggleMotionTween => "F1",
+            // The studio's key for cutting a sound where the playhead is.
+            Self::SplitSound => "F3",
             _ => return None,
         })
     }
@@ -94,20 +105,26 @@ impl MenuAction {
             Self::ToolRotateView => "D",
             Self::ToolZoom => "Z",
             Self::ToolEyedropper => "I",
-            Self::ToolBucket => "K",
-            Self::ToolInkBottle => "S",
+            // W, as the studio has it; K and S went to other commands.
+            Self::ToolBucket => "W",
             Self::ToolEraser => "E",
             Self::ToolPolyStar => "G",
             Self::ToolLasso => "L",
             Self::ToolPencil => "Y",
             Self::ToolBrush => "B",
             Self::ToolRuler => "M",
-            Self::ToolMirror => "X",
+            Self::ToolGradientTransform => "F",
             Self::ToolLine => "N",
             Self::ToolRectangle => "R",
             Self::ToolEllipse => "O",
+            // Width has no letter in Animate; C is free in every set here.
+            Self::ToolWidth => "C",
             // Not a tool, but a tool's own switch, a bare letter as in Animate.
             Self::ToggleObjectDrawing => "J",
+            // The color wells' swap button and Modify > Shape > Smooth, on the letters the
+            // studio's Animate gives them.
+            Self::SwapColors => "X",
+            Self::SmoothShape => "S",
             _ => return None,
         })
     }
@@ -116,7 +133,18 @@ impl MenuAction {
     /// letter of its own, and those that have none until a person gives them one (the Magnet's
     /// letters are all taken in one built-in set or another, and Polygon has none in Animate).
     pub fn is_tool(self) -> bool {
-        self.tool_key().is_some() || matches!(self, Self::ToolMagnet | Self::ToolPolygon)
+        self.tool_key().is_some()
+            || matches!(
+                self,
+                Self::ToolMagnet
+                    | Self::ToolPaintBrush
+                    | Self::ToolPolygon
+                    | Self::ToolAssetWarp
+                    | Self::ToolWarp
+                    | Self::ToolBendLine
+                    | Self::ToolInkBottle
+                    | Self::ToolMirror
+            )
     }
 
     /// The icon drawn beside the menu item, if it has one.
@@ -153,7 +181,15 @@ impl MenuAction {
             Self::ConvertToBitmap => "bitmap",
             Self::AddInstanceToSymbol => "duplicate",
             Self::IncrementInstances => "frame-insert",
-            Self::BakeTransform => "tool-transform",
+            Self::BakeTransform | Self::RemoveTransform | Self::Distort | Self::Envelope => {
+                "tool-transform"
+            }
+            Self::SmoothShape => "stroke-smooth",
+            Self::UnionShapes => "shapes-union",
+            // Text only: no icon is drawn for these yet.
+            Self::ExpandFill | Self::SoftenFillEdges | Self::ConvertLinesToFills => return None,
+            Self::AddShapeHint | Self::RemoveAllShapeHints => return None,
+            Self::SwapColors => "swap-colors",
             Self::WorkspaceEssentials
             | Self::WorkspaceAnimator
             | Self::WorkspaceDesigner
@@ -177,7 +213,10 @@ impl MenuAction {
             Self::ShowRigs => "panel-rigs",
             Self::ShowStopMotion => "panel-stop-motion",
             Self::ShowGame => "panel-game",
+            Self::ShowLayerDepth => "panel-layer-depth",
+            Self::ShowMovieExplorer => "panel-explorer",
             Self::EditSymbol | Self::ExitSymbol => "symbol-graphic",
+            Self::FindReplace => "panel-find",
             Self::ToolSelect => "tool-selection",
             Self::ToolSubselection => "tool-subselection",
             Self::ToolFreeTransform => "tool-transform",
@@ -186,6 +225,12 @@ impl MenuAction {
             Self::SendBackward | Self::SendToBack => "send-back",
             Self::Ungroup => "ungroup",
             Self::BreakApart => "break-apart",
+            Self::CombineUnion
+            | Self::CombineIntersect
+            | Self::CombinePunch
+            | Self::CombineCrop => {
+                return None;
+            }
             Self::Publish => "publish",
             Self::DocumentSettings => "settings",
             Self::Preferences => "gear",
@@ -209,9 +254,15 @@ impl MenuAction {
             Self::ToolPolygon => "tool-polygon",
             Self::ToolLasso => "tool-lasso",
             Self::ToolPencil => "tool-pencil",
+            Self::ToolPaintBrush => "tool-paint-brush",
             Self::ToolBrush => "tool-brush",
             Self::ToolRuler => "tool-ruler",
             Self::ToolMagnet => "tool-magnet",
+            Self::ToolAssetWarp => "tool-asset-warp",
+            Self::ToolWidth => "tool-width",
+            Self::ToolGradientTransform => "tool-gradient-transform",
+            Self::ToolWarp => "tool-warp-grid",
+            Self::ToolBendLine => "tool-bend-line",
             Self::ToolMirror | Self::MirrorCopyHorizontal | Self::MirrorCopyVertical => {
                 "tool-mirror"
             }
@@ -222,6 +273,9 @@ impl MenuAction {
             Self::CutFrames => "cut",
             Self::SelectAllFrames => "select-all",
             Self::ReverseFrames => "frame-reverse",
+            Self::FreezeEffects => "freeze",
+            Self::UnfreezeEffects => "unfreeze",
+            Self::SplitSound => "cut",
             Self::InsertKeyframe | Self::ConvertToKeyframes => "frame-keyframe",
             Self::InsertBlankKeyframe => "frame-blank-keyframe",
             Self::ClearKeyframe => "frame-blank-keyframe",
@@ -248,7 +302,13 @@ impl MenuAction {
             Self::ToggleRulers => "ruler",
             Self::ToggleGuides | Self::ClearGuides => "ruler",
             Self::ToggleGrid => "grid",
-            Self::ToggleSnap => "snap",
+            Self::ToggleSnap
+            | Self::ToggleSnapAlign
+            | Self::ToggleSnapAlignEdges
+            | Self::ToggleSnapAlignCenters
+            | Self::SnapAlignClose
+            | Self::SnapAlignNormal
+            | Self::SnapAlignDistant => "snap",
             Self::ToggleLoop => "transport-loop",
             Self::ToggleMute => "sound-mute",
             Self::FlipHorizontal => "flip-horizontal",

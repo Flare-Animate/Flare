@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use crate::ops::{apply, first_scene, target_layer};
 use crate::params_effects::{
     AddEffect, ClearEffects, ConnectEffects, DisconnectEffect, EffectNode, EffectsOf, Input,
-    MoveEffect, SetEffect,
+    KeyEffect, MoveEffect, SetEffect, UnkeyEffect,
 };
 use crate::server::{FlareServer, Outcome, State};
 
@@ -122,6 +122,31 @@ impl FlareServer {
             let fields = fields(&a.settings);
             edit(state, a.layer.as_deref(), |doc, scene, layer| {
                 model::set_fields(doc, scene, layer, node, &fields)
+            })
+        })
+    }
+
+    #[tool(
+        description = "Animate settings of an effect node: key them at a scene frame (from 0) by name, all or none. Between keys a setting runs straight from one to the next; before the first and after the last it holds. One undo step (needs write access)."
+    )]
+    fn set_effect_keys(&self, Parameters(a): Parameters<KeyEffect>) -> Outcome {
+        self.write(a.expected_revision, |state| {
+            let node = model::node(a.node).map_err(refused)?;
+            let fields = fields(&a.settings);
+            edit(state, a.layer.as_deref(), |doc, scene, layer| {
+                model::set_keys(doc, scene, layer, node, a.frame, &fields)
+            })
+        })
+    }
+
+    #[tool(
+        description = "Take away the key of an effect setting at a scene frame. With its last key gone the setting keeps that value and is no longer animated. One undo step (needs write access)."
+    )]
+    fn remove_effect_key(&self, Parameters(a): Parameters<UnkeyEffect>) -> Outcome {
+        self.write(a.expected_revision, |state| {
+            let node = model::node(a.node).map_err(refused)?;
+            edit(state, a.layer.as_deref(), |doc, scene, layer| {
+                model::remove_key(doc, scene, layer, node, &a.setting, a.frame)
             })
         })
     }

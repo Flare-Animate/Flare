@@ -1,3 +1,4 @@
+lib-section-all = 全部
 lib-section-symbols = 元件
 lib-section-media =
     { $n ->

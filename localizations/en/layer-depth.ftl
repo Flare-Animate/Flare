@@ -1,0 +1,9 @@
+pane-layer-depth = Layer Depth
+menu-item-show-layer-depth = Layer Depth
+depth-hint = Each layer's depth behind the stage. Drag a layer's handle along its track, or type its depth. The diamond keys the depth on this frame, and the depth then tweens between keys. Deeper layers move less when the camera pans.
+depth-none = No layer has a depth yet. Layers appear here as they are added.
+depth-in-symbol = Layer depth belongs to a scene's layers. Edit the scene to set it.
+depth-attach = Attach
+depth-attach-tip = Attach to the camera: the layer stays where it is on screen while the camera moves
+depth-key-add = Key the depth on this frame: the depth then tweens between keys
+depth-key-remove = Remove the depth key on this frame

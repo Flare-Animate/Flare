@@ -7,8 +7,8 @@ use super::rail::PanelChange;
 use super::*;
 
 /// Height of a stack's row of tabs, and the size of the names in it.
-pub(super) const TAB_BAR_HEIGHT: f32 = 22.0;
-const TAB_TEXT_SIZE: f32 = 12.0;
+pub(super) const TAB_BAR_HEIGHT: f32 = 20.0;
+const TAB_TEXT_SIZE: f32 = 11.5;
 
 /// Draws each dock panel by calling back into the workspace.
 pub(super) struct Dock<'a> {
@@ -62,21 +62,28 @@ impl egui_tiles::Behavior<Pane> for Dock<'_> {
                 .with_clip_rect(button_response.rect);
             super::arrival::paint_glow(&painter, button_response.rect, 2.0, glow);
         }
-        if pane.can_hide() {
-            let label = self.workspace.tr("dock-hide-panel");
+        let choices: Vec<(&str, PanelChange)> = if pane.can_hide() {
+            vec![("dock-hide-panel", PanelChange::Hide(pane))]
+        } else if pane.can_collapse() {
+            vec![
+                ("dock-float-panel", PanelChange::Float(pane)),
+                ("strip-collapse-to-icon", PanelChange::Collapse(pane)),
+                ("dock-close-panel", PanelChange::Close(pane)),
+            ]
+        } else {
+            Vec::new()
+        };
+        if !choices.is_empty() {
+            let choices: Vec<(String, PanelChange)> = choices
+                .into_iter()
+                .map(|(key, change)| (self.workspace.tr(key), change))
+                .collect();
             button_response.context_menu(|ui| {
-                if ui.button(label).clicked() {
-                    self.workspace.panels.change = Some(PanelChange::Hide(pane));
-                    ui.close();
-                }
-            });
-        }
-        if pane.can_collapse() {
-            let label = self.workspace.tr("strip-collapse-to-icon");
-            button_response.context_menu(|ui| {
-                if ui.button(label).clicked() {
-                    self.workspace.panels.change = Some(PanelChange::Collapse(pane));
-                    ui.close();
+                for (label, change) in choices {
+                    if ui.button(label).clicked() {
+                        self.workspace.panels.change = Some(change);
+                        ui.close();
+                    }
                 }
             });
         }
@@ -106,15 +113,16 @@ impl egui_tiles::Behavior<Pane> for Dock<'_> {
         self.folds = folds;
     }
 
-    fn simplification_options(&self) -> egui_tiles::SimplificationOptions {
-        flare_dock::simplification()
-    }
-
     // Panel tabs are labels, smaller than the panel's own text, so the panel reads first.
     fn tab_title_for_pane(&mut self, pane: &Pane) -> egui::WidgetText {
         egui::RichText::new(self.workspace.tr(pane.key()))
             .size(TAB_TEXT_SIZE)
             .into()
+    }
+
+    /// A stack of one panel keeps its tab, so every panel can be dragged and floated.
+    fn simplification_options(&self) -> egui_tiles::SimplificationOptions {
+        flare_dock::simplification()
     }
 
     fn tab_bar_height(&self, _style: &egui::Style) -> f32 {
@@ -172,8 +180,8 @@ impl egui_tiles::Behavior<Pane> for Dock<'_> {
 }
 
 impl Dock<'_> {
-    /// The rightmost button of a stack's tabs: hide the timeline or the output in its place, or
-    /// put another panel into the strip.
+    /// The rightmost buttons of a stack's tabs: hide the timeline or the output in its place, or
+    /// close another panel, put it into the strip or float it.
     fn place_button(&mut self, ui: &mut egui::Ui, pane: Pane) {
         if pane.can_hide() {
             let hint = self.workspace.tr("dock-hide-panel");
@@ -185,9 +193,24 @@ impl Dock<'_> {
         if !pane.can_collapse() {
             return;
         }
-        let hint = self.workspace.tr("strip-collapse-to-icon");
-        if flare_ui::chrome::icon_button(ui, "panel-collapse", 14.0, false, true, &hint).clicked() {
-            self.workspace.panels.change = Some(PanelChange::Collapse(pane));
+        // Laid out from the right: close, collapse to an icon, float.
+        for (icon, key, change) in [
+            ("close", "dock-close-panel", PanelChange::Close(pane)),
+            (
+                "panel-collapse",
+                "strip-collapse-to-icon",
+                PanelChange::Collapse(pane),
+            ),
+            (
+                "window-restore",
+                "dock-float-panel",
+                PanelChange::Float(pane),
+            ),
+        ] {
+            let hint = self.workspace.tr(key);
+            if flare_ui::chrome::icon_button(ui, icon, 14.0, false, true, &hint).clicked() {
+                self.workspace.panels.change = Some(change);
+            }
         }
     }
 }
@@ -224,6 +247,7 @@ impl Workspace {
             Pane::Output => inset.show(ui, |ui| self.output_panel(ui)).inner,
             Pane::MotionEditor => inset.show(ui, |ui| self.motion_editor_panel(ui)).inner,
             Pane::FindReplace => scrolling(ui, &mut |ui| self.find_replace_panel(ui)),
+            Pane::MovieExplorer => scrolling(ui, &mut |ui| self.movie_explorer_panel(ui)),
             Pane::Assets => scrolling(ui, &mut |ui| self.assets_panel(ui)),
             Pane::Swatches => inset.show(ui, |ui| self.swatches_panel(ui)).inner,
             Pane::Mannequin => inset.show(ui, |ui| self.mannequin_panel(ui)).inner,
@@ -232,6 +256,7 @@ impl Workspace {
             Pane::Rigs => scrolling(ui, &mut |ui| self.rigs_panel(ui)),
             Pane::StopMotion => scrolling(ui, &mut |ui| self.stop_motion_panel(ui)),
             Pane::Game => inset.show(ui, |ui| self.game_panel(ui)).inner,
+            Pane::LayerDepth => inset.show(ui, |ui| self.layer_depth_panel(ui)).inner,
         }
         self.tour_register_pane(pane, ui.max_rect());
     }
