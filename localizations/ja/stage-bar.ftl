@@ -14,6 +14,10 @@ bar-home = ホーム
 bar-workspaces = ワークスペース
 bar-interface-switcher = インターフェイス切り替え
 bar-commands = コマンド
+bar-collapse-menus = メニューを折りたたむ
+bar-expand-menus = メニューを展開
+bar-hide-panels = パネルを非表示
+bar-show-panels = パネルを表示
 bar-more-menus = その他のメニュー
 bar-pause = 一時停止
 bar-play = 再生
@@ -36,4 +40,5 @@ bar-frame-picker = フレームへ移動
 bar-frame-number = フレーム
 bar-frame-previous-keyframe = 前のキーフレーム
 bar-frame-next-keyframe = 次のキーフレーム
+bar-grid-reach = 範囲 px（0 = 常時）
 bar-grid-over-artwork = グリッドを作品の上に表示

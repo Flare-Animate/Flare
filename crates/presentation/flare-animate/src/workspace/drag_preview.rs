@@ -25,6 +25,12 @@ pub(super) enum DragEdit {
 /// collide and show, then commit, the picture of one held state for another.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum PreviewKey {
+    Anchor {
+        context: u64,
+        revision: u64,
+        drag: anchors::AnchorDrag,
+        corner: bool,
+    },
     Drag {
         context: u64,
         revision: u64,
@@ -143,7 +149,13 @@ impl Workspace {
     pub(super) fn move_delta(&self, drag: &Drag) -> Vec2 {
         let delta = drag.current - drag.start;
         if self.display.snap_to_grid {
-            snap_point(delta.to_pos2(), self.display.grid_size).to_vec2()
+            guides::snap_within(
+                delta.to_pos2(),
+                self.display.grid_size,
+                self.display.grid_reach,
+                self.stage_scale(),
+            )
+            .to_vec2()
         } else {
             delta
         }
@@ -190,6 +202,21 @@ impl Workspace {
         if self.magnet_held() {
             return self.magnet_preview();
         }
+        if self.tool == Tool::Subselection
+            && !self.drag_cancelled
+            && let Some(drag) = self.anchor_drag
+            && drag.from != drag.to
+        {
+            // Alt turns a smooth point into a corner, so it is part of what is shown.
+            let corner = self.skew_modifier;
+            let key = PreviewKey::Anchor {
+                context: self.context_serial,
+                revision: self.active().revision(),
+                drag,
+                corner,
+            };
+            return self.cached_drag_preview(key, |ws| ws.anchor_commands(drag, corner));
+        }
         if self.asset_warp_held() {
             return self.asset_warp_preview();
         }
@@ -219,6 +246,14 @@ impl Workspace {
             revision: self.active().revision(),
             edit,
         };
+        self.cached_drag_preview(key, |ws| ws.drag_edit_commands(edit))
+    }
+
+    fn cached_drag_preview(
+        &mut self,
+        key: PreviewKey,
+        commands: impl FnOnce(&Self) -> Option<Vec<Command>>,
+    ) -> Option<(u64, Arc<Document>)> {
         if let Some(kept) = self
             .drag_preview
             .held
@@ -227,8 +262,7 @@ impl Workspace {
         {
             return Some(kept);
         }
-        let document = self
-            .drag_edit_commands(edit)
+        let document = commands(self)
             .and_then(|commands| flare_commands::apply_all(self.document(), commands).ok())
             .flatten()
             .map(Arc::new);

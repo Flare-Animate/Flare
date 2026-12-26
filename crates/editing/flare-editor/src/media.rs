@@ -264,6 +264,40 @@ pub fn add_image(
     Ok((vec![Command::AddBitmap(bitmap)], id))
 }
 
+/// Update every placement, including those inside symbols, without rebuilding timelines.
+/// A video owns its frame images, so neither side may be a hidden video frame.
+pub fn replace_image(
+    document: &Document,
+    target: AssetId,
+    source: AssetId,
+) -> Result<Vec<Command>, MediaRefusal> {
+    let (AssetId::Image(old), AssetId::Image(new)) = (target, source) else {
+        return Err(MediaRefusal::Build(
+            "replacement requires two still images".into(),
+        ));
+    };
+    let listed = assets(document);
+    if ![target, source]
+        .into_iter()
+        .all(|id| listed.iter().any(|a| a.id == id))
+    {
+        return Err(MediaRefusal::NoSuchAsset);
+    }
+    let dest = document.bitmap(old).ok_or(MediaRefusal::NoSuchAsset)?;
+    let src = document.bitmap(new).ok_or(MediaRefusal::NoSuchAsset)?;
+    if (dest.width(), dest.height()) != (src.width(), src.height()) {
+        return Err(MediaRefusal::Build(
+            "replacement must have the same pixel dimensions".into(),
+        ));
+    }
+    if dest.content_hash() == src.content_hash() {
+        return Err(MediaRefusal::Build(
+            "these images already have identical pixels".into(),
+        ));
+    }
+    Ok(vec![Command::ReplaceBitmap(dest.with_picture(src))])
+}
+
 /// The commands that take `id` out of the library: a picture, or a video with the pictures no
 /// other symbol shows. Refused while anything on a timeline shows it.
 pub fn remove(document: &Document, id: AssetId) -> Result<Vec<Command>, MediaRefusal> {

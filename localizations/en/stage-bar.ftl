@@ -14,6 +14,10 @@ bar-home = Home
 bar-workspaces = Workspaces
 bar-interface-switcher = Interface switcher
 bar-commands = Commands
+bar-collapse-menus = Collapse menus
+bar-expand-menus = Expand menus
+bar-hide-panels = Hide panels
+bar-show-panels = Show panels
 bar-more-menus = More menus
 bar-pause = Pause
 bar-play = Play
@@ -36,4 +40,5 @@ bar-frame-picker = Go to a frame
 bar-frame-number = Frame
 bar-frame-previous-keyframe = Previous keyframe
 bar-frame-next-keyframe = Next keyframe
+bar-grid-reach = Snap px (0 = always)
 bar-grid-over-artwork = Show grid over artwork

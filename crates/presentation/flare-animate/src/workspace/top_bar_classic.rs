@@ -72,6 +72,7 @@ impl Workspace {
         {
             self.perform(MenuAction::Publish);
         }
+        self.panels_button(ui);
         // The name sits in the middle of what is left, whatever the window width.
         let title = egui::RichText::new(self.title()).color(flare_ui::theme::text_dim());
         let rect = ui.available_rect_before_wrap();

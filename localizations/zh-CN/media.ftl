@@ -37,3 +37,4 @@ video-sound-left-out = 未导入声音：{ $why }
 media-audio = 音频
 media-about-audio = 声音，{ $seconds } 秒
 media-cannot-move-sound = 无法移动声音：{ $error }
+media-replace = 替换图像为…

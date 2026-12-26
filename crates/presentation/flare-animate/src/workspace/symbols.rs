@@ -28,7 +28,7 @@ pub(super) struct LibraryState {
     /// The picture or video chosen in the Media section.
     pub(super) selected_media: Option<flare_editor::media::AssetId>,
     /// The chosen asset's picture, made once per asset.
-    pub(super) media_preview: Option<(flare_editor::media::AssetId, egui::TextureHandle)>,
+    pub(super) media_preview: Option<(flare_editor::media::AssetId, [u8; 32], egui::TextureHandle)>,
     /// The library's folders shown open, by path.
     pub(super) open_folders: std::collections::HashSet<String>,
     /// Folders made here that nothing is in yet; a folder with a symbol in it is in its name.

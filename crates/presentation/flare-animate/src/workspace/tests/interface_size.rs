@@ -110,3 +110,29 @@ fn the_size_row_is_in_general_and_in_the_chosen_language() {
     }
     assert!(all.iter().any(|t| t == "Größe der Oberfläche"), "{all:?}");
 }
+
+#[test]
+fn half_size_can_be_picked_and_restored() {
+    use super::layer_names::{click, find, settle};
+    let mut ws = workspace();
+    let ctx = egui::Context::default();
+    ws.windows.preferences = true;
+    let mut time = 0.0;
+    for label in ["100%", "50%"] {
+        settle(&mut ws, &ctx, &mut time);
+        time += 0.1;
+        let at = find(&mut ws, &ctx, time, vec![], label).expect("size in preferences");
+        click(&mut ws, &ctx, &mut time, at, egui::PointerButton::Primary);
+    }
+    settle(&mut ws, &ctx, &mut time);
+    assert_eq!(ctx.zoom_factor(), 0.5);
+    let mut fresh = workspace();
+    fresh
+        .restore_preferences(&ws.preferences_json().expect("json"))
+        .expect("restore");
+    assert_eq!(fresh.preferences().interface_size, 0.5);
+    fresh
+        .restore_preferences(r#"{"interface_size": 0.01}"#)
+        .expect("small");
+    assert_eq!(fresh.preferences().interface_size, 0.5);
+}

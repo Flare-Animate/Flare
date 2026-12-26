@@ -229,7 +229,7 @@ Still planned (everything else in the menus and panels is built):
 
 - Library: folders.
 - Edit, Modify, Text, Commands and Help entries still listed dimmed in the menus (Window and the Help windows are real now: panels come to the front, About and a read-only shortcut list).
-- Debug > Movie Scripts... reads a movie's classes and strings (a window over `flare_as3`); replacing strings is still only in the command line and the MCP server.
+- Debug > Movie Scripts... reads a movie's classes and strings. Showing instructions also shows recovered statements for supported methods; replacing strings is still only in the command line and the MCP server.
 
 ## Top bar
 
@@ -238,6 +238,33 @@ The window has no system title bar, so the document's name is not written twice:
 The corner is laid out first, from the bar's right end, with its last button centred over the rail's icons below it, and the menus get what is left; a window too narrow for every menu keeps the last ones in a "»" menu after the others rather than letting them run under the corner (`workspace/top_bar.rs`).
 
 On macOS the bar is 28 px high with room at the left for the window's own buttons. On Linux and Windows the window opens without the system's frame and the same bar carries its own minimize, maximize or restore, and close buttons at the right (close asks about unsaved work like Quit does); the window is resized from its edges and corners by the system's own resize (`drag_resize_window`), and `FLARE_SYSTEM_TITLEBAR=1` brings back the system's title bar for a window manager that does not get on with this. Not done: Windows 11's Snap Layouts flyout over the maximize button, which needs a hit-test hook that Flare's no-`unsafe` rule keeps out for now, and the shadow and rounded corners a compositor gives a framed window. This has been built and its logic tested on macOS only; it has not been run on Linux or Windows.
+
+### Folding menus, panels and sections
+
+Where Flare draws the menus, click the chevron beside Home to put all the menus under **»**.
+Click the chevron again to spread them across the bar. The native macOS menu stays in place.
+
+The **Hide panels** button beside the playback and publishing controls gives the stage the space
+used by the tool strip, docked panels, timeline and icon strip. Click **Show panels** in the same
+spot to return to the previous layout. Choosing a panel from Window also brings the dock back.
+Hiding the panels closes any open flyout and leaves the saved workspace unchanged.
+
+For room without losing the whole dock, a stack of panels can be minimized or expanded from the
+buttons at the right of its tabs. **Minimize** (or a double click on any of its tabs) folds a stack
+in a column, such as the timeline, down to its row of tabs, and a stack beside the stage, such as
+Properties, to a column of its panels' icons as narrow as the icon strip; the stage or the panels
+beside it take the room. A click on one of its tabs or icons, or the same button, opens it again
+as big as it was, with that panel in front. A stack cannot be minimized when nothing beside it
+would stay open to take the room (the button is dimmed). **Expand** makes one stack fill the
+dock, hiding the tool strip, the stage and the other panels until **Put the panels back**.
+Choosing a panel from the Window menu opens it when it is minimized or out of sight. Folds last
+for the session: nothing saved changes, and a change of workspace or Reset Layout forgets them
+(`flare_dock::Folds`).
+
+In Properties, Align, Transform, Info, Effects, Preferences and Publish, click anywhere on a
+heading with a chevron to fold or reopen that section. Sections start open, apart from Publish Settings, and one with the same title is folded wherever it
+is shown.
+A screen reader gets the heading and its expanded state. These switches last for the session.
 
 ### Small windows
 
@@ -273,11 +300,15 @@ number (`1/0`), leaves the value as it was. At most 256 characters and 32 levels
 
 ## Default layout
 
-Every side panel (Color, Align, Transform, Info, Swatches and the rest) can be shown or hidden and floated: the buttons at the right of a stack's tabs, and its tab's right-click menu, float the panel in a window of its own over the stage, collapse it to the icon strip or close it; a floating window's own buttons dock it again or collapse it, and its close box closes it. A closed panel comes back from the Window menu, docked; one dragged out of its stack to another stays there. Every such panel always has a tab to drag it by, even alone: one dropped beside another panel, or saved that way by an older version, gets a stack of its own (`flare_dock::give_panels_tab_rows`; the stage and the tools have no tab). Where each is, floating, closed or docked, is kept with the layout (`Layout::floating`, `Layout::closed`).
+Every side panel (Color, Align, Transform, Info, Swatches and the rest) can be shown or hidden and floated: the buttons at the right of a stack's tabs, and its tab's right-click menu, float the panel in a window of its own over the stage, collapse it to the icon strip or close it; a floating window's own buttons dock it again or collapse it, and its close box closes it. A closed panel comes back from the Window menu, docked; one dragged out of its stack to another stays there. Every such panel always has a tab to drag it by, even alone: one dropped beside another panel, or saved that way by an older version, gets a stack of its own (`flare_dock::stack_lone_panels`; the stage and the tools have no tab). Where each is, floating, closed or docked, is kept with the layout (`Layout::floating`, `Layout::closed`).
 
 Left to right: the tool strip, the stage with the Timeline and Output tabs under it, one stack of tabs (Properties, Library and Assets, as Animate's Essentials has them), and the icon strip at the right edge. As in Animate, the stack runs the window's whole height and the timeline sits under the stage alone, so a long Properties panel is not cut short. Output keeps every message the status bar showed, so a refusal that scrolled past can be read again. The Window menu brings any panel to the front, or opens it beside the strip when it is kept there; a panel that was closed is docked again beside the side panels, in any workspace. Any docked panel can be dragged to another stack or out on its own, and View > Reset Layout restores this arrangement. A layout saved with the timeline running under the stack opens as this default; one saved before the strip existed opens with every panel docked where it was.
 
 ## Workspaces
+
+Drawing puts Properties and Layers above Color and Swatches. Rigging puts Rigs and Library above
+Transform, Properties and Layers. Compositing gives Effects and Shaders a wider stack with Layers,
+Properties and Library below it. Animator remains the animation layout.
 
 The workspace switcher sits at the top right, left of the gear, where Animate has its own, and Window > Workspaces lists the built-in ones. They are modelled on Animate's: **Essentials** (the default above), **Animator** (the timeline above the stage, Properties, Library and Assets in one stack on the right and Color, Swatches, Align, Transform and Info in a second under it), **Designer** (the timeline on top, Properties left of the stage, and Library and Assets, Align, Info and Transform, and Color and Swatches in three stacks on the right), **Classic** (the timeline on top, Properties and Assets on the right, everything else in the strip), **Game** (the timeline below the stage, Hierarchy and Game Assets in a column on the left, the Game scene view over a stack of Inspector, Events, Properties and Transform on the right) and **Small Screen** (every panel in one stack on the right and nothing in the strip). Panels a workspace does not dock are in its icon strip.
 
@@ -465,6 +496,10 @@ pixels (40 to start). The geometry is `flare_tools::magnet`, which the command l
 server use too.
 
 ## Grid
+
+In Grid settings, turn off **Show grid over artwork** to put grid lines between the stage background
+and the artwork. **Snap px** limits snapping separately on each axis to a distance of 1 to 32
+screen points. Zero always snaps. Reset grid restores zero and puts the grid on top.
 
 View > Show Grid, or the grid button in the stage's bar, draws lines over the stage. The arrow just
 after the grid button opens the grid's settings, as Animate's Edit Grid has them: Show grid, Show
@@ -754,7 +789,9 @@ a press on the stage or another panel puts it away (a list or picker the panel o
 Its title row has two buttons: dock it, which moves it into the stack on the right, in front, and
 collapse it. A docked panel goes the other way from the collapse button at the right of its
 stack's tabs, or Collapse to icon on its tab's right-click menu; it is added at the end of the
-strip. The tool strip, the stage, the timeline and Output always stay docked, but the timeline
+strip. Either way the panel is lit in the accent where it lands, its icon in the strip or its tab
+in the stack, pulsing twice and fading out over 1.6 seconds, so the eye finds it among the others
+(`workspace/arrival.rs`). The tool strip, the stage, the timeline and Output always stay docked, but the timeline
 and Output can be hidden in their place, for someone who only draws: Window > Timeline
 (Ctrl/Cmd+Alt+T) and Window > Output (F2) turn them off and on as Animate's do (a panel behind
 another tab comes to the front first), and the hide button at the right of their stack's tabs, or
@@ -989,8 +1026,8 @@ default. It was drawn at 115% before the interface was made compact, so a prefer
 before (no `interface_defaults`) that still holds 115% was never set by hand and is read as 100%;
 a size chosen by hand is kept. A tool cell whose tools are all still to come would be left out of
 the tool strip, where it would only show as a dim button. Preferences > General > Interface size
-offers 90%, 100%, 115%, 125%, 150%, 175% and 200%, kept with the preferences (`interface_size`, a
-factor brought into 0.75 to 2 when read). It is applied as egui's zoom (`flare_ui::scale`), so every
+offers 50%, 60%, 70%, 75%, 80%, 90%, 100%, 115%, 125%, 150%, 175% and 200%, kept with the
+preferences (`interface_size`, a factor brought into 0.5 to 2 when read). It is applied as egui's zoom (`flare_ui::scale`), so every
 panel, row, icon and text grows together and nothing is sized twice. A size above 100% is lowered
 as far as it has to be for the window to keep the workspace's smallest layout
 (`MIN_WINDOW_SIZE`, 960 by 600 points), but never below 100% for that reason, so a small window
@@ -1066,7 +1103,20 @@ that. OpenToonz's Polyline type, its Lines and Areas modes and its frame range a
 
 ## Ruler and Mirror
 
-Everything drawn goes into the **active layer**, as in Animate: a new shape (Rectangle, Oval, Line, PolyStar, Polygon, Pencil, Brush, Pen, Text) joins the keyframe of that layer at the playhead as one more element, drawn above the others; on a frame with no keyframe a new one starts there and lasts up to the layer's own next keyframe, or one frame when there is none (layers are independent: a drawing on frame 1 of a new layer beside a long one is one frame, not the other layer's length), and the layer's keyframe before it is held up to it, so the empty frames between show that drawing rather than nothing; a document with no layers gets "Layer 1" first. Starting to draw (Pencil, Brush, Rectangle, Oval, Line, PolyStar) lets go of the selection, so its box is not left over the new stroke. Locked, hidden, folder, mask, guide and camera layers, and a keyframe that tweens or holds a camera, refuse a drawing and say why in the status line. A click picks one element (a stroke is picked within a few units of its path, so a hairline pencil or line is not missed; a click that lands on nothing picks the line or shape edge nearest the pointer within 8 screen pixels at any zoom, so a rough sketch's thin lines can be picked without hitting one exactly), Select All and the lasso pick every element (the lasso takes a stroke when any part of its path is inside the loop), and Move, Delete, Duplicate, Group, Convert to Symbol and the Align panel act on the elements picked (Convert to Symbol puts every element picked into the one new symbol, on one layer in the order they were stacked, as Animate does). Modify > Arrange (Bring to Front, Bring Forward, Send Backward, Send to Back) and the Align panel's Bring to Front and Send to Back move an element up or down among the others of its keyframe, and a keyframe that holds only that element takes its layer to the top or bottom of the layers, as before. Every tool that draws shapes (Rectangle, Oval, Line, PolyStar, Polygon, Pencil, Brush, Pen) shows **Object Drawing (J)** in its options, and J switches it while one of them is in hand (Shift+J in the OpenToonz and Tahoma2D shortcut sets, where J is the Pencil); it is kept with the preferences. Ticked, each shape drawn is a drawing object of its own. Unticked is **Merge Drawing**: a shape's fill and its line become two elements, picked and moved apart; its fill cuts away the merged fills and lines underneath that it covers, and joins a merged fill of exactly the same solid colour that it overlaps into one fill; a line cuts nothing; and the merged drawing sits beneath the drawing objects, symbols and bitmaps of the keyframe, which it never changes, as in Animate. Text is always a drawing object. The Paint Bucket's fill, poured in Merge Drawing, is merged drawing too, and joins every merged fill of exactly its solid colour it touches into one, without cutting the lines around it (`flare_tools::drawing::join_poured`): a shape painted inside in its own colour is one drawing; poured over a drawing object it stays a drawing object. The Selection tool reshapes merged drawing that is not selected, as Animate's does: a press along a line or an outline bends it through the pointer with its ends fixed, and a press near the end of a line or a corner (a point where the outline turns by more than 20 degrees) moves that point, with every merged line in the same keyframe that meets it there (within 0.05 units), so lines drawn end to end, a stick figure's body and limbs, stay joined while they are posed. A point a line runs smoothly through bends rather than moves. The pointer shows which a press will do (see the pointer above), the stage shows the change while the button is held, and the release is one undo step. A press that moves less than 4 screen points is a click, even when the window system calls it a drag (a trackpad tap, a pen, a press held a moment), and picks the line, so its width and colors can be changed in Properties. The Line tool starts and ends a line on a point of the merged drawing on the active layer when the pointer is within 16 screen points of one, as Animate's Snap to Objects joins lines, so that the ends drawn there are one joint; a ring on the stage marks the point it will join, before the press and while dragging (`flare_tools::reshape`). As in Animate, Object Drawing starts unticked (a preferences file saved by an older version starts in Merge Drawing once). A marquee or a lasso across merged drawing cuts it along its edge, as one undo step, and selects the part inside, to move, recolor or smooth on its own; what the cut leaves is made of short straight pieces (as what the Eraser leaves is), which **Modify > Shape > Smooth** turns into soft curves, a little more each time, on any shape selected; the Selection and Lasso tools' options have it as a Smooth button too. Selected merged drawing is covered with fine white dots where it has ink, as in Animate, while a drawing object, a group, a symbol or a picture has a blue box (`workspace/selection_look.rs`). Break Apart turns a drawing object into merged drawing, and a group or a symbol broken apart gives its drawings back merged (`flare_tools::grouping::merge_drawing_object`). Delete on every drawing of a keyframe leaves the keyframe, empty. A line splitting the fill or the line under it into separately picked pieces, and Modify > Combine Objects, are not built yet.
+Everything drawn goes into the **active layer**, as in Animate: a new shape (Rectangle, Oval, Line, PolyStar, Polygon, Pencil, Brush, Pen, Text) joins the keyframe of that layer at the playhead as one more element, drawn above the others; on a frame with no keyframe a new one starts there and lasts up to the layer's own next keyframe, or one frame when there is none (layers are independent: a drawing on frame 1 of a new layer beside a long one is one frame, not the other layer's length), and the layer's keyframe before it is held up to it, so the empty frames between show that drawing rather than nothing; a document with no layers gets "Layer 1" first. Starting to draw (Pencil, Brush, Rectangle, Oval, Line, PolyStar) lets go of the selection, so its box is not left over the new stroke. Locked, hidden, folder, mask, guide and camera layers, and a keyframe that tweens or holds a camera, refuse a drawing and say why in the status line. A click picks one element (a stroke is picked within a few units of its path, so a hairline pencil or line is not missed; a click that lands on nothing picks the line or shape edge nearest the pointer within 8 screen pixels at any zoom, so a rough sketch's thin lines can be picked without hitting one exactly), Select All and the lasso pick every element (the lasso takes a stroke when any part of its path is inside the loop), and Move, Delete, Duplicate, Group, Convert to Symbol and the Align panel act on the elements picked (Convert to Symbol puts every element picked into the one new symbol, on one layer in the order they were stacked, as Animate does). Modify > Arrange (Bring to Front, Bring Forward, Send Backward, Send to Back) and the Align panel's Bring to Front and Send to Back move an element up or down among the others of its keyframe, and a keyframe that holds only that element takes its layer to the top or bottom of the layers, as before. Every tool that draws shapes (Rectangle, Oval, Line, PolyStar, Polygon, Pencil, Brush, Pen) shows **Object Drawing (J)** in its options, and J switches it while one of them is in hand (Shift+J in the OpenToonz and Tahoma2D shortcut sets, where J is the Pencil); it is kept with the preferences. Ticked, each shape drawn is a drawing object of its own. Unticked is **Merge Drawing**: a shape's fill and its line become two elements, picked and moved apart; its fill cuts away the merged fills and lines underneath that it covers, and joins a merged fill of exactly the same solid colour that it overlaps into one fill; a new line splits strokes at intersections and separates a fill when it crosses it completely; and the merged drawing sits beneath the drawing objects, symbols and bitmaps of the keyframe, which it never changes, as in Animate. Text is always a drawing object. The Paint Bucket's fill, poured in Merge Drawing, is merged drawing too, and joins every merged fill of exactly its solid colour it touches into one, without cutting the lines around it (`flare_tools::drawing::join_poured`): a shape painted inside in its own colour is one drawing; poured over a drawing object it stays a drawing object. The Selection tool reshapes merged drawing that is not selected, as Animate's does: a press along a line or an outline bends it through the pointer with its ends fixed, and a press near the end of a line or a corner (a point where the outline turns by more than 20 degrees) moves that point, with every merged line in the same keyframe that meets it there (within 0.05 units), so lines drawn end to end, a stick figure's body and limbs, stay joined while they are posed. A point a line runs smoothly through bends rather than moves. The pointer shows which a press will do (see the pointer above), the stage shows the change while the button is held, and the release is one undo step. A press that moves less than 4 screen points is a click, even when the window system calls it a drag (a trackpad tap, a pen, a press held a moment), and picks the line, so its width and colors can be changed in Properties. The Line tool starts and ends a line on a point of the merged drawing on the active layer when the pointer is within 16 screen points of one, as Animate's Snap to Objects joins lines, so that the ends drawn there are one joint; a ring on the stage marks the point it will join, before the press and while dragging (`flare_tools::reshape`). As in Animate, Object Drawing starts unticked (a preferences file saved by an older version starts in Merge Drawing once). A marquee or a lasso across merged drawing cuts it along its edge, as one undo step, and selects the part inside, to move, recolor or smooth on its own; what the cut leaves is made of short straight pieces (as what the Eraser leaves is), which **Modify > Shape > Smooth** turns into soft curves, a little more each time, on any shape selected; the Selection and Lasso tools' options have it as a Smooth button too. Selected merged drawing is covered with fine white dots where it has ink, as in Animate, while a drawing object, a group, a symbol or a picture has a blue box (`workspace/selection_look.rs`). Break Apart turns a drawing object into merged drawing, and a group or a symbol broken apart gives its drawings back merged (`flare_tools::grouping::merge_drawing_object`). Delete on every drawing of a keyframe leaves the keyframe, empty.
+
+Double-click a merged stroke to follow its connected strokes in the
+same keyframe. Double-click a fill to include the strokes on its border and inside it. The Line
+tool looks for an edge in reach when it finds no anchor. Matching straight solid strokes can
+become one at a shared endpoint when no other stroke joins them there.
+
+With Subselection, dragging a point or one of its curve handles shows the result on the stage
+until it is let go, as one edit. Arrow keys move the selected point one screen pixel,
+or ten with Shift. A merged endpoint snaps when it approaches another stroke on the same
+layer and lands within half a screen pixel. A press away detaches it.
+
+A brush stroke with only two pen samples can still reach its full pressure between tapered
+tips. Speed-sensitive brushes taper the speed contribution as well.
 
 The **Ruler** tool (M) measures: drag between two points and the stage shows the distance, the
 angle (counter-clockwise from the right, up positive) and the offsets. The reading stays until the
@@ -1430,6 +1480,14 @@ the folders (`DOMFolderItem`) for Animate.
 
 ## The Library's Media section
 
+To update artwork shared by several placements, import its revision into the Library, select
+the old image, then choose **Replace image with…** and the revision. The menu appears when
+another still image has the same dimensions. All placements keep their transforms and the
+original Library name. Undo restores the previous image. Each project embeds its own copy.
+
+The Library panel has two parts, switched at its top: **Symbols** (the symbols, as before) and
+**Media**, with the count of what it holds: every picture, video and sound brought into the
+document, so they can be placed on the timeline and animated over, as a video editor's media bin.
 The Library panel is one list, filtered at its top: **All** (the symbols, then the media, the
 default), **Symbols** (the symbols only) and **Media**, with the count of what it holds: every
 picture, video and sound brought into the document, so they can be placed on the timeline and

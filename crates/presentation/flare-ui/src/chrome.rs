@@ -89,6 +89,64 @@ pub fn mock_icon_button(ui: &mut Ui, icon: &str, size: f32, hint: &str) -> Respo
     icon_button_for(ui, icon, size, false, false, hint, true)
 }
 
+/// Tells a screen reader that `heading` folds what is under it, and whether that is open.
+fn describe_fold(ui: &Ui, heading: &Response, title: &str, open: bool) {
+    heading.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::DisclosureTriangle, ui.is_enabled(), title)
+    });
+    ui.ctx()
+        .accesskit_node_builder(heading.id, |node| node.set_expanded(open));
+}
+
+/// The heading of a [`group`]: the whole row toggles, including the space after the title. Its
+/// identity does not depend on the translated title or on what the groups before it hold.
+fn disclosure(ui: &mut Ui, icon: &str, title: &str) -> bool {
+    let id = ui.make_persistent_id(("section", icon));
+    let mut open = ui.data(|d| d.get_temp::<bool>(id).unwrap_or(true));
+    let size = 16.0;
+    let height = ui.spacing().interact_size.y.max(size + 6.0);
+    let (_, rect) = ui.allocate_space(egui::vec2(ui.available_width(), height));
+    let mut response = ui.interact(rect, id, Sense::click());
+    if response.clicked() {
+        open = !open;
+        ui.data_mut(|d| d.insert_temp(id, open));
+        response.mark_changed();
+    }
+    describe_fold(ui, &response, title, open);
+    if ui.is_rect_visible(rect) {
+        if response.hovered() || response.has_focus() {
+            ui.painter().rect_filled(rect, 3.0, theme::hover());
+        }
+        let arrow = if open {
+            "chevron-down"
+        } else {
+            "chevron-right"
+        };
+        let at = |x, side| {
+            egui::Rect::from_center_size(rect.left_center() + egui::vec2(x, 0.0), Vec2::splat(side))
+        };
+        icons::image(arrow, 14.0, theme::text()).paint_at(ui, at(8.0, 14.0));
+        icons::image(icon, size, theme::text_dim()).paint_at(ui, at(18.0 + size / 2.0, size));
+        let text = egui::RichText::new(title)
+            .strong()
+            .size(15.0)
+            .color(theme::text());
+        let inset = 24.0 + size;
+        let galley = egui::WidgetText::from(text).into_galley(
+            ui,
+            Some(egui::TextWrapMode::Truncate),
+            (rect.width() - inset).max(0.0),
+            egui::TextStyle::Body,
+        );
+        let pos = rect.left_center() + egui::vec2(inset, -galley.size().y / 2.0);
+        if galley.elided {
+            response.on_hover_text(title);
+        }
+        ui.painter().galley(pos, galley, theme::text());
+    }
+    open
+}
+
 /// A small heading that opens a group of controls in a panel. A click on it folds the group away
 /// and another opens it again, as Animate's panels fold theirs; which groups are folded is kept
 /// for the session, by title, so the same group stays folded in every panel that shows it.
@@ -108,6 +166,8 @@ fn section_folding(ui: &mut Ui, icon: &str, title: &str, at_first: bool) -> bool
     let id = egui::Id::NULL.with(("panel-section-folded", title));
     let folded = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(at_first);
     ui.add_space(5.0);
+    // Filled in under the heading once it is known to be pointed at or focused.
+    let highlight = ui.painter().add(egui::Shape::Noop);
     let header = ui
         .horizontal(|ui| {
             ui.add(icons::image(icon, 13.0, theme::text_dim()));
@@ -132,6 +192,11 @@ fn section_folding(ui: &mut Ui, icon: &str, title: &str, at_first: bool) -> bool
     if click.clicked() {
         ui.data_mut(|d| d.insert_temp(id, folded));
     }
+    describe_fold(ui, &click, title, !folded);
+    if click.hovered() || click.has_focus() {
+        let fill = egui::Shape::rect_filled(click.rect, 3.0, theme::hover());
+        ui.painter().set(highlight, fill);
+    }
     click.on_hover_cursor(egui::CursorIcon::PointingHand);
     ui.add_space(1.0);
     let rect = ui.available_rect_before_wrap();
@@ -144,19 +209,12 @@ fn section_folding(ui: &mut Ui, icon: &str, title: &str, at_first: bool) -> bool
     !folded
 }
 
-/// A category in a dialog: a heading with its picture, and under it the controls in a box that
-/// sits lower than the dialog around it, so each category reads as its own.
-pub fn group<R>(ui: &mut Ui, icon: &str, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+/// A category in a dialog, with its controls in a box below the heading.
+pub fn group(ui: &mut Ui, icon: &str, title: &str, add: impl FnOnce(&mut Ui)) {
     ui.add_space(12.0);
-    ui.horizontal(|ui| {
-        ui.add(icons::image(icon, 16.0, theme::text_dim()));
-        ui.label(
-            egui::RichText::new(title)
-                .strong()
-                .size(15.0)
-                .color(theme::text()),
-        );
-    });
+    if !disclosure(ui, icon, title) {
+        return;
+    }
     ui.add_space(4.0);
     egui::Frame::new()
         .fill(theme::field())
@@ -165,9 +223,8 @@ pub fn group<R>(ui: &mut Ui, icon: &str, title: &str, add: impl FnOnce(&mut Ui) 
         .inner_margin(egui::Margin::symmetric(10, 8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            add(ui)
-        })
-        .inner
+            add(ui);
+        });
 }
 
 /// A row of "label: control" with the label in a fixed column so controls line up. Controls that

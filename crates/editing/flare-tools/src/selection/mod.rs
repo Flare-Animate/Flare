@@ -1,5 +1,7 @@
 //! The Selection tool: which span a click on the stage picks, and what Select All selects.
 
+mod connected;
+pub use connected::connected;
 mod hit;
 mod spans;
 

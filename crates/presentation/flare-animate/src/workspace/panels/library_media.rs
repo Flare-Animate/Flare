@@ -66,11 +66,6 @@ impl Workspace {
 
     /// A small picture of the asset's first picture, made once per asset.
     fn media_preview(&mut self, ctx: &egui::Context, id: AssetId) -> Option<egui::TextureHandle> {
-        if let Some((at, handle)) = &self.library.media_preview
-            && *at == id
-        {
-            return Some(handle.clone());
-        }
         let document = self.document();
         let bitmap = match id {
             AssetId::Image(bitmap) => document.bitmap(bitmap),
@@ -79,9 +74,16 @@ impl Workspace {
                 .and_then(|s| media::first_picture(document, s)),
             AssetId::Sound(_) => None,
         }?;
+        let hash = *bitmap.content_hash();
+        if let Some((at, previous, handle)) = &self.library.media_preview
+            && *at == id
+            && *previous == hash
+        {
+            return Some(handle.clone());
+        }
         let picture = shrunk(bitmap.pixels(), bitmap.width(), bitmap.height());
         let handle = ctx.load_texture("media-preview", picture, egui::TextureOptions::LINEAR);
-        self.library.media_preview = Some((id, handle.clone()));
+        self.library.media_preview = Some((id, hash, handle.clone()));
         Some(handle)
     }
 
@@ -133,6 +135,7 @@ impl Workspace {
             .and_then(|id| all.iter().find(|a| a.id == id))
             .cloned();
         self.media_well(ui, chosen.as_ref());
+        self.replace_image_menu(ui, chosen.as_ref(), &all);
         ui.add_space(4.0);
         let search_hint = tr!(self, "lib-search");
         ui.add(
@@ -199,6 +202,43 @@ impl Workspace {
         {
             egui::DragAndDrop::set_payload(ui.ctx(), MediaDrag(asset.id));
         }
+    }
+
+    /// Takes another picture of the same size in place of the chosen one, wherever it is shown.
+    pub(crate) fn replace_image_menu(
+        &mut self,
+        ui: &mut Ui,
+        chosen: Option<&Asset>,
+        all: &[Asset],
+    ) {
+        let Some(dest) = chosen.filter(|a| matches!(a.id, AssetId::Image(_))) else {
+            return;
+        };
+        let fits = |a: &&Asset| {
+            matches!(a.id, AssetId::Image(_)) && a.id != dest.id && a.size == dest.size
+        };
+        if self.in_symbol() || !all.iter().any(|a| fits(&a)) {
+            return;
+        }
+        ui.add_space(4.0);
+        let label = tr!(self, "media-replace");
+        ui.menu_button(&label, |ui| {
+            egui::ScrollArea::vertical()
+                .max_height(240.0)
+                .show(ui, |ui| {
+                    for src in all.iter().filter(fits) {
+                        let button = ui
+                            .push_id(src.id, |ui| {
+                                ui.button(&src.name).on_hover_text(src.id.uuid())
+                            })
+                            .inner;
+                        if button.clicked() {
+                            self.replace_library_image(dest.id, src.id);
+                            ui.close();
+                        }
+                    }
+                });
+        });
     }
 
     /// The assets, under a heading for each kind, with the hint about dragging them.
@@ -297,6 +337,16 @@ impl Workspace {
                 self.delete_media(id);
             }
         });
+    }
+
+    pub(crate) fn replace_library_image(&mut self, target: AssetId, source: AssetId) {
+        if self.in_symbol() {
+            return;
+        }
+        match media::replace_image(self.document(), target, source) {
+            Ok(commands) => self.run_batch(commands, &tr!(self, "media-replace")),
+            Err(e) => self.report(e.to_string()),
+        }
     }
 
     /// Takes `id` out of the Library, unless the timeline still shows it.

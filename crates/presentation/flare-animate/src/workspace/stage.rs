@@ -103,9 +103,11 @@ impl Workspace {
                 Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
                 Color32::WHITE,
             );
-            if self.desired_texture_view(ui.ctx().pixels_per_point(), texture_side_limit(ui.ctx()))
-                != Some(texture.view)
+            if let Some(wanted) =
+                self.desired_texture_view(ui.ctx().pixels_per_point(), texture_side_limit(ui.ctx()))
+                && wanted != texture.view
             {
+                self.paint_exposed(painter, texture, wanted.region, image_rect.min, scale);
                 ui.ctx().request_repaint();
             }
         } else {
@@ -132,7 +134,6 @@ impl Workspace {
         // The symbol edited in place, and what the tools draw over it, take the instance's shape.
         let texture = (texture_from, texture_to);
         self.mark_content_paint(ui.ctx(), painter.layer_id(), texture, image_rect.min);
-        let reach = self.stage_view.upright_reach(response.rect);
         self.assist_overlay(painter, reach, image_rect, scale);
         self.rig_overlay(painter, image_rect, scale);
         self.text_editor(ui.ctx(), image_rect, scale);
@@ -145,7 +146,7 @@ impl Workspace {
         let snap = self
             .display
             .snap_to_grid
-            .then_some(self.display.grid_size)
+            .then_some((self.display.grid_size, self.display.grid_reach))
             .filter(|_| places);
         let guides = if self.display.show_guides && places {
             self.display.guides.clone()
@@ -159,8 +160,8 @@ impl Workspace {
         let place = self.in_place().map(in_place::InPlace::stage_to_symbol);
         let to_doc = |p: Pos2| {
             let at = screen_to_stage(&view, panel, extent, p);
-            let at =
-                guides::snap_for_drawing(at, snap, &guides, 6.0 / stage_scale.max(f32::EPSILON));
+            let reach = 6.0 / stage_scale.max(f32::EPSILON);
+            let at = guides::snap_for_drawing(at, snap, &guides, reach, stage_scale);
             in_place::content_point(place, at)
         };
         self.pointer_stage = response.hover_pos().map(to_doc);
@@ -378,6 +379,7 @@ impl Workspace {
                 || self.width_held()
                 || self.gradient_transform_held()
                 || self.edge_bend_held()
+                || self.anchor_drag.is_some()
                 || self.warp_held()
                 || self.bend_held()
                 || self.primitive_held()
@@ -430,6 +432,8 @@ impl Workspace {
             } else if self.selected.is_some() {
                 if let Some((instance, symbol)) = self.selected_instance() {
                     self.enter_instance_in_place(instance, symbol);
+                } else {
+                    self.select_connected();
                 }
             } else {
                 self.exit_symbol();

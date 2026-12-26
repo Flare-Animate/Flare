@@ -123,6 +123,7 @@ impl Workspace {
         // A preview well above the list, as in other animation tools.
         if let Some(asset) = &chosen_media {
             self.media_well(ui, Some(asset));
+            self.replace_image_menu(ui, Some(asset), &assets);
         } else {
             self.symbol_well(ui, &ctx, &entries);
         }

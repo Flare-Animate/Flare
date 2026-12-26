@@ -68,6 +68,8 @@ impl Workspace {
         if let Some(tour) = flare_tour::tour(id) {
             self.home.welcome_seen = true;
             self.set_home(false);
+            self.panels.collapsed = false;
+            self.panels.menus_collapsed = false;
             self.tour = Some(TourRun::start(tour));
         }
     }

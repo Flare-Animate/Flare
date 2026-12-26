@@ -202,14 +202,10 @@ impl BrushStroke {
         if raw.len() < 2 {
             return None;
         }
-        let full: Vec<Spine> = raw
-            .iter()
-            .zip(self.width_factors(&raw))
-            .map(|(s, factor)| Spine {
-                at: DVec2::new(s.x, s.y),
-                half: width / 2.0 * factor,
-            })
-            .collect();
+        let mut full = self.width_samples(&raw, true);
+        for point in &mut full {
+            point.half *= width / 2.;
+        }
         let spine: Vec<Spine> = simplify(&full, tolerance.max(0.0))
             .into_iter()
             .map(|i| full[i])

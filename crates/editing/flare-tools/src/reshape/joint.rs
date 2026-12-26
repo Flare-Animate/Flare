@@ -210,3 +210,40 @@ pub fn joint_near(
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, p)| p)
 }
+
+/// Snap a nudged stroke endpoint to another stroke on its keyframe. Compare
+/// both positions so a key moving away from a joint can always detach it.
+pub fn nudge_snap(
+    document: &Document,
+    scene: SceneId,
+    at: SpanRef,
+    segment: usize,
+    to: DVec2,
+    tolerance: f64,
+) -> Option<DVec2> {
+    let Content::Shape(source) = super::find_element(document, scene, at)? else {
+        return None;
+    };
+    if !to.is_finite()
+        || !source.is_merged()
+        || source.stroke().is_none()
+        || (segment != 0 && segment.checked_add(1)? != source.path().len())
+    {
+        return None;
+    }
+    let (_, from) = points(source.path()).find(|(i, _)| *i == segment)?;
+    let radius = clamp_tolerance(tolerance);
+    merged_shapes(document, scene, at.start, Some(at.layer))
+        .filter(|(other, s)| {
+            *other != at && s.stroke().is_some() && within_reach(s.path(), to, radius)
+        })
+        .filter_map(|(_, s)| {
+            let (distance, _, _, point) = super::bend::nearest_edge(s.path(), to)?;
+            if distance > radius || super::bend::nearest_edge(s.path(), from)?.0 <= distance {
+                return None;
+            }
+            Some((distance, point))
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, p)| p)
+}

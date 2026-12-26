@@ -11,16 +11,18 @@ use thiserror::Error;
 
 mod arrange;
 mod floating;
+mod fold;
 mod layout;
 mod migrate;
 mod resize;
 mod workspaces;
 
 pub use arrange::{
-    DEFAULT_SIDE, DEFAULT_STRIP, Plan, TIMELINE_SHARE, arrange, arrangement, give_panels_tab_rows,
-    simplification,
+    DEFAULT_SIDE, DEFAULT_STRIP, Plan, TIMELINE_SHARE, arrange, arrangement, simplification,
+    stack_lone_panels,
 };
 pub use floating::{FLOAT_AT, FLOAT_SIZE};
+pub use fold::{FoldSizes, FoldWay, Folds, Hidden, stack_of};
 pub use layout::{Floating, Layout, check, default_layout, from_json, to_json};
 pub use resize::{
     MIN_STAGE_SIDE, MIN_TIMELINE, MIN_TOOL_STRIP, keep_panel_sizes, too_small_for_panels,
@@ -160,6 +162,13 @@ impl Pane {
         matches!(self, Self::Timeline | Self::Output)
     }
 
+    /// Whether the panel is shown under a tab, which carries its name, its collapse or hide
+    /// button and the handle to drag it by: every panel but the tool strip and the stage, the
+    /// frame of the workspace, which use their whole area.
+    pub fn has_tab(self) -> bool {
+        !matches!(self, Self::Tools | Self::Stage)
+    }
+
     /// The key of the panel's name in the interface's language.
     pub fn key(self) -> &'static str {
         match self {
@@ -246,3 +255,6 @@ mod tests;
 
 #[cfg(test)]
 mod hide_tests;
+
+#[cfg(test)]
+mod stack_tests;

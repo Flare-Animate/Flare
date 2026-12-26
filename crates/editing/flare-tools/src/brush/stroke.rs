@@ -125,36 +125,79 @@ impl BrushStroke {
     /// The fraction of the full width at each point of `spine` (as [`BrushStroke::spine`] gives
     /// it), from the curve's minimum to 1.
     pub fn width_factors(&self, spine: &[InputSample]) -> Vec<f64> {
+        self.width_samples(spine, false)
+            .into_iter()
+            .map(|p| p.half)
+            .collect()
+    }
+
+    /// A sparse input may jump over one or both tapers in a single sample. Insert
+    /// at most eight width knots per end, without counting them as slower pen motion.
+    /// Here half is relative to the full half-width, before applying brush size.
+    pub(super) fn width_samples(&self, spine: &[InputSample], refine: bool) -> Vec<super::Spine> {
         let velocity = if self.velocity.is_finite() {
             f64::from(self.velocity.clamp(0.0, 1.0))
         } else {
             0.0
         };
         let at = |i: usize| DVec2::new(spine[i].x, spine[i].y);
-        let mut along = Vec::with_capacity(spine.len());
-        let mut total = 0.0;
-        for i in 0..spine.len() {
-            if i > 0 {
-                total += (at(i) - at(i - 1)).length();
+        let total: f64 = (1..spine.len()).map(|i| at(i).distance(at(i - 1))).sum();
+        let mut knots = Vec::new();
+        let wanted = self.taper.start + self.taper.end;
+        if refine && total.is_finite() && wanted > 0.0 {
+            let step = (total / wanted).min(1.0) / 8.;
+            for k in 1..=8 {
+                knots.push(self.taper.start * k as f64 * step);
+                knots.push(total - self.taper.end * k as f64 * step);
             }
-            along.push(total);
+            knots.sort_by(f64::total_cmp);
         }
         let min = f64::from(self.curve.min());
-        let last = spine.len().saturating_sub(1);
-        (0..spine.len())
-            .map(|i| {
-                let pressure = spine[i].pressure * self.taper.factor(along[i], total) as f32;
-                let from_pressure = f64::from(self.curve.width_factor(pressure));
-                if velocity <= 0.0 {
-                    return from_pressure;
+        let speed = |i: usize| {
+            let step = at((i + 1).min(spine.len() - 1)).distance(at(i.saturating_sub(1)));
+            1.0 - (1.0 - min) * (step / 2.0 / SPEED_REACH).clamp(0.0, 1.0)
+        };
+        let sample = |at, pressure: f32, speed: f64, distance| {
+            let taper = self.taper.factor(distance, total);
+            let ink = f64::from(self.curve.width_factor(pressure * taper as f32));
+            let dynamic = min + (speed - min) * taper;
+            super::Spine {
+                at,
+                half: ink + (dynamic - ink) * velocity,
+            }
+        };
+        let mut out = Vec::with_capacity(spine.len() + knots.len());
+        let mut knots = knots.into_iter().peekable();
+        let mut along = 0.;
+        for (i, point) in spine.iter().enumerate() {
+            let current = if velocity > 0. { speed(i) } else { 1. };
+            if i > 0 {
+                let length = at(i).distance(at(i - 1));
+                let end = along + length;
+                while let Some(k) = knots.next_if(|&k| k < end) {
+                    let previous = out.last().map_or(at(i - 1), |p: &super::Spine| p.at);
+                    if k <= along || end - k < 0.01 {
+                        continue;
+                    }
+                    let t = (k - along) / length;
+                    let pos = at(i - 1).lerp(at(i), t);
+                    if previous.distance(pos) < 0.01 {
+                        continue;
+                    }
+                    let start = spine[i - 1].pressure;
+                    let pressure = start + (point.pressure - start) * t as f32;
+                    let blended = if velocity > 0. {
+                        current + (speed(i - 1) - current) * (1. - t)
+                    } else {
+                        1.
+                    };
+                    out.push(sample(pos, pressure, blended, k));
                 }
-                // The step to the neighbours, as a fraction of the step that counts as "at speed".
-                let step = (at((i + 1).min(last)) - at(i.saturating_sub(1))).length();
-                let at_speed = (step / 2.0 / SPEED_REACH).clamp(0.0, 1.0);
-                let from_speed = 1.0 - (1.0 - min) * at_speed;
-                from_pressure + (from_speed - from_pressure) * velocity
-            })
-            .collect()
+                along = end;
+            }
+            out.push(sample(at(i), point.pressure, current, along));
+        }
+        out
     }
 
     /// How far the stroke reaches to each side of each point of `spine`: half the width there,

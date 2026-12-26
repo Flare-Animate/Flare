@@ -21,18 +21,24 @@ impl Workspace {
     /// workspace without a panel.
     pub fn restore_layout(&mut self, json: &str) -> Result<(), LayoutError> {
         let (workspaces, layout) = flare_dock::workspaces_from_json(json)?;
+        self.panels.collapsed = false;
+        self.panels.menus_collapsed = false;
         self.phone_stash = None;
         self.panels.workspaces = workspaces;
         self.panels.layout = layout;
         self.panels.flyout = None;
+        self.panels.folds.clear();
         Ok(())
     }
 
     /// The workspace in use back as it was built in or saved. Never touches the document.
     pub fn reset_layout(&mut self) {
+        self.panels.collapsed = false;
+        self.panels.menus_collapsed = false;
         self.phone_stash = None;
         self.panels.layout = self.panels.workspaces.reset();
         self.panels.flyout = None;
+        self.panels.folds.clear();
     }
 
     // ---- menu actions ----------------------------------------------------------------
@@ -63,16 +69,36 @@ impl Workspace {
     /// `Layout::toggle_hidden`). Hiding gives the panel's room to the stage, for drawing alone.
     pub(super) fn toggle_pane(&mut self, pane: Pane) {
         // Only the timeline and the output are passed here, and both are always docked.
-        let _ = self.panels.layout.toggle_hidden(pane);
+        let (folds, tree) = (&mut self.panels.folds, &mut self.panels.layout.tree);
+        let out_of_sight = folds.any_expanded() && !folds.is_expanded(tree, pane);
+        let folded = folds.folded(tree, pane).is_some();
+        if self.panels.collapsed || out_of_sight || folded {
+            // A panel out of sight is shown, not hidden: the whole dock, the dock as it was
+            // before a stack was expanded, or its stack opened.
+            self.panels.collapsed = false;
+            folds.unexpand();
+            folds.unfold(tree, pane, flare_ui::theme::GUTTER);
+            let _ = self.panels.layout.set_hidden(pane, false);
+        } else {
+            let _ = self.panels.layout.toggle_hidden(pane);
+        }
     }
 
     /// Brings a panel's tab to the front of its stack, or opens it beside the strip when it is
     /// kept there.
     pub(super) fn show_pane(&mut self, pane: Pane) {
+        self.panels.collapsed = false;
         // Shown wherever it is: docked and brought to the front (docked again if it had been
         // closed), or opened beside the strip.
         if !self.panels.layout.reveal(pane) {
             self.panels.flyout = Some(pane);
         }
+        // A panel asked for is shown: an expanded stack that is not its own gives the dock back,
+        // and a folded one opens.
+        let (folds, tree) = (&mut self.panels.folds, &mut self.panels.layout.tree);
+        if !folds.is_expanded(tree, pane) {
+            folds.unexpand();
+        }
+        folds.unfold(tree, pane, flare_ui::theme::GUTTER);
     }
 }

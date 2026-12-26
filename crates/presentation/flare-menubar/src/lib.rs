@@ -259,6 +259,9 @@ pub enum MenuAction {
     WorkspaceDesigner,
     WorkspaceClassic,
     WorkspaceGame,
+    WorkspaceDrawing,
+    WorkspaceRigging,
+    WorkspaceCompositing,
     WorkspaceSmallScreen,
     /// Help > Find a Command: a field that finds any command by its name, id or keys, and runs it.
     CommandPalette,

@@ -17,6 +17,7 @@ use std::path::PathBuf;
 use flare_input::{InputSample, PenFeed};
 
 mod arrange;
+mod arrival;
 mod assist;
 mod background_work;
 mod bitmap_store;
@@ -90,6 +91,7 @@ mod open_any;
 mod outlines;
 mod paint_follow;
 mod palette;
+mod panel_fold;
 mod panels;
 mod parent_map;
 mod pen_overlay;

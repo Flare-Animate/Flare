@@ -7,7 +7,7 @@ use rmcp::{handler::server::wrapper::Parameters, tool, tool_router};
 use serde_json::{Value, json};
 
 use crate::ops::{apply, first_scene, target_layer};
-use crate::params_video::{ImportMedia, MoveClip, PlaceMedia, RemoveMedia, TrimClip};
+use crate::params_video::{ImportMedia, MoveClip, PlaceMedia, RemoveMedia, ReplaceImage, TrimClip};
 use crate::server::{FlareServer, Outcome, State};
 use flare_editor::media::{self, Asset, AssetId, Track};
 use flare_tools::video::{Asked, Destination, plan, plan_json};
@@ -289,6 +289,21 @@ impl FlareServer {
             let mut out = apply(state, commands)?;
             out["layer"] = json!(onto.as_uuid());
             out["start"] = json!(args.to);
+            Ok(out)
+        })
+    }
+
+    #[tool(
+        description = "Update all placements of a still image from another Library image of the same pixel size. Use import_media to bring in the new version first. One undo step (needs write access)."
+    )]
+    fn replace_image(&self, Parameters(args): Parameters<ReplaceImage>) -> Outcome {
+        self.write(args.expected_revision, |state| {
+            let target = find(state, &args.asset)?;
+            let source = find(state, &args.source)?;
+            let commands = media::replace_image(state.session.document(), target.id, source.id)
+                .map_err(|e| e.to_string())?;
+            let mut out = apply(state, commands)?;
+            out["updated"] = asset_json(&target);
             Ok(out)
         })
     }

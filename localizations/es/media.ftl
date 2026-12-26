@@ -45,3 +45,4 @@ video-sound-left-out = Se omitió su sonido: { $why }
 media-audio = Audio
 media-about-audio = Sonido, { $seconds } s
 media-cannot-move-sound = No se puede mover el sonido: { $error }
+media-replace = Reemplazar imagen por…

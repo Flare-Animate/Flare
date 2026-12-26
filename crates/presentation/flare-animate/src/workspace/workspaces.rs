@@ -24,8 +24,10 @@ impl Workspace {
         let current = self.panels.layout.clone();
         match self.panels.workspaces.switch(current, to) {
             Ok(layout) => {
+                self.panels.collapsed = false;
                 self.panels.layout = layout;
                 self.panels.flyout = None;
+                self.panels.folds.clear();
             }
             Err(error) => {
                 let reason = error.to_string();
@@ -61,8 +63,10 @@ impl Workspace {
     pub fn delete_workspace(&mut self, name: &str) {
         match self.panels.workspaces.delete(name) {
             Ok(Some(layout)) => {
+                self.panels.collapsed = false;
                 self.panels.layout = layout;
                 self.panels.flyout = None;
+                self.panels.folds.clear();
             }
             Ok(None) => {}
             Err(error) => {

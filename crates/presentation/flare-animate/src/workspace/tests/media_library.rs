@@ -263,3 +263,27 @@ fn the_media_section_lists_what_is_there_and_a_used_asset_is_not_deleted() {
     assert_eq!(ws.library.selected_media, None);
     run(&mut ws, &ctx, 0.1);
 }
+
+#[test]
+fn updating_a_shared_image_preserves_placements_and_undo_restores_its_pixels() {
+    let (mut ws, asset) = with_picture();
+    ws.place_media(asset, Track::NewLayer, 0);
+    ws.place_media(asset, Track::NewLayer, 2);
+    ws.import_image_bytes("revision.png", png(40, 20, 200), false);
+    let source = ws.library.selected_media.expect("revision");
+    let before = ws.document().clone();
+    ws.replace_library_image(asset, source);
+    let AssetId::Image(id) = asset else {
+        panic!("image")
+    };
+    assert_eq!(ws.document().bitmap(id).expect("same id").pixels()[0], 200);
+    assert_eq!(ws.document().scenes(), before.scenes());
+    ws.session.undo();
+    assert_eq!(ws.document(), &before);
+    ws.import_image_bytes("wrong.png", png(20, 20, 155), false);
+    let wrong = ws.library.selected_media.expect("wrong dimensions");
+    let before = ws.document().clone();
+    ws.replace_library_image(asset, wrong);
+    assert_eq!(ws.document(), &before);
+    assert!(ws.status().is_some_and(|s| s.contains("dimensions")));
+}

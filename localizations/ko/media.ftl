@@ -37,3 +37,4 @@ video-sound-left-out = 소리는 가져오지 않았습니다: { $why }
 media-audio = 오디오
 media-about-audio = 사운드, { $seconds }초
 media-cannot-move-sound = 사운드를 옮길 수 없습니다: { $error }
+media-replace = 이미지 바꾸기…

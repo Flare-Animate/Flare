@@ -14,6 +14,10 @@ bar-home = Начальная страница
 bar-workspaces = Рабочие среды
 bar-interface-switcher = Переключатель интерфейса
 bar-commands = Команды
+bar-collapse-menus = Свернуть меню
+bar-expand-menus = Развернуть меню
+bar-hide-panels = Скрыть панели
+bar-show-panels = Показать панели
 bar-more-menus = Другие меню
 bar-pause = Пауза
 bar-play = Воспроизведение
@@ -36,4 +40,5 @@ bar-frame-picker = Перейти к кадру
 bar-frame-number = Кадр
 bar-frame-previous-keyframe = Предыдущий ключевой кадр
 bar-frame-next-keyframe = Следующий ключевой кадр
+bar-grid-reach = Радиус, пикс. (0 = всегда)
 bar-grid-over-artwork = Показывать сетку поверх рисунка

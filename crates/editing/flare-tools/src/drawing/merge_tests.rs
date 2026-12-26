@@ -134,3 +134,150 @@ fn a_tweened_keyframe_is_refused_as_for_any_drawing() {
         Err(DrawRefusal::Held)
     );
 }
+
+fn ink(a: (f64, f64), b: (f64, f64)) -> Shape {
+    Shape::line(
+        ShapeId::new(),
+        a,
+        b,
+        flare_document::Stroke::new(1., RED).expect("stroke"),
+    )
+    .expect("line")
+    .merged(true)
+}
+
+#[test]
+fn crossing_and_t_joints_make_individually_editable_lines_in_one_step() {
+    for (start, count) in [(-10., 4), (10., 3)] {
+        let mut f = fixture();
+        draw(&mut f, 0, vec![ink((0., 10.), (20., 10.))]).expect("base");
+        let before = span_at(&f, 0);
+        let plan = draw(&mut f, 0, vec![ink((10., start), (10., 20.))]).expect("cross");
+        assert_eq!(plan.placed.len(), count - 2);
+        let span = span_at(&f, 0);
+        assert_eq!(span.elements().count(), count);
+        for c in span.elements() {
+            let Content::Shape(s) = c else { panic!("line") };
+            assert!(s.path().iter().any(|p|matches!(p,flare_document::PathSegment::MoveTo(p)|flare_document::PathSegment::LineTo(p) if p.as_vec()==glamx::DVec2::splat(10.))));
+        }
+        f.session.undo();
+        assert_eq!(span_at(&f, 0), before);
+    }
+}
+
+#[test]
+fn only_a_complete_cut_divides_a_fill() {
+    for (end, count) in [(10., 2), (20., 3), (30., 3)] {
+        let mut f = fixture();
+        draw(&mut f, 0, vec![merged(0., BLUE)]).expect("fill");
+        let plan = draw(&mut f, 0, vec![ink((0., 10.), (end, 10.))]).expect("stroke");
+        assert_eq!(plan.placed[0].element, count - 1);
+        assert_eq!(span_at(&f, 0).elements().count(), count);
+    }
+}
+
+#[test]
+fn touching_fills_and_straight_continuations_join_but_corners_remain() {
+    let mut f = fixture();
+    draw(&mut f, 0, vec![merged(0., BLUE), merged(20., BLUE)]).expect("touching");
+    assert_eq!(span_at(&f, 0).elements().count(), 1);
+    let plan = draw(
+        &mut f,
+        0,
+        vec![
+            ink((0., 40.), (10., 40.)),
+            ink((10., 40.), (20., 40.)),
+            ink((20., 40.), (20., 60.)),
+        ],
+    )
+    .expect("corner");
+    assert_eq!(plan.placed.len(), 2);
+    assert_eq!(span_at(&f, 0).elements().count(), 3);
+}
+
+#[test]
+fn a_fractional_crossing_is_not_mistaken_for_a_straight_continuation() {
+    let mut f = fixture();
+    let y = 250.6569865987188;
+    draw(&mut f, 0, vec![ink((0., y), (16., y))]).expect("base");
+    let plan = draw(&mut f, 0, vec![ink((8., -5.), (8., 1005.))]).expect("cross");
+    assert_eq!(plan.placed.len(), 2);
+    assert_eq!(span_at(&f, 0).elements().count(), 4);
+}
+
+#[test]
+fn selecting_a_fill_includes_its_border_and_inside_ink_only() {
+    let mut f = fixture();
+    draw(
+        &mut f,
+        0,
+        vec![
+            merged(0., BLUE),
+            ink((0., 0.), (20., 0.)),
+            ink((5., 5.), (12., 14.)),
+            ink((25., 0.), (28., 10.)),
+        ],
+    )
+    .expect("draw");
+    let selected =
+        crate::selection::connected(f.session.document(), f.scene, at(&f, 0)).expect("fill");
+    assert_eq!(
+        selected.iter().map(|a| a.element).collect::<Vec<_>>(),
+        vec![1, 2]
+    );
+}
+
+/// Every shape of the first keyframe.
+fn shapes_of(f: &Fixture) -> Vec<Shape> {
+    span_at(f, 0)
+        .elements()
+        .filter_map(|c| match c {
+            Content::Shape(shape) => Some(shape.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_line_across_a_varying_stroke_leaves_each_piece_its_part_of_the_profile() {
+    let profile = flare_document::WidthProfile::new(vec![
+        flare_document::WidthPoint::new(0.0, 0.0, 0.0),
+        flare_document::WidthPoint::new(1.0, 1.0, 1.0),
+    ])
+    .expect("profile");
+    let mut f = fixture();
+    let varying = ink((0., 10.), (20., 10.)).with_width(profile);
+    draw(&mut f, 0, vec![varying]).expect("base");
+    draw(&mut f, 0, vec![ink((10., 0.), (10., 20.))]).expect("cross");
+    let ends: Vec<_> = shapes_of(&f)
+        .iter()
+        .filter_map(|s| s.width().map(|w| (w.at(0.0).0, w.at(1.0).0)))
+        .collect();
+    assert_eq!(ends.len(), 2, "both halves still vary");
+    let near = |a: f32, b: f32| (a - b).abs() < 1e-4;
+    assert!(near(ends[0].0, 0.0) && near(ends[0].1, 0.5), "{ends:?}");
+    assert!(near(ends[1].0, 0.5) && near(ends[1].1, 1.0), "{ends:?}");
+}
+
+#[test]
+fn a_line_across_a_broken_apart_shape_keeps_its_fill_and_its_outline() {
+    let mut f = fixture();
+    let stroke = flare_document::Stroke::new(1., RED).expect("stroke");
+    let object = Shape::rect(ShapeId::new(), 0., 0., 20., 20., BLUE)
+        .expect("rect")
+        .with_stroke(stroke);
+    draw(&mut f, 0, vec![object]).expect("object");
+    let commands = crate::grouping::merge_drawing_object(f.session.document(), f.scene, at(&f, 0))
+        .expect("breaks apart");
+    f.session.apply(commands).expect("apply");
+    let whole = shapes_of(&f);
+    assert_eq!(whole.len(), 1, "one shape with a fill and an outline");
+    assert!(whole[0].stroke().is_some() && !whole[0].fill_is_invisible());
+    draw(&mut f, 0, vec![ink((10., -5.), (10., 25.))]).expect("cross");
+    let (fills, lines): (Vec<_>, Vec<_>) = shapes_of(&f)
+        .into_iter()
+        .partition(|s| !s.fill_is_invisible());
+    assert_eq!(fills.len(), 2, "the fill in two halves");
+    assert!(fills.iter().all(|s| s.fill() == BLUE));
+    assert!(lines.len() >= 4, "the outline and the new line, divided");
+}

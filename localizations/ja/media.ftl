@@ -37,3 +37,4 @@ video-sound-left-out = 音声は取り込まれませんでした: { $why }
 media-audio = オーディオ
 media-about-audio = サウンド、{ $seconds } 秒
 media-cannot-move-sound = サウンドを移動できません: { $error }
+media-replace = 画像を置き換え…

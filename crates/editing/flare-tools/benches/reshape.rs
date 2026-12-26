@@ -73,5 +73,56 @@ fn mark(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, mark);
+/// The same drawings as the pointer benchmark, crossed by a line down the first column.
+fn intersections(c: &mut Criterion) {
+    use flare_tools::drawing::{Target, draw_shapes};
+    for count in [100, 1_000] {
+        let (doc, scene) = drawing(count);
+        let line = Shape::line(
+            ShapeId::new(),
+            (8., -5.),
+            (8., 1005.),
+            Stroke::new(2., Rgba8::WHITE).expect("stroke"),
+        )
+        .expect("line")
+        .merged(true);
+        let plan = || {
+            draw_shapes(
+                &doc,
+                scene,
+                Target::Default,
+                0,
+                None,
+                vec![line.clone()],
+                "Ink",
+            )
+            .expect("merged")
+        };
+        assert_eq!(plan().placed.len(), 101);
+        c.bench_function(&format!("merge/cross/{count}"), |b| {
+            b.iter(|| black_box(plan()))
+        });
+    }
+}
+
+fn taper(c: &mut Criterion) {
+    use flare_tools::brush::{BrushStroke, InputSample, Taper};
+    let brush = BrushStroke {
+        taper: Taper::new(20., 20.),
+        ..BrushStroke::new(8., flare_input::PressureCurve::new(0., 1.))
+    };
+    for count in [2, 2000] {
+        let samples: Vec<_> = (0..count)
+            .map(|i| {
+                let x = i as f64 * 600. / (count - 1) as f64;
+                InputSample::mouse(x, (x * 0.04).sin() * 30.).expect("point")
+            })
+            .collect();
+        c.bench_function(&format!("merge/taper/{count}"), |b| {
+            b.iter(|| black_box(brush.sides(&samples, 2.).expect("stroke")))
+        });
+    }
+}
+
+criterion_group!(benches, mark, intersections, taper);
 criterion_main!(benches);

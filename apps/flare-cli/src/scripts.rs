@@ -24,7 +24,7 @@ pub enum ScriptsCommand {
         limit: Option<usize>,
     },
     /// Write one class out as an ActionScript declaration. Method bodies are compiled code:
-    /// with `--code` each is listed as instructions in comments, otherwise only its size is
+    /// with `--code` show recovered statements and commented instructions. Otherwise only the size is
     /// given. It is not source that compiles.
     Class {
         movie: PathBuf,
@@ -34,7 +34,7 @@ pub enum ScriptsCommand {
         /// Only this member (and the constructor when it is the class's name).
         #[arg(long)]
         member: Option<String>,
-        /// List each method body as instructions.
+        /// Show instructions and, for supported methods, reconstructed statements.
         #[arg(long)]
         code: bool,
         /// Write the text to this new file rather than printing it.

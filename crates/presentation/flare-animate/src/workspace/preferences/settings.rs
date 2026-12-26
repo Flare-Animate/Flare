@@ -22,6 +22,8 @@ pub struct Preferences {
     pub show_grid: bool,
     /// The grid is drawn over the artwork rather than under it.
     pub grid_over_artwork: bool,
+    /// How near the grid pulls, in screen pixels; 0 always rounds to it.
+    pub grid_reach: u8,
     pub snap_to_grid: bool,
     /// Snap Align: smart guides while a selection moves (View > Snapping).
     #[serde(default)]
@@ -148,6 +150,7 @@ impl Default for Preferences {
             show_rulers: true,
             show_grid: false,
             grid_over_artwork: true,
+            grid_reach: 0,
             snap_to_grid: false,
             snap_align: Default::default(),
             grid_size: 20.0,

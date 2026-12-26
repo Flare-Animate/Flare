@@ -148,3 +148,19 @@ fn an_unknown_class_or_member_is_named_in_the_refusal() {
         Err(ScriptError::NoMember { member, .. }) if member == "fly"
     ));
 }
+
+#[test]
+fn statements_preserve_the_guard_its_call_and_the_constructor() {
+    let source = class_source(
+        &game(),
+        MAIN_CLASS,
+        &SourceOptions {
+            code: true,
+            member: None,
+        },
+    )
+    .expect("source");
+    let text = source.text;
+    assert!(text.contains("super();"), "{text}");
+    assert!(text.contains(&format!("if (host === \"{HOST}\") {{\n                trace(\"{SERVER_URL}\");\n            }}\n            return;")),"{text}");
+}

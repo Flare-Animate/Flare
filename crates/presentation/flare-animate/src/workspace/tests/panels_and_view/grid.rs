@@ -281,3 +281,41 @@ fn drawn_text(ws: &mut Workspace, ctx: &egui::Context) -> Vec<String> {
         })
         .collect()
 }
+
+#[test]
+fn grid_reach_tracks_zoom_and_zero_keeps_unlimited_snap() {
+    let at = Pos2::new(19., 24.);
+    let size = Vec2::splat(20.);
+    assert_eq!(guides::snap_within(at, size, 2, 1.), Pos2::new(20., 24.));
+    assert_eq!(guides::snap_within(at, size, 2, 3.), at);
+    assert_eq!(guides::snap_within(at, size, 0, 3.), Pos2::new(20., 20.));
+}
+
+#[test]
+fn the_grid_can_be_painted_below_the_stage_texture() {
+    let mut ws = workspace();
+    ws.display.show_grid = true;
+    let ink = egui::Color32::from_rgb(32, 141, 15);
+    ws.set_grid_color(Some(ink));
+    let ctx = egui::Context::default();
+    run(&mut ws, &ctx, 0.);
+    for over in [true, false] {
+        ws.display.grid_over_artwork = over;
+        let mut out = ctx.run_ui(input(1., vec![]), |ui| ws.show(ui));
+        out.textures_delta.clear();
+        let texture = ws.texture.as_ref().expect("picture").handle.id();
+        let grid = out
+            .shapes
+            .iter()
+            .position(
+                |s| matches!(&s.shape,egui::Shape::LineSegment {stroke,..} if stroke.color==ink),
+            )
+            .expect("grid");
+        let image = out
+            .shapes
+            .iter()
+            .position(|s| matches!(&s.shape,egui::Shape::Mesh(m) if m.texture_id==texture))
+            .expect("stage");
+        assert_eq!(grid > image, over);
+    }
+}

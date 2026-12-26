@@ -6,7 +6,7 @@ pub(crate) mod bent_bounds;
 pub mod bounds;
 pub(crate) mod content;
 pub(crate) mod cut;
-mod cut_width;
+pub(crate) mod cut_width;
 mod many;
 pub(crate) mod path_edit;
 mod span;

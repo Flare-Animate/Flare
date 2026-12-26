@@ -57,7 +57,7 @@ pub(super) fn owner(lines: &[Vec<[f64; 2]>], p: [f64; 2]) -> Option<usize> {
 }
 
 /// The profile of `piece`, a part of `line` (one subpath of the original shape), from `profile`.
-pub(super) fn piece_profile(
+pub(crate) fn piece_profile(
     profile: &WidthProfile,
     line: &[[f64; 2]],
     piece: &[[f64; 2]],

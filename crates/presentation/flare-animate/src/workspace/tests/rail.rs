@@ -183,3 +183,123 @@ fn a_screen_reader_finds_the_strip_icons_and_the_workspace_switcher_by_name() {
         assert!(labels.iter().any(|l| l == wanted), "{wanted}: {labels:?}");
     }
 }
+
+fn in_a_stack(ws: &Workspace, pane: Pane) -> bool {
+    let tree = &ws.panels.layout.tree;
+    let tile = tree.tiles.find_pane(&pane).expect("docked");
+    matches!(
+        tree.tiles.parent_of(tile).and_then(|p| tree.tiles.get(p)),
+        Some(egui_tiles::Tile::Container(egui_tiles::Container::Tabs(_)))
+    )
+}
+
+#[test]
+fn a_docked_panel_on_its_own_keeps_its_tab_row_so_it_can_be_collapsed() {
+    let mut ws = workspace();
+    let ctx = egui::Context::default();
+    // Properties left alone in its stack, and Info dropped bare beside it, as a drag onto the
+    // edge of a split leaves a panel.
+    ws.panels.layout.collapse(Pane::Library).expect("collapses");
+    ws.panels.layout.collapse(Pane::Assets).expect("collapses");
+    ws.panels.layout.dock(Pane::Info);
+    let tree = &mut ws.panels.layout.tree;
+    let info = tree.tiles.find_pane(&Pane::Info).expect("docked");
+    let stack = tree.tiles.parent_of(info).expect("stack");
+    let row = tree.tiles.parent_of(stack).expect("row");
+    if let Some(egui_tiles::Tile::Container(c)) = tree.tiles.get_mut(stack) {
+        c.remove_child(info);
+    }
+    if let Some(egui_tiles::Tile::Container(c)) = tree.tiles.get_mut(row) {
+        c.add_child(info);
+    }
+    assert!(!in_a_stack(&ws, Pane::Info));
+    run(&mut ws, &ctx, 0.0);
+    run(&mut ws, &ctx, 0.1);
+    assert!(in_a_stack(&ws, Pane::Info), "Info has its tab row back");
+    assert!(
+        in_a_stack(&ws, Pane::Properties),
+        "a one-panel stack is kept"
+    );
+    assert!(!in_a_stack(&ws, Pane::Stage));
+}
+
+#[test]
+fn the_light_on_a_moved_panel_starts_full_pulses_and_goes_out() {
+    use crate::workspace::arrival::{ARRIVAL_SECONDS, glow_at};
+    assert!((glow_at(0.0) - 1.0).abs() < 1e-6);
+    assert_eq!(glow_at(ARRIVAL_SECONDS), 0.0);
+    assert_eq!(glow_at(ARRIVAL_SECONDS * 3.0), 0.0);
+    // It dims between the pulses and comes back, so it is seen as a blink, not a tint.
+    let dip = glow_at(ARRIVAL_SECONDS / 4.0);
+    let second = glow_at(ARRIVAL_SECONDS / 2.0);
+    assert!(dip < second && second < glow_at(0.0), "{dip} {second}");
+    assert!(dip > 0.0);
+}
+
+fn arrived(ws: &Workspace) -> Option<Pane> {
+    ws.panels.arrival.map(|a| a.pane)
+}
+
+#[test]
+fn a_panel_collapsed_to_the_strip_lights_its_icon_until_the_light_goes_out() {
+    let mut ws = workspace();
+    let ctx = egui::Context::default();
+    run(&mut ws, &ctx, 0.0);
+    assert_eq!(arrived(&ws), None, "nothing lit at the start");
+    ws.panels.change = Some(crate::workspace::rail::PanelChange::Collapse(
+        Pane::Properties,
+    ));
+    ws.apply_panel_change();
+    assert_eq!(arrived(&ws), Some(Pane::Properties));
+    // The light is timed from when the icon is first drawn, and only the strip draws it, so it
+    // going out on time shows the rail is the one lighting it.
+    run(&mut ws, &ctx, 10.0);
+    run(
+        &mut ws,
+        &ctx,
+        10.0 + crate::workspace::arrival::ARRIVAL_SECONDS * 0.5,
+    );
+    assert_eq!(arrived(&ws), Some(Pane::Properties), "still lit");
+    let glow = ws.arrival_glow(&ctx, Pane::Properties);
+    assert!(glow > 0.0, "lit while it lasts");
+    assert_eq!(
+        ws.arrival_glow(&ctx, Pane::Color),
+        0.0,
+        "only the one that moved"
+    );
+    run(
+        &mut ws,
+        &ctx,
+        10.0 + crate::workspace::arrival::ARRIVAL_SECONDS + 0.1,
+    );
+    assert_eq!(arrived(&ws), None, "out and forgotten");
+}
+
+#[test]
+fn a_panel_docked_from_the_strip_lights_its_tab_until_the_light_goes_out() {
+    let mut ws = workspace();
+    let ctx = egui::Context::default();
+    ws.perform(MenuAction::ShowColor);
+    run(&mut ws, &ctx, 0.0);
+    ws.panels.change = Some(crate::workspace::rail::PanelChange::Dock(Pane::Color));
+    ws.apply_panel_change();
+    assert_eq!(arrived(&ws), Some(Pane::Color));
+    run(&mut ws, &ctx, 5.0);
+    run(&mut ws, &ctx, 5.5);
+    assert_eq!(arrived(&ws), Some(Pane::Color), "still lit");
+    // Only the dock's tab reads the light now, so it going out shows the tab is lit.
+    run(
+        &mut ws,
+        &ctx,
+        5.0 + crate::workspace::arrival::ARRIVAL_SECONDS + 0.1,
+    );
+    assert_eq!(arrived(&ws), None, "out and forgotten");
+}
+
+#[test]
+fn hiding_the_timeline_lights_nothing() {
+    let mut ws = workspace();
+    ws.panels.change = Some(crate::workspace::rail::PanelChange::Hide(Pane::Timeline));
+    ws.apply_panel_change();
+    assert_eq!(arrived(&ws), None);
+}

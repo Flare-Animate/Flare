@@ -14,6 +14,10 @@ bar-home = 홈
 bar-workspaces = 작업 영역
 bar-interface-switcher = 인터페이스 전환
 bar-commands = 명령
+bar-collapse-menus = 메뉴 접기
+bar-expand-menus = 메뉴 펼치기
+bar-hide-panels = 패널 숨기기
+bar-show-panels = 패널 표시
 bar-more-menus = 추가 메뉴
 bar-pause = 일시 정지
 bar-play = 재생
@@ -36,4 +40,5 @@ bar-frame-picker = 프레임으로 이동
 bar-frame-number = 프레임
 bar-frame-previous-keyframe = 이전 키프레임
 bar-frame-next-keyframe = 다음 키프레임
+bar-grid-reach = 범위 px (0 = 항상)
 bar-grid-over-artwork = 격자를 그림 위에 표시

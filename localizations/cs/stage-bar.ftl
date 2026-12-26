@@ -14,6 +14,10 @@ bar-home = Úvod
 bar-workspaces = Pracovní prostory
 bar-interface-switcher = Přepínač rozhraní
 bar-commands = Příkazy
+bar-collapse-menus = Sbalit nabídky
+bar-expand-menus = Rozbalit nabídky
+bar-hide-panels = Skrýt panely
+bar-show-panels = Zobrazit panely
 bar-more-menus = Další nabídky
 bar-pause = Pozastavit
 bar-play = Přehrát
@@ -36,4 +40,5 @@ bar-frame-picker = Přejít na snímek
 bar-frame-number = Snímek
 bar-frame-previous-keyframe = Předchozí klíčový snímek
 bar-frame-next-keyframe = Další klíčový snímek
+bar-grid-reach = Dosah v px (0 = vždy)
 bar-grid-over-artwork = Zobrazit mřížku nad kresbou

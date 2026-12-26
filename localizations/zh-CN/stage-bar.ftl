@@ -14,6 +14,10 @@ bar-home = 主页
 bar-workspaces = 工作区
 bar-interface-switcher = 界面切换器
 bar-commands = 命令
+bar-collapse-menus = 折叠菜单
+bar-expand-menus = 展开菜单
+bar-hide-panels = 隐藏面板
+bar-show-panels = 显示面板
 bar-more-menus = 更多菜单
 bar-pause = 暂停
 bar-play = 播放
@@ -36,4 +40,5 @@ bar-frame-picker = 跳转到帧
 bar-frame-number = 帧
 bar-frame-previous-keyframe = 上一个关键帧
 bar-frame-next-keyframe = 下一个关键帧
+bar-grid-reach = 吸附像素（0 = 始终）
 bar-grid-over-artwork = 在作品上方显示网格

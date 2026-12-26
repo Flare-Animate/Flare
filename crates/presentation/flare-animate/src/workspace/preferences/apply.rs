@@ -14,6 +14,7 @@ impl Workspace {
             show_rulers: self.display.show_rulers,
             show_grid: self.display.show_grid,
             grid_over_artwork: self.display.grid_over_artwork,
+            grid_reach: self.display.grid_reach,
             snap_to_grid: self.display.snap_to_grid,
             snap_align: self.display.align,
             grid_size: self.display.grid_size.x,
@@ -138,6 +139,7 @@ impl Workspace {
         self.display.show_rulers = preferences.show_rulers;
         self.display.show_grid = preferences.show_grid;
         self.display.grid_over_artwork = preferences.grid_over_artwork;
+        self.display.grid_reach = preferences.grid_reach.min(32);
         self.display.snap_to_grid = preferences.snap_to_grid;
         self.display.align = preferences.snap_align;
         self.set_grid_spacing(

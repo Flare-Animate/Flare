@@ -80,7 +80,7 @@ impl Workspace {
             .frame(egui::Frame::new().fill(flare_ui::theme::chrome()))
             .show(ui, |ui| self.menu_bar(ui));
         self.apply_phone_arrangement(ui.ctx().content_rect().width());
-        if self.document_controls_shown() {
+        if self.document_controls_shown() && !self.panels.collapsed {
             egui::Panel::right("panel_rail")
                 .exact_size(rail::rail_width(self.touch))
                 .frame(egui::Frame::new().fill(flare_ui::theme::chrome()))
@@ -110,25 +110,39 @@ impl Workspace {
                 if flare_dock::too_small_for_panels(ui.available_rect_before_wrap(), minimized) {
                     return;
                 }
+                if self.panels.collapsed {
+                    self.pane_contents(ui, Pane::Stage);
+                    return;
+                }
                 // The dock needs `&mut self` to draw panel contents, so take it out while it runs.
                 let mut tree = std::mem::replace(
                     &mut self.panels.layout.tree,
                     egui_tiles::Tree::empty(egui::Id::unique("taken")),
                 );
-                // A resized window resizes the stage; the panels keep their size, as in Animate.
-                flare_dock::keep_panel_sizes(
+                // Every panel keeps its tab row, a resized window resizes the stage while the
+                // panels keep their size, as in Animate, folded stacks stay folded and an
+                // expanded one is all that is drawn.
+                let sizes = self.fold_sizes();
+                let hidden = self.panels.folds.before_drawing(
                     &mut tree,
                     ui.available_rect_before_wrap(),
                     flare_ui::theme::GUTTER,
+                    sizes,
                 );
-                // A panel dropped beside another, or saved that way, gets its tab row back.
-                flare_dock::give_panels_tab_rows(&mut tree);
-                tree.ui(&mut Dock { workspace: self }, ui);
+                let folds = panel_fold::FoldView::of(&self.panels.folds, &tree);
+                tree.ui(
+                    &mut Dock {
+                        workspace: self,
+                        folds,
+                    },
+                    ui,
+                );
+                flare_dock::Folds::after_drawing(&mut tree, hidden);
                 self.panels.layout.tree = tree;
                 self.apply_panel_change();
             });
 
-        if self.document_controls_shown() {
+        if self.document_controls_shown() && !self.panels.collapsed {
             self.panel_flyout(&ctx);
             self.floating_panels(&ctx);
         }

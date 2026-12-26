@@ -14,6 +14,10 @@ bar-home = Inicio
 bar-workspaces = Espacios de trabajo
 bar-interface-switcher = Selector de interfaz
 bar-commands = Comandos
+bar-collapse-menus = Contraer menús
+bar-expand-menus = Expandir menús
+bar-hide-panels = Ocultar paneles
+bar-show-panels = Mostrar paneles
 bar-more-menus = Más menús
 bar-pause = Pausar
 bar-play = Reproducir
@@ -36,4 +40,5 @@ bar-frame-picker = Ir a un fotograma
 bar-frame-number = Fotograma
 bar-frame-previous-keyframe = Fotograma clave anterior
 bar-frame-next-keyframe = Fotograma clave siguiente
+bar-grid-reach = Radio px (0 = siempre)
 bar-grid-over-artwork = Mostrar cuadrícula sobre el dibujo

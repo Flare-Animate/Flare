@@ -1,6 +1,6 @@
 //! One class written out as an ActionScript declaration: its package, its members with their
 //! types and values, and, when asked, each method body listed as instructions in comments.
-//! The declarations are what the bytecode records; the bodies are not rebuilt into statements.
+//! The declarations are what the bytecode records; simple bodies also show recovered statements.
 
 use crate::ScriptError;
 use crate::disasm::listing;
@@ -83,7 +83,7 @@ fn write_class(
         "// Read from script block {block} of the movie. Declarations are as the bytecode \
          records them; method bodies are compiled code{}.",
         if options.code {
-            ", listed as instructions, so this does not compile as it is"
+            ", with recovered statements where supported and instructions for comparison"
         } else {
             ", shown by their size"
         }
@@ -258,6 +258,13 @@ fn body(out: &mut Text, names: &Names<'_>, head: &str, signature: &Signature, co
         return;
     }
     out.line(&format!("{head} {{"));
+    if let Some(lines) = crate::statements::recover(names, signature) {
+        for line in lines {
+            out.line(&format!("            {line}"));
+        }
+    } else {
+        out.line("            // Could not reconstruct this body. Instructions only.");
+    }
     for instruction in listing(names, signature.method).unwrap_or_default() {
         out.line(&format!(
             "            // L{:<6} {}",

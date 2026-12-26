@@ -66,10 +66,10 @@ impl Workspace {
         if !scale.is_finite() || scale <= 0.0 {
             return;
         }
-        self.move_selection(Vec2::new(
-            steps * (dx as f32) / scale,
-            steps * (dy as f32) / scale,
-        ));
+        let delta = Vec2::new(steps * (dx as f32) / scale, steps * (dy as f32) / scale);
+        if !self.nudge_anchor(delta) {
+            self.move_selection(delta);
+        }
     }
 
     /// Moves the selection so its shapes line up on one another's extent, or on the stage when

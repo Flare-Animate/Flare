@@ -219,25 +219,27 @@ pub(crate) fn dock_beside_side_stack(tree: &mut Tree<Pane>, pane: Pane) {
     }
 }
 
-/// How the dock tidies its tree: as egui_tiles does, except that a stack of one panel keeps its
-/// row of tabs, so that panel always has a tab to drag and the buttons beside it.
+/// How the dock tidies its tree each time it is drawn: egui_tiles' defaults, except that a stack
+/// left with one panel stays a stack. Pruning it would leave the panel bare in its row or column,
+/// with no tab row: no name, no button to collapse it to the strip, nothing to drag it by.
 pub fn simplification() -> egui_tiles::SimplificationOptions {
     egui_tiles::SimplificationOptions {
         prune_single_child_tabs: false,
-        ..egui_tiles::SimplificationOptions::default()
+        ..Default::default()
     }
 }
 
-/// Puts every panel that can move ([`Pane::can_collapse`]) and stands alone in a row or column
-/// into a stack of its own, so it shows a tab to drag it by, with its float, collapse and close
-/// buttons: a panel dropped beside another comes out of egui_tiles with no tab row, and could
-/// then never be moved again. The stage and the tools stay as they are. True when one was.
-pub fn give_panels_tab_rows(tree: &mut Tree<Pane>) -> bool {
-    let lone: Vec<TileId> = tree
+/// Puts each panel with a tab that stands bare in a row or column into a stack of its own, so
+/// its tab row is always there. A panel dropped on the edge of a split lands bare, and so does a
+/// stack's last panel in a layout saved while one-panel stacks were still pruned.
+pub fn stack_lone_panels(tree: &mut Tree<Pane>) {
+    let bare: Vec<TileId> = tree
         .tiles
         .iter()
-        .filter(|(_, tile)| matches!(tile, Tile::Pane(pane) if pane.can_collapse()))
-        .map(|(id, _)| *id)
+        .filter_map(|(id, tile)| match tile {
+            Tile::Pane(pane) if pane.has_tab() => Some(*id),
+            _ => None,
+        })
         .filter(|id| {
             !matches!(
                 tree.tiles.parent_of(*id).and_then(|p| tree.tiles.get(p)),
@@ -245,28 +247,22 @@ pub fn give_panels_tab_rows(tree: &mut Tree<Pane>) -> bool {
             )
         })
         .collect();
-    for pane in &lone {
-        let parent = tree.tiles.parent_of(*pane);
-        let stack = tree.tiles.insert_tab_tile(vec![]);
+    for tile in bare {
+        let parent = tree.tiles.parent_of(tile);
+        if parent.is_none() && tree.root != Some(tile) {
+            // Not in the tree at all: a stack around it would be just as unreachable.
+            continue;
+        }
+        let stack = tree.tiles.insert_tab_tile(vec![tile]);
         match parent {
             Some(parent) => {
                 if let Some(Tile::Container(container)) = tree.tiles.get_mut(parent) {
-                    replace_child(container, *pane, stack);
+                    replace_child(container, tile, stack);
                 }
             }
-            None if tree.root() == Some(*pane) => tree.root = Some(stack),
-            // Cut off from the tree: nothing shows it, so nothing to give a tab.
-            None => {
-                let _ = tree.tiles.remove(stack);
-                continue;
-            }
-        }
-        if let Some(Tile::Container(Container::Tabs(tabs))) = tree.tiles.get_mut(stack) {
-            tabs.add_child(*pane);
-            tabs.set_active(*pane);
+            None => tree.root = Some(stack),
         }
     }
-    !lone.is_empty()
 }
 
 fn replace_child(container: &mut Container, old: TileId, new: TileId) {

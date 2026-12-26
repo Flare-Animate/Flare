@@ -35,6 +35,14 @@ pub(crate) enum PanelChange {
     Dock(Pane),
     /// Hide the timeline or the output in its place.
     Hide(Pane),
+    /// Fold the panel's stack out of the way, or open it when it is folded.
+    Fold(Pane),
+    /// Open the panel's folded stack with the panel in front.
+    Unfold(Pane),
+    /// Make the panel's stack fill the dock for now.
+    Expand(Pane),
+    /// Put the dock back as it was before a stack was expanded.
+    Unexpand,
     /// Tear the panel off into a window of its own.
     Float(Pane),
     /// Close the panel until the Window menu opens it again.
@@ -43,6 +51,9 @@ pub(crate) enum PanelChange {
 
 /// The arrangement, the panel open beside the strip, and where its icons were drawn last.
 pub(crate) struct Panels {
+    /// A temporary stage-only view leaves the dock tree and saved layout intact.
+    pub(crate) collapsed: bool,
+    pub(crate) menus_collapsed: bool,
     pub(crate) layout: flare_dock::Layout,
     pub(crate) flyout: Option<Pane>,
     pub(crate) change: Option<PanelChange>,
@@ -53,11 +64,19 @@ pub(crate) struct Panels {
     pub(crate) new_workspace: String,
     /// The widths panels beside the strip were dragged to.
     pub(crate) flyout_widths: Vec<(Pane, f32)>,
+    /// The panel moved last, lit for a moment where it landed (see `arrival`).
+    pub(crate) arrival: Option<super::arrival::Arrival>,
+    /// Stacks folded out of the way and the one expanded, for the session.
+    pub(crate) folds: flare_dock::Folds,
+    /// When a click on a tab last opened a folded stack (see `panel_fold`).
+    pub(crate) unfolded_at: f64,
 }
 
 impl Default for Panels {
     fn default() -> Self {
         Self {
+            collapsed: false,
+            menus_collapsed: false,
             layout: flare_dock::default_layout(),
             flyout: None,
             change: None,
@@ -65,6 +84,9 @@ impl Default for Panels {
             workspaces: flare_dock::Workspaces::default(),
             new_workspace: String::new(),
             flyout_widths: Vec::new(),
+            arrival: None,
+            folds: flare_dock::Folds::default(),
+            unfolded_at: f64::NEG_INFINITY,
         }
     }
 }
@@ -72,6 +94,9 @@ impl Default for Panels {
 impl Workspace {
     /// Whether `pane` is showing: the front tab of its stack, or open beside the strip.
     pub(crate) fn pane_is_front(&self, pane: Pane) -> bool {
+        if self.panels.collapsed {
+            return pane == Pane::Stage;
+        }
         if self.panels.layout.is_floating(pane) {
             return true;
         }
@@ -93,17 +118,29 @@ impl Workspace {
                 if self.panels.layout.collapse(pane).is_ok() && self.panels.flyout == Some(pane) {
                     self.panels.flyout = None;
                 }
+                if self.panels.layout.in_strip(pane) {
+                    self.panels.arrival = Some(super::arrival::Arrival::new(pane));
+                }
             }
             Some(PanelChange::Dock(pane)) => {
                 self.panels.layout.dock(pane);
                 if self.panels.flyout == Some(pane) {
                     self.panels.flyout = None;
                 }
+                if !self.panels.layout.in_strip(pane) {
+                    self.panels.arrival = Some(super::arrival::Arrival::new(pane));
+                }
             }
             Some(PanelChange::Hide(pane)) => {
                 // Only panels that can be hidden are offered.
                 let _ = self.panels.layout.set_hidden(pane, true);
             }
+            Some(
+                change @ (PanelChange::Fold(_)
+                | PanelChange::Unfold(_)
+                | PanelChange::Expand(_)
+                | PanelChange::Unexpand),
+            ) => self.apply_fold_change(change),
             Some(PanelChange::Float(pane)) => {
                 let (at, size) = (flare_dock::FLOAT_AT, flare_dock::FLOAT_SIZE);
                 if self.panels.layout.float(pane, at, size).is_ok()
@@ -135,9 +172,18 @@ impl Workspace {
                 continue;
             };
             let open = self.pane_is_front(pane);
+            let glow = self.arrival_glow(ui.ctx(), pane);
             let response = ui
                 .vertical_centered(|ui| {
-                    rail_button(ui, icon, open, &self.tr(pane.key()), button, icon_size)
+                    rail_button(
+                        ui,
+                        icon,
+                        open,
+                        glow,
+                        &self.tr(pane.key()),
+                        button,
+                        icon_size,
+                    )
                 })
                 .inner;
             if response.clicked() {
@@ -328,6 +374,7 @@ fn rail_button(
     ui: &mut Ui,
     icon: &str,
     open: bool,
+    glow: f32,
     hint: &str,
     button: f32,
     icon_size: f32,
@@ -339,7 +386,10 @@ fn rail_button(
         ui.painter()
             .rect_filled(rect, 5.0, theme::hover().gamma_multiply(0.6));
     }
-    let tint = if open || response.hovered() {
+    super::arrival::paint_glow(ui.painter(), rect, 5.0, glow);
+    let tint = if glow > 0.0 {
+        theme::text_strong()
+    } else if open || response.hovered() {
         theme::text()
     } else {
         theme::text_dim()

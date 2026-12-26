@@ -7,7 +7,7 @@
 //! - its fill and its line become two elements, which are picked and moved apart;
 //! - its fill cuts away the part of every merged fill and line underneath that it covers;
 //! - a merged fill of the same colour that it overlaps joins it, so the two are one fill;
-//! - a line cuts nothing.
+//! - a line cuts nothing away; where it crosses, `intersections` then divides what is there.
 //!
 //! Drawing objects, groups, symbols and bitmaps in the keyframe are never touched, and the merged
 //! drawing stays beneath them, as Animate keeps its shape under the objects on a layer. What is cut
@@ -92,7 +92,7 @@ pub fn merge_into(elements: Vec<Content>, fresh: Vec<Shape>) -> Result<Merged, T
 
 /// `shape`'s fill alone and its line alone, either absent when it has none. The fill keeps the
 /// shape's identity, or the line does when there is no fill.
-fn split(shape: &Shape) -> (Option<Shape>, Option<Shape>) {
+pub(super) fn split(shape: &Shape) -> (Option<Shape>, Option<Shape>) {
     if shape.fill_is_invisible() {
         return (None, shape.stroke().is_some().then(|| shape.clone()));
     }
@@ -100,6 +100,10 @@ fn split(shape: &Shape) -> (Option<Shape>, Option<Shape>) {
         Shape::new(ShapeId::new(), shape.path().to_vec(), Rgba8::TRANSPARENT)
             .ok()
             .map(|line| line.with_stroke(stroke).merged(true))
+            .map(|line| match shape.width() {
+                Some(width) => line.with_width(width.clone()),
+                None => line,
+            })
     });
     (Some(shape.clone().restroked(None)), line)
 }
@@ -151,12 +155,17 @@ fn cover(pieces: Vec<(Shape, bool)>, fill: Shape) -> Vec<(Shape, bool)> {
         };
         if near && joins(piece, &fill) {
             let theirs = areas(piece);
-            if overlap(&theirs, &joined) {
-                joined = joined
-                    .overlay(&theirs, OverlayRule::Union, FillRule::NonZero)
-                    .into_iter()
-                    .flatten()
-                    .collect();
+            if !boxes_meet(&theirs, &joined) {
+                continue;
+            }
+            let union = joined.overlay(&theirs, OverlayRule::Union, FillRule::NonZero);
+            // A shared edge connects two fills even though its area is zero.
+            if union.len() == 1
+                || !joined
+                    .overlay(&theirs, OverlayRule::Intersect, FillRule::NonZero)
+                    .is_empty()
+            {
+                joined = union.into_iter().flatten().collect();
                 absorbed[index] = true;
                 joined_reach = match (joined_reach, hull(piece.path())) {
                     (Some(a), Some(b)) => Some((

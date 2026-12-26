@@ -14,6 +14,10 @@ bar-home = Startseite
 bar-workspaces = Arbeitsbereiche
 bar-interface-switcher = Oberflächenumschalter
 bar-commands = Befehle
+bar-collapse-menus = Menüs einklappen
+bar-expand-menus = Menüs ausklappen
+bar-hide-panels = Bedienfelder ausblenden
+bar-show-panels = Bedienfelder einblenden
 bar-more-menus = Weitere Menüs
 bar-pause = Pause
 bar-play = Wiedergabe
@@ -36,4 +40,5 @@ bar-frame-picker = Zu einem Bild springen
 bar-frame-number = Bild
 bar-frame-previous-keyframe = Vorheriges Schlüsselbild
 bar-frame-next-keyframe = Nächstes Schlüsselbild
+bar-grid-reach = Radius px (0 = immer)
 bar-grid-over-artwork = Raster über der Zeichnung anzeigen

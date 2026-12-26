@@ -182,6 +182,8 @@ pub(super) struct Display {
     pub(super) show_grid: bool,
     /// The grid is drawn over the artwork; off, it is under it, as tracing paper is.
     pub(super) grid_over_artwork: bool,
+    /// How near the grid pulls, in screen pixels; 0 always rounds to it.
+    pub(super) grid_reach: u8,
     /// Points drawn and moves are rounded to the grid.
     pub(super) snap_to_grid: bool,
     /// Snap Align: smart guides while a selection moves.
@@ -219,6 +221,7 @@ impl Default for Display {
             show_rulers: true,
             show_grid: false,
             grid_over_artwork: true,
+            grid_reach: 0,
             snap_to_grid: false,
             align: Default::default(),
             stage_zoom: 1.0,

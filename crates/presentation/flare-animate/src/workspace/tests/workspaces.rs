@@ -35,6 +35,9 @@ fn the_window_menu_switches_workspace_and_each_keeps_its_own_changes() {
         MenuAction::WorkspaceDesigner,
         MenuAction::WorkspaceClassic,
         MenuAction::WorkspaceGame,
+        MenuAction::WorkspaceDrawing,
+        MenuAction::WorkspaceRigging,
+        MenuAction::WorkspaceCompositing,
         MenuAction::WorkspaceSmallScreen,
     ] {
         assert!(ws.is_enabled(action));

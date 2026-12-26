@@ -30,15 +30,29 @@ pub fn snap_to_guides(point: Pos2, guides: &[Guide], reach: f32) -> Pos2 {
     Pos2::new(nearest(true, point.x), nearest(false, point.y))
 }
 
-/// `point` rounded to the grid when there is one, then pulled onto a guide within `reach`.
-/// Guides pull whether or not the grid does.
+/// Zero keeps the original unlimited snap. Measure each axis in screen points.
+pub(super) fn snap_within(point: Pos2, grid: Vec2, reach: u8, scale: f32) -> Pos2 {
+    let mut snapped = super::snap_point(point, grid);
+    if reach != 0 {
+        for axis in 0..2 {
+            if (snapped[axis] - point[axis]).abs() * scale > f32::from(reach) {
+                snapped[axis] = point[axis];
+            }
+        }
+    }
+    snapped
+}
+
+/// `point` pulled to the grid when there is one (its spacing and how near it pulls, as in
+/// [`snap_within`]), then onto a guide within `reach`. Guides pull whether or not the grid does.
 pub(super) fn snap_for_drawing(
     point: Pos2,
-    grid: Option<Vec2>,
+    grid: Option<(Vec2, u8)>,
     guides: &[Guide],
     reach: f32,
+    scale: f32,
 ) -> Pos2 {
-    let on_grid = grid.map_or(point, |size| super::snap_point(point, size));
+    let on_grid = grid.map_or(point, |(size, near)| snap_within(point, size, near, scale));
     snap_to_guides(on_grid, guides, reach)
 }
 

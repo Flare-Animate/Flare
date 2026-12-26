@@ -14,7 +14,7 @@ const ANCHOR_SIDE: f32 = 7.0;
 pub(in crate::workspace) const MAX_ANCHORS_DRAWN: usize = 20_000;
 
 /// A point being dragged: which shape, which segment's end, and where it is now.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::workspace) struct AnchorDrag {
     pub(in crate::workspace) at: SpanRef,
     pub(in crate::workspace) segment: usize,
@@ -174,30 +174,74 @@ impl Workspace {
             }
             return;
         }
-        let to = DVec2::new(f64::from(drag.to.x), f64::from(drag.to.y));
-        if let Some(grip) = drag.grip {
-            // Alt as it is let go breaks a smooth point into a corner, as in Animate.
-            let corner = self.skew_modifier;
-            let moved = ops::move_handle(
-                self.document(),
-                scene,
-                drag.at,
-                drag.segment,
-                grip,
-                to,
-                corner,
-            );
-            if let Some(commands) = moved {
-                self.run_batch(commands, "move the handle");
-                self.keep_anchor_chosen(drag.at);
-            }
-            return;
-        }
-        if let Some(commands) = ops::move_anchor(self.document(), scene, drag.at, drag.segment, to)
-        {
-            self.run_batch(commands, "move the point");
+        // Alt as it is let go breaks a smooth point into a corner, as in Animate.
+        if let Some(commands) = self.anchor_commands(drag, self.skew_modifier) {
+            let what = match drag.grip {
+                Some(_) => "move the handle",
+                None => "move the point",
+            };
+            self.run_batch(commands, what);
             self.keep_anchor_chosen(drag.at);
         }
+    }
+
+    /// The edit a Subselection drag makes: what the stage shows while it is held, and what is
+    /// applied when it is let go. With `corner` a dragged handle leaves the one across alone.
+    pub(in crate::workspace) fn anchor_commands(
+        &self,
+        drag: AnchorDrag,
+        corner: bool,
+    ) -> Option<Vec<flare_commands::Command>> {
+        let (document, scene) = (self.document(), self.scene_id()?);
+        let to = DVec2::new(f64::from(drag.to.x), f64::from(drag.to.y));
+        match drag.grip {
+            Some(grip) => {
+                ops::move_handle(document, scene, drag.at, drag.segment, grip, to, corner)
+            }
+            None => ops::move_anchor(document, scene, drag.at, drag.segment, to),
+        }
+    }
+
+    /// An arrow key with a point chosen moves that point alone, on to another line it comes
+    /// within half a screen pixel of. False when no point is chosen (the key then moves the
+    /// selection).
+    pub(in crate::workspace) fn nudge_anchor(&mut self, delta: egui::Vec2) -> bool {
+        let Some((at, segment, revision)) = self.selected_anchor else {
+            return false;
+        };
+        if self.tool != Tool::Subselection
+            || Some(at) != self.selected
+            || revision != self.active().revision()
+        {
+            return false;
+        }
+        let points = self.anchor_points();
+        let Some((_, from)) = points.into_iter().find(|(i, _)| *i == segment) else {
+            return false;
+        };
+        let target = from + delta;
+        let snap = self.scene_id().and_then(|scene| {
+            flare_tools::reshape::nudge_snap(
+                self.document(),
+                scene,
+                at,
+                segment,
+                DVec2::new(f64::from(target.x), f64::from(target.y)),
+                0.5 / f64::from(self.stage_scale()),
+            )
+        });
+        let drag = AnchorDrag {
+            at,
+            segment,
+            from,
+            to: snap.map_or(target, |p| Pos2::new(p.x as f32, p.y as f32)),
+            grip: None,
+        };
+        if let Some(commands) = self.anchor_commands(drag, false) {
+            self.run_batch(commands, "move the point");
+            self.keep_anchor_chosen(at);
+        }
+        true
     }
 
     /// After an edit of its shape, the chosen point stays chosen (the edit moved the revision).

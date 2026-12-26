@@ -31,15 +31,21 @@ pub enum Preset {
     Game,
     /// Every panel in one stack on the right and nothing in the strip, for a small display.
     SmallScreen,
+    Drawing,
+    Rigging,
+    Compositing,
 }
 
 impl Preset {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 9] = [
         Self::Essentials,
         Self::Animator,
         Self::Designer,
         Self::Classic,
         Self::Game,
+        Self::Drawing,
+        Self::Rigging,
+        Self::Compositing,
         Self::SmallScreen,
     ];
 
@@ -51,6 +57,9 @@ impl Preset {
             Self::Designer => "workspace-designer",
             Self::Classic => "workspace-classic",
             Self::Game => "workspace-game",
+            Self::Drawing => "workspace-drawing",
+            Self::Rigging => "workspace-rigging",
+            Self::Compositing => "workspace-compositing",
             Self::SmallScreen => "workspace-small-screen",
         }
     }
@@ -63,6 +72,9 @@ impl Preset {
             Self::Designer => "Designer",
             Self::Classic => "Classic",
             Self::Game => "Game",
+            Self::Drawing => "Drawing",
+            Self::Rigging => "Rigging",
+            Self::Compositing => "Compositing",
             Self::SmallScreen => "Small Screen",
         }
     }
@@ -106,6 +118,30 @@ impl Preset {
                     &[P::GameInspector, P::GameEvents, P::Properties, P::Transform],
                 ],
                 right_share: 0.42,
+            }),
+            Self::Drawing => arrange::arrange(&Plan {
+                timeline_on_top: false,
+                left: &[],
+                right: &[&[P::Properties, P::Layers], &[P::Color, P::Swatches]],
+                right_share: SIDE_SHARE,
+            }),
+            Self::Rigging => arrange::arrange(&Plan {
+                timeline_on_top: false,
+                left: &[],
+                right: &[
+                    &[P::Rigs, P::Library],
+                    &[P::Transform, P::Properties, P::Layers],
+                ],
+                right_share: 0.31,
+            }),
+            Self::Compositing => arrange::arrange(&Plan {
+                timeline_on_top: false,
+                left: &[],
+                right: &[
+                    &[P::Effects, P::Shaders],
+                    &[P::Layers, P::Properties, P::Library],
+                ],
+                right_share: 0.4,
             }),
             Self::SmallScreen => arrange::arrange(&Plan {
                 timeline_on_top: false,

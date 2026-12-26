@@ -2,7 +2,9 @@
 //! as Animate's interface scaling is, applied as egui's zoom so nothing is sized twice.
 
 /// The sizes Preferences offers, as factors of the interface's own design size.
-pub const SIZES: [f32; 7] = [0.9, 1.0, 1.15, 1.25, 1.5, 1.75, 2.0];
+pub const SIZES: [f32; 12] = [
+    MIN, 0.6, 0.7, 0.75, 0.8, 0.9, 1.0, 1.15, 1.25, 1.5, 1.75, 2.0,
+];
 
 /// The size a person starts with: the design size, which is about Animate's.
 pub const DEFAULT: f32 = 1.0;
@@ -13,7 +15,7 @@ pub const DEFAULT: f32 = 1.0;
 pub const OLD_DEFAULT: f32 = 1.15;
 
 /// The smallest and largest factor kept; a file asking for more or less is brought into range.
-pub const MIN: f32 = 0.75;
+pub const MIN: f32 = 0.5;
 pub const MAX: f32 = 2.0;
 
 /// The smallest area the workspace is laid out for, in points (`MIN_WINDOW_SIZE` in the

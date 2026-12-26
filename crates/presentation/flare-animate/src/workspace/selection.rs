@@ -16,6 +16,16 @@ impl Workspace {
         self.tool
     }
 
+    /// A double click on merged drawing: picks the strokes joined to the one selected, or a
+    /// fill's border and the ink inside it.
+    pub(super) fn select_connected(&mut self) {
+        if let (Some(scene), Some(at)) = (self.scene_id(), self.selected)
+            && let Some(others) = flare_tools::selection::connected(self.document(), scene, at)
+        {
+            self.also_selected = others;
+        }
+    }
+
     pub fn set_tool(&mut self, tool: Tool) {
         if self.tool != tool {
             self.tour_tool(tool);

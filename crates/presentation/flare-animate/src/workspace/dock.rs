@@ -1,6 +1,6 @@
 //! The dock: draws each panel by calling back into the workspace.
 
-use flare_dock::Pane;
+use flare_dock::{FoldWay, Pane};
 
 use super::rail::PanelChange;
 
@@ -13,17 +13,31 @@ const TAB_TEXT_SIZE: f32 = 11.5;
 /// Draws each dock panel by calling back into the workspace.
 pub(super) struct Dock<'a> {
     pub(super) workspace: &'a mut Workspace,
+    pub(super) folds: super::panel_fold::FoldView,
 }
 
 impl egui_tiles::Behavior<Pane> for Dock<'_> {
     fn pane_ui(
         &mut self,
         ui: &mut egui::Ui,
-        _tile: egui_tiles::TileId,
+        tile: egui_tiles::TileId,
         pane: &mut Pane,
     ) -> egui_tiles::UiResponse {
-        self.workspace.pane_contents(ui, *pane);
+        match self.folds.holding(tile) {
+            // Folded down to its tabs: there is no room to draw the panel in.
+            Some((FoldWay::Down, _)) => {}
+            Some((FoldWay::Side, panes)) => {
+                let panes = panes.to_vec();
+                self.workspace.folded_column(ui, &panes);
+            }
+            None => self.workspace.pane_contents(ui, *pane),
+        }
         egui_tiles::UiResponse::None
+    }
+
+    /// A stack folded beside the stage shows a column of icons instead of its tabs.
+    fn is_tab_bar_visible(&self, tile_id: egui_tiles::TileId, _tabs: &egui_tiles::Tabs) -> bool {
+        self.folds.way(tile_id) != Some(FoldWay::Side)
     }
 
     /// A right click on the tab of a panel that can be kept in the strip offers to put it there.
@@ -37,6 +51,17 @@ impl egui_tiles::Behavior<Pane> for Dock<'_> {
             return button_response;
         };
         let pane = *pane;
+        self.workspace
+            .fold_on_tab(&self.folds, tile_id, pane, &button_response);
+        // A panel just docked from the strip lights its tab, so the eye finds where it went.
+        let glow = self.workspace.arrival_glow(&button_response.ctx, pane);
+        if glow > 0.0 {
+            let painter = button_response
+                .ctx
+                .layer_painter(button_response.layer_id)
+                .with_clip_rect(button_response.rect);
+            super::arrival::paint_glow(&painter, button_response.rect, 2.0, glow);
+        }
         let choices: Vec<(&str, PanelChange)> = if pane.can_hide() {
             vec![("dock-hide-panel", PanelChange::Hide(pane))]
         } else if pane.can_collapse() {
@@ -66,47 +91,26 @@ impl egui_tiles::Behavior<Pane> for Dock<'_> {
     }
 
     /// At the right of a stack's tabs, as Animate's panel groups have it: put the panel in front
-    /// into the strip.
+    /// into the strip (or hide it), fold the stack, expand it.
     fn top_bar_right_ui(
         &mut self,
         tiles: &egui_tiles::Tiles<Pane>,
         ui: &mut egui::Ui,
-        _tile_id: egui_tiles::TileId,
+        tile_id: egui_tiles::TileId,
         tabs: &egui_tiles::Tabs,
         _scroll_offset: &mut f32,
     ) {
         let Some(egui_tiles::Tile::Pane(pane)) = tabs.active.and_then(|a| tiles.get(a)) else {
             return;
         };
-        if pane.can_hide() {
-            let hint = self.workspace.tr("dock-hide-panel");
-            if flare_ui::chrome::icon_button(ui, "panel-hide", 14.0, false, true, &hint).clicked() {
-                self.workspace.panels.change = Some(PanelChange::Hide(*pane));
-            }
-            return;
+        // Hiding or collapsing an expanded stack would leave the dock showing nothing: it is put
+        // back first.
+        let folds = std::mem::take(&mut self.folds);
+        if !folds.is_expanded(tile_id) {
+            self.place_button(ui, *pane);
         }
-        if !pane.can_collapse() {
-            return;
-        }
-        // Laid out from the right: close, collapse to an icon, float.
-        for (icon, key, change) in [
-            ("close", "dock-close-panel", PanelChange::Close(*pane)),
-            (
-                "panel-collapse",
-                "strip-collapse-to-icon",
-                PanelChange::Collapse(*pane),
-            ),
-            (
-                "window-restore",
-                "dock-float-panel",
-                PanelChange::Float(*pane),
-            ),
-        ] {
-            let hint = self.workspace.tr(key);
-            if flare_ui::chrome::icon_button(ui, icon, 14.0, false, true, &hint).clicked() {
-                self.workspace.panels.change = Some(change);
-            }
-        }
+        self.workspace.fold_buttons(ui, &folds, tile_id, *pane);
+        self.folds = folds;
     }
 
     // Panel tabs are labels, smaller than the panel's own text, so the panel reads first.
@@ -171,6 +175,42 @@ impl egui_tiles::Behavior<Pane> for Dock<'_> {
             flare_ui::theme::text()
         } else {
             flare_ui::theme::text_dim()
+        }
+    }
+}
+
+impl Dock<'_> {
+    /// The rightmost buttons of a stack's tabs: hide the timeline or the output in its place, or
+    /// close another panel, put it into the strip or float it.
+    fn place_button(&mut self, ui: &mut egui::Ui, pane: Pane) {
+        if pane.can_hide() {
+            let hint = self.workspace.tr("dock-hide-panel");
+            if flare_ui::chrome::icon_button(ui, "panel-hide", 14.0, false, true, &hint).clicked() {
+                self.workspace.panels.change = Some(PanelChange::Hide(pane));
+            }
+            return;
+        }
+        if !pane.can_collapse() {
+            return;
+        }
+        // Laid out from the right: close, collapse to an icon, float.
+        for (icon, key, change) in [
+            ("close", "dock-close-panel", PanelChange::Close(pane)),
+            (
+                "panel-collapse",
+                "strip-collapse-to-icon",
+                PanelChange::Collapse(pane),
+            ),
+            (
+                "window-restore",
+                "dock-float-panel",
+                PanelChange::Float(pane),
+            ),
+        ] {
+            let hint = self.workspace.tr(key);
+            if flare_ui::chrome::icon_button(ui, icon, 14.0, false, true, &hint).clicked() {
+                self.workspace.panels.change = Some(change);
+            }
         }
     }
 }

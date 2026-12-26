@@ -303,6 +303,7 @@ pub fn from_json(json: &str) -> Result<Layout, LayoutError> {
     }
     layout.add_missing_to_strip();
     layout.show_all_but_hideable();
+    arrange::stack_lone_panels(&mut layout.tree);
     check(&layout)?;
     if !is_layout
         && (migrate::tool_strip_is_beside_the_stage(&layout.tree)
