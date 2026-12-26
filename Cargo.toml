@@ -236,7 +236,7 @@ base64 = "0.23"
 # here, SSE2 and AVX2 on x86-64) are in a dependency that keeps its `unsafe` to itself, and on
 # 720p drawn content they encode 1.9 times faster than the scalar build (72 against 38 frames a
 # second, arm64, identical output bytes).
-rusty_h264 = "0.17"
+rusty_h264 = "0.19"
 oxideav-aac = "0.1.7"
 muxide = { version = "0.5", default-features = false }
 
